@@ -1,6 +1,6 @@
 # 0012: One codebase, ready for many businesses and branches; SaaS features wait
 
-**Status:** Proposed (2026-11-20)
+**Status:** Accepted (2026-11-28)
 
 ## Context
 

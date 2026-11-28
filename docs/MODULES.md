@@ -39,7 +39,7 @@ piece that comes back broken or never comes back.
 | Part | What it does | App |
 |---|---|---|
 | Users and roles | Four roles sign in: Owner (sees and does everything), Accountant (final bills, extra charges, discounts, round-off, payments, balances), Office Staff (customers, estimates, follow-ups, bookings, sending the Missing & Damage bill), Godown Manager (stock, without purchase prices (point 2 below), delivery, the return check, the Missing & Damage list). Users are not staff. Who may do what: `docs/rules/roles.md` | `users` |
-| Business, branch and godown | One business, one branch, one godown today. Nobody sees them until a second godown or branch exists | `businesses` |
+| Business, branch and godown | One business, one branch, one godown today. Nobody sees them until a second godown or branch exists. Rules: `docs/rules/businesses.md` | `businesses` |
 | Stock | Items with a photo, name, category, stock, purchase price and rent. Four categories: Counters, Serving Vessels, Cloths, Premium | `stock` |
 | Availability | How many pieces of each item are available at any time: not held by a booking, not out, not missing. A day shows its lowest count (ADR-0013). A missing piece is not available; once recovered it is available again; once charged it leaves the stock | to decide (`docs/ARCHITECTURE.md`) |
 | Customers | Event companies and direct parties, added once and picked after | `customers` |

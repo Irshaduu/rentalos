@@ -9,6 +9,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "factory-boy>=3.3.3",
     "import-linter>=2.15",
     "pre-commit>=4.7.0",
     "pytest>=9.1.1",
@@ -54,7 +55,7 @@ layers = [
     "(bookings)",
     "(stock) | (customers)",
     "users",
-    "(businesses)",
+    "businesses",
     "core",
 ]
 exhaustive = true

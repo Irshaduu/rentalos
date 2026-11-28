@@ -95,6 +95,25 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   its key is a UUID7 that exists before saving (ADR-0008). To know if a
   record is saved, ask Django's `_state.adding`, never "is the key empty?".
   A test checks every model.
+- **Every business model builds on `BusinessModel`**
+  (`apps/businesses/models.py`), so each record belongs to one business
+  (`docs/rules/businesses.md`, ADR-0014). The models left out are listed,
+  with why, in `tests/test_business_records.py`.
+- **Every new business model has a branch link, or a reason.** It builds
+  on `BranchModel`, or sits on the short list in
+  `tests/test_business_records.py`, with why. A test checks every model.
+- **No query without its business.** A selector or service takes the
+  business as its first argument, and its queries start with
+  `Model.objects.for_business(business)`; a record with a branch goes on
+  with `.for_branch(branch)`. Never a hidden current business. A query that
+  truly cannot says why, on the line above (`# not for_business: ...` or
+  `# not for_branch: ...`). A test reads every query in `apps/`
+  (`tests/test_queries.py`).
+- **A link from one business record to another carries `SameBusiness`**
+  (`apps/businesses/constraints.py`), so PostgreSQL refuses a link to
+  another business's record. A link to a business, a branch or a godown is
+  `on_delete=PROTECT`, so none is deleted while a record belongs to it. A
+  test walks every link.
 - **Every page needs sign-in.** A public page is marked
   `@login_not_required`, with a comment saying why.
 - **A business record is never deleted.** A cancelled or changed record is
@@ -108,7 +127,8 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   moment must never take the same pieces.
 - **A locking query joins nothing:** no `select_for_update()` with
   `select_related()`. A save that waited for the lock would get the row as it
-  is now beside the linked row as it was. Read the links after the lock.
+  is now beside the linked row as it was. Read the links after the lock. A
+  test reads every query for it (`tests/test_queries.py`).
 - **A balance, a total or what is available is worked out from its rows
   when it is read.** It is stored only when measured slowness needs it, with a test that
   it equals its rows.
@@ -160,7 +180,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   saves at the same moment meet at a lock, and the count is never wrong.
 - **`transaction=True` only when a test needs a real commit.** It empties
   every table after each test, so it is slow.
-- **Factories, not hand-made fixtures.**
+- **Factories, not hand-made fixtures:** factory-boy, one `<Model>Factory`
+  per model in its app's `tests/factories.py` (ADR-0015). Every business
+  model needs one, for the leak test.
 - **Browser tests** for the key flows, before Release 1 closes.
 - **A failing test means the code regressed.** Fix the code, not the test.
 

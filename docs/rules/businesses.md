@@ -1,0 +1,46 @@
+# Rules: businesses
+
+The rules of Business, branch and godown (`docs/MODULES.md`): every record
+belongs to one business, and most also to a branch, so no data crosses from
+one business to another. Built in step 1 (`docs/PLAN.md`). Why: ADR-0012,
+and ADR-0014 for how. Words: `docs/GLOSSARY.md`.
+
+- Each rule has an ID. A test names the ID of the rule it protects.
+- An ID never changes. A new rule takes the next free number.
+
+## Where a record belongs
+
+- **BUS-1** Every business record belongs to one business. The user is the
+  one exception: one person can belong to several businesses, each through
+  a membership (ROLE-2).
+- **BUS-2** A record that belongs to a branch knows its branch from the day
+  it is made, so a second branch never changes a saved record. A record
+  shared by the whole business, like an item or a customer, sits on a
+  short list in the code, with its reason.
+- **BUS-3** A godown belongs to one branch of its business. When a new
+  place is a godown, a branch or a second business: ADR-0012.
+
+## Nothing crosses to another business
+
+- **BUS-4** A link from one business record to another stays inside its
+  business: PostgreSQL refuses a link to another business's record. The
+  check before saving says so first, in plain words.
+- **BUS-5** Every query is given its business by hand, and a query on a
+  record with a branch is given its branch too. Never a hidden "current
+  business". A query that truly cannot says why, on the line above.
+- **BUS-6** A query for one business returns only that business's records,
+  and a query for one branch only that branch's. A test covers every
+  model. Which branches a person may see comes with the memberships.
+
+## Names and deleting
+
+- **BUS-7** A branch's name is used once in its business, and a godown's
+  once in its branch, whatever the case of its letters, and whatever the
+  spaces at its ends.
+- **BUS-8** A business, a branch or a godown is never deleted while a
+  record belongs to it.
+
+## On screen
+
+- **BUS-9** Nobody sees a branch or a godown until a second one exists.
+  Its test comes with the first screen that could show one (step 3).
