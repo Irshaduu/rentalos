@@ -58,10 +58,10 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
 
 ## UI lab
 
-- **The design system** is the one lab page in this repo,
-  `design/lab/system/`: every token and component in every state, the
+- **The design system** is the one lab in this repo, `design/lab/system/`:
+  every token and component in every state, and the app's frame, the
   reference to check before writing a screen (ADR-0010). It stays. **Never
-  imported by the app.**
+  imported by the app.** How to open it: `README.md`.
 - **Each part's screens are sketched in a private lab,** outside this
   repo, one part ahead of their code (`docs/PLAN.md`). A sketch is
   throwaway code with fake data, so it never enters this public repo.
@@ -163,6 +163,15 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   server calls: mark inherited attributes with `:inherited`, use the htmx 4
   event names, and no `hx-on`, `js:` values or trigger filters. JS modules
   hold no business rules and work out no money or availability.
+- **A JavaScript module is an ES module** in `static/js/` (or an app's
+  static folder). Its rules are plain functions, tested with Node's own
+  test runner in `tests/js/` (ADR-0018); it touches the page only in a
+  browser.
+- **An icon comes from the sprite, through `{% icon "name" %}`**
+  (ADR-0016): only the icons we use, each copied from the pinned Lucide
+  release. A test checks that every icon asked for is there.
+- **A file from outside the repo (a font, htmx) is kept as it was
+  checked:** a test holds its SHA-256 (`tests/test_safe_defaults.py`).
 - **Delete code; never comment it out.** Git remembers.
 - **No dead files, no experiments on `main`.**
 - **Every new dependency needs an ADR.**

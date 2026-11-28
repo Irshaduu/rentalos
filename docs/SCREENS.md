@@ -71,8 +71,8 @@ role's menu comes from this list. Who may do what on a screen:
 | Owner dashboard | Owner | Only if wanted in Release 1 (`docs/MODULES.md`, point 7) | 8 |
 
 - Every screen also has the shared state pages: not found, not open to
-  your role, server error, session expired, and offline
-  (`docs/DESIGN.md`).
+  your role, a form open too long, a request that cannot be read, server
+  error, session expired, and offline (`docs/DESIGN.md`).
 - Borrowed items have no screen of their own (step 7). They are lines on
   the estimate and the booking, and show on the Loading Sheet, the return
   check and the bills.

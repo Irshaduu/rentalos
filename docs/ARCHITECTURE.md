@@ -36,7 +36,11 @@ between businesses their own settings, never code.
 rentalos/
 ├── apps/              all Django apps (below)
 ├── config/            settings (base, local, test), urls, wsgi, health check
-├── tests/             project-wide tests (settings, safe defaults, layers, keys)
+├── templates/         the base page and the state pages; later shared components
+├── static/            the design system's CSS, the icons, the font, shared JS
+├── design/lab/system/ the design system's lab page, never imported by the app
+├── tests/             project-wide tests (settings, safe defaults, layers, keys,
+│                      the page base); tests/js/ for the JavaScript modules
 ├── docs/
 ├── .github/           CI and the pull request template
 ├── pyproject.toml     dependencies, ruff, import-linter and pytest settings
@@ -45,17 +49,15 @@ rentalos/
     .pre-commit-config.yaml
 ```
 
-Each comes with the step that first needs it (`docs/PLAN.md`):
-`templates/` (base layouts, shared components, state pages), `static/`
-(design system CSS, icons, shared JS, htmx), `locale/` (Malayalam, when
-wanted), `design/lab/system/` (the design system's lab page, never
-imported by the app), and `config/settings/production.py`.
+Each comes with the step that first needs it (`docs/PLAN.md`): `locale/`
+(Malayalam, when wanted), `static/vendor/htmx/` (with the first page that
+uses it, ADR-0011), and `config/settings/production.py`.
 
 ## Apps: small, each answering one question
 
 | App | Holds | Built in |
 |---|---|---|
-| `core` | shared tools: the base model that gives every model its UUID7 key (ADR-0008); later money, Indian formats, template helpers. No business rules | step 0 |
+| `core` | shared tools: the base model that gives every model its UUID7 key (ADR-0008), the icon tag (ADR-0016); later money and Indian formats. No business rules | step 0 |
 | `users` | users, their memberships (each with its role), and sign-in | step 0 (the user), step 1 |
 | `businesses` | the business, its branches and godowns; the base of every business record | step 1 |
 | `stock` | items, categories, item photos, how many pieces each item has | step 3 |

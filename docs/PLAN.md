@@ -4,8 +4,8 @@ What we build, in what order, and where we are.
 How we work: `CONTRIBUTING.md`. Structure: `docs/ARCHITECTURE.md`.
 Parts: `docs/MODULES.md`. Design: `docs/DESIGN.md`. Why: `docs/adr/`.
 
-**Now:** step 1, the core base. The whole map is drawn and the business
-base is built; the page base is next.
+**Now:** step 1, the core base. The whole map is drawn, and the business
+base and the page base are built; users and roles are next.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -119,7 +119,8 @@ first uses it.
 - [ ] Short training for each role, when its first part goes live
 - [ ] Monthly: a test restore, a cost check, and dependency updates. Each
       update takes an exact version that has been out for at least a week,
-      uv and the Python version in `.python-version` included. The release
+      uv, Node and the Python version in `.python-version` included, and
+      the files kept from outside (the font, the icons, htmx). The release
       notes of Django, PostgreSQL and psycopg are read too, because
       `uv audit` can miss a security fix
 - [ ] Client feedback becomes issues
@@ -153,15 +154,20 @@ tests in the same pull request.
       `docs/rules/businesses.md`): every record belongs to one business,
       most also to a branch; a link never crosses to another business's
       record; a test shows each business only its own records
-- [ ] The page base: the base layout, the state pages (`docs/DESIGN.md`),
-      and the design system in `design/lab/system/`: tokens, components,
-      icons (with their ADR), htmx (ADR-0011)
+- [x] The page base: the base page, the state pages (`docs/DESIGN.md`),
+      and the design system with its lab in `design/lab/system/`: tokens,
+      components, the look of the app's frame, icons (ADR-0016) and the
+      font (ADR-0017)
 - [ ] Users and roles, with an ADR first, from `docs/rules/roles.md`: the
-      four roles, the sign-in page, a mark on every page naming what it
-      needs, a test of every page for every role, with the answers typed by
-      hand, and the Owner's Users screen; how a business is set up with its
-      first Owner, how each page finds its business and branch, and the
-      check that a form's link field starts empty
+      four roles, the sign-in page, the app's frame with each role's menu,
+      a mark on every page naming what it needs, a test of every page for
+      every role, with the answers typed by hand, and the Owner's Users
+      screen; how a business is set up with its first Owner, how each page
+      finds its business and branch, and the check that a form's link
+      field starts empty
+- [ ] htmx 4.0.2 or newer, with its checksum, with the first page that
+      uses it (ADR-0011); the busy button then frees a form whose answer
+      stays on the page
 - [ ] Money: one column and one box for every amount
 - [ ] Indian dates and numbers on screen, from one formats file
 - [ ] A double tap or a weak signal never saves a record twice: the server
@@ -170,8 +176,8 @@ tests in the same pull request.
       one booking never undo each other's work
 - [ ] A longer list never means more queries: a test for every page that
       shows rows
-- [ ] JavaScript unit tests with Node's own test runner, with the first JS
-      module (its ADR, and a step in CI)
+- [x] JavaScript unit tests with Node's own test runner, with the first JS
+      module, the busy button (ADR-0018, and a step in CI)
 
 ### Step 2: Live early
 

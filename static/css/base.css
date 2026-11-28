@@ -1,0 +1,155 @@
+/*
+ * Reset and base styles (ADR-0010). Plain elements only; components live in
+ * components.css. Needs tokens.css first.
+ */
+
+/* Anek Malayalam for headings and big numbers (ADR-0017): Google Fonts'
+   file of English letters, kept in the repo, licence beside it. Any other
+   letter, the rupee sign included, comes from the device's own font.
+   "optional": on a slow first visit a heading shows in the device's font
+   and never jumps when the file arrives; the phone keeps the file, so the
+   next page has it. */
+@font-face {
+  font-family: "Anek Malayalam";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: optional;
+  src: url("../fonts/anek-malayalam/latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  * {
+    margin: 0;
+  }
+
+  img,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  input,
+  button,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  /* A list with a class is a component; its own CSS sets its look. In
+     Safari such a list needs role="list" in the HTML to stay a list for a
+     screen reader. */
+  ul[class],
+  ol[class] {
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A phone draws its own rectangle over a tapped control. It looks wrong
+     on our round controls, so it is off; the control's own change is the
+     answer to the tap. */
+  a,
+  button,
+  summary,
+  label,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Hidden means hidden, even on a component that sets its own display. */
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--color-page);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--text-16);
+    line-height: var(--leading-normal);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: var(--weight-heading);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-heading);
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: var(--text-30);
+  }
+
+  h2 {
+    font-size: var(--text-20);
+  }
+
+  h3 {
+    font-size: var(--text-16);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  a {
+    color: var(--color-brand-text);
+  }
+
+  button,
+  summary {
+    cursor: pointer;
+  }
+
+  /* One focus ring for everything a keyboard can reach. */
+  :focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Money and counts line up in columns. */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Heard by a screen reader, not seen. */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Less motion when the device asks for it. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

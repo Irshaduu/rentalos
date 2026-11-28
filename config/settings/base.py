@@ -131,6 +131,10 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+# The design system, the icons, the font and the shared JavaScript; each app
+# keeps its own page files in its static folder (docs/ARCHITECTURE.md).
+STATICFILES_DIRS = [BASE_DIR / "static"]
+
 # Each machine sets its own mailer (local.py, test.py, production later).
 # Here there is none, so a machine that forgets cannot send mail, nor print
 # a sign-in or reset code into its logs.

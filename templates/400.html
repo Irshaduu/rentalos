@@ -1,0 +1,11 @@
+{% extends "state_page.html" %}
+{% load i18n icons %}
+{% comment %}
+Shown by Django for a request it cannot read, such as a broken upload.
+Django gives this page no request and no context.
+{% endcomment %}
+{% block title %}{% translate "This request could not be read" %}{% endblock %}
+{% block sign %}{% icon "circle-alert" %}{% endblock %}
+{% block heading %}{% translate "This request could not be read" %}{% endblock %}
+{% block text %}{% translate "Nothing was saved. Go back and try once more." %}{% endblock %}
+{% block code %}400{% endblock %}

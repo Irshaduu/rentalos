@@ -1,0 +1,11 @@
+{% extends "state_page.html" %}
+{% load i18n icons %}
+{% comment %}
+Shown by Django when the server fails (docs/DESIGN.md, Server error).
+Django gives this page no request and no context.
+{% endcomment %}
+{% block title %}{% translate "Something went wrong" %}{% endblock %}
+{% block sign %}{% icon "circle-alert" %}{% endblock %}
+{% block heading %}{% translate "Something went wrong" %}{% endblock %}
+{% block text %}{% translate "Nothing was saved. Please try again in a minute." %}{% endblock %}
+{% block code %}500{% endblock %}

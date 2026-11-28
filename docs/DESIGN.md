@@ -5,10 +5,13 @@ What is planned: `docs/PLAN.md`. How the UI lab works: `CONTRIBUTING.md`.
 Words on screen: `docs/GLOSSARY.md`.
 
 CSS base: plain CSS with our own tokens, no framework (ADR-0010). The design
-system (tokens, components, icons and their lab page, `design/lab/system/`)
-is built in step 1 (`docs/PLAN.md`). It starts from the developer's earlier
-project, whose components were measured for contrast and tap size, then
-recoloured and fixed for this system.
+system lives in `static/css/`: the tokens, the base, the components, and
+the app's frame (`app.css`), with its icons (ADR-0016) and its font
+(ADR-0017). Its lab page, `design/lab/system/`, shows every token and
+component in every state: check it before building a screen. It started
+from the developer's earlier project, whose components were measured for
+contrast and tap size, then was recoloured and reshaped to the approved
+sample.
 
 ---
 
@@ -30,6 +33,30 @@ and no complications.
   motion.
 - **Measured, not guessed.** Each main screen is measured in the browser
   (no overflow, contrast, tap size) before it is called done.
+
+## The look
+
+- **Kasavu:** ink with a gold border, like a kasavu mundu (chosen by the
+  client). Two gold lines run across the top of every page.
+- **Light and dark** follow the device's own setting; there is no switch in
+  the app. Each colour token holds its light and its dark value
+  (`light-dark()`), so dark mode needs no second list. A printed page is
+  always light.
+- **Type:** every word in the device's own font; headings and big numbers
+  in Anek Malayalam (ADR-0017). A big number never wraps: it shrinks with
+  its tile.
+- **Icons** come from one family, Lucide (ADR-0016), and never stand alone:
+  a word or a label always says what they mean.
+- **The frame** (its look is in the lab; it is built with users and roles):
+  on a phone, a top bar with the page's name and the round button, and at
+  most five tabs at the bottom; from 900 pixels wide, a sidebar with the
+  person on top. The round button, or the person in the sidebar, opens Sign
+  out, and Users for the Owner.
+- **Boxes** open over the screen they come from: from the bottom on a phone,
+  at the right side on a laptop. A question is asked in a card in the
+  middle, never in the browser's own box.
+- **Notices** answer what just happened, at the top of the page, and stay
+  until the next page. Nothing disappears by itself before it is read.
 
 ## Devices and their users
 
@@ -81,6 +108,8 @@ it. A screen is not done until it handles every state that can happen on it.
 | Server error | That something went wrong and nothing was saved, with a way to try again. |
 | Not found | That the page or record does not exist. |
 | Permission denied | That this role cannot open the page. None of its data is shown. |
+| Form open too long | That nothing was saved, and to load the page again. A form sent from a page opened before someone signed in again, often on a shared laptop. |
+| Request that cannot be read | That nothing was saved, with a way back. |
 | Session expired | The full sign-in page, never inside part of a page, saying what was not saved. |
 | Offline | That there is no internet. A save says "Not saved", and nothing is sent again later by itself. |
 
