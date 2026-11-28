@@ -4,8 +4,8 @@ What we build, in what order, and where we are.
 How we work: `CONTRIBUTING.md`. Structure: `docs/ARCHITECTURE.md`.
 Parts: `docs/MODULES.md`. Design: `docs/DESIGN.md`. Why: `docs/adr/`.
 
-**Now:** step 1, the core base. The whole map is drawn; the business base
-is next.
+**Now:** step 1, the core base. The whole map is drawn and the business
+base is built; the page base is next.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -149,18 +149,19 @@ tests in the same pull request.
 - [x] The whole map, in low detail: every screen, the booking's journey,
       who may do what, the data map, the client's questions in one list,
       and availability by time (ADR-0013)
-- [ ] The business, its branches and godowns, as ADR-0012 decides, with an
-      ADR for how first: every record belongs to one business, most also to
-      a branch; a link never
-      crosses to another business's record; a test shows each business only
-      its own records
-- [ ] Users and roles, with an ADR first, from `docs/rules/roles.md`: the
-      four roles, the sign-in page, a mark on every page naming what it
-      needs, a test of every page for every role, with the answers typed by
-      hand, and the Owner's Users screen
+- [x] The business, its branches and godowns (ADR-0014,
+      `docs/rules/businesses.md`): every record belongs to one business,
+      most also to a branch; a link never crosses to another business's
+      record; a test shows each business only its own records
 - [ ] The page base: the base layout, the state pages (`docs/DESIGN.md`),
       and the design system in `design/lab/system/`: tokens, components,
       icons (with their ADR), htmx (ADR-0011)
+- [ ] Users and roles, with an ADR first, from `docs/rules/roles.md`: the
+      four roles, the sign-in page, a mark on every page naming what it
+      needs, a test of every page for every role, with the answers typed by
+      hand, and the Owner's Users screen; how a business is set up with its
+      first Owner, how each page finds its business and branch, and the
+      check that a form's link field starts empty
 - [ ] Money: one column and one box for every amount
 - [ ] Indian dates and numbers on screen, from one formats file
 - [ ] A double tap or a weak signal never saves a record twice: the server

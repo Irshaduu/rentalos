@@ -4,9 +4,9 @@ Runs an event equipment rental business: stock, what is available on every
 date, estimates and bookings, the godown's loading and return, final bills
 and payments.
 
-> **Status: step 1, the core base, has begun.** Tools, code checks, CI and
-> the safe Django base are in place, and the whole system is mapped; there
-> is no business page yet. See [the plan](docs/PLAN.md).
+> **Status: step 1, the core base, has begun.** Tools, code checks, CI,
+> the safe Django base and the business base are in place, and the whole
+> system is mapped; there is no business page yet. See [the plan](docs/PLAN.md).
 
 ## Run it locally
 

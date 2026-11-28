@@ -298,11 +298,7 @@ bookings/
 
 ## Open decisions: each becomes an ADR
 
-1. **The business base** (step 1): how ADR-0012 is built. Proposal: every record links to its
-   business, and most also to a branch; PostgreSQL refuses a link to another
-   business's record; the business is passed by hand to every query, never
-   kept as a hidden "current business". Users see no branch or godown until
-   a second one exists.
+1. **The business base** (step 1): decided in ADR-0014.
 2. **Sign-in and roles** (step 1): how each of the four roles signs in, how
    long a session lasts, and how a page says what it needs, so no page checks
    a role by its name.

@@ -7,11 +7,13 @@ return, final bills and payments.
 ## Status
 
 **Step 0, the setup, is built. Step 1, the core base, has begun: the
-whole map is drawn, and the business base is next** (`docs/PLAN.md`). The
-Django project exists (`manage.py`, `config/`) with code checks, tests and
-CI. The first apps are `core` (the base model) and `users` (the user). Run
-every command through `uv run` (see `README.md`). Every new dependency
-needs an ADR first.
+whole map is drawn and the business base is built; the page base is
+next** (`docs/PLAN.md`). The Django project exists (`manage.py`,
+`config/`) with code checks, tests and CI. The apps so far: `core` (the
+base model), `businesses` (the business, its branches and godowns, and the
+base of every business record) and `users` (the user). Run every command
+through `uv run` (see `README.md`). Every new dependency needs an ADR
+first.
 
 ## The documents: each fact has one home
 
