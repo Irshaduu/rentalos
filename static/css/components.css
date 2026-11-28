@@ -1,0 +1,878 @@
+/*
+ * Shared components (ADR-0010). Each is designed once and used by every
+ * screen; each uses tokens only. Needs tokens.css and base.css first.
+ * States are set with attributes, so the markup says what is true:
+ * disabled, aria-busy, aria-invalid, aria-expanded, aria-current.
+ * Every one is shown in every state in the lab (design/lab/system/).
+ */
+
+@layer components {
+  /* The kasavu border: two gold lines across the top of every page. Above
+     them, the phone's notch area takes the page colour, so a page scrolled
+     under it never shows there. */
+  .kasavu {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 40;
+    height: calc(var(--safe-top) + var(--kasavu-height));
+    background:
+      var(--kasavu-lines) bottom / 100% var(--kasavu-height) no-repeat,
+      var(--color-page);
+    pointer-events: none;
+  }
+
+  /* Icon: Lucide, from static/icons/icons.svg (ADR-0016). It takes the
+     colour and the size of the text beside it. A word or a label always
+     carries the meaning. */
+  .icon {
+    display: inline-block;
+    flex: none;
+    width: var(--icon-size);
+    height: var(--icon-size);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: middle;
+  }
+
+  /* Layout: a column with even gaps, and a row that wraps. */
+  .stack {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .stack > * {
+    min-width: 0;
+  }
+
+  .cluster {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* Page head: the page's name, a short line under it, and its main
+     buttons, which move under the name on a phone. */
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+
+  .page-head__titles {
+    display: grid;
+    flex: 1 1 var(--page-head-min-width);
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .page-head__eyebrow {
+    color: var(--color-text-faint);
+    font-size: var(--text-12);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+  }
+
+  .page-head__sub {
+    color: var(--color-text-muted);
+  }
+
+  .page-head__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* Button. The plain one is white with a soft edge; its words name it. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--tap-min);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--text-14);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-tight);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      transform 0.1s;
+  }
+
+  /* Hover only where there is a mouse, so a tap never leaves it lit. */
+  @media (hover: hover) {
+    .btn:hover {
+      border-color: var(--color-text-faint);
+    }
+
+    .btn--primary:hover {
+      border-color: var(--color-primary-hover);
+      background: var(--color-primary-hover);
+    }
+
+    .btn--quiet:hover {
+      border-color: transparent;
+      background: var(--color-brand-soft);
+    }
+
+    .btn--danger:hover {
+      border-color: var(--color-danger-hover);
+      background: var(--color-danger-hover);
+    }
+  }
+
+  .btn:active {
+    transform: translateY(1px);
+  }
+
+  /* The one main action of a screen: ink in light mode, gold in dark. */
+  .btn--primary {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  /* A quiet action, such as Cancel or Clear. */
+  .btn--quiet {
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-brand-text);
+  }
+
+  /* An action that cannot be undone easily, such as Cancel booking. */
+  .btn--danger {
+    border-color: var(--color-danger-text);
+    background: var(--color-danger-text);
+    color: var(--color-on-danger);
+  }
+
+  .btn--large {
+    min-height: var(--tap-large);
+    padding: 0 var(--space-5);
+    border-radius: var(--radius-lg);
+    font-size: var(--text-16);
+  }
+
+  .btn--block {
+    width: 100%;
+  }
+
+  /* A button with only an icon needs aria-label for its name. */
+  .btn--icon {
+    width: var(--tap-min);
+    padding: 0;
+  }
+
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Saving (docs/DESIGN.md, Loading): the words stay, a turning ring
+     takes the icon's place, and a second tap does nothing. static/js/busy.js
+     sets it; the server still refuses a double save. With less motion the
+     ring stands still. */
+  .btn[aria-busy="true"] {
+    cursor: progress;
+    pointer-events: none;
+  }
+
+  .btn[aria-busy="true"] .icon {
+    display: none;
+  }
+
+  .btn[aria-busy="true"]::before {
+    content: "";
+    flex: none;
+    width: var(--spinner-size);
+    height: var(--spinner-size);
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* Field: its label, the box, then a hint or an error. */
+  /* align-content: beside a taller field, the box keeps its own height. */
+  .field {
+    display: grid;
+    align-content: start;
+    gap: var(--field-gap);
+    min-width: 0;
+  }
+
+  .field__label {
+    font-size: var(--text-14);
+    font-weight: var(--weight-semibold);
+  }
+
+  /* Never under 16 pixels of text: an iPhone zooms in on a smaller box. */
+  .field__input {
+    width: 100%;
+    min-height: var(--tap-min);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--text-16);
+  }
+
+  .field__input:focus-visible {
+    border-color: transparent;
+    outline-offset: 0;
+  }
+
+  .field__input::placeholder {
+    color: var(--color-text-faint);
+    opacity: 1;
+  }
+
+  .field__input:disabled {
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+  }
+
+  textarea.field__input {
+    min-height: var(--textarea-min-height);
+    padding: var(--space-3);
+    resize: vertical;
+  }
+
+  /* Money and counts: a text box with a number keypad (inputmode), never
+     type="number", right-aligned so the digits line up. */
+  .field__input--number {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* A choice list: the device's own list opens, with our edge and arrow. */
+  .select {
+    position: relative;
+    display: block;
+  }
+
+  .select .field__input {
+    padding-right: var(--tap-min);
+    appearance: none;
+  }
+
+  .select::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: var(--space-4);
+    width: var(--space-2);
+    height: var(--space-2);
+    border: solid var(--color-text-muted);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+
+  .field__hint {
+    color: var(--color-text-faint);
+    font-size: var(--text-13);
+  }
+
+  /* An error is shown by its words, next to its field, and a thicker red
+     edge: never by colour alone. What was typed stays. */
+  .field__error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    color: var(--color-danger-text);
+    font-size: var(--text-14);
+    font-weight: var(--weight-semibold);
+  }
+
+  .field__input[aria-invalid="true"] {
+    border-color: var(--color-danger);
+    box-shadow: inset 0 0 0 1px var(--color-danger);
+  }
+
+  /* Search: one box for every list, with its sign and no example text.
+     The clear button shows only once something is typed: the box needs
+     placeholder=" " for that. */
+  .search {
+    position: relative;
+    display: block;
+    flex: 1 1 var(--field-min-width);
+    min-width: 0;
+  }
+
+  .search > .icon {
+    position: absolute;
+    top: 50%;
+    left: var(--space-3);
+    color: var(--color-text-faint);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .search__input {
+    padding: 0 var(--tap-min) 0 calc(var(--space-3) + var(--icon-size) + var(--space-3));
+  }
+
+  .search__input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  .search__clear {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tap-min);
+    height: 100%;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text-muted);
+  }
+
+  .search__input:placeholder-shown + .search__clear {
+    display: none;
+  }
+
+  /* Status badge: shows a state, cannot be tapped. The word carries the
+     meaning; the tint and the dot only help. */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--badge-height);
+    padding: 0 var(--badge-padding);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+    font-size: var(--text-13);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-tight);
+    white-space: nowrap;
+  }
+
+  .badge::before {
+    content: "";
+    flex: none;
+    width: var(--badge-dot-size);
+    height: var(--badge-dot-size);
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .badge--success {
+    background: var(--color-success-soft);
+    color: var(--color-success-text);
+  }
+
+  .badge--warning {
+    background: var(--color-warning-soft);
+    color: var(--color-warning-text);
+  }
+
+  .badge--danger {
+    background: var(--color-danger-soft);
+    color: var(--color-danger-text);
+  }
+
+  .badge--brand {
+    background: var(--color-brand-soft);
+    color: var(--color-brand-text);
+  }
+
+  /* Notice: the answer to what just happened, at the top of the page. It
+     stays until the next page, so nobody misses it. An error says that
+     nothing was saved and what to do next. The words carry the meaning;
+     the colour and the icon only help. An error or a warning has
+     role="alert"; the others role="status". */
+  .notice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
+    color: var(--color-text);
+    font-size: var(--text-14);
+  }
+
+  .notice > .icon {
+    width: var(--icon-nav);
+    height: var(--icon-nav);
+    color: var(--color-text-muted);
+  }
+
+  .notice__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .notice--success {
+    background: var(--color-success-soft);
+  }
+
+  .notice--success > .icon {
+    color: var(--color-success-text);
+  }
+
+  .notice--warning {
+    background: var(--color-warning-soft);
+  }
+
+  .notice--warning > .icon {
+    color: var(--color-warning-text);
+  }
+
+  .notice--danger {
+    background: var(--color-danger-soft);
+  }
+
+  .notice--danger > .icon {
+    color: var(--color-danger-text);
+  }
+
+  /* Card: one surface that groups one thing. */
+  .card {
+    min-width: 0;
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .card__title {
+    font-size: var(--text-18);
+  }
+
+  .card__note {
+    margin: calc(var(--space-2) * -1) 0 var(--space-4);
+    color: var(--color-text-faint);
+    font-size: var(--text-14);
+  }
+
+  /* List: rows split by thin lines. A row that opens something is a link
+     or a button, with a chevron at its end. */
+  .list__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: var(--row-min-height);
+    padding: var(--space-3) 0;
+    border: 0;
+    border-top: 1px solid var(--color-border);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+  }
+
+  .list > li:first-child > .list__row,
+  .list > .list__row:first-child {
+    border-top: 0;
+  }
+
+  a.list__row:active,
+  button.list__row:active {
+    background: var(--color-press);
+  }
+
+  @media (hover: hover) {
+    a.list__row:hover .list__title,
+    button.list__row:hover .list__title {
+      color: var(--color-brand-text);
+    }
+  }
+
+  .list__main {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .list__title {
+    font-weight: var(--weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  .list__meta {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+    color: var(--color-text-faint);
+    font-size: var(--text-13);
+  }
+
+  .list__end {
+    display: grid;
+    justify-items: end;
+    gap: var(--space-1);
+    text-align: right;
+  }
+
+  .list__go {
+    color: var(--color-text-faint);
+  }
+
+  /* Pairs: a name and its value, such as Phone and the number. */
+  .pairs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(var(--pair-min-width), 1fr));
+    gap: var(--space-4) var(--space-5);
+  }
+
+  .pairs dt {
+    color: var(--color-text-faint);
+    font-size: var(--text-12);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+  }
+
+  .pairs dd {
+    margin-top: 2px;
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  /* Big number: the most important number on a screen is the biggest
+     thing on it (docs/DESIGN.md). A number never wraps: it shrinks with
+     its tile, down to 24 pixels, so a tile never pushes the page sideways.
+     A tile lives only inside .stats: it takes its width from the grid,
+     never from its number. */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--stat-min-width)), 1fr));
+    gap: var(--space-3);
+  }
+
+  .stat {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    container-type: inline-size;
+  }
+
+  .stat__label {
+    color: var(--color-text-muted);
+    font-size: var(--text-13);
+    font-weight: var(--weight-semibold);
+  }
+
+  .stat__value {
+    font-family: var(--font-display);
+    font-size: clamp(var(--text-24), 15cqi, var(--text-40));
+    font-weight: var(--weight-bold);
+    line-height: 1;
+    letter-spacing: var(--tracking-tight);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .stat__note {
+    color: var(--color-text-faint);
+    font-size: var(--text-13);
+  }
+
+  /* Info button (docs/DESIGN.md, Help notes): a "how it works" note stays
+     hidden until it is asked for. The button sits beside the title it
+     explains; the note opens just under that title. Only its colour
+     changes: no shade behind the icon. */
+  .info {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-text-faint);
+  }
+
+  @media (hover: hover) {
+    .info:hover {
+      color: var(--color-text);
+    }
+  }
+
+  .info[aria-expanded="true"] {
+    color: var(--color-brand-text);
+  }
+
+  .info-note {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-brand-soft);
+    color: var(--color-text);
+    font-size: var(--text-14);
+  }
+
+  /* Box: opens over the screen it comes from, so the person never loses
+     their place (docs/SCREENS.md). On a phone it rises from the bottom; on
+     a laptop it opens at the right side. A <dialog> opened as a modal, so
+     the keyboard stays inside it and Escape closes it. */
+  .box {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: var(--box-max-height);
+    margin: 0;
+    padding: var(--space-3) max(var(--page-gutter), var(--safe-right))
+      calc(var(--space-6) + var(--safe-bottom)) max(var(--page-gutter), var(--safe-left));
+    overflow-y: auto;
+    border: 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-raised);
+    color: var(--color-text);
+  }
+
+  .box[open] {
+    animation: box-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .box::backdrop {
+    background: var(--color-backdrop);
+  }
+
+  /* The grip says it can be pulled down; a tap on the shade closes it. */
+  .box::before {
+    content: "";
+    display: block;
+    width: var(--box-grip-width);
+    height: var(--box-grip-height);
+    margin: 0 auto var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--color-border-strong);
+  }
+
+  .box__head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .box__title {
+    flex: 1;
+    min-width: 0;
+  }
+
+  @media (min-width: 900px) {
+    .box {
+      inset: 0 0 0 auto;
+      width: min(var(--box-width), 100vw);
+      height: 100dvh;
+      max-height: none;
+      padding: var(--space-6);
+      border-radius: var(--radius-xl) 0 0 var(--radius-xl);
+    }
+
+    .box[open] {
+      animation-name: box-slide;
+    }
+
+    .box::before {
+      display: none;
+    }
+  }
+
+  @keyframes box-rise {
+    from {
+      opacity: 0;
+      transform: translateY(12%);
+    }
+  }
+
+  @keyframes box-slide {
+    from {
+      opacity: 0;
+      transform: translateX(10%);
+    }
+  }
+
+  /* Confirmation card: one card for every question the app asks, never
+     the browser's own confirm box. Its sign shows the kind of question
+     before it is read; a red one asks before something that cannot be
+     undone easily, and its Yes is red too. */
+  .confirm {
+    width: calc(100% - var(--space-4) * 2);
+    max-width: var(--confirm-width);
+    margin: auto;
+    padding: var(--space-6);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-raised);
+    color: var(--color-text);
+    text-align: center;
+  }
+
+  .confirm::backdrop {
+    background: var(--color-backdrop);
+  }
+
+  .confirm__sign {
+    display: grid;
+    place-items: center;
+    width: var(--tap-large);
+    height: var(--tap-large);
+    margin: 0 auto var(--space-3);
+    border-radius: 50%;
+    background: var(--color-brand-soft);
+    color: var(--color-brand-text);
+  }
+
+  .confirm--danger .confirm__sign {
+    background: var(--color-danger-soft);
+    color: var(--color-danger-text);
+  }
+
+  .confirm__sign .icon {
+    width: var(--icon-tab);
+    height: var(--icon-tab);
+  }
+
+  .confirm__title {
+    font-size: var(--text-18);
+  }
+
+  .confirm__text {
+    margin: var(--space-2) 0 var(--space-6);
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+  }
+
+  /* Side by side; when the two cannot fit, Yes moves up onto its own
+     line. On a narrow phone they stack and Yes goes on top, so a thumb
+     never lands on it by habit. */
+  .confirm__actions {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    gap: var(--space-3);
+  }
+
+  .confirm__actions .btn {
+    flex: 1;
+  }
+
+  @media (max-width: 420px) {
+    .confirm__actions {
+      flex-direction: column-reverse;
+    }
+  }
+
+  /* State: a whole box that says what is true and the next step. Used for
+     an empty list, no search results, and the state pages: not found, not
+     open to your role, a form open too long, a server error. */
+  .state {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    padding: var(--space-8) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+    text-align: center;
+  }
+
+  .state__sign {
+    display: grid;
+    place-items: center;
+    width: var(--tile-size);
+    height: var(--tile-size);
+    border-radius: var(--radius-md);
+    background: var(--color-brand-soft);
+    color: var(--color-brand-text);
+  }
+
+  .state__sign .icon {
+    width: var(--icon-tile);
+    height: var(--icon-tile);
+  }
+
+  .state__title {
+    font-size: var(--text-20);
+  }
+
+  .state__text {
+    max-width: var(--text-measure);
+    color: var(--color-text-muted);
+  }
+
+  .state__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+
+  /* A small line for whoever reports the problem. Grey: colour means
+     status. */
+  .state__code {
+    color: var(--color-text-faint);
+    font-size: var(--text-13);
+  }
+
+  /* A state page: the state box alone in the middle of the screen. It needs
+     nothing from the app, so it still shows when the app itself fails. */
+  .state-page {
+    display: grid;
+    min-height: 100dvh;
+    padding: calc(var(--safe-top) + var(--kasavu-height) + var(--space-4))
+      max(var(--page-gutter), var(--safe-right)) calc(var(--safe-bottom) + var(--space-4))
+      max(var(--page-gutter), var(--safe-left));
+    place-items: center;
+  }
+
+  .state-page > .state {
+    width: 100%;
+    max-width: var(--state-width);
+  }
+}

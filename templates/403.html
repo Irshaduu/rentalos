@@ -1,0 +1,12 @@
+{% extends "state_page.html" %}
+{% load i18n icons %}
+{% comment %}
+Shown by Django when a page refuses someone (docs/DESIGN.md, Permission
+denied). None of the page's data is shown. The reason a page gives is never
+shown: it is for the code, not for the person.
+{% endcomment %}
+{% block title %}{% translate "Not open to your role" %}{% endblock %}
+{% block sign %}{% icon "lock" %}{% endblock %}
+{% block heading %}{% translate "Not open to your role" %}{% endblock %}
+{% block text %}{% translate "This page is for other roles, so nothing from it is shown. Ask the Owner if you need it." %}{% endblock %}
+{% block code %}403{% endblock %}

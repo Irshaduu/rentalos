@@ -97,3 +97,4 @@ the code (models, functions, files, addresses) and in the docs.
 | Service staff | | | Catering boys or service boys sent to an event |
 | Sign in | | log in | Start using the system |
 | Sign out | | log out | End the session on this device |
+| Start page | | home page | Where a person lands after signing in, and where a state page's button leads: Home, once it is built; until then, the first part that is live (`docs/SCREENS.md`) |

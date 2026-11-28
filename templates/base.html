@@ -1,0 +1,28 @@
+{% load i18n static %}<!doctype html>
+{% get_current_language as language %}
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{% endblock %} | RentalOS</title>
+  <link rel="preload" href="{% static 'fonts/anek-malayalam/latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  {% block css %}{% endblock %}
+  <script src="{% static 'js/busy.js' %}" type="module"></script>
+  {% block js %}{% endblock %}
+</head>
+<body>
+{% comment %}
+The page every other page builds on: the language, the design system, the
+font, the busy button (docs/DESIGN.md, Weak signal) and the kasavu border.
+It uses nothing from a request, so a state page still shows when the app
+itself fails. A page adds its own files in the css and js blocks, never
+inside the page (ADR-0010).
+{% endcomment %}
+<div class="kasavu" aria-hidden="true"></div>
+{% block body %}{% endblock %}
+</body>
+</html>

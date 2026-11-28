@@ -1,6 +1,9 @@
 # One line ending in the repository, whatever the machine.
 * text=auto eol=lf
 
+# Fonts are binary: never touched for line endings.
+*.woff2 binary
+
 # Windows-only scripts keep Windows line endings.
 *.bat text eol=crlf
 *.cmd text eol=crlf

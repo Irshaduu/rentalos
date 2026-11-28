@@ -1,0 +1,13 @@
+{% extends "state_page.html" %}
+{% load i18n icons %}
+{% comment %}
+Shown by Django when a form's safety code no longer matches (a CSRF
+failure): the page was open from before someone signed in again, often on
+a shared laptop, or the browser lost its cookies. Django gives this page no
+request. Nothing was saved, and nothing is sent again by itself.
+{% endcomment %}
+{% block title %}{% translate "This page was open too long" %}{% endblock %}
+{% block sign %}{% icon "clock" %}{% endblock %}
+{% block heading %}{% translate "This page was open too long" %}{% endblock %}
+{% block text %}{% translate "Nothing was saved. Go back, load the page again, and try once more." %}{% endblock %}
+{% block code %}403{% endblock %}

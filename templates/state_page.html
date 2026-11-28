@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}
+The layout of the state pages (docs/DESIGN.md, Screen states): one state box
+alone in the middle of the screen, with one way on, to the start page. Each
+page fills its sign, heading, words and code. Django gives 400.html and
+500.html no request and no context, so this layout uses nothing from the
+app: a plain address, the shared CSS and fixed words.
+{% endcomment %}
+{% block body %}
+<main class="state-page">
+  <div class="state">
+    <span class="state__sign">{% block sign %}{% endblock %}</span>
+    <h1 class="state__title">{% block heading %}{% endblock %}</h1>
+    <p class="state__text">{% block text %}{% endblock %}</p>
+    <div class="state__actions">
+      <a class="btn btn--primary" href="/">{% translate "Go to the start page" %}</a>
+    </div>
+    <p class="state__code">{% translate "Code" %} {% block code %}{% endblock %}</p>
+  </div>
+</main>
+{% endblock %}

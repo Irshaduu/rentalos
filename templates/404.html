@@ -1,0 +1,11 @@
+{% extends "state_page.html" %}
+{% load i18n icons %}
+{% comment %}
+Shown by Django for an address or a record that does not exist. A record is
+never deleted (docs/ARCHITECTURE.md), so the link is the likely cause.
+{% endcomment %}
+{% block title %}{% translate "Page not found" %}{% endblock %}
+{% block sign %}{% icon "file-question-mark" %}{% endblock %}
+{% block heading %}{% translate "Page not found" %}{% endblock %}
+{% block text %}{% translate "This page or record does not exist. The link may be wrong." %}{% endblock %}
+{% block code %}404{% endblock %}

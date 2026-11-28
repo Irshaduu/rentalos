@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en-in">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>The frame | RentalOS lab</title>
+  <link rel="preload" href="../../../static/fonts/anek-malayalam/latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../../static/css/tokens.css">
+  <link rel="stylesheet" href="../../../static/css/base.css">
+  <link rel="stylesheet" href="../../../static/css/components.css">
+  <link rel="stylesheet" href="../../../static/css/app.css">
+  <link rel="stylesheet" href="lab.css">
+  <script src="lab.js" type="module"></script>
+</head>
+<body class="app">
+<a class="skip-link" href="#main">Skip to the page</a>
+<div class="kasavu" aria-hidden="true"></div>
+
+<aside class="sidebar">
+  <details class="account">
+    <summary class="account__toggle">
+      <span class="avatar avatar--large" aria-hidden="true">R</span>
+      <span class="account__who"><span class="account__role">Owner</span><span class="account__name">Ramesh</span></span>
+      <svg class="icon account__chevron" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-down"></use></svg>
+    </summary>
+    <div class="account__menu">
+      <ul class="account__list" role="list">
+        <li><a class="account__link" href="#users"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#users"></use></svg>Users</a></li>
+        <li><a class="account__link" href="#sign-out"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#log-out"></use></svg>Sign out</a></li>
+      </ul>
+    </div>
+  </details>
+  <nav class="nav" aria-label="Menu">
+    <ul class="nav__list" role="list">
+      <li><a class="nav__link" href="#home"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#house"></use></svg>Home</a></li>
+      <li><a class="nav__link" href="#availability"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#calendar-days"></use></svg>Availability</a></li>
+      <li><a class="nav__link" href="#bookings" aria-current="page"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#clipboard-list"></use></svg>Bookings</a></li>
+      <li><a class="nav__link" href="#godown"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#truck"></use></svg>Godown</a></li>
+      <li><a class="nav__link" href="#accounts"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#indian-rupee"></use></svg>Accounts</a></li>
+      <li><a class="nav__link" href="#stock"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#package"></use></svg>Stock</a></li>
+    </ul>
+  </nav>
+</aside>
+
+<header class="topbar">
+  <span class="topbar__mark" aria-hidden="true"><svg class="icon"><use href="../../../static/icons/icons.svg#chafing-dish"></use></svg></span>
+  <p class="topbar__title" aria-hidden="true">Bookings</p>
+  <details class="account account--phone">
+    <summary class="account__toggle">
+      <span class="avatar" aria-hidden="true">R</span>
+      <span class="sr-only">Menu for Ramesh, Owner</span>
+    </summary>
+    <div class="account__menu">
+      <div class="account__menu-who"><span class="account__role">Owner</span><span class="account__name">Ramesh</span></div>
+      <ul class="account__list" role="list">
+        <li><a class="account__link" href="#stock"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#package"></use></svg>Stock</a></li>
+        <li><a class="account__link" href="#users"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#users"></use></svg>Users</a></li>
+        <li><a class="account__link" href="#sign-out"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#log-out"></use></svg>Sign out</a></li>
+      </ul>
+    </div>
+  </details>
+</header>
+
+<main class="main" id="main" tabindex="-1">
+  <div class="page-head">
+    <div class="page-head__titles">
+      <p class="page-head__eyebrow">RentalOS lab: the frame</p>
+      <h1>Bookings</h1>
+      <p class="page-head__sub">Estimates and bookings, by event date.</p>
+    </div>
+    <div class="page-head__actions">
+      <a class="btn" href="index.html">Back to the design system</a>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="notice" role="status"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#info"></use></svg><p class="notice__text">The Owner has six menu items. A phone shows five tabs, so Stock sits in the round button's menu, beside Users and Sign out. This is a proposal: it is decided with the menu, in the next pull request.</p></div>
+
+    <form role="search" action="#">
+      <div class="search">
+        <svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#search"></use></svg>
+        <label class="sr-only" for="q">Search the bookings</label>
+        <input class="field__input search__input" id="q" type="search" name="q" placeholder=" " autocomplete="off">
+        <button class="search__clear" type="button" aria-label="Clear the search"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#x"></use></svg></button>
+      </div>
+    </form>
+
+    <section class="card" aria-labelledby="h-dec">
+      <div class="card__head">
+        <h2 class="card__title" id="h-dec">December 2026</h2>
+        <span class="badge badge--brand">3 bookings</span>
+      </div>
+      <ul class="list" role="list">
+        <li><a class="list__row" href="#bookings"><span class="list__main"><span class="list__title">Sample Events</span><span class="list__meta"><span>Wedding reception</span><span>14 Dec 2026</span><span>Town Hall</span></span></span><span class="list__end"><span class="badge badge--success">Booked</span></span><svg class="icon list__go" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-right"></use></svg></a></li>
+        <li><a class="list__row" href="#bookings"><span class="list__main"><span class="list__title">Test Party</span><span class="list__meta"><span>Birthday lunch</span><span>18 Dec 2026</span><span>River Hall</span></span></span><span class="list__end"><span class="badge badge--warning">Estimate</span></span><svg class="icon list__go" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-right"></use></svg></a></li>
+        <li><a class="list__row" href="#bookings"><span class="list__main"><span class="list__title">Demo Caterers</span><span class="list__meta"><span>House warming</span><span>22 Dec 2026</span><span>Garden Hall</span></span></span><span class="list__end"><span class="badge badge--success">Booked</span></span><svg class="icon list__go" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-right"></use></svg></a></li>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="h-jan">
+      <div class="card__head">
+        <h2 class="card__title" id="h-jan">January 2027</h2>
+      </div>
+      <div class="state">
+        <span class="state__sign"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#clipboard-list"></use></svg></span>
+        <h3 class="state__title lab-h2">No bookings yet</h3>
+        <p class="state__text">A new estimate for January shows here.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="actionbar">
+    <p class="actionbar__grow"><strong>3 bookings</strong> in December</p>
+    <a class="btn btn--primary" href="#bookings"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#plus"></use></svg>New estimate</a>
+  </div>
+</main>
+
+<nav class="tabbar" aria-label="Menu">
+  <ul class="tabbar__list" role="list">
+    <li><a class="tabbar__tab" href="#home"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#house"></use></svg><span class="tabbar__label">Home</span></a></li>
+    <li><a class="tabbar__tab" href="#availability"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#calendar-days"></use></svg><span class="tabbar__label">Availability</span></a></li>
+    <li><a class="tabbar__tab" href="#bookings" aria-current="page"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#clipboard-list"></use></svg><span class="tabbar__label">Bookings</span></a></li>
+    <li><a class="tabbar__tab" href="#godown"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#truck"></use></svg><span class="tabbar__label">Godown</span></a></li>
+    <li><a class="tabbar__tab" href="#accounts"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#indian-rupee"></use></svg><span class="tabbar__label">Accounts</span></a></li>
+  </ul>
+</nav>
+</body>
+</html>

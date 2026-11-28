@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en-in">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Design system | RentalOS lab</title>
+  <link rel="preload" href="../../../static/fonts/anek-malayalam/latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../../static/css/tokens.css">
+  <link rel="stylesheet" href="../../../static/css/base.css">
+  <link rel="stylesheet" href="../../../static/css/components.css">
+  <link rel="stylesheet" href="lab.css">
+  <script src="lab.js" type="module"></script>
+</head>
+<body>
+<div class="kasavu" aria-hidden="true"></div>
+<main class="lab">
+
+  <header class="lab-head">
+    <div class="lab-head__text">
+      <p class="page-head__eyebrow">RentalOS lab</p>
+      <h1>Design system</h1>
+      <p class="lab-intro">Every token and component in every state: the reference to check before building a screen. The lab is never used by the app. Every name and number here is made up.</p>
+    </div>
+    <div class="lab-switch" role="group" aria-label="Colours">
+      <button class="btn" type="button" data-lab-pick="device" aria-pressed="true">Device</button>
+      <button class="btn" type="button" data-lab-pick="light" aria-pressed="false">Light</button>
+      <button class="btn" type="button" data-lab-pick="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <nav class="lab-toc" aria-label="Sections">
+    <a href="frame.html">The frame</a>
+    <a href="#colours">Colours</a>
+    <a href="#contrast">Contrast</a>
+    <a href="#type">Type</a>
+    <a href="#space">Space</a>
+    <a href="#icons">Icons</a>
+    <a href="#buttons">Buttons</a>
+    <a href="#fields">Fields</a>
+    <a href="#badges">Badges</a>
+    <a href="#notices">Notices</a>
+    <a href="#cards">Cards and lists</a>
+    <a href="#info">Info button</a>
+    <a href="#boxes">Boxes</a>
+    <a href="#states">Screen states</a>
+  </nav>
+
+  <section class="lab-section" id="colours" aria-labelledby="h-colours">
+    <h2 id="h-colours">Colours</h2>
+    <p>Kasavu: ink with a gold border. Each colour has a light and a dark value; the device's own setting picks one. Colour means a status, never decoration, and never alone.</p>
+    <div class="lab-grid">
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-page"></span><span><span class="lab-code">--color-page</span><br><span class="lab-swatch__values">#f4f4f1, dark #0d0e10</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-surface"></span><span><span class="lab-code">--color-surface</span><br><span class="lab-swatch__values">#ffffff, dark #16171a</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-surface-sunken"></span><span><span class="lab-code">--color-surface-sunken</span><br><span class="lab-swatch__values">#ecece7, dark #1e1f23</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-border"></span><span><span class="lab-code">--color-border</span><br><span class="lab-swatch__values">#e1e0da, dark #2a2b30</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-border-strong"></span><span><span class="lab-code">--color-border-strong</span><br><span class="lab-swatch__values">#c9c7bf, dark #3b3d43</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-border-control"></span><span><span class="lab-code">--color-border-control</span><br><span class="lab-swatch__values">#8d8b84, dark #6f7177</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-text"></span><span><span class="lab-code">--color-text</span><br><span class="lab-swatch__values">#17181b, dark #ededea</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-text-muted"></span><span><span class="lab-code">--color-text-muted</span><br><span class="lab-swatch__values">#45474d, dark #babbb6</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-text-faint"></span><span><span class="lab-code">--color-text-faint</span><br><span class="lab-swatch__values">#64666c, dark #8f9194</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-gold"></span><span><span class="lab-code">--color-gold</span><br><span class="lab-swatch__values">#c9a042, dark #d4ae55</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-on-gold"></span><span><span class="lab-code">--color-on-gold</span><br><span class="lab-swatch__values">#1a160c in both</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-primary"></span><span><span class="lab-code">--color-primary</span><br><span class="lab-swatch__values">#1b1c20, dark #d4ae55</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-primary-hover"></span><span><span class="lab-code">--color-primary-hover</span><br><span class="lab-swatch__values">#34363c, dark #e2c06f</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-on-primary"></span><span><span class="lab-code">--color-on-primary</span><br><span class="lab-swatch__values">#ffffff, dark #16130b</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-brand-text"></span><span><span class="lab-code">--color-brand-text</span><br><span class="lab-swatch__values">#85661c, dark #e0c271</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-brand-soft"></span><span><span class="lab-code">--color-brand-soft</span><br><span class="lab-swatch__values">#f5eedb, dark #2a2416</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-focus"></span><span><span class="lab-code">--color-focus</span><br><span class="lab-swatch__values">#85661c, dark #e0c271</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-success"></span><span><span class="lab-code">--color-success</span><br><span class="lab-swatch__values">#1e9a5a, dark #3dbb7d</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-success-text"></span><span><span class="lab-code">--color-success-text</span><br><span class="lab-swatch__values">#146c43, dark #52c98f</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-success-soft"></span><span><span class="lab-code">--color-success-soft</span><br><span class="lab-swatch__values">#e3f3ea, dark #11291c</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-warning"></span><span><span class="lab-code">--color-warning</span><br><span class="lab-swatch__values">#c97a00, dark #e09a2e</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-warning-text"></span><span><span class="lab-code">--color-warning-text</span><br><span class="lab-swatch__values">#8a5300, dark #f0b04d</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-warning-soft"></span><span><span class="lab-code">--color-warning-soft</span><br><span class="lab-swatch__values">#fcefd6, dark #2d220f</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-danger"></span><span><span class="lab-code">--color-danger</span><br><span class="lab-swatch__values">#d92d20, dark #ef5246</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-danger-text"></span><span><span class="lab-code">--color-danger-text</span><br><span class="lab-swatch__values">#b42318, dark #ff7b70</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-danger-soft"></span><span><span class="lab-code">--color-danger-soft</span><br><span class="lab-swatch__values">#fde7e4, dark #321613</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-danger-hover"></span><span><span class="lab-code">--color-danger-hover</span><br><span class="lab-swatch__values">#912018, dark #ff958c</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-on-danger"></span><span><span class="lab-code">--color-on-danger</span><br><span class="lab-swatch__values">#ffffff, dark #2a0d0a</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-sidebar"></span><span><span class="lab-code">--color-sidebar</span><br><span class="lab-swatch__values">#ffffff, dark #111214</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-sidebar-muted"></span><span><span class="lab-code">--color-sidebar-muted</span><br><span class="lab-swatch__values">#55575d, dark #8f9194</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-sidebar-active"></span><span><span class="lab-code">--color-sidebar-active</span><br><span class="lab-swatch__values">#f5eedb, dark #1f2024</span></span></div>
+    </div>
+  </section>
+
+  <section class="lab-section" id="contrast" aria-labelledby="h-contrast">
+    <h2 id="h-contrast">Contrast</h2>
+    <p>Worked out live in this tab, for the colours shown now. Switch to dark to see the dark values. Words need 4.5 to 1; the edge of a box and the focus ring need 3 to 1 (WCAG 2.2 AA).</p>
+    <div class="lab-table" role="region" aria-label="Contrast of each pair" tabindex="0">
+      <table>
+        <thead>
+          <tr><th scope="col">Sample</th><th scope="col">Colour</th><th scope="col">On</th><th scope="col">Needs</th><th scope="col">Now</th><th scope="col">Result</th></tr>
+        </thead>
+        <tbody>
+          <tr data-lab-text="--color-text" data-lab-on="--color-page" data-lab-needs="4.5"><td><span class="lab-pair__sample">Rent</span></td><td class="lab-code">text</td><td class="lab-code">page</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-text-muted" data-lab-on="--color-page" data-lab-needs="4.5"><td><span class="lab-pair__sample">Rent</span></td><td class="lab-code">text-muted</td><td class="lab-code">page</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-text-faint" data-lab-on="--color-page" data-lab-needs="4.5"><td><span class="lab-pair__sample">Rent</span></td><td class="lab-code">text-faint</td><td class="lab-code">page</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-text-faint" data-lab-on="--color-surface-sunken" data-lab-needs="4.5"><td><span class="lab-pair__sample">Rent</span></td><td class="lab-code">text-faint</td><td class="lab-code">surface-sunken</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-brand-text" data-lab-on="--color-page" data-lab-needs="4.5"><td><span class="lab-pair__sample">Rent</span></td><td class="lab-code">brand-text</td><td class="lab-code">page</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-brand-text" data-lab-on="--color-brand-soft" data-lab-needs="4.5"><td><span class="lab-pair__sample">Rent</span></td><td class="lab-code">brand-text</td><td class="lab-code">brand-soft</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-on-primary" data-lab-on="--color-primary" data-lab-needs="4.5"><td><span class="lab-pair__sample">Save</span></td><td class="lab-code">on-primary</td><td class="lab-code">primary</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-on-primary" data-lab-on="--color-primary-hover" data-lab-needs="4.5"><td><span class="lab-pair__sample">Save</span></td><td class="lab-code">on-primary</td><td class="lab-code">primary-hover</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-on-danger" data-lab-on="--color-danger-text" data-lab-needs="4.5"><td><span class="lab-pair__sample">Cancel</span></td><td class="lab-code">on-danger</td><td class="lab-code">danger-text</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-on-danger" data-lab-on="--color-danger-hover" data-lab-needs="4.5"><td><span class="lab-pair__sample">Cancel</span></td><td class="lab-code">on-danger</td><td class="lab-code">danger-hover</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-on-gold" data-lab-on="--color-gold" data-lab-needs="4.5"><td><span class="lab-pair__sample">R</span></td><td class="lab-code">on-gold</td><td class="lab-code">gold</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-success-text" data-lab-on="--color-success-soft" data-lab-needs="4.5"><td><span class="lab-pair__sample">Active</span></td><td class="lab-code">success-text</td><td class="lab-code">success-soft</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-warning-text" data-lab-on="--color-warning-soft" data-lab-needs="4.5"><td><span class="lab-pair__sample">Due</span></td><td class="lab-code">warning-text</td><td class="lab-code">warning-soft</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-danger-text" data-lab-on="--color-danger-soft" data-lab-needs="4.5"><td><span class="lab-pair__sample">Late</span></td><td class="lab-code">danger-text</td><td class="lab-code">danger-soft</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-danger-text" data-lab-on="--color-surface" data-lab-needs="4.5"><td><span class="lab-pair__sample">Fix</span></td><td class="lab-code">danger-text</td><td class="lab-code">surface</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-text" data-lab-on="--color-warning-soft" data-lab-needs="4.5"><td><span class="lab-pair__sample">Short</span></td><td class="lab-code">text</td><td class="lab-code">warning-soft</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-sidebar-muted" data-lab-on="--color-sidebar" data-lab-needs="4.5"><td><span class="lab-pair__sample">Stock</span></td><td class="lab-code">sidebar-muted</td><td class="lab-code">sidebar</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-sidebar-muted" data-lab-on="--color-sidebar-active" data-lab-needs="4.5"><td><span class="lab-pair__sample">Stock</span></td><td class="lab-code">sidebar-muted</td><td class="lab-code">sidebar-active</td><td>4.5</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-border-control" data-lab-on="--color-surface" data-lab-needs="3" data-lab-kind="edge"><td><span class="lab-pair__sample">Edge</span></td><td class="lab-code">border-control</td><td class="lab-code">surface</td><td>3</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-border-control" data-lab-on="--color-page" data-lab-needs="3" data-lab-kind="edge"><td><span class="lab-pair__sample">Edge</span></td><td class="lab-code">border-control</td><td class="lab-code">page</td><td>3</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-focus" data-lab-on="--color-surface" data-lab-needs="3" data-lab-kind="edge"><td><span class="lab-pair__sample">Ring</span></td><td class="lab-code">focus</td><td class="lab-code">surface</td><td>3</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+          <tr data-lab-text="--color-focus" data-lab-on="--color-page" data-lab-needs="3" data-lab-kind="edge"><td><span class="lab-pair__sample">Ring</span></td><td class="lab-code">focus</td><td class="lab-code">page</td><td>3</td><td class="lab-pair__ratio num"></td><td class="lab-pair__result"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="lab-section" id="type" aria-labelledby="h-type">
+    <h2 id="h-type">Type</h2>
+    <p>Headings and big numbers in Anek Malayalam; every other word in the device's own font. On a slow first visit a heading stays in the device's font, so nothing jumps.</p>
+    <div class="card lab-type">
+      <div class="lab-type__row"><span class="lab-label">Page title, 30</span><p class="lab-h1">Bookings</p></div>
+      <div class="lab-type__row"><span class="lab-label">Section, 20</span><h3 class="lab-h2">Coming back today</h3></div>
+      <div class="lab-type__row"><span class="lab-label">Card title, 18</span><h3 class="card__title lab-h2">Serving counters</h3></div>
+      <div class="lab-type__row"><span class="lab-label">Small heading, 16</span><h3>Pieces at events now</h3></div>
+      <div class="lab-type__row"><span class="lab-label">Body, 16</span><p>The godown checks every piece that comes back, in the order of its Loading Sheet.</p></div>
+      <div class="lab-type__row"><span class="lab-label">Muted, 16</span><p class="page-head__sub">Estimates and bookings, by event date.</p></div>
+      <div class="lab-type__row"><span class="lab-label">Small, 13</span><p class="field__hint">Added by Anjali on 3 Oct 2026, 3:05 PM.</p></div>
+      <div class="lab-type__row"><span class="lab-label">Label, 12</span><p class="page-head__eyebrow">Booking 1042</p></div>
+      <div class="lab-type__row"><span class="lab-label">Big number, 40</span><p class="stat__value num">₹45,23,678</p></div>
+      <div class="lab-type__row"><span class="lab-label">Malayalam</span><p lang="ml">മലയാളം</p></div>
+    </div>
+  </section>
+
+  <section class="lab-section" id="space" aria-labelledby="h-space">
+    <h2 id="h-space">Space and corners</h2>
+    <div class="lab-grid lab-grid--wide">
+      <div class="card lab-space">
+        <div class="lab-space__row"><span class="lab-code">--space-1, 4</span><span class="lab-space__bar lab-space__bar--1"></span></div>
+        <div class="lab-space__row"><span class="lab-code">--space-2, 8</span><span class="lab-space__bar lab-space__bar--2"></span></div>
+        <div class="lab-space__row"><span class="lab-code">--space-3, 12</span><span class="lab-space__bar lab-space__bar--3"></span></div>
+        <div class="lab-space__row"><span class="lab-code">--space-4, 16</span><span class="lab-space__bar lab-space__bar--4"></span></div>
+        <div class="lab-space__row"><span class="lab-code">--space-5, 20</span><span class="lab-space__bar lab-space__bar--5"></span></div>
+        <div class="lab-space__row"><span class="lab-code">--space-6, 24</span><span class="lab-space__bar lab-space__bar--6"></span></div>
+        <div class="lab-space__row"><span class="lab-code">--space-7, 32</span><span class="lab-space__bar lab-space__bar--7"></span></div>
+        <div class="lab-space__row"><span class="lab-code">--space-8, 48</span><span class="lab-space__bar lab-space__bar--8"></span></div>
+      </div>
+      <div class="card stack">
+        <div class="lab-corners">
+          <span class="lab-corner lab-corner--sm">sm, 8</span>
+          <span class="lab-corner lab-corner--md">md, 12</span>
+          <span class="lab-corner lab-corner--lg">lg, 16</span>
+          <span class="lab-corner lab-corner--xl">xl, 22</span>
+          <span class="lab-corner lab-corner--pill">pill</span>
+        </div>
+        <p class="field__hint">Every control is at least 44 pixels tall and wide (--tap-min); a large button is 52.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="lab-section" id="icons" aria-labelledby="h-icons">
+    <h2 id="h-icons">Icons</h2>
+    <p>Lucide 1.59.0, only the icons we use, from static/icons/icons.svg. The chafing dish is ours, drawn in the same style. An icon never carries meaning alone: a word sits next to it, or a label for a screen reader.</p>
+    <div class="lab-icons">
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#calendar-days"></use></svg><span class="lab-code">calendar-days</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#chafing-dish"></use></svg><span class="lab-code">chafing-dish</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#check"></use></svg><span class="lab-code">check</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-down"></use></svg><span class="lab-code">chevron-down</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-right"></use></svg><span class="lab-code">chevron-right</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#circle-alert"></use></svg><span class="lab-code">circle-alert</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#circle-check"></use></svg><span class="lab-code">circle-check</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#clipboard-list"></use></svg><span class="lab-code">clipboard-list</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#clock"></use></svg><span class="lab-code">clock</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#file-question-mark"></use></svg><span class="lab-code">file-question-mark</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#house"></use></svg><span class="lab-code">house</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#indian-rupee"></use></svg><span class="lab-code">indian-rupee</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#info"></use></svg><span class="lab-code">info</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#lock"></use></svg><span class="lab-code">lock</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#log-out"></use></svg><span class="lab-code">log-out</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#package"></use></svg><span class="lab-code">package</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#pencil"></use></svg><span class="lab-code">pencil</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#plus"></use></svg><span class="lab-code">plus</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#search"></use></svg><span class="lab-code">search</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#search-x"></use></svg><span class="lab-code">search-x</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#triangle-alert"></use></svg><span class="lab-code">triangle-alert</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#truck"></use></svg><span class="lab-code">truck</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#users"></use></svg><span class="lab-code">users</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#wifi-off"></use></svg><span class="lab-code">wifi-off</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#x"></use></svg><span class="lab-code">x</span></span>
+    </div>
+  </section>
+
+  <section class="lab-section" id="buttons" aria-labelledby="h-buttons">
+    <h2 id="h-buttons">Buttons</h2>
+    <div>
+      <p class="lab-label">Kinds</p>
+      <div class="cluster">
+        <button class="btn btn--primary" type="button"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#check"></use></svg>Save</button>
+        <button class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#pencil"></use></svg>Edit</button>
+        <button class="btn btn--quiet" type="button">Go back</button>
+        <button class="btn btn--danger" type="button">Cancel booking</button>
+        <button class="btn btn--icon" type="button" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#x"></use></svg></button>
+      </div>
+    </div>
+    <div>
+      <p class="lab-label">Sizes</p>
+      <div class="cluster">
+        <button class="btn btn--primary btn--large" type="button"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#plus"></use></svg>Add the first item</button>
+        <a class="btn" href="#buttons">A link that looks like a button</a>
+      </div>
+    </div>
+    <div class="lab-narrow">
+      <p class="lab-label">Full width</p>
+      <button class="btn btn--primary btn--large btn--block" type="button">Sign in</button>
+    </div>
+    <div>
+      <p class="lab-label">Saving, and not allowed now</p>
+      <div class="cluster">
+        <button class="btn btn--primary" type="button" aria-busy="true"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#check"></use></svg>Save</button>
+        <button class="btn" type="button" aria-busy="true">Mark Out</button>
+        <button class="btn" type="button" disabled>Make the final bill</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="lab-section" id="fields" aria-labelledby="h-fields">
+    <h2 id="h-fields">Fields</h2>
+    <p>Every box has a visible label. A box for money or pieces is a text box with a number keypad, never a number box. What was typed stays when there is an error.</p>
+    <form class="lab-grid" action="#" novalidate>
+      <div class="field">
+        <label class="field__label" for="f-name">Customer name</label>
+        <input class="field__input" id="f-name" name="name" autocomplete="off" value="Sample Events" aria-describedby="f-name-hint">
+        <p class="field__hint" id="f-name-hint">As the customer writes it.</p>
+      </div>
+      <div class="field">
+        <label class="field__label" for="f-phone">Phone</label>
+        <input class="field__input" id="f-phone" name="phone" inputmode="tel" autocomplete="off" value="90000 00001">
+      </div>
+      <div class="field">
+        <label class="field__label" for="f-rent">Rent for one piece</label>
+        <input class="field__input field__input--number" id="f-rent" name="rent" inputmode="decimal" autocomplete="off" value="1250.50" aria-describedby="f-rent-hint">
+        <p class="field__hint" id="f-rent-hint">In rupees, a plain number.</p>
+      </div>
+      <div class="field">
+        <label class="field__label" for="f-pieces">Pieces</label>
+        <input class="field__input field__input--number" id="f-pieces" name="pieces" inputmode="numeric" autocomplete="off" value="40">
+      </div>
+      <div class="field">
+        <label class="field__label" for="f-role">Role</label>
+        <span class="select">
+          <select class="field__input" id="f-role" name="role">
+            <option>Owner</option>
+            <option selected>Office Staff</option>
+            <option>Godown Manager</option>
+            <option>Accountant</option>
+          </select>
+        </span>
+      </div>
+      <div class="field">
+        <label class="field__label" for="f-note">Note</label>
+        <textarea class="field__input" id="f-note" name="note">Bring the long cloths for the main counter.</textarea>
+      </div>
+      <div class="field">
+        <label class="field__label" for="f-bad">Pieces</label>
+        <input class="field__input field__input--number" id="f-bad" name="bad" inputmode="numeric" autocomplete="off" value="4O" aria-invalid="true" aria-describedby="f-bad-error">
+        <p class="field__error" id="f-bad-error"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#circle-alert"></use></svg>Use numbers only. This has the letter O.</p>
+      </div>
+      <div class="field">
+        <label class="field__label" for="f-off">Added by</label>
+        <input class="field__input" id="f-off" name="off" value="Anjali" disabled>
+      </div>
+    </form>
+    <div>
+      <p class="lab-label">Search: empty, then with words typed</p>
+      <div class="lab-grid">
+        <form role="search" action="#">
+          <div class="search">
+            <svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#search"></use></svg>
+            <label class="sr-only" for="q-empty">Search the stock</label>
+            <input class="field__input search__input" id="q-empty" type="search" name="q" placeholder=" " autocomplete="off">
+            <button class="search__clear" type="button" aria-label="Clear the search"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#x"></use></svg></button>
+          </div>
+        </form>
+        <form role="search" action="#">
+          <div class="search">
+            <svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#search"></use></svg>
+            <label class="sr-only" for="q-typed">Search the stock</label>
+            <input class="field__input search__input" id="q-typed" type="search" name="q" placeholder=" " autocomplete="off" value="chafing">
+            <button class="search__clear" type="button" aria-label="Clear the search"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#x"></use></svg></button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="lab-section" id="badges" aria-labelledby="h-badges">
+    <h2 id="h-badges">Badges</h2>
+    <p>A state that cannot be tapped. The word carries the meaning, so it prints in black and white.</p>
+    <div class="cluster">
+      <span class="badge badge--success">Active</span>
+      <span class="badge">Turned off</span>
+      <span class="badge badge--brand">Booked</span>
+      <span class="badge badge--warning">Due today</span>
+      <span class="badge badge--danger">Not back yet</span>
+    </div>
+  </section>
+
+  <section class="lab-section" id="notices" aria-labelledby="h-notices">
+    <h2 id="h-notices">Notices</h2>
+    <p>The answer to what just happened, at the top of the page. It stays until the next page, so nobody misses it.</p>
+    <div class="stack">
+      <div class="notice notice--success" role="status"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#circle-check"></use></svg><p class="notice__text">Saved. Divya can sign in now.</p></div>
+      <div class="notice" role="status"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#info"></use></svg><p class="notice__text">Someone changed this booking while you had it open. You now see their change.</p></div>
+      <div class="notice notice--warning" role="status"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#triangle-alert"></use></svg><p class="notice__text">8 pieces short on 14 Dec 2026. Borrow them, or change the booking.</p></div>
+      <div class="notice notice--danger" role="status"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#circle-alert"></use></svg><p class="notice__text">Not saved. Two boxes need a fix: see the red words under them.</p></div>
+      <div class="notice notice--danger" role="status"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#wifi-off"></use></svg><p class="notice__text">No internet, so this was not saved. Nothing is sent again by itself: try again when the signal is back.</p></div>
+    </div>
+  </section>
+
+  <section class="lab-section" id="cards" aria-labelledby="h-cards">
+    <h2 id="h-cards">Cards and lists</h2>
+    <div class="lab-grid lab-grid--wide">
+      <section class="card" aria-labelledby="lab-users">
+        <div class="card__head">
+          <h3 class="card__title lab-h2" id="lab-users">Users</h3>
+          <button class="btn btn--primary" type="button"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#plus"></use></svg>Add a user</button>
+        </div>
+        <ul class="list" role="list">
+          <li><a class="list__row" href="#cards"><span class="list__main"><span class="list__title">Ramesh</span><span class="list__meta"><span>Owner</span><span class="num">90000 00001</span></span></span><span class="list__end"><span class="badge badge--success">Active</span></span><svg class="icon list__go" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-right"></use></svg></a></li>
+          <li><a class="list__row" href="#cards"><span class="list__main"><span class="list__title">Anjali</span><span class="list__meta"><span>Office Staff</span><span class="num">90000 00002</span></span></span><span class="list__end"><span class="badge badge--success">Active</span></span><svg class="icon list__go" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-right"></use></svg></a></li>
+          <li><a class="list__row" href="#cards"><span class="list__main"><span class="list__title">Vinod</span><span class="list__meta"><span>Godown Manager</span><span class="num">90000 00003</span></span></span><span class="list__end"><span class="badge badge--success">Active</span></span><svg class="icon list__go" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-right"></use></svg></a></li>
+          <li><a class="list__row" href="#cards"><span class="list__main"><span class="list__title">Divya</span><span class="list__meta"><span>Accountant</span><span class="num">90000 00004</span></span></span><span class="list__end"><span class="badge">Turned off</span></span><svg class="icon list__go" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-right"></use></svg></a></li>
+        </ul>
+      </section>
+      <section class="card" aria-labelledby="lab-person">
+        <div class="card__head">
+          <h3 class="card__title lab-h2" id="lab-person">Ramesh</h3>
+          <span class="badge badge--success">Active</span>
+        </div>
+        <p class="card__note">The Owner sees and does everything.</p>
+        <dl class="pairs">
+          <div><dt>Role</dt><dd>Owner</dd></div>
+          <div><dt>Phone</dt><dd class="num">90000 00001</dd></div>
+          <div><dt>Added</dt><dd>3 Oct 2026</dd></div>
+          <div><dt>Last signed in</dt><dd>28 Nov 2026, 3:05 PM</dd></div>
+        </dl>
+      </section>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="stat__label">Bookings this month</span><span class="stat__value num">18</span><span class="stat__note">4 more than last month</span></div>
+      <div class="stat"><span class="stat__label">Balance due</span><span class="stat__value num">₹1,47,500</span><span class="stat__note">From 6 customers</span></div>
+      <div class="stat"><span class="stat__label">Free on 14 Dec</span><span class="stat__value num">60</span><span class="stat__note">Of 240 pieces owned</span></div>
+    </div>
+  </section>
+
+  <section class="lab-section" id="info" aria-labelledby="h-info">
+    <h2 id="h-info">Info button</h2>
+    <p>A note a person does not need to fill the form right stays behind the button. A tap shows it under its title; another tap hides it.</p>
+    <div class="lab-grid">
+      <div class="field">
+        <div class="lab-title-row">
+          <label class="field__label" for="f-rent-2">Rent for one piece</label>
+          <button class="info" type="button" aria-expanded="false" aria-controls="note-1" aria-label="How the rent works"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#info"></use></svg></button>
+        </div>
+        <p class="info-note" id="note-1" hidden>A saved estimate or booking keeps its rent. A new rent counts only for new estimates.</p>
+        <input class="field__input field__input--number" id="f-rent-2" inputmode="decimal" autocomplete="off" value="1250">
+      </div>
+      <div class="field">
+        <div class="lab-title-row">
+          <label class="field__label" for="f-buy">Purchase price</label>
+          <button class="info" type="button" aria-expanded="true" aria-controls="note-2" aria-label="How the purchase price is used"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#info"></use></svg></button>
+        </div>
+        <p class="info-note" id="note-2">It is what a missing piece is charged at. Only the Owner and the Accountant see it.</p>
+        <input class="field__input field__input--number" id="f-buy" inputmode="decimal" autocomplete="off" value="3400">
+      </div>
+    </div>
+  </section>
+
+  <section class="lab-section" id="boxes" aria-labelledby="h-boxes">
+    <h2 id="h-boxes">Boxes</h2>
+    <p>A box opens over the screen it comes from: from the bottom on a phone, at the right side on a laptop. A question is asked in a card in the middle, never in the browser's own box.</p>
+    <div class="cluster">
+      <button class="btn" type="button" data-lab-open="box-1">Open a box</button>
+      <button class="btn" type="button" data-lab-open="confirm-1">Ask to confirm</button>
+      <button class="btn" type="button" data-lab-open="confirm-2">Ask before a red action</button>
+    </div>
+    <dialog class="box" id="box-1" aria-labelledby="box-1-title">
+      <div class="box__head">
+        <h2 class="box__title" id="box-1-title">Chafing dish</h2>
+        <button class="btn btn--icon" type="button" aria-label="Close" data-lab-close><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#x"></use></svg></button>
+      </div>
+      <div class="stack">
+        <dl class="pairs">
+          <div><dt>Rent</dt><dd class="num">₹250</dd></div>
+          <div><dt>Pieces owned</dt><dd class="num">40</dd></div>
+          <div><dt>At events now</dt><dd class="num">12</dd></div>
+          <div><dt>In the godown</dt><dd class="num">28</dd></div>
+        </dl>
+        <div class="notice notice--warning" role="status"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#triangle-alert"></use></svg><p class="notice__text">8 pieces short on 14 Dec 2026.</p></div>
+        <button class="btn btn--primary btn--block" type="button" data-lab-close>Done</button>
+      </div>
+    </dialog>
+    <dialog class="confirm" id="confirm-1" aria-labelledby="confirm-1-title" aria-describedby="confirm-1-text">
+      <div class="confirm__sign"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#info"></use></svg></div>
+      <h2 class="confirm__title" id="confirm-1-title">Save the new rent?</h2>
+      <p class="confirm__text" id="confirm-1-text">New estimates use ₹1,250. Saved estimates and bookings keep their rent.</p>
+      <div class="confirm__actions">
+        <button class="btn" type="button" data-lab-close>Go back</button>
+        <button class="btn btn--primary" type="button" data-lab-close>Yes, save</button>
+      </div>
+    </dialog>
+    <dialog class="confirm confirm--danger" id="confirm-2" aria-labelledby="confirm-2-title" aria-describedby="confirm-2-text">
+      <div class="confirm__sign"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#circle-alert"></use></svg></div>
+      <h2 class="confirm__title" id="confirm-2-title">Turn off Divya?</h2>
+      <p class="confirm__text" id="confirm-2-text">Divya cannot sign in until the Owner turns this user on again. Every record stays.</p>
+      <div class="confirm__actions">
+        <button class="btn" type="button" data-lab-close>Keep on</button>
+        <button class="btn btn--danger" type="button" data-lab-close>Turn off</button>
+      </div>
+    </dialog>
+  </section>
+
+  <section class="lab-section" id="states" aria-labelledby="h-states">
+    <h2 id="h-states">Screen states</h2>
+    <p>Each state is designed once, and every screen uses it (docs/DESIGN.md). The state pages are the same box, alone in the middle of the screen.</p>
+    <div class="lab-grid lab-grid--wide">
+      <div>
+        <p class="lab-label">Loading, or a slow network</p>
+        <div class="card stack">
+          <button class="btn btn--primary btn--block" type="button" aria-busy="true"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#check"></use></svg>Save the booking</button>
+          <p class="field__hint">The button stays locked until the answer comes. The server never saves the same thing twice.</p>
+        </div>
+      </div>
+      <div>
+        <p class="lab-label">Session expired, on the sign-in page</p>
+        <div class="notice notice--warning" role="status"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#clock"></use></svg><p class="notice__text">You were signed out, so your last change was not saved. Sign in, then make it again.</p></div>
+      </div>
+      <div>
+        <p class="lab-label">Empty</p>
+        <div class="state">
+          <span class="state__sign"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#package"></use></svg></span>
+          <h3 class="state__title lab-h2">No items yet</h3>
+          <p class="state__text">Start with the items that go on almost every booking. The rest can follow.</p>
+          <div class="state__actions"><button class="btn btn--primary" type="button"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#plus"></use></svg>Add the first item</button></div>
+        </div>
+      </div>
+      <div>
+        <p class="lab-label">No search results</p>
+        <div class="state">
+          <span class="state__sign"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#search-x"></use></svg></span>
+          <h3 class="state__title lab-h2">Nothing matched "chafin"</h3>
+          <p class="state__text">Check the spelling, or clear the search to see every item.</p>
+          <div class="state__actions"><button class="btn" type="button">Clear the search</button></div>
+        </div>
+      </div>
+      <div>
+        <p class="lab-label">Page not found</p>
+        <div class="state">
+          <span class="state__sign"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#file-question-mark"></use></svg></span>
+          <h3 class="state__title lab-h2">Page not found</h3>
+          <p class="state__text">This page or record does not exist. The link may be wrong.</p>
+          <div class="state__actions"><a class="btn btn--primary" href="#states">Go to the start page</a></div>
+          <p class="state__code">Code 404</p>
+        </div>
+      </div>
+      <div>
+        <p class="lab-label">Not open to your role</p>
+        <div class="state">
+          <span class="state__sign"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#lock"></use></svg></span>
+          <h3 class="state__title lab-h2">Not open to your role</h3>
+          <p class="state__text">This page is for other roles, so nothing from it is shown. Ask the Owner if you need it.</p>
+          <div class="state__actions"><a class="btn btn--primary" href="#states">Go to the start page</a></div>
+          <p class="state__code">Code 403</p>
+        </div>
+      </div>
+      <div>
+        <p class="lab-label">A form open too long</p>
+        <div class="state">
+          <span class="state__sign"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#clock"></use></svg></span>
+          <h3 class="state__title lab-h2">This page was open too long</h3>
+          <p class="state__text">Nothing was saved. Go back, load the page again, and try once more.</p>
+          <div class="state__actions"><a class="btn btn--primary" href="#states">Go to the start page</a></div>
+          <p class="state__code">Code 403</p>
+        </div>
+      </div>
+      <div>
+        <p class="lab-label">Server error</p>
+        <div class="state">
+          <span class="state__sign"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#circle-alert"></use></svg></span>
+          <h3 class="state__title lab-h2">Something went wrong</h3>
+          <p class="state__text">Nothing was saved. Please try again in a minute.</p>
+          <div class="state__actions"><a class="btn btn--primary" href="#states">Go to the start page</a></div>
+          <p class="state__code">Code 500</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

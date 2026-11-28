@@ -1,0 +1,209 @@
+/*
+ * Design tokens (ADR-0010). Every colour and size has its name here, and
+ * nowhere else: every other file uses these names, never a raw value.
+ *
+ * The look is Kasavu: ink with a gold border, like a kasavu mundu (chosen
+ * by the client). Each colour gives its light value, then its dark value:
+ * light-dark() picks one from the device's own setting, so dark mode needs
+ * no second list. Text colours meet WCAG 2.2 AA (4.5 to 1) on the surfaces
+ * they sit on; control edges and the focus ring meet 3 to 1. Measured in
+ * the lab (design/lab/system/).
+ */
+
+/* The order of the layers, lowest first. A later layer always wins. */
+@layer reset, base, components, page;
+
+/* Inside a layer on purpose: styles outside every layer beat all layers,
+   so unlayered tokens could never be changed by a page. */
+@layer base {
+  :root {
+    /* Light or dark, from the device's own setting. */
+    color-scheme: light dark;
+
+    /* Colour: surfaces and lines */
+    --color-page: light-dark(#f4f4f1, #0d0e10);
+    --color-surface: light-dark(#ffffff, #16171a);
+    --color-surface-sunken: light-dark(#ecece7, #1e1f23);
+    --color-border: light-dark(#e1e0da, #2a2b30);
+    --color-border-strong: light-dark(#c9c7bf, #3b3d43);
+    /* The edge of a box or a button: 3 to 1 on the page and the surface */
+    --color-border-control: light-dark(#8d8b84, #6f7177);
+
+    /* Colour: text */
+    --color-text: light-dark(#17181b, #ededea);
+    --color-text-muted: light-dark(#45474d, #babbb6);
+    --color-text-faint: light-dark(#64666c, #8f9194);
+
+    /* Colour: Kasavu. Ink buttons in light mode, gold ones in dark mode;
+       the gold lines and marks in both. */
+    --color-gold: light-dark(#c9a042, #d4ae55);
+    --color-on-gold: #1a160c;
+    --color-primary: light-dark(#1b1c20, #d4ae55);
+    --color-primary-hover: light-dark(#34363c, #e2c06f);
+    --color-on-primary: light-dark(#ffffff, #16130b);
+    --color-brand-text: light-dark(#85661c, #e0c271);
+    --color-brand-soft: light-dark(#f5eedb, #2a2416);
+    --color-focus: light-dark(#85661c, #e0c271);
+
+    /* Colour: status. Always shown with its word, never alone: the Loading
+       Sheet and the bills print in black and white. The plain tone is a
+       dot or a fill; text is for words; soft is a tinted background. */
+    --color-success: light-dark(#1e9a5a, #3dbb7d);
+    --color-success-text: light-dark(#146c43, #52c98f);
+    --color-success-soft: light-dark(#e3f3ea, #11291c);
+    --color-warning: light-dark(#c97a00, #e09a2e);
+    --color-warning-text: light-dark(#8a5300, #f0b04d);
+    --color-warning-soft: light-dark(#fcefd6, #2d220f);
+    --color-danger: light-dark(#d92d20, #ef5246);
+    --color-danger-text: light-dark(#b42318, #ff7b70);
+    --color-danger-soft: light-dark(#fde7e4, #321613);
+    /* A red button takes the text red, so its words pass AA in both
+       modes; in dark mode its words are dark. */
+    --color-danger-hover: light-dark(#912018, #ff958c);
+    --color-on-danger: light-dark(#ffffff, #2a0d0a);
+
+    /* Colour: the sidebar on a laptop */
+    --color-sidebar: light-dark(#ffffff, #111214);
+    --color-sidebar-muted: light-dark(#55575d, #8f9194);
+    --color-sidebar-active: light-dark(#f5eedb, #1f2024);
+
+    /* Colour: behind an open box, a pressed row, and the shadows */
+    --color-backdrop: light-dark(rgb(23 24 27 / 0.45), rgb(0 0 0 / 0.6));
+    --color-press: light-dark(rgb(23 24 27 / 0.05), rgb(255 255 255 / 0.05));
+    --shadow-card:
+      0 1px 2px light-dark(rgb(23 24 27 / 0.06), rgb(0 0 0 / 0.4)),
+      0 4px 14px light-dark(rgb(23 24 27 / 0.06), rgb(0 0 0 / 0.35));
+    --shadow-raised: 0 12px 44px light-dark(rgb(23 24 27 / 0.2), rgb(0 0 0 / 0.6));
+
+    /* The kasavu border: two gold lines across the top of every page */
+    --kasavu-height: 5px;
+    --kasavu-lines: linear-gradient(
+      var(--color-gold) 0 2px,
+      transparent 2px 3px,
+      var(--color-gold) 3px 4px,
+      transparent 4px
+    );
+
+    /* Type. Body text: each device's own font, so there is no file to wait
+       for, and every device has a font for Malayalam. Headings and big
+       numbers: Anek Malayalam, kept in the repo (ADR-0017). */
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    --font-display: "Anek Malayalam", system-ui, -apple-system, "Segoe UI", Roboto,
+      "Noto Sans", sans-serif;
+
+    /* Sizes are named after their pixels at the device's normal text size;
+       they grow when a person sets bigger text. A box never goes below 16:
+       an iPhone zooms in on a smaller one. */
+    --text-12: 0.75rem;
+    --text-13: 0.8125rem;
+    --text-14: 0.875rem;
+    --text-16: 1rem;
+    --text-18: 1.125rem;
+    --text-20: 1.25rem;
+    --text-24: 1.5rem;
+    --text-30: 1.875rem;
+    --text-40: 2.5rem;
+
+    --weight-normal: 400;
+    --weight-medium: 500;
+    --weight-semibold: 600;
+    --weight-heading: 650;
+    --weight-bold: 700;
+
+    --leading-tight: 1.12;
+    --leading-snug: 1.3;
+    --leading-normal: 1.5;
+
+    --tracking-heading: -0.005em;
+    --tracking-tight: -0.02em;
+    /* Small capital labels */
+    --tracking-wide: 0.06em;
+
+    /* Space: steps of 4 pixels */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-7: 32px;
+    --space-8: 48px;
+
+    /* Corners */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 22px;
+    --radius-pill: 999px;
+
+    /* Touch: every control is at least this tall (docs/DESIGN.md) */
+    --tap-min: 44px;
+    --tap-large: 52px;
+    --focus-width: 3px;
+
+    /* Icons (ADR-0016): Lucide's own line width. An icon takes the size of
+       the text beside it, unless its place sets one. */
+    --icon-stroke: 2;
+    --icon-size: 1.25em;
+    --icon-nav: 20px;
+    --icon-tab: 22px;
+    --icon-tile: 28px;
+
+    /* The phone's notch and home bar: 0 on a device without them */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+
+    /* The frame: sidebar, top bar, tab bar and the page's width */
+    --sidebar-width: 252px;
+    --topbar-height: 56px;
+    --tabbar-height: 64px;
+    /* A tab's word shrinks a little on a narrow phone, so five fit */
+    --text-tab: clamp(0.625rem, 3.2vw, 0.75rem);
+    --tab-mark-width: 28px;
+    --tab-mark-height: 3px;
+    --nav-dot-size: 6px;
+    --avatar-size: 36px;
+    --avatar-size-lg: 40px;
+    --menu-width: 240px;
+    --mark-size: 34px;
+    --mark-radius: 10px;
+    --mark-stroke: 1.6;
+    --page-max-width: 1180px;
+    --page-gutter: 16px;
+    --page-gutter-wide: 32px;
+    --page-head-min-width: 280px;
+    --actionbar-grow-min: 160px;
+    /* Room the focus keeps above the action bar. Measured: 105 pixels on a
+       320-pixel phone, where its words take two lines; 69 on a laptop. */
+    --actionbar-clear: 120px;
+
+    /* Components */
+    --field-gap: 6px;
+    --field-min-width: 240px;
+    --textarea-min-height: 96px;
+    --badge-height: 26px;
+    --badge-padding: 10px;
+    --badge-dot-size: 7px;
+    --spinner-size: 16px;
+    --row-min-height: 64px;
+    --tile-size: 64px;
+    --stat-min-width: 200px;
+    --pair-min-width: 160px;
+    --box-width: 460px;
+    --box-max-height: 88dvh;
+    --box-grip-width: 40px;
+    --box-grip-height: 4px;
+    --confirm-width: 380px;
+    --state-width: 500px;
+    --text-measure: 42ch;
+  }
+
+  /* Paper is always light: a printed page never takes dark mode. */
+  @media print {
+    :root {
+      color-scheme: light;
+    }
+  }
+}

@@ -5,8 +5,9 @@ date, estimates and bookings, the godown's loading and return, final bills
 and payments.
 
 > **Status: step 1, the core base, has begun.** Tools, code checks, CI,
-> the safe Django base and the business base are in place, and the whole
-> system is mapped; there is no business page yet. See [the plan](docs/PLAN.md).
+> the safe Django base, the business base and the page base (the design
+> system, its lab and the state pages) are in place, and the whole system
+> is mapped; there is no business page yet. See [the plan](docs/PLAN.md).
 
 ## Run it locally
 
@@ -25,6 +26,8 @@ You need [uv](https://docs.astral.sh/uv/) and PostgreSQL 18
 
 - `uv run pre-commit install` once: the checks then run before every commit.
 - `uv run pytest` runs the tests.
+- `node --test "tests/js/*.test.js"` runs the JavaScript tests, with Node 24
+  and nothing to install ([ADR-0018](docs/adr/0018-javascript-unit-tests-with-node.md)).
 - `uv run ruff check .` and `uv run ruff format .` check and format by hand.
 - `uv run lint-imports` checks by hand that each app imports only from the
   floors below its own; the tests run it too
@@ -35,6 +38,16 @@ You need [uv](https://docs.astral.sh/uv/) and PostgreSQL 18
   and every pull request ([ADR-0006](docs/adr/0006-ci-on-github-actions.md)).
 - `/health/` answers 200 when the site and its database work, 503 when the
   database does not answer.
+
+## The design system
+
+Every token and component, in every state, light and dark, and the app's
+frame, on one lab page. It needs no Django, only a small file server:
+
+1. `uv run python -m http.server 8031 --bind 127.0.0.1` in this folder
+2. Open http://127.0.0.1:8031/design/lab/system/
+3. Stop the server when done: it serves this whole folder, `.env` too, to
+   this computer
 
 ## Documentation
 

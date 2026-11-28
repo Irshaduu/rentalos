@@ -1,5 +1,7 @@
 """Safe defaults from the first app: sign-in, a strict CSP, signed-in pages never kept by the
-browser, one language, and a small admin."""
+browser, one language, a small admin, and the files from outside as they were checked."""
+
+import hashlib
 
 import pytest
 from django.contrib import admin
@@ -26,6 +28,16 @@ urlpatterns = [path("plain/", plain_page), path("public/", public_page)]
 ADMIN_MODELS = {
     "users.User": "set up or turn off a user",
     "auth.Group": "Django's own, for the admin's staff permissions",
+}
+
+#: Files from outside the repo, kept exactly as they were checked. A new version
+#: changes its line here in the same commit, so a file changed by anything else
+#: fails. The font: Anek Malayalam, English letters, as Google Fonts served it
+#: (ADR-0017). htmx joins this list with the first page that uses it (ADR-0011).
+FILES_FROM_OUTSIDE = {
+    "static/fonts/anek-malayalam/latin.woff2": (
+        "c85ad831a67708182cd61eb83d50ae1a0f519c09eac9f93be4aaada5e50bd5d2"
+    ),
 }
 
 
@@ -82,3 +94,8 @@ def test_english_is_the_only_language_until_a_second_is_wanted(settings):
 
 def test_business_records_are_never_in_the_admin():
     assert {model._meta.label for model in admin.site._registry} == ADMIN_MODELS.keys()
+
+
+@pytest.mark.parametrize(("file", "checksum"), FILES_FROM_OUTSIDE.items())
+def test_every_file_from_outside_is_the_one_checked(settings, file, checksum):
+    assert hashlib.sha256((settings.BASE_DIR / file).read_bytes()).hexdigest() == checksum
