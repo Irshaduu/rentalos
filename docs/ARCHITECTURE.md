@@ -105,8 +105,9 @@ Every record of Release 1, its links, and where Release 2 joins. Each
 part's plan settles its own fields, and changes this map in the same pull
 request.
 
-- **Every record belongs to one business** (ADR-0012); the user is the one
-  exception. A record marked "Yes" under Branch also belongs to a branch.
+- **Every record belongs to one business** (ADR-0012), except the user and
+  the user's sign-in codes. A record marked "Yes" under Branch also belongs
+  to a branch.
   These two links are left out of the picture, so it stays readable.
 - **A link points down the layers:** every arrow goes from a record to a
   record it links to, in its own app or a lower one. The dotted arrows are
@@ -159,6 +160,7 @@ flowchart LR
     subgraph app_users ["users"]
         user["User"]
         membership["Membership"]
+        signincode["Sign-in code"]
     end
     subgraph app_businesses ["businesses"]
         business["Business"]
@@ -185,6 +187,7 @@ flowchart LR
     countchange --> item
     countchange --> godownplace
     membership --> user
+    signincode --> user
     godownplace --> branch
     branch --> business
 
@@ -200,7 +203,8 @@ flowchart LR
 | Branch | `businesses` | | A separate unit of the business, with its own godowns. One today |
 | Godown | `businesses` | Yes | A storage place. One today |
 | User | `users` | | A person who signs in. Belongs to no business: their membership does |
-| Membership | `users` | | A user's place in the business, with their role (`docs/rules/roles.md`) |
+| Membership | `users` | Yes | A user's place in the business, with their role (`docs/rules/roles.md`). Turned off, never deleted |
+| Sign-in code | `users` | | A code that lets one device in, once: sent to an Owner's email, or made by an Owner for one person (`docs/rules/sign-in.md`). Belongs to a user, not to a business |
 | Category | `stock` | | A group of items. Four today |
 | Item | `stock` | | One type of thing rented out: its photo, name, rent and purchase price. Its pieces are counted per godown |
 | Count change | `stock` | Yes | One change to the pieces of an item in a godown: how many in or out, why, who and when. A charged piece writes one too, so the pieces owned are the sum of these rows |
@@ -301,9 +305,8 @@ bookings/
 ## Open decisions: each becomes an ADR
 
 1. **The business base** (step 1): decided in ADR-0014.
-2. **Sign-in and roles** (step 1): how each of the four roles signs in, how
-   long a session lasts, and how a page says what it needs, so no page checks
-   a role by its name.
+2. **Sign-in and roles** (step 1): proposed in ADR-0019 (sign-in) and
+   ADR-0020 (roles).
 3. **Hosting** (step 2): which host, whose account, backups and the
    address.
 4. **Item photos** (step 3): where uploaded photos are kept on the server,

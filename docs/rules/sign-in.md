@@ -1,0 +1,127 @@
+# Rules: sign-in
+
+The rules of signing in and signing out (`docs/MODULES.md`, Users and
+roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
+`docs/rules/roles.md`. Words: `docs/GLOSSARY.md`.
+
+- Each rule has an ID. A test names the ID of the rule it protects.
+- An ID never changes. A new rule takes the next free number.
+- Most of these rules were built and tested in the developer's earlier
+  project, and are checked again here for this client.
+
+## Who signs in, and how
+
+- **SIGN-1** One sign-in page for every role. It names no role and links to
+  no other way in.
+- **SIGN-2** Nobody in a business has a password, a username or a phone
+  number to sign in. An Owner signs in with their own email and a code sent
+  to it. Everyone else signs in with a code that an Owner made for them.
+- **SIGN-3** Every Owner has an email. A business cannot get an Owner
+  without one. No two users share an email, whatever the capitals of its
+  letters, and capitals never matter when it is typed.
+
+## An Owner's email code
+
+- **SIGN-4** The email step gives one answer, whatever was typed: "If this
+  email belongs to an Owner, a 6-digit code is on its way." It sends a code
+  only to an Owner who is not turned off.
+- **SIGN-5** The code has 6 digits. It works once, for 10 minutes, and only
+  in the browser that asked for it.
+- **SIGN-6** The code is in the email's subject line, so the phone's banner
+  shows it without opening the mail.
+- **SIGN-7** The email names the business, and says: never share this code;
+  nobody will ask you for it.
+- **SIGN-8** A new code ends the one before.
+- **SIGN-9** An Owner gets at most one code a minute, and 3 an hour,
+  counted in the database.
+- **SIGN-10** When this browser has asked too often, the page says so, and
+  when it can ask again. It counts only this browser, so it never tells who
+  has an email here.
+- **SIGN-11** Five wrong codes end the code. Each wrong code says how many
+  tries are left, and stays in its box, so one wrong digit can be fixed. An
+  email with no Owner behind it is answered the same way.
+- **SIGN-12** If the email cannot be sent, the code is deleted, the page
+  says the email did not go out, and the try counts towards no limit.
+- **SIGN-13** The code step cannot be opened without the email step.
+- **SIGN-14** When email does not work, the developer can make a code on the
+  server for an Owner who has started signing in, and give it to them by
+  phone.
+
+## A code from an Owner
+
+- **SIGN-15** An Owner makes a code for one person, on that person's row of
+  the Users screen (ROLE-41). A code is never made for an Owner.
+- **SIGN-16** The code is 8 letters, from 20 letters with no vowels and
+  nothing that looks like a digit, shown in two groups of 4, like
+  BCDF-GHJK. Capitals, spaces and the dash never matter when it is typed.
+- **SIGN-17** It works once, for 10 minutes, on any device. A new code for
+  the same person ends the one before.
+- **SIGN-18** The code is shown once, when it is made, with a way to copy
+  it. It can never be shown again: a lost code is replaced by a new one.
+- **SIGN-19** Every code keeps who made it, for whom, when it was made, and
+  when it was used.
+- **SIGN-20** A code that does not work gets one answer, whatever the
+  reason: wrong, used, ended, or for a person who is turned off. So the page
+  never tells a stranger who signs in here.
+- **SIGN-21** A browser that types 5 wrong codes in 15 minutes is told to
+  wait, and when it can try again. This only slows guessing, because
+  clearing the browser's cookies starts the count again. The real guard is
+  the code's length (SIGN-16) and its 10 minutes, until a limit per
+  internet address comes in step 2.
+- **SIGN-22** Two devices that type one code at the same moment meet at a
+  lock: only one gets in.
+
+## Every code
+
+- **SIGN-23** A code is kept only as a hash made with the server's secret
+  key, never as the code itself.
+- **SIGN-24** A button shows it is busy after the first tap, and a second
+  tap sends nothing. So a double tap never spends two tries, and never
+  sends two emails.
+
+## Staying signed in
+
+- **SIGN-25** A person stays signed in on a device until 30 days after
+  their last visit there. Each visit starts the 30 days again. Closing the
+  browser does not sign them out.
+- **SIGN-26** Someone already signed in who opens the sign-in page goes to
+  the start page.
+- **SIGN-27** After signing in, a person goes to the page they first asked
+  for, if it is on this site; otherwise to the start page.
+- **SIGN-28** A visitor who is not signed in, or whose session has ended,
+  goes to the sign-in page, and back to the page after signing in. If they
+  were saving something, the sign-in page says it was not saved.
+- **SIGN-29** A request from inside a page whose session has ended sends
+  the whole page to the sign-in page, never just a part of it. Built with
+  the first page that uses htmx.
+
+## Signing out and turning off
+
+- **SIGN-30** Sign out asks first, and says that a new code is needed to
+  sign in again.
+- **SIGN-31** There is one Sign out button, and it sends a POST. Opening an
+  address never signs anyone out.
+- **SIGN-32** After signing out, the sign-in page shows.
+- **SIGN-33** A person who is turned off is signed out on every device at
+  their next request, and no code works for them.
+
+## The developer's own sign-in
+
+- **SIGN-34** The developer signs in only at the Django admin's own page,
+  with a username and a password, and is never a member of a business. The
+  business's sign-in page never takes a password.
+- **SIGN-35** Five wrong passwords in a row lock that account for 15
+  minutes from the last one. A wrong password more than 15 minutes after the
+  one before starts the count again. A locked account is refused even with
+  the right password, and the right password clears the count. Two-factor
+  sign-in for the developer comes in step 2.
+
+## Not built now
+
+- A list of each person's signed-in devices, with Remove.
+- Giving the Accountant the power to make codes: ROLE-41 moves to that role
+  with one line.
+- Changing an Owner's email.
+- A limit per internet address, once the host is known (step 2).
+- Face ID or a fingerprint (passkeys), with its own ADR, once the web
+  address is fixed.

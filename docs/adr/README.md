@@ -26,6 +26,8 @@ project, then checked again for this system before they were written here.
 | [0016](0016-lucide-icons-kept-in-the-repo.md) | Icons: Lucide, only the icons we use, kept in the repo | Accepted |
 | [0017](0017-device-font-with-anek-malayalam-headings.md) | Fonts: the device's own font, and Anek Malayalam for headings | Accepted |
 | [0018](0018-javascript-unit-tests-with-node.md) | JavaScript unit tests with Node's own test runner | Accepted |
+| [0019](0019-sign-in-with-codes.md) | Sign-in: a code by email for the Owner, a code from the Owner for everyone else | Proposed |
+| [0020](0020-roles-and-permissions.md) | Roles: each app lists its permissions, and every page asks for one | Proposed |
 
 ## Rules
 

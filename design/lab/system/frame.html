@@ -25,9 +25,9 @@
       <svg class="icon account__chevron" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-down"></use></svg>
     </summary>
     <div class="account__menu">
-      <ul class="account__list" role="list">
-        <li><a class="account__link" href="#users"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#users"></use></svg>Users</a></li>
-        <li><a class="account__link" href="#sign-out"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#log-out"></use></svg>Sign out</a></li>
+      <ul class="menu__list" role="list">
+        <li><a class="menu__link" href="#users"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#users"></use></svg>Users</a></li>
+        <li><a class="menu__link" href="#sign-out"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#log-out"></use></svg>Sign out</a></li>
       </ul>
     </div>
   </details>
@@ -36,8 +36,8 @@
       <li><a class="nav__link" href="#home"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#house"></use></svg>Home</a></li>
       <li><a class="nav__link" href="#availability"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#calendar-days"></use></svg>Availability</a></li>
       <li><a class="nav__link" href="#bookings" aria-current="page"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#clipboard-list"></use></svg>Bookings</a></li>
-      <li><a class="nav__link" href="#godown"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#truck"></use></svg>Godown</a></li>
       <li><a class="nav__link" href="#accounts"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#indian-rupee"></use></svg>Accounts</a></li>
+      <li><a class="nav__link" href="#godown"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#truck"></use></svg>Godown</a></li>
       <li><a class="nav__link" href="#stock"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#package"></use></svg>Stock</a></li>
     </ul>
   </nav>
@@ -51,12 +51,11 @@
       <span class="avatar" aria-hidden="true">R</span>
       <span class="sr-only">Menu for Ramesh, Owner</span>
     </summary>
-    <div class="account__menu">
+    <div class="account__menu menu-panel">
       <div class="account__menu-who"><span class="account__role">Owner</span><span class="account__name">Ramesh</span></div>
-      <ul class="account__list" role="list">
-        <li><a class="account__link" href="#stock"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#package"></use></svg>Stock</a></li>
-        <li><a class="account__link" href="#users"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#users"></use></svg>Users</a></li>
-        <li><a class="account__link" href="#sign-out"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#log-out"></use></svg>Sign out</a></li>
+      <ul class="menu__list" role="list">
+        <li><a class="menu__link" href="#users"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#users"></use></svg>Users</a></li>
+        <li><a class="menu__link" href="#sign-out"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#log-out"></use></svg>Sign out</a></li>
       </ul>
     </div>
   </details>
@@ -70,12 +69,16 @@
       <p class="page-head__sub">Estimates and bookings, by event date.</p>
     </div>
     <div class="page-head__actions">
+      <div class="lab-switch" role="group" aria-label="The open page">
+        <button class="btn" type="button" data-lab-page="bookings" data-lab-title="Bookings" aria-pressed="true">Bookings</button>
+        <button class="btn" type="button" data-lab-page="stock" data-lab-title="Stock" aria-pressed="false">Stock, under More</button>
+      </div>
       <a class="btn" href="index.html">Back to the design system</a>
     </div>
   </div>
 
   <div class="stack">
-    <div class="notice" role="status"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#info"></use></svg><p class="notice__text">The Owner has six menu items. A phone shows five tabs, so Stock sits in the round button's menu, beside Users and Sign out. This is a proposal: it is decided with the menu, in the next pull request.</p></div>
+    <div class="notice" role="status"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#info"></use></svg><p class="notice__text">The Owner has six sections. A phone shows five tabs, so the first four are tabs, and More holds the rest: Godown and Stock. A role with five sections or fewer has no More tab. A page under More lights the More tab.</p></div>
 
     <form role="search" action="#">
       <div class="search">
@@ -121,8 +124,18 @@
     <li><a class="tabbar__tab" href="#home"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#house"></use></svg><span class="tabbar__label">Home</span></a></li>
     <li><a class="tabbar__tab" href="#availability"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#calendar-days"></use></svg><span class="tabbar__label">Availability</span></a></li>
     <li><a class="tabbar__tab" href="#bookings" aria-current="page"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#clipboard-list"></use></svg><span class="tabbar__label">Bookings</span></a></li>
-    <li><a class="tabbar__tab" href="#godown"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#truck"></use></svg><span class="tabbar__label">Godown</span></a></li>
     <li><a class="tabbar__tab" href="#accounts"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#indian-rupee"></use></svg><span class="tabbar__label">Accounts</span></a></li>
+    <li>
+      <details class="more">
+        <summary class="tabbar__tab more__toggle"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#ellipsis"></use></svg><span class="tabbar__label">More</span><span class="sr-only more__here">, the open page is here</span></summary>
+        <div class="more__menu menu-panel">
+          <ul class="menu__list" role="list">
+            <li><a class="menu__link" href="#godown"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#truck"></use></svg>Godown</a></li>
+            <li><a class="menu__link" href="#stock"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#package"></use></svg>Stock</a></li>
+          </ul>
+        </div>
+      </details>
+    </li>
   </ul>
 </nav>
 </body>

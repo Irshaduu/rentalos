@@ -51,7 +51,9 @@ and no complications.
   on a phone, a top bar with the page's name and the round button, and at
   most five tabs at the bottom; from 900 pixels wide, a sidebar with the
   person on top. The round button, or the person in the sidebar, opens Sign
-  out, and Users for the Owner.
+  out, and Users for the Owner. A role with more than five sections has
+  More as its fifth tab: a short list of the rest, floating above the tab
+  bar, opened and closed with no script (`docs/SCREENS.md`).
 - **Boxes** open over the screen they come from: from the bottom on a phone,
   at the right side on a laptop. A question is asked in a card in the
   middle, never in the browser's own box.
@@ -60,13 +62,13 @@ and no complications.
 
 ## Devices and their users
 
-The business uses an iPhone, an Android phone, a tablet and a Windows
-laptop.
+The business uses an iPhone, an Android phone, a tablet and two laptops:
+the office laptop, which runs Windows, and the Accountant's own.
 
 | Who | Works on |
 |---|---|
 | Owner | phone |
-| Accountant | laptop or phone |
+| Accountant | own laptop, mostly from home, or phone |
 | Office Staff | laptop in the office; phones for the field marketing team |
 | Godown Manager | phone or tablet, in a godown with a weak mobile signal |
 | Site manager | the printed Loading Sheet only (Release 1) |

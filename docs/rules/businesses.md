@@ -11,8 +11,9 @@ and ADR-0014 for how. Words: `docs/GLOSSARY.md`.
 ## Where a record belongs
 
 - **BUS-1** Every business record belongs to one business. The user is the
-  one exception: one person can belong to several businesses, each through
-  a membership (ROLE-2).
+  exception: one person can belong to several businesses, each through a
+  membership (ROLE-2). A user's sign-in codes belong to the user, so they
+  are outside every business too (ADR-0019).
 - **BUS-2** A record that belongs to a branch knows its branch from the day
   it is made, so a second branch never changes a saved record. A record
   shared by the whole business, like an item or a customer, sits on a
