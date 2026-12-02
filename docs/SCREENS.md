@@ -19,7 +19,7 @@ role's menu comes from this list. Who may do what on a screen:
 
 | Role | Menu, in this order |
 |---|---|
-| Owner | Home, Availability, Bookings, Godown, Accounts, Stock |
+| Owner | Home, Availability, Bookings, Accounts, Godown, Stock |
 | Office Staff | Home, Availability, Bookings, Stock |
 | Godown Manager | Home, Godown, Availability, Stock |
 | Accountant | Home, Accounts, Bookings, Stock |
@@ -29,9 +29,16 @@ role's menu comes from this list. Who may do what on a screen:
   out, and for the Owner also Users.
 - The Accountant has Stock to change rents and purchase prices
   (`docs/rules/roles.md`).
-- A phone shows at most five items in its menu bar. The Owner's sixth,
-  Stock, is then reached from Godown, unless the page base (step 1) finds a
-  better way.
+- A laptop's sidebar shows every section, in this order.
+- A phone shows at most five tabs. A role with more than five sections
+  gets its first four as tabs, and More as the fifth, a short list of the
+  rest. Today that is only the Owner, whose More holds Godown and Stock. A
+  page under More lights the More tab.
+- The Owner has Accounts before Godown, because Godown's daily steps
+  already reach the Owner on Home, in the event details box, while money
+  has no other way in on a phone: Home shows no money.
+- A new section joins the end of its role's list, so on a phone it lands
+  in More once a role has more than five.
 - Customers are reached from Bookings and from a booking, not from the
   menu.
 - Until Home is built (step 4), signing in opens the first part that is
@@ -41,8 +48,8 @@ role's menu comes from this list. Who may do what on a screen:
 
 | Screen | Who opens it | What it is for | Step |
 |---|---|---|---|
-| Sign in | anyone signed out | Start using the system. How each role signs in, and any screen that needs, comes with the sign-in ADR | 1 |
-| Users | Owner | Add a user with a role, turn one off, set a new password | 1 |
+| Sign in | anyone signed out | Start using the system: an Owner with their email and the code sent to it, everyone else with a code from an Owner (`docs/rules/sign-in.md`) | 1 |
+| Users | Owner | Add a user with a role, turn one off, and make a sign-in code for a person | 1 |
 | Stock | every role | One card per category, with search | 3 |
 | Item box | every role | The photo, the rent, where the pieces are, who has them, the next three weeks, and every count change | 3 |
 | Add an item | Owner, Office Staff, Godown Manager | Photo first, big category buttons, similar names shown, Save and add another | 3 |

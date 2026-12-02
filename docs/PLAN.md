@@ -106,8 +106,9 @@ first uses it.
       its default
 - [ ] The list of the most-used items, with their photos, from the client
 - [ ] The logo and the details printed on the Loading Sheet and the bills
-- [x] The devices: an iPhone, an Android phone, a tablet and a Windows
-      laptop (`docs/DESIGN.md`). The printer is point 22 in
+- [x] The devices: an iPhone, an Android phone, a tablet, the office's
+      Windows laptop and the Accountant's own laptop (`docs/DESIGN.md`).
+      The printer is point 22 in
       `docs/MODULES.md`
 
 ### Alongside: running it, from the first part live
@@ -158,7 +159,8 @@ tests in the same pull request.
       and the design system with its lab in `design/lab/system/`: tokens,
       components, the look of the app's frame, icons (ADR-0016) and the
       font (ADR-0017)
-- [ ] Users and roles, with an ADR first, from `docs/rules/roles.md`: the
+- [ ] Users and roles (ADR-0019 for sign-in, ADR-0020 for roles), from
+      `docs/rules/sign-in.md` and `docs/rules/roles.md`: the
       four roles, the sign-in page, the app's frame with each role's menu,
       a mark on every page naming what it needs, a test of every page for
       every role, with the answers typed by hand, and the Owner's Users
@@ -189,7 +191,8 @@ tests in the same pull request.
       tag goes to production
 - [ ] Automatic backups, an off-site copy, a test restore
 - [ ] Error tracking and an uptime monitor; logs never hold customer data
-- [ ] The production mailer, if sign-in needs mail
+- [ ] The production mailer, for the Owner's sign-in codes (ADR-0019),
+      with the domain's SPF, DKIM and DMARC records
 - [ ] Static files with hashed names and compressed pages, served by the app
       (an ADR)
 - [ ] Safe-migration rules written down, before the first real data

@@ -64,6 +64,25 @@ for (const button of document.querySelectorAll("[data-lab-pick]")) {
 
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", measureContrast);
 
+// The frame's open page: one with its own tab, or one under More, so both
+// ways a tab is lit can be seen.
+for (const button of document.querySelectorAll("[data-lab-page]")) {
+  button.addEventListener("click", () => {
+    const address = `#${button.dataset.labPage}`;
+    for (const link of document.querySelectorAll(".nav__link, .tabbar__tab, .menu__link")) {
+      if (link.getAttribute("href") === address) {
+        link.setAttribute("aria-current", "page");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    }
+    document.querySelector(".topbar__title").textContent = button.dataset.labTitle;
+    for (const other of document.querySelectorAll("[data-lab-page]")) {
+      other.setAttribute("aria-pressed", String(other === button));
+    }
+  });
+}
+
 // The boxes: a button opens its dialog; its close button, or a tap on the
 // shade beside it, closes it.
 function onTheShade(dialog, event) {

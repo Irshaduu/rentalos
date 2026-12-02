@@ -106,5 +106,9 @@ with the client (`docs/MODULES.md`, point 16). An empty cell means no.
 
 | ID | Action | Step |
 |---|---|---|
-| ROLE-38 | Add a user with a role, turn one off, or set a new password | 1 |
+| ROLE-38 | Add a user with a role, or turn one off | 1 |
 | ROLE-39 | See the owner dashboard, if it is built (point 7) | 8 |
+| ROLE-41 | Make a sign-in code for a person, never for an Owner (`docs/rules/sign-in.md`) | 1 |
+
+- ROLE-41 can later go to the Accountant too, with one line (ROLE-7), if
+  the Owner wants it.

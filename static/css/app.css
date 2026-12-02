@@ -168,13 +168,16 @@
     white-space: nowrap;
   }
 
-  .tabbar__tab[aria-current="page"] {
+  .tabbar__tab[aria-current="page"],
+  .more:has([aria-current="page"]) > .more__toggle {
     color: var(--color-brand-text);
     font-weight: var(--weight-heading);
   }
 
-  /* The page you are on also has a gold mark: colour is never alone. */
-  .tabbar__tab[aria-current="page"]::before {
+  /* The page you are on also has a gold mark: colour is never alone. A
+     page under More lights the More tab, so one tab is always lit. */
+  .tabbar__tab[aria-current="page"]::before,
+  .more:has([aria-current="page"]) > .more__toggle::before {
     content: "";
     position: absolute;
     top: 0;
@@ -186,6 +189,39 @@
 
   .tabbar__tab:focus-visible {
     outline-offset: calc(var(--focus-width) * -1);
+  }
+
+  /* More: a role with more than five sections shows its first four as
+     tabs, and the rest here (docs/SCREENS.md). A <details>, like the
+     account, so it opens and closes with no script. Its list floats just
+     above the tab bar. */
+  .more {
+    position: relative;
+  }
+
+  .more__toggle {
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .more__toggle::-webkit-details-marker {
+    display: none;
+  }
+
+  /* A screen reader hears that the open page is under More, as the eye
+     sees from the gold mark. Both follow the same aria-current, so they
+     never disagree. */
+  .more__here {
+    display: none;
+  }
+
+  .more:has([aria-current="page"]) .more__here {
+    display: inline;
+  }
+
+  .more__menu {
+    right: 0;
+    bottom: calc(100% + var(--space-2));
   }
 
   /* The sidebar, from 900 pixels wide. */
@@ -217,7 +253,7 @@
 
   @media (hover: hover) {
     .account__toggle:hover,
-    .account__link:hover {
+    .menu__link:hover {
       background: var(--color-sidebar-active);
     }
   }
@@ -254,12 +290,14 @@
     margin-top: var(--space-2);
   }
 
-  .account__list {
+  /* A short list of links that opens from a button: the account's menu,
+     and the phone's More tab. */
+  .menu__list {
     display: grid;
     gap: 2px;
   }
 
-  .account__link {
+  .menu__link {
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -271,10 +309,38 @@
     text-decoration: none;
   }
 
-  .account__link .icon {
+  .menu__link .icon {
     width: var(--icon-nav);
     height: var(--icon-nav);
     color: var(--color-sidebar-muted);
+  }
+
+  /* The page you are on, in such a list, has a gold dot: colour is never
+     alone. */
+  .menu__link[aria-current="page"] {
+    font-weight: var(--weight-semibold);
+  }
+
+  .menu__link[aria-current="page"]::after {
+    content: "";
+    width: var(--nav-dot-size);
+    height: var(--nav-dot-size);
+    margin-left: auto;
+    border-radius: 50%;
+    background: var(--color-gold);
+  }
+
+  /* On a phone such a list floats over the page: under the round button,
+     or above the tab bar for More. */
+  .menu-panel {
+    position: absolute;
+    z-index: 30;
+    width: var(--menu-width);
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-raised);
   }
 
   /* On a phone the round button shows only the letter, so the open menu
@@ -294,17 +360,9 @@
   }
 
   .account--phone .account__menu {
-    position: absolute;
     top: calc(100% + var(--space-2));
     right: 0;
-    z-index: 30;
-    width: var(--menu-width);
     margin: 0;
-    padding: var(--space-2);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-raised);
   }
 
   /* The menu's rows in the sidebar */
