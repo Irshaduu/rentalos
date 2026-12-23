@@ -7,21 +7,15 @@ these rows and from what holds pieces (holds.py, availability.py, ADR-0021).
 from django.conf import settings
 from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.db import models
-from django.db.models import F, Func, Q, Value
-from django.db.models.functions import Lower, Trim
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from apps.businesses.constraints import SameBranch, SameBusiness
 from apps.businesses.models import BranchModel, BusinessModel, Godown, WrittenOnce
 from apps.core.money import MoneyField
+from apps.core.text import one_spelling
 
 NAME_TAKEN = _("The stock already has an item with this name.")
-
-
-def one_spelling(column):
-    """A name as it is compared: small letters, and one space between its words (STOCK-3)."""
-    one_space = Func(F(column), Value(r"\s+"), Value(" "), Value("g"), function="REGEXP_REPLACE")
-    return Lower(Trim(one_space))
 
 
 class Category(BusinessModel):

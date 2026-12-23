@@ -14,7 +14,7 @@ A new person (SIGN-37). The email's box shows only for a role that signs in with
   {% csrf_token %}
   {% include "components/form_problem.html" %}
   {% include "components/field.html" with field=form.name %}
-  {% include "users/_role_choice.html" with field=form.role %}
+  {% include "components/choices.html" with field=form.role %}
   {% include "components/field.html" with field=form.email extra="user-form__email" %}
   <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Add a user" %}</button>
 </form>
