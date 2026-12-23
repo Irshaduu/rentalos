@@ -45,6 +45,9 @@ def test_sign_2_28_30_an_owner_signs_in_with_the_emailed_code_and_signs_out(
     expect(page.get_by_text("You are signed in as Anjali.")).to_be_visible()
 
     # The account menu opens with a tap, and closes with Escape or a tap beside it.
+    # A phone and a laptop each have their own, and only the stylesheet hides one: until it is
+    # there, both count as visible. So the whole page is waited for.
+    page.wait_for_load_state()
     toggle = page.locator(".account > summary:visible")
     way_out = page.get_by_role("link", name="Sign out")
     toggle.click()
