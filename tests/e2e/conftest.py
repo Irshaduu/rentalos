@@ -73,17 +73,20 @@ def owners_page(page, sign_in, owner):
 @pytest.fixture
 def send_twice():
     """Sends a form with its button, and tries twice more while the first send is on its way, as
-    on a slow network. The busy button lets only the first one go (SIGN-24).
+    on a slow network. The busy button lets only the first one go (SIGN-24). Gives back every send
+    of the page, a list that goes on growing.
 
     - Two taps at one moment prove nothing: the browser makes one send of them. So the first send
       is held, until both tries are done.
     - While a send is held, Playwright cannot ask the page anything. So the tries use only the
       keyboard and the mouse.
     - The first send is Enter: in Safari's engine a tap takes the keyboard off the button, and
-      the second Enter would miss it."""
+      the second Enter would miss it.
+    - htmx keeps a second send of its form until the first answer is there, so it is not seen here
+      while the first one is held. A test of such a form counts the list after the answer."""
 
     def twice(page, button):
-        held = []
+        held, sent = [], []
 
         def hold(route):
             if route.request.method == "POST":
@@ -91,6 +94,9 @@ def send_twice():
             else:
                 route.fallback()
 
+        page.on(
+            "request", lambda request: sent.append(request) if request.method == "POST" else None
+        )
         page.route("**/*", hold)
         box = button.bounding_box()
         button.focus()
@@ -110,5 +116,6 @@ def send_twice():
                     route.abort()
         page.unroute("**/*", hold)
         assert sends == 1, f"{sends} sends went out."
+        return sent
 
     return twice
