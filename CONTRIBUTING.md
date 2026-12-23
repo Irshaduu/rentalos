@@ -5,7 +5,7 @@ What is planned: `docs/PLAN.md`. Structure: `docs/ARCHITECTURE.md`. Why: `docs/a
 
 `ruff`, `pre-commit` and `pytest` are set up (ADR-0005), and CI runs every
 check on GitHub (ADR-0006). **`main` is protected:** every change reaches it
-through a pull request, and only when CI is green.
+through a pull request, and only when its required checks are green.
 
 ---
 
@@ -16,9 +16,11 @@ through a pull request, and only when CI is green.
 2. **Small commits**, each with its tests.
 3. A **pull request** into `main`. Its template says why and what changed,
    and carries the definition of done.
-4. **Rebase and merge**: GitHub merges by itself when all four CI checks
-   pass (auto-merge). Each commit lands on `main` with its own checked
-   message, in a straight line, and the branch is deleted.
+4. **Rebase and merge**: GitHub merges by itself when the four required checks
+   pass (auto-merge). The fifth, Browser tests, does not stop a merge yet
+   (ADR-0025), so wait until it is green before turning auto-merge on. Each
+   commit lands on `main` with its own checked message, in a straight line, and
+   the branch is deleted.
 5. On the laptop: `git switch main`, then `git pull`.
 
 An **issue** is only for work that has to wait: a bug found, or a client
@@ -261,9 +263,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   `README.md`.
 - **Every page is measured for every role** (`tests/e2e/test_every_page.py`),
   light and dark: contrast, 44 pixel taps, sideways scroll, figures and
-  buttons on one line, ids used twice. It finds a new page, and the boxes that
-  open over it, by itself. What shows only after a form is sent, like a
-  refused form of a new kind, gets a line there.
+  buttons on one line, ids used twice. It finds a new page by itself, and
+  opens the first box of each kind over it. A box that differs from the first
+  one, and what shows only after a form is sent, get a line there.
 - **A failing test means the code regressed.** Fix the code, not the test.
 
 ## Docs
