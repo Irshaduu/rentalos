@@ -108,9 +108,16 @@ in its rules (`docs/rules/`).
   the hand-overs, the load behind one tap, and Open the booking.
 - **Stock** (approved): one card for each category; the rent, the purchase
   price and the pieces in straight columns on a wide screen, under the name
-  on a phone.
+  on a phone. The search finds as a person types, and marks the typed words.
+  Why it looks like this: `docs/design/stock.md`.
 - **Item box** (approved): the photo, the rent, where the pieces are (the
-  lines add up), who has them, the next three weeks, every count change.
+  lines add up), who has them, the next three weeks, every count change, then
+  every price change, when there is one. A long list shows its newest four, and
+  the rest behind one tap.
+- **Add an item, Change the count** (approved): the usual answer is picked
+  already. While a name is typed, items of nearly the same name show. While a
+  count is typed, the pieces after saving show, and in red a booking it would
+  leave short.
 - **Availability:** Home's calendar at Home's place, where a tap picks the
   day; then Stock's cards, with owned, booked, out and available in straight
   columns. The big number is what can be promised.

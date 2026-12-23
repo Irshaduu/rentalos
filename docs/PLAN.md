@@ -7,8 +7,8 @@ Parts: `docs/MODULES.md`. Design: `docs/DESIGN.md`. Why: `docs/adr/`.
 **Now:** stage 1 of the four stages below. The whole map is drawn, every
 part's rules and every screen's design are written, and the business base
 and the page base are built. Each role signs in and stands in the app's
-frame, and the Owner has the Users screen. Stock, the first section of the
-menu, is next.
+frame, the Owner has the Users screen, and the stock list can be filled.
+Photos of the items are next.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -201,8 +201,8 @@ tests in the same pull request.
 - [x] Indian dates and numbers on screen, from one formats file
 - [x] A double tap or a weak signal never saves a record twice: the server
       is the guard (`save_once`); the button only shows it is busy
-- [ ] A save changes only what the person changed, so two people working on
-      one booking never undo each other's work
+- [x] A save changes only what the person changed, so two people working on
+      one record never undo each other's work (`ChangeForm`)
 - [x] A longer list never means more queries: a test for every page that
       shows rows
 - [x] JavaScript unit tests with Node's own test runner, with the first JS
@@ -248,8 +248,9 @@ tests in the same pull request.
       categories, every change to a count or a price kept, the list and its
       search, and what is available, worked out from what holds pieces
       (ADR-0021). Nothing holds pieces until the bookings
-- [ ] Items and categories, with photos (ADR-0022): the pages, which are the
-      list, the item box, adding and changing an item, and changing the count
+- [x] The pages: the list, the item box, adding and changing an item, and
+      changing the count
+- [ ] A photo for each item (ADR-0022)
 
 ### Step 4: Availability and bookings
 
