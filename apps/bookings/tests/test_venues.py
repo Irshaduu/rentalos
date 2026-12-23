@@ -6,6 +6,7 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
+from django.http import Http404
 
 from apps.bookings.models import Venue
 from apps.bookings.selectors import venues_for
@@ -107,6 +108,20 @@ def test_venue_2_one_customer_has_a_home_once(business):
         add(business, name="HOME", customer=customer)
 
     assert refused.value.venue == home
+
+
+def test_venue_2_a_form_sent_again_for_another_customer_never_gives_the_first_ones_home(business):
+    ours, theirs = (CustomerFactory(business=business) for _ in range(2))
+    key = uuid.uuid7()
+    home, _saved_now = add(business, key, name="Home", customer=ours)
+
+    # The customer on the form was changed after its home was saved.
+    for customer in [theirs, None]:
+        with pytest.raises(Http404):
+            add(business, key, name="Home", customer=customer)
+
+    assert add(business, key, name="Home", customer=ours) == (home, False)
+    assert venues_of(business).get().customer == ours
 
 
 def test_venue_2_a_home_never_belongs_to_another_businesss_customer(business):

@@ -36,7 +36,7 @@ def add_venue(business, key, *, name, town, customer=None):
     """
     venue = Venue(id=key, business=business, name=tidy(name), town=tidy(town), customer=customer)
     try:
-        return save_once(venue)
+        return save_once(venue, parent="customer")
     except (ValidationError, IntegrityError) as refused:
         # Two people can type one venue at the same moment. The model's check before saving then
         # finds nothing, and PostgreSQL refuses the second.
