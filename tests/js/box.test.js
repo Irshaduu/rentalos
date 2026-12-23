@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { onTheShade } from "../../static/js/box.js";
+import { comesTooLate, onTheShade } from "../../static/js/box.js";
 
 const box = { left: 800, right: 1260, top: 0, bottom: 700 };
 
@@ -19,4 +19,20 @@ test("a tap in the box, also on its own edge, never closes it", () => {
   assert.equal(onTheShade(box, 900, 300), false);
   assert.equal(onTheShade(box, 800, 0), false);
   assert.equal(onTheShade(box, 1260, 700), false);
+});
+
+test("an answer shows in the box it was sent from", () => {
+  assert.equal(comesTooLate(false, false, 200), false);
+  assert.equal(comesTooLate(false, false, 422), false);
+});
+
+test("an answer never takes the place of what the box shows by now", () => {
+  assert.equal(comesTooLate(true, false, 200), true);
+  assert.equal(comesTooLate(true, false, 422), true);
+  assert.equal(comesTooLate(true, true, 200), true);
+});
+
+test("a closed box stays closed, unless its form was refused", () => {
+  assert.equal(comesTooLate(false, true, 200), true);
+  assert.equal(comesTooLate(false, true, 422), false);
 });

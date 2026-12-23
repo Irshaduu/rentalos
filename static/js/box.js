@@ -12,8 +12,41 @@ export function onTheShade(edges, x, y) {
   return x < edges.left || x > edges.right || y < edges.top || y > edges.bottom;
 }
 
+// Whether an answer to something sent from the box comes too late to show there. It does when the
+// box shows something else by now, which may hold half a form; and when the person closed it. Only
+// a refused form (422) opens a closed box again, or nobody would know that it was not saved.
+export function comesTooLate(isReplaced, isClosed, status) {
+  return isReplaced || (isClosed && status !== 422);
+}
+
 if (typeof document !== "undefined") {
   const box = document.getElementById("box");
+
+  // Every ask that was sent from the box, for the box, like a photo on its way.
+  const sentFromTheBox = new WeakSet();
+  document.addEventListener("htmx:before:request", ({ target, detail }) => {
+    if (detail.ctx.target === box && box?.contains(target)) {
+      sentFromTheBox.add(detail.ctx);
+    }
+  });
+
+  // Caught first, so busy.js knows that nothing is put in.
+  document.addEventListener(
+    "htmx:before:swap",
+    (event) => {
+      const { ctx } = event.detail;
+      if (!sentFromTheBox.has(ctx)) {
+        return;
+      }
+      const isReplaced = !ctx.sourceElement.isConnected;
+      const isClosed = box instanceof HTMLDialogElement && !box.open;
+      if (comesTooLate(isReplaced, isClosed, ctx.response.status)) {
+        // The page under the box still hears that something changed (HX-Trigger).
+        event.preventDefault();
+      }
+    },
+    true,
+  );
 
   document.addEventListener("htmx:after:swap", ({ detail }) => {
     // An error page is never swapped in (the htmx-config in templates/app.html), and still says

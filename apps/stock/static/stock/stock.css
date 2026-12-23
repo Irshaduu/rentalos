@@ -212,6 +212,11 @@
     .photo-line > .photo-form {
       grid-column: auto;
     }
+
+    /* A photo that did not go has two buttons: no room for them beside the words */
+    .photo-line > .photo-form[data-photo-ready]:not(:has([aria-busy="true"])) {
+      grid-column: 1 / -1;
+    }
   }
 
   /* The real file box lies over the button's words, unseen */
