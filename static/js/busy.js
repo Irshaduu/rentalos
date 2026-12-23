@@ -117,10 +117,13 @@ function startNotice(notice) {
   }
 
   // On a page at the top of the screen, over everything, because the tapped button may be far
-  // down. In an open box at its end, under its button.
+  // down. In an open box at its end, under its button. A form that is not the end of its box, like
+  // an item's photo, stands in a part marked data-notice-place, and the notice goes there.
   function show(tapped, problem, saving) {
-    const box = tapped.closest("dialog[open]");
-    (box ?? document.body).append(notice);
+    // What was tapped may be gone, with another box open by now.
+    const box = tapped.closest("dialog[open]") ?? document.querySelector("dialog[open]");
+    const part = tapped.closest("[data-notice-place]");
+    (box?.contains(part) ? part : (box ?? document.body)).append(notice);
     notice.hidden = false;
     notice.querySelector(".notice__text").textContent = wordsFor(notice.dataset, problem, saving);
     if (box) {
@@ -134,9 +137,10 @@ function startNotice(notice) {
   // It goes with its box, and comes back out of it: the box's next content takes the old one's
   // place, with all that stands in it. A close never bubbles, so it is caught on its way down.
   document.addEventListener("close", hide, true);
-  document.addEventListener("htmx:before:swap", ({ detail }) => {
-    // An error page is never swapped in, and its notice stays.
-    if (detail.ctx.swap !== "none") {
+  document.addEventListener("htmx:before:swap", ({ detail, defaultPrevented }) => {
+    // An error page is never swapped in, nor an answer that comes too late (box.js), and the
+    // notice stays.
+    if (detail.ctx.swap !== "none" && !defaultPrevented) {
       hide();
       document.body.append(notice);
     }
@@ -207,7 +211,12 @@ function startSending() {
     }
     const saving = target.matches("form") && saves(target);
     const problem = problemOf(status, saving);
-    if (problem) {
+    if (!target.isConnected) {
+      // Its box shows something else by now, so a form that was refused is not seen either.
+      if (saving && (problem || status === 422)) {
+        notice.show(target, "late", saving);
+      }
+    } else if (problem) {
       notice.show(target, problem, saving);
     } else if (status !== 422 && target.matches("a[href]")) {
       // Not found, or not open to this role: that page says so itself.
@@ -215,13 +224,13 @@ function startSending() {
     }
   }
   // An error after the answer came is a fault in our own code, not in the send.
-  document.addEventListener("htmx:error", ({ target, detail }) => {
+  document.addEventListener("htmx:error", ({ detail }) => {
     if (detail.ctx && !detail.ctx.response) {
-      tell(target, undefined);
+      tell(detail.ctx.sourceElement, undefined);
     }
   });
-  document.addEventListener("htmx:response:error", ({ target, detail }) => {
-    tell(target, detail.ctx.response.status);
+  document.addEventListener("htmx:response:error", ({ detail }) => {
+    tell(detail.ctx.sourceElement, detail.ctx.response.status);
   });
 
   window.addEventListener("pageshow", (event) => {

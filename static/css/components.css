@@ -854,14 +854,18 @@
     box-shadow: var(--shadow-raised);
   }
 
-  /* In an open box it stands at its end, under the button: what stands
-     outside an open box cannot be tapped. */
-  dialog > .notice--over {
+  /* In an open box it stands under what was sent, most often at its end: what
+     stands outside an open box cannot be tapped. */
+  dialog .notice--over {
     position: static;
     width: auto;
     max-width: none;
     margin-top: var(--space-4);
     box-shadow: none;
+  }
+
+  dialog [data-notice-place] > .notice--over {
+    margin-top: 0;
   }
 
   .notice__close {

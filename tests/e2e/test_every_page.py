@@ -264,11 +264,12 @@ def test_what_a_page_shows_only_after_a_form_is_sent(page, sign_in, owner, busin
     page.goto(reverse("stock:item", args=[item.pk]))
     expect(box.get_by_role("img", name="Photo of Chafing dish, steel")).to_be_visible()
     measured("an item with its photo")
+    page.goto(reverse("stock:stock"))
+    page.get_by_role("link", name="Chafing dish, steel").click()
     page.context.set_offline(True)
     box.get_by_label("Change the photo").set_input_files(a_photo)
-    expect(page.locator("#not-sent")).to_be_visible()
+    expect(box.locator("#not-sent")).to_be_visible()
     page.context.set_offline(False)
-    page.locator("#not-sent .notice__close").click()
     measured("a photo that did not go")
 
     # A long word with no space: nothing may push the page or the box wider than the screen.

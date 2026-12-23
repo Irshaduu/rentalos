@@ -12,7 +12,8 @@ from PIL import ExifTags, Image
 from playwright.sync_api import expect
 
 from apps.businesses.tests.factories import GodownFactory
-from apps.core.tests.photos import file_of, picture_in
+from apps.core import pictures
+from apps.core.tests.photos import BLUE, file_of, picture_in
 from apps.stock.models import Category, ItemPhoto
 from apps.stock.services import make_categories
 from apps.stock.tests.factories import ItemPhotoFactory, item_with
@@ -42,17 +43,64 @@ def phone_photo():
     }
 
 
+def photo_of(colour, name="photo.jpg"):
+    """A plain photo in one colour, as Playwright chooses it."""
+    file = file_of(Image.new("RGB", (400, 300), colour))
+    return {"name": name, "mimeType": "image/jpeg", "buffer": file.read()}
+
+
+NO_PHOTO = {"name": "list.jpg", "mimeType": "image/jpeg", "buffer": b"This is no photo."}
+
+
 def sent_by(page):
-    """Every form that the page sends from now on, as bytes: a list that goes on growing."""
+    """Every form that the page sends from now on: a list that goes on growing."""
     sent = []
-
-    def keep(route):
-        if route.request.method == "POST":
-            sent.append(route.request.post_data_buffer or b"")
-        route.fallback()
-
-    page.route("**/stock/**", keep)
+    page.on("request", lambda request: sent.append(request) if request.method == "POST" else None)
     return sent
+
+
+@pytest.fixture
+def received(monkeypatch):
+    """Every photo file that reaches the site, as bytes: a list that goes on growing. It is read
+    there, because Playwright leaves the file out of what Safari's engine says it sent."""
+    files = []
+    read = pictures.read_picture
+
+    def keep(file):
+        files.append(file.read())
+        return read(file)
+
+    monkeypatch.setattr(pictures, "read_picture", keep)
+    return files
+
+
+def held_sends(page):
+    """Holds every form that the page sends, as on a slow network, until the test lets it go on."""
+    held = []
+
+    def hold(route):
+        if route.request.method == "POST":
+            held.append(route)
+        else:
+            route.fallback()
+
+    page.route("**/stock/**", hold)
+    return held
+
+
+def fill_item(box, name):
+    box.get_by_label("Name").fill(name)
+    box.get_by_label("Pieces you own").fill("40")
+    box.get_by_label("Rent for one piece").fill("180")
+
+
+def is_small(file, photo):
+    """Whether this is the small copy of the photo, and says nothing of where it was taken."""
+    return (
+        max(picture_in(file).size) == 1600
+        and len(file) < len(photo["buffer"]) / 2
+        and b"SecretPlace" not in file
+    )
 
 
 def is_loaded(picture):
@@ -102,9 +150,7 @@ def test_the_first_items_are_added_one_after_another(owners_page, vessels):
     expect(search).to_be_hidden()
 
     def add(typed):
-        name.fill(typed)
-        box.get_by_label("Pieces you own").fill("40")
-        box.get_by_label("Rent for one piece").fill("180")
+        fill_item(box, typed)
         box.get_by_role("button", name="Save and add another").click()
         expect(box.get_by_text(f"{typed} is in the stock list. Now the next one.")).to_be_visible()
 
@@ -131,26 +177,23 @@ def test_the_first_items_are_added_one_after_another(owners_page, vessels):
 
 
 def test_stock_17_a_new_items_photo_shows_at_once_and_is_sent_small(
-    owners_page, owner, vessels, phone_photo
+    owners_page, owner, vessels, phone_photo, received
 ):
     page = owners_page
     item_with(5, owner.branch, name="Ladle", category=vessels)
     page.goto(STOCK)
     page.get_by_role("link", name="Add item").press("Enter")
     box = page.get_by_role("dialog", name="Add an item")
-    sent = sent_by(page)
 
     box.get_by_label("Add a photo").set_input_files(phone_photo)
 
     expect(box.get_by_text("Photo added")).to_be_visible()
     expect(box.locator("canvas")).to_be_visible()
     expect(box.get_by_text("Change", exact=True)).to_be_visible()
-    assert sent == []
+    assert received == []
 
     # Refused for its name. The photo comes back with everything typed.
-    box.get_by_label("Name").fill("Ladle")
-    box.get_by_label("Pieces you own").fill("40")
-    box.get_by_label("Rent for one piece").fill("180")
+    fill_item(box, "Ladle")
     box.get_by_role("button", name="Save item").click()
     expect(box.get_by_text("The stock already has an item with this name.")).to_be_visible()
     expect(box.get_by_text("Photo added")).to_be_visible()
@@ -163,9 +206,8 @@ def test_stock_17_a_new_items_photo_shows_at_once_and_is_sent_small(
     expect(box.get_by_text("Photo added")).to_be_hidden()
     expect(box.get_by_text("A plain phone photo is enough.")).to_be_visible()
 
-    assert len(sent) == 2
-    assert all(len(form) < len(phone_photo["buffer"]) / 2 for form in sent)
-    assert not any(b"SecretPlace" in form for form in sent)
+    assert len(received) == 2
+    assert all(is_small(file, phone_photo) for file in received)
     photo = ItemPhoto.objects.for_business(owner.business).get(item__name="Water jug")
     # Upright, as it was held.
     assert picture_in(photo.big).size == (900, 1200)
@@ -173,8 +215,73 @@ def test_stock_17_a_new_items_photo_shows_at_once_and_is_sent_small(
     assert is_loaded(page.locator(".stock-row", has_text="Water jug").locator("img"))
 
 
+def test_an_answer_that_comes_late_never_takes_the_place_of_an_open_box(
+    owners_page, owner, vessels
+):
+    page = owners_page
+    item_with(20, owner.branch, name="Tray", category=vessels)
+    page.goto(STOCK)
+    row = page.locator(".stock-row", has_text="Tray")
+    tray = page.get_by_role("dialog", name="Tray")
+    adding = page.get_by_role("dialog", name="Add an item")
+    name = adding.get_by_label("Name")
+    held = held_sends(page)
+
+    def send_a_photo_and_go_on(words):
+        """Chooses a photo, closes the box while it is on its way, and starts a new item."""
+        row.press("Enter")
+        with page.expect_request(lambda request: request.method == "POST"):
+            tray.get_by_label(words).set_input_files(photo_of(BLUE))
+        page.keyboard.press("Escape")
+        expect(tray).to_be_hidden()
+        page.get_by_role("link", name="Add item").press("Enter")
+        name.fill("Water jug")
+
+    send_a_photo_and_go_on("Add a photo")
+    held.pop().continue_()
+    # The list under the box follows, and what is typed stays.
+    expect(row.locator("img")).to_have_count(1)
+    expect(name).to_have_value("Water jug")
+    expect(page.locator("#not-sent")).to_be_hidden()
+
+    # One that was not saved is never lost without a word.
+    page.keyboard.press("Escape")
+    send_a_photo_and_go_on("Change the photo")
+    held.pop().fulfill(status=422, content_type="text/html", body="<p>Refused</p>")
+    expect(adding.locator("#not-sent")).to_contain_text("may not be saved")
+    expect(name).to_have_value("Water jug")
+
+
+def test_a_closed_box_opens_again_only_for_a_form_that_was_refused(owners_page, owner, vessels):
+    page = owners_page
+    item_with(5, owner.branch, name="Ladle", category=vessels)
+    item_with(20, owner.branch, name="Tray", category=vessels)
+    page.goto(STOCK)
+    row = page.locator(".stock-row", has_text="Tray")
+    box = page.locator("#box")
+    held = held_sends(page)
+
+    def change_the_name(typed):
+        row.press("Enter")
+        box.get_by_role("link", name="Edit the item").click()
+        box.get_by_label("Name").fill(typed)
+        with page.expect_request(lambda request: request.method == "POST"):
+            box.get_by_role("button", name="Save").click()
+        page.keyboard.press("Escape")
+        expect(box).to_be_hidden()
+
+    change_the_name("Tray, round")
+    held.pop().continue_()
+    expect(row).to_contain_text("Tray, round")
+    expect(box).to_be_hidden()
+
+    change_the_name("Ladle")
+    held.pop().continue_()
+    expect(box.get_by_text("The stock already has an item with this name.")).to_be_visible()
+
+
 def test_stock_17_a_photo_chosen_in_the_items_box_is_sent_at_once(
-    owners_page, owner, vessels, phone_photo
+    owners_page, owner, vessels, phone_photo, received
 ):
     page = owners_page
     item_with(20, owner.branch, name="Tray", category=vessels)
@@ -182,7 +289,6 @@ def test_stock_17_a_photo_chosen_in_the_items_box_is_sent_at_once(
     row = page.locator(".stock-row", has_text="Tray")
     row.press("Enter")
     box = page.get_by_role("dialog", name="Tray")
-    sent = sent_by(page)
 
     box.get_by_label("Add a photo").set_input_files(phone_photo)
 
@@ -195,13 +301,13 @@ def test_stock_17_a_photo_chosen_in_the_items_box_is_sent_at_once(
 
     # The list under the box follows.
     expect(row.locator("img")).not_to_have_attribute("src", first)
-    assert len(sent) == 2
+    assert len(received) == 2
+    assert all(is_small(file, phone_photo) for file in received)
 
 
 def test_stock_19_a_file_that_is_no_photo_is_refused_before_it_is_sent(owners_page, owner, vessels):
     page = owners_page
     item_with(20, owner.branch, name="Tray", category=vessels)
-    no_photo = {"name": "list.jpg", "mimeType": "image/jpeg", "buffer": b"This is no photo."}
     sent = sent_by(page)
     page.goto(STOCK)
 
@@ -209,7 +315,7 @@ def test_stock_19_a_file_that_is_no_photo_is_refused_before_it_is_sent(owners_pa
         page.get_by_role("link", name=opener).press("Enter")
         box = page.get_by_role("dialog", name=title)
         file_box = box.get_by_label("Add a photo")
-        file_box.set_input_files(no_photo)
+        file_box.set_input_files(NO_PHOTO)
         expect(box.get_by_role("alert")).to_contain_text("This file is not a photo we can open.")
         expect(box.get_by_role("button", name="Save the photo")).to_be_hidden()
         assert file_box.evaluate("box => box.files.length") == 0
@@ -229,9 +335,14 @@ def test_a_photo_that_did_not_go_can_be_sent_again(owners_page, owner, vessels, 
 
     box.get_by_label("Add a photo").set_input_files(phone_photo)
 
-    expect(page.locator("#not-sent")).to_be_visible()
+    # It says so under the photo, with the button to send it again, and not at the end of the box.
+    notice = page.locator("#not-sent")
     again = box.get_by_role("button", name="Save the photo")
-    expect(again).to_be_visible()
+    expect(notice).to_be_in_viewport(ratio=1)
+    expect(again).to_be_in_viewport(ratio=1)
+    words = box.locator(".photo-line__words").bounding_box()
+    assert again.bounding_box()["y"] >= words["y"] + words["height"]
+    assert notice.bounding_box()["y"] < box.get_by_text("Rent", exact=True).bounding_box()["y"]
     page.context.set_offline(False)
     again.click()
     expect(box.get_by_role("img", name="Photo of Tray")).to_be_visible()

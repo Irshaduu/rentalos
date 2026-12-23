@@ -25,7 +25,7 @@ pieces, the next three weeks, and every change to its count and its prices, with
 {% with item=box.item standing=box.standing %}
 {% include "components/box_head.html" with title=item.name under=item.category.name %}
 <div class="sections">
-  <div class="stack">
+  <div class="stack" data-notice-place>
     {% if item.photo_key %}
       <div class="item-photo"><img src="{% url 'stock:big_photo' item.photo_key %}" alt="{% blocktranslate with name=item.name %}Photo of {{ name }}{% endblocktranslate %}">{% if perms.stock.edit_item %}{% translate "Change the photo" as words %}{% partial photo_form %}{% endif %}</div>
     {% else %}
