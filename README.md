@@ -4,11 +4,12 @@ Runs an event equipment rental business: stock, what is available on every
 date, estimates and bookings, the godown's loading and return, final bills
 and payments.
 
-> **Status: Release 1 is being built in four stages; stage 1 is next.** Tools,
-> code checks, CI, the safe Django base, the business base and the page base
-> (the design system, its lab and the state pages) are in place. Every part's
-> rules, every screen's design and every decision are written; there is no
-> business page yet. See [the plan](docs/PLAN.md).
+> **Status: Release 1 is being built in four stages; stage 1 has begun.**
+> Tools, code checks, CI, the safe Django base, the business base, the page
+> base (the design system, its lab and the state pages), and the roles and
+> codes people sign in with are in place. Every part's rules, every screen's
+> design and every decision are written; there is no business page yet. See
+> [the plan](docs/PLAN.md).
 
 ## Run it locally
 
@@ -21,7 +22,12 @@ You need [uv](https://docs.astral.sh/uv/) and PostgreSQL 18
 3. Create the PostgreSQL user and database named in `.env`. The user needs
    permission to create databases, for the tests.
 4. `uv run python manage.py migrate`
-5. `uv run python manage.py runserver`
+5. `uv run python manage.py set_up_business "Sample Rentals" "Anjali" anjali@example.com`
+   makes a business with its first Owner. An Owner signs in with an email and a
+   code sent to it ([ADR-0019](docs/adr/0019-sign-in-with-codes.md)); on your
+   own machine that email is printed in the terminal. The sign-in page itself
+   is built next.
+6. `uv run python manage.py runserver`
 
 ## Checks and tests
 

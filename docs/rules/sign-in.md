@@ -125,10 +125,17 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
 - **SIGN-37** An Owner adds a person with a name and a role. When the role
   is Owner, an email is needed too (SIGN-3).
 - **SIGN-38** An Owner cannot turn themselves off, so a business always has
-  someone who can let people in. A person who was turned off can be turned
-  on again, and then needs a new code on every device.
-- **SIGN-39** The Users screen shows when each person was last here, and who
-  has not signed in yet.
+  someone who can let people in. Two Owners who turn each other off at the
+  same moment meet at a lock: the second is refused. A person who was
+  turned off can be turned on again, and then needs a new code on every
+  device.
+- **SIGN-39** The Users screen shows when each person was last here, to
+  within 5 minutes, and who has not signed in yet.
+- **SIGN-40** An Owner can change a person's name at any time, and move them
+  between the roles that sign in with a code from an Owner. The new role
+  counts from their next page. Nobody becomes an Owner or stops being one
+  this way, because an Owner signs in another way: they are added as a new
+  user, and the old one is turned off.
 
 ## Not built now
 

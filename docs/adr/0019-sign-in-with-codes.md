@@ -83,7 +83,10 @@ on the client's iPhone on staging.
   not ended when the browser closes (SIGN-25).
 - **Sign out asks first,** because a new code is then needed (SIGN-30).
 - **Turning a person off** ends every session of theirs at the next
-  request, and no code works for them (SIGN-33).
+  request, and no code works for them (SIGN-33). Django checks each session
+  against a hash of the user's password field. Turning off gives that field a
+  new unusable value, so even a device that was not used meanwhile stays
+  signed out when the person is turned on again (SIGN-38).
 - **A bad day for email:** a command for the developer makes a code for an
   Owner who has started signing in (SIGN-14).
 - **The mail service** for the Owner's codes is set up in step 2, with the
@@ -100,6 +103,12 @@ on the client's iPhone on staging.
 
 - Nobody has anything to remember, and no password can be guessed, reused
   or shared.
+- **One answer for any email (SIGN-4) hides less than it seems.** The email
+  goes out while the page waits, so an Owner's address answers a little
+  slower than a stranger's, and only an Owner's can answer that the email did
+  not go out (SIGN-12). Somebody who looks for it could learn that an address
+  is an Owner's. Accepted: it opens nothing without the code, and the limit
+  per internet address (step 2) slows the asking.
 - Every new device of a staff member needs an Owner, or later a person
   given the permission. So does a device that was not used for 30 days.
 - An Owner's email is the key to the business. It must be their own

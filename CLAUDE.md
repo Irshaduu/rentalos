@@ -6,17 +6,19 @@ return, final bills and payments.
 
 ## Status
 
-**Release 1 is being built in four stages, and stage 1 is next**
-(`docs/PLAN.md`, The four stages). The setup, the business base and the page
-base are built; every part's rules, every screen's design and every open
-decision are written. The Django project exists
-(`manage.py`, `config/`) with code checks, tests and CI. The apps so far:
-`core` (the base model and the icon tag), `businesses` (the business, its
-branches and godowns, and the base of every business record) and `users`
-(the user). The design system is in `static/`, with its lab in
-`design/lab/system/`; the base page and the state pages are in
-`templates/`. Run every command through `uv run` (see `README.md`). Every
-new dependency needs an ADR first.
+**Release 1 is being built in four stages, and stage 1 has begun**
+(`docs/PLAN.md`, The four stages). The setup, the business base, the page
+base, and the roles and sign-in codes with no page yet are built; every
+part's rules, every screen's design and every open decision are written. The
+Django project exists (`manage.py`, `config/`) with code checks, tests and
+CI. The apps so far: `core` (the base model, the icon tag, money and pieces,
+Indian formats, tidying typed text, and the list of sources), `businesses`
+(the business, its branches and godowns, the base of every business record,
+the base of a row written once, and saving once) and `users` (the user, the
+roles and their permissions, the sign-in codes, and the guard of every page).
+The design system is in `static/`, with its lab in `design/lab/system/`; the
+base page and the state pages are in `templates/`. Run every command through
+`uv run` (see `README.md`). Every new dependency needs an ADR first.
 
 ## The documents: each fact has one home
 

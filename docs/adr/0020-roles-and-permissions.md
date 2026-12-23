@@ -45,7 +45,8 @@ Option B, adapted from the earlier project, without its modules.
   Owner, Accountant, Office Staff and Godown Manager.
 - **A membership is a user's place in a business:** its branch and its
   role (`Membership`, built on `BranchModel`). One per user for now. It is
-  turned off, never deleted. A person in a second branch or business comes
+  turned off, never deleted, and keeps when the person was last here
+  (SIGN-39). A person in a second branch or business comes
   when one exists.
 - **Each app lists its permissions** in its own `permissions.py`: each
   name, and the roles that have it, with the Owner named one by one like

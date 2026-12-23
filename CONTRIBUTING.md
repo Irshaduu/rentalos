@@ -116,8 +116,20 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   another business's record. A link to a business, a branch or a godown is
   `on_delete=PROTECT`, so none is deleted while a record belongs to it. A
   test walks every link.
-- **Every page needs sign-in.** A public page is marked
-  `@login_not_required`, with a comment saying why.
+- **Every page needs sign-in, and its mark.** `@page("app.name")` names the
+  one permission the page needs, or `@page(every_member=True)` opens it to
+  every role (ADR-0020). A page with no mark is refused to everyone. A public
+  page is marked `@login_not_required` instead, with a comment saying why.
+  Each page has its row in the matrix (`tests/test_permissions.py`), typed by
+  hand, in the same commit.
+- **Ask a permission, never a role:** `has_perm` in Python, `perms` in a
+  template. Each app lists its own in `permissions.py`, with every role named
+  one by one, and hands the list over from its `ready()`. A name never starts
+  with `add_`, `change_`, `delete_` or `view_`: those are Django's. Tests read
+  the code for both (`apps/users/tests/test_roles.py`).
+- **A function that holds a sign-in code or a password carries
+  `@sensitive_variables()`,** above `@transaction.atomic`, so an error report
+  never shows it.
 - **A business record is never deleted.** A cancelled or changed record is
   kept and marked, so past bookings and bills stay true, and staff and wages
   can be added to them later (`docs/MODULES.md`).
@@ -210,11 +222,13 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   the page's wiring and who may open it.
 - **A count that two people can change at once is also tested at once:** two
   saves at the same moment meet at a lock, and the count is never wrong.
+  `at_once()` (`apps/core/tests/at_once.py`) runs them.
 - **`transaction=True` only when a test needs a real commit.** It empties
   every table after each test, so it is slow.
 - **Factories, not hand-made fixtures:** factory-boy, one `<Model>Factory`
   per model in its app's `tests/factories.py` (ADR-0015). Every business
-  model needs one, for the leak test.
+  model needs one, for the leak test; a record with a branch builds its
+  factory on `BranchRecordFactory` (`apps/businesses/tests/factories.py`).
 - **Browser tests** from the first page with the app's frame: each stage adds
   the flows it builds, and one test measures every page (ADR-0025).
 - **A failing test means the code regressed.** Fix the code, not the test.
