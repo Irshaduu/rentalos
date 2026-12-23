@@ -93,8 +93,9 @@ def pages_for(visitor, member):
 
 
 def boxes_on(page, address):
-    """The place of one link for each kind of box that opens over this page: the first person's
-    box stands for every person's."""
+    """The place of the first link for each kind of box that opens over this page. One box stands
+    for its kind. Where the boxes of one kind differ, like the Owner's own and another person's,
+    the others get a line in the test of what the walk cannot reach."""
     kinds = {}
     for width in (PHONE, LAPTOP):
         set_width(page, width)
@@ -166,7 +167,8 @@ def test_the_menus_and_the_pages_that_say_no(page, sign_in, measured):
 
 
 def test_what_a_page_shows_only_after_a_form_is_sent(page, sign_in, owner, business, measured):
-    """What the walk above cannot reach: no address opens it."""
+    """What the walk above cannot reach: no address opens it, or it opens the box of another
+    record."""
 
     def send(button):
         page.get_by_role("button", name=button).click()
@@ -205,8 +207,19 @@ def test_what_a_page_shows_only_after_a_form_is_sent(page, sign_in, owner, busin
     expect(page.locator("#not-sent")).to_be_visible()
     page.context.set_offline(False)
     measured("not sent, in a box")
-    page.goto(reverse("users:users"))
-    page.get_by_role("link", name=person.user.first_name).click()
+
+    def open_person():
+        page.goto(reverse("users:users"))
+        page.get_by_role("link", name=person.user.first_name).click()
+        expect(page.get_by_role("button", name="Make a sign-in code")).to_be_visible()
+
+    # The walk opens the first person's box: the Owner's own, with no code, role or Turn off.
+    open_person()
+    measured("another person's box")
+    page.get_by_role("dialog").get_by_role("link", name="Turn off").click()
+    expect(page.get_by_role("button", name="Turn off")).to_be_visible()
+    measured("Turn off, in a box")
+    open_person()
     send("Make a sign-in code")
     expect(page.locator("#code")).to_be_visible()
     measured("a new code")
@@ -225,9 +238,18 @@ def test_a_page_with_a_problem_is_caught(page, measured):
       <p style="color: #999">Pale words</p>
       <p class="late">Pale in the dark</p>
       <p><input aria-label="No edge" style="border-color: #eee"></p>
+      <p><input aria-label="No border" style="border: 0"></p>
+      <p role="group" style="border: 1px solid #000">
+        <input aria-label="Edge of its group" style="border: 0"></p>
+      <p role="group" style="border: 1px solid #eee">
+        <input aria-label="Pale edge of its group" style="border: 0"></p>
+      <p><input aria-label="Pale typed" value="Pale" style="color: #ccc"></p>
+      <p><select aria-label="Pale pick" style="color: #ccc"><option>Pale</option></select></p>
       <p><input aria-label="Pale example" placeholder="Like this" class="pale">
         <style>.pale::placeholder { color: #bbb; }</style></p>
       <p><button style="min-width: 0; width: 30px; height: 30px">x</button></p>
+      <p><button style="min-width: 0; width: 43px; height: 43px">y</button></p>
+      <p><button style="min-width: 0; width: 44px; height: 44px">z</button></p>
       <p><button class="btn" style="width: 80px">Two lines of words</button></p>
       <p class="num" style="width: 40px">12 345</p>
       <div class="stat" style="width: 50px"><p class="stat__value"
@@ -246,8 +268,16 @@ def test_a_page_with_a_problem_is_caught(page, measured):
     assert found('text contrast: p.late "Pale in the dark"', "dark")
     assert not found('text contrast: p.late "Pale in the dark"')
     assert found('box edge: input "No edge"')
+    assert found('box edge: input "No border"')
+    assert not found('box edge: input "Edge of its group"')
+    assert found('box edge: input "Pale edge of its group"')
+    assert found('typed text contrast: input "Pale typed"')
+    assert found('typed text contrast: select "Pale pick"')
+    assert not found('typed text contrast: input "No edge"')
     assert found('example text contrast: input.pale "Pale example"')
     assert found('tap under 44 pixels: button "x" 30 by 30')
+    assert found('tap under 44 pixels: button "y" 43 by 43')
+    assert not found('tap under 44 pixels: button "z"')
     assert found('button\'s words on two lines: button.btn "Two lines of words"')
     assert found('figure on two lines: p.num "12 345"')
     assert found('figure past the edge of its tile: p.stat__value "12,34,56,789"')

@@ -9,13 +9,15 @@ export const BOX_EDGE = 3;
 
 // Where a finger may land, from the middle of a control, in pixels. Every point is inside a circle
 // 44 pixels wide, our smallest tap (--tap-min), so a control that all of them reach is big enough.
-// It counts where a tap lands, not how big the control looks.
+// The straight ones stand past 21.5, half of 43, so a control of 43 pixels fails. Closer to 22 they
+// would miss a control of 44 that stands on a part of a pixel. It counts where a tap lands, not how
+// big the control looks.
 export const REACH = [
   [0, 0],
-  [21, 0],
-  [-21, 0],
-  [0, 21],
-  [0, -21],
+  [21.6, 0],
+  [-21.6, 0],
+  [0, 21.6],
+  [0, -21.6],
   [15, 15],
   [15, -15],
   [-15, 15],
@@ -107,6 +109,12 @@ function backdrops(element) {
   return [flatten(layers, WHITE)];
 }
 
+// The contrast of words in this colour, with their opacity, over a solid colour.
+function contrastOf(colour, opacity, behind) {
+  const [red, green, blue, alpha] = colourOf(colour) ?? [0, 0, 0, 0];
+  return ratio(over([red, green, blue, alpha * opacity], behind), behind);
+}
+
 function opacityOf(element) {
   let opacity = 1;
   for (let node = element; node; node = node.parentElement) {
@@ -160,9 +168,8 @@ function textFindings() {
     const style = getComputedStyle(holder);
     const size = parseFloat(style.fontSize);
     const needed = contrastNeeded(size, Number(style.fontWeight));
-    const [red, green, blue, alpha] = colourOf(style.color) ?? [0, 0, 0, 0];
     for (const behind of backdrops(holder)) {
-      const seen = ratio(over([red, green, blue, alpha * opacityOf(holder)], behind), behind);
+      const seen = contrastOf(style.color, opacityOf(holder), behind);
       if (seen < needed) {
         findings.push(`text contrast: ${named(holder)} ${seen.toFixed(2)}, needs ${needed}`);
       }
@@ -171,8 +178,15 @@ function textFindings() {
   return findings;
 }
 
-// The edge of each box, and its example text. A radio or a tick box is drawn by the browser or
-// stands on a label of ours, whose words are measured as text.
+// Whether an edge is drawn. Without one, the browser still gives it a colour: that of the words.
+function hasEdge(element) {
+  const { borderTopWidth, borderTopStyle } = getComputedStyle(element);
+  return parseFloat(borderTopWidth) > 0 && borderTopStyle !== "none";
+}
+
+// The edge of each box, what is typed or picked in it, and its example text. An empty box is
+// measured for typed words too, because somebody will type there. A radio or a tick box is drawn by
+// the browser or stands on a label of ours, whose words are measured as text.
 function boxFindings() {
   const findings = [];
   const boxes = "input:not([type=hidden], [type=checkbox], [type=radio]), select, textarea";
@@ -181,18 +195,25 @@ function boxFindings() {
       continue;
     }
     const style = getComputedStyle(box);
-    const around = backdrops(box.parentElement)[0];
     const fill = backdrops(box)[0];
-    const edge = over(colourOf(style.borderTopColor) ?? [0, 0, 0, 0], fill);
+    // A number between its two buttons has one edge around all three, drawn by their group.
+    const group = box.parentElement.closest("[role='group']");
+    const framed = !hasEdge(box) && group && hasEdge(group) ? group : box;
+    const around = backdrops(framed.parentElement)[0];
+    const colour = hasEdge(framed) ? colourOf(getComputedStyle(framed).borderTopColor) : null;
+    const edge = over(colour ?? [0, 0, 0, 0], fill);
     const best = Math.max(ratio(edge, around), ratio(fill, around));
     if (best < BOX_EDGE) {
       findings.push(`box edge: ${named(box)} ${best.toFixed(2)}, needs ${BOX_EDGE}`);
     }
+    const needed = contrastNeeded(parseFloat(style.fontSize), Number(style.fontWeight));
+    const typed = contrastOf(style.color, opacityOf(box), fill);
+    if (typed < needed) {
+      findings.push(`typed text contrast: ${named(box)} ${typed.toFixed(2)}, needs ${needed}`);
+    }
     if (box.placeholder?.trim() && !box.value) {
       const example = getComputedStyle(box, "::placeholder");
-      const [red, green, blue, alpha] = colourOf(example.color) ?? [0, 0, 0, 0];
-      const ink = [red, green, blue, alpha * Number(example.opacity)];
-      const seen = ratio(over(ink, fill), fill);
+      const seen = contrastOf(example.color, Number(example.opacity), fill);
       if (seen < NORMAL_TEXT) {
         findings.push(`example text contrast: ${named(box)} ${seen.toFixed(2)}`);
       }

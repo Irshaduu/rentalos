@@ -50,11 +50,13 @@ test("large text is 24 pixels, or 18.66 when it is bold", () => {
   assert.equal(contrastNeeded(18.66, 600), NORMAL_TEXT);
 });
 
-test("a tap is 44 pixels: every point is inside that circle, and some stand at its edge", () => {
+test("a tap is 44 pixels: every point is inside that circle, and 43 pixels do not hold them", () => {
   assert.ok(REACH.every(([right, down]) => Math.hypot(right, down) <= 22));
-  for (const edge of ["21,0", "-21,0", "0,21", "0,-21"]) {
-    assert.ok(REACH.some((point) => point.join() === edge), edge);
-  }
+  const past = 43 / 2;
+  assert.ok(REACH.some(([right]) => right > past));
+  assert.ok(REACH.some(([right]) => right < -past));
+  assert.ok(REACH.some(([, down]) => down > past));
+  assert.ok(REACH.some(([, down]) => down < -past));
 });
 
 test("a text is on two lines when a piece starts below the middle of the first one", () => {
