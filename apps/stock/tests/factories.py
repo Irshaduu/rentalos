@@ -19,7 +19,8 @@ class CategoryFactory(DjangoModelFactory):
     business = factory.SubFactory(BusinessFactory)
     name = factory.Sequence(lambda n: f"Category {n}")
     sign = "package"
-    place = factory.Sequence(lambda n: n + 1)
+    # Past the places of make_categories(), so a test may use both.
+    place = factory.Sequence(lambda n: n + 101)
 
 
 class ItemFactory(DjangoModelFactory):
