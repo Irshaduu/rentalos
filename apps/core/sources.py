@@ -11,7 +11,7 @@ class Sources:
 
         # apps/stock/holds.py
         hold_sources = Sources()
-        holds = [hold for source in hold_sources for hold in source(business, branch, items)]
+        holds = [hold for source in hold_sources for hold in source(business, branch, items, now)]
 
         # apps/bookings/apps.py, in ready()
         hold_sources.add(booking_holds)

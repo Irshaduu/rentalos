@@ -30,11 +30,11 @@ def person(db):
 
 @pytest.fixture
 def hold_pieces(monkeypatch):
-    """Holds pieces of an item, as the bookings will do. Unless a test says when, they are
-    held from yesterday, with no end."""
+    """Holds pieces of an item, as the bookings do. Unless a test says when, they are held from
+    yesterday, with no end."""
     held = []
 
-    def source(business, branch, items):
+    def source(business, branch, items, now):
         keys = {item.pk for item in items}
         return [hold for hold in held if hold.item in keys]
 
@@ -44,6 +44,7 @@ def hold_pieces(monkeypatch):
 
     def hold(item, pieces, kind=HoldKind.OUT, **when):
         times = {"starts": timezone.now() - timedelta(days=1), "ends": None} | when
+        times.setdefault("back_at", times["ends"] or times["starts"])
         held.append(
             Hold(
                 item=item.pk,

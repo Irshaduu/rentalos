@@ -114,7 +114,8 @@ def stock_list(business, branch, *, search="", category="", with_prices=False):
     """
     items = list(_items(business, with_prices).order_by("category__place", Lower("name"), "pk"))
     owned = pieces_owned(business, branch, items)
-    holds = holds_of(business, branch, items)
+    # Only what is gone shows here, and that has no end.
+    holds = holds_of(business, branch, items, timezone.now())
     categories = list(Category.objects.for_business(business).order_by("place"))
 
     words = words_of(search)
@@ -268,7 +269,7 @@ def item_box(business, branch, key, *, now, day=None, with_prices=False):
     availability is about what can still be promised, and a day too far ahead shows the last
     one (AVAIL-11)."""
     item = find_item(business, key, with_prices=with_prices)
-    owned, holds = _owned_and_holds(business, branch, item)
+    owned, holds = _owned_and_holds(business, branch, item, now)
     today = timezone.localdate(now)
     day = min(max(day or today, today), today + timedelta(days=DAYS_AHEAD))
     standing = standing_on(owned, holds, day, now)
@@ -297,9 +298,9 @@ def pieces_owned(business, branch, items):
     return {item.pk: 0 for item in items} | dict(sums)
 
 
-def _owned_and_holds(business, branch, item):
+def _owned_and_holds(business, branch, item, now):
     owned = pieces_owned(business, branch, [item])[item.pk]
-    return owned, holds_of(business, branch, [item])[item.pk]
+    return owned, holds_of(business, branch, [item], now)[item.pk]
 
 
 def count_changes(business, branch, item):
@@ -342,7 +343,7 @@ class CountLook:
 
 def look_at_count(business, branch, item, *, pieces, taking, now):
     """What adding these pieces, or taking them out, would do."""
-    owned, holds = _owned_and_holds(business, branch, item)
+    owned, holds = _owned_and_holds(business, branch, item, now)
     standing = standing_at(owned, holds, now)
     after = owned - pieces if taking else owned + pieces
     too_many = taking and pieces > standing.in_godown

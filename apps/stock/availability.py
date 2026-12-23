@@ -10,7 +10,7 @@ from datetime import date, datetime, time, timedelta
 
 from django.utils import timezone
 
-from apps.stock.holds import GONE, HoldKind
+from apps.stock.holds import GONE, Hold, HoldKind
 
 
 @dataclass(frozen=True)
@@ -68,6 +68,33 @@ class ShortDay:
     pieces: int
 
 
+@dataclass(frozen=True)
+class LateLoad:
+    """A load past its day that a trip waits for, and how many of its pieces the trip needs."""
+
+    hold: Hold
+    pieces: int
+
+
+@dataclass(frozen=True)
+class TripLook:
+    """How the pieces of one item stand for a trip that needs some of them. Every page and every
+    check counts a shortage here, so they never disagree (AVAIL-17)."""
+
+    needed: int
+    #: At the busiest moment of the trip, its own pieces left out (AVAIL-12).
+    standing: Standing
+    #: The pieces it cannot have as things stand now. With any, it cannot be booked (AVAIL-13).
+    short: int
+    # Where those pieces are (AVAIL-19). The three add up to `short`.
+    #: Held by loads that were due back earlier today. A plain hand-over: they come any moment.
+    due_today: int
+    #: Held by late loads, the longest late first.
+    late: tuple
+    #: Short even when everything comes back.
+    short_anyway: int
+
+
 def standing_at(owned, holds, moment):
     """How the pieces stand at one moment."""
     held_by = tuple(hold for hold in holds if _is_held(hold, moment))
@@ -96,13 +123,59 @@ def standing_over(owned, holds, start, end, *, without=None):
     return min((standing_at(owned, holds, moment) for moment in moments), key=lambda s: s.left)
 
 
+def look_at_trip(owned, holds, needed, loading_at, back_at, now, *, already_out=0, booking=None):
+    """How an item stands for a trip that needs some of its pieces, from now on: time that has
+    passed asks for nothing, and a trip that is over is never short (AVAIL-12).
+
+    `booking` is the key of the trip's own booking, whose pieces are left out. `already_out` is
+    how many of its pieces have left: those it has, so only the others can be short.
+    """
+    start = max(loading_at, now)
+
+    def standing(some):
+        return standing_over(owned, some, start, back_at, without=booking)
+
+    def short_of(some):
+        if back_at <= now:
+            return 0
+        return min(max(needed - standing(some).available, 0), needed - already_out)
+
+    # Taken away one kind at a time. What the busiest moment is can change with it, so each count
+    # looks at the whole trip again.
+    late = [hold for hold in holds if hold.is_past_its_day and hold.booking != booking]
+    not_due = [hold for hold in holds if not hold.was_due_earlier_today]
+    short = short_of(holds)
+    after_today = short_of(not_due) if short else 0
+    all_back = [hold for hold in not_due if not hold.is_past_its_day]
+    short_anyway = short_of(all_back) if after_today else 0
+    return TripLook(
+        needed=needed,
+        standing=standing(holds),
+        short=short,
+        due_today=short - after_today,
+        late=_shared_over(late, after_today - short_anyway),
+        short_anyway=short_anyway,
+    )
+
+
+def _shared_over(late, pieces):
+    """The late loads that these pieces come from, the longest late first."""
+    found = []
+    for hold in sorted(late, key=lambda hold: hold.back_at):
+        taken = min(pieces, hold.pieces)
+        if taken:
+            found.append(LateLoad(hold, taken))
+            pieces -= taken
+    return tuple(found)
+
+
 def standing_on(owned, holds, day, now):
     """How the pieces stand on a day, at its busiest moment. Today counts from now on
     (AVAIL-8), and a past day has no answer (AVAIL-11)."""
     if day < timezone.localdate(now):
         raise ValueError(f"{day} is past: availability is about what can still be promised.")
-    end = _start_of(day + timedelta(days=1))
-    return standing_over(owned, holds, max(_start_of(day), now), end)
+    end = start_of(day + timedelta(days=1))
+    return standing_over(owned, holds, max(start_of(day), now), end)
 
 
 def days_from(owned, holds, first, count, now):
@@ -128,6 +201,6 @@ def _is_held(hold, moment):
     return hold.starts <= moment and (hold.ends is None or moment < hold.ends)
 
 
-def _start_of(day):
+def start_of(day):
     """Midnight in India time."""
     return timezone.make_aware(datetime.combine(day, time.min))

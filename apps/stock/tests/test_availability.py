@@ -1,6 +1,6 @@
 """What is available over a stretch of time, on made-up holds (docs/rules/availability.md).
 
-No database here. The holds of real bookings come with the bookings.
+No database here. The holds of real bookings: apps/bookings/tests/test_holds.py.
 """
 
 import itertools
@@ -15,6 +15,7 @@ from apps.stock.availability import (
     ShortDay,
     days_from,
     first_short_day,
+    look_at_trip,
     standing_at,
     standing_on,
     standing_over,
@@ -30,7 +31,7 @@ def at(day, hour=0, minute=0):
     return datetime(2026, 12, day, hour, minute, tzinfo=timezone.get_default_timezone())
 
 
-def hold(pieces, starts, ends=None, kind=HoldKind.BOOKED, booking=THEIRS):
+def hold(pieces, starts, ends=None, kind=HoldKind.BOOKED, booking=THEIRS, back_at=None):
     return Hold(
         item=uuid.uuid7(),
         pieces=pieces,
@@ -41,6 +42,7 @@ def hold(pieces, starts, ends=None, kind=HoldKind.BOOKED, booking=THEIRS):
         number=1001,
         customer="Sample Events",
         event="Wedding",
+        back_at=back_at or ends or starts,
     )
 
 
@@ -199,6 +201,125 @@ def test_avail_12_its_own_missing_pieces_are_still_gone():
     holds = [hold(2, at(10), kind=HoldKind.MISSING, booking=OURS)]
 
     assert available(holds, at(12), at(13), without=OURS) == 8
+
+
+# How short a trip is. It is Saturday 12 December, 10 in the morning.
+
+NOW, LOADING, BACK = at(12, 10), at(12, 14), at(14, 11)
+
+
+def look(holds, needed=6, loading_at=LOADING, back_at=BACK, now=NOW, **how):
+    return look_at_trip(OWNED, holds, needed, loading_at, back_at, now, booking=OURS, **how)
+
+
+def late_hold(pieces, back_at, booking=THEIRS):
+    """A load that was due back on an earlier day, and is not counted."""
+    return hold(pieces, back_at - timedelta(days=2), None, HoldKind.OUT, booking, back_at)
+
+
+def due_today(pieces, back_at):
+    """A load that was due back earlier today, and is not counted. It holds until midnight."""
+    return hold(pieces, at(10), at(13), HoldKind.OUT, back_at=back_at)
+
+
+def parts(look):
+    return look.due_today, sum(load.pieces for load in look.late), look.short_anyway
+
+
+def test_avail_17_a_trip_with_enough_pieces_is_not_short():
+    enough = look([hold(4, at(12), at(20))])
+
+    assert (enough.short, parts(enough), enough.standing.available) == (0, (0, 0, 0), 6)
+
+
+def test_avail_17_a_trip_is_short_at_its_busiest_moment():
+    # Enough at the loading. The day after, another load takes some for some hours.
+    busiest = look([hold(3, at(12), at(20)), hold(3, at(13, 9), at(13, 12))])
+
+    assert (busiest.short, busiest.standing.available) == (2, 4)
+    assert parts(busiest) == (0, 0, 2)
+
+
+def test_avail_17_a_trip_is_never_short_by_more_than_it_needs():
+    # Others hold more than there is, by themselves.
+    assert look([hold(9, at(12), at(20)), hold(8, at(12), at(20))]).short == 6
+
+
+def test_avail_12_the_own_pieces_never_make_a_trip_short():
+    assert look([hold(6, at(12, 14), at(14, 11), booking=OURS)]).short == 0
+
+
+def test_avail_12_a_trip_is_checked_from_now_on():
+    # Its loading time passed at 8, and the pieces that were short then are back.
+    earlier = [hold(9, at(12, 6), at(12, 9))]
+
+    assert look(earlier, loading_at=at(12, 8)).short == 0
+    assert look(earlier, loading_at=at(12, 8), now=at(12, 8)).short == 5
+
+
+def test_avail_12_a_trip_that_is_over_is_never_short():
+    over = look([hold(9, at(12), at(20))], loading_at=at(10), back_at=NOW)
+
+    assert (over.short, parts(over)) == (0, (0, 0, 0))
+
+
+def test_avail_19_what_a_late_load_holds_is_waited_for_and_the_rest_is_short():
+    waits = look([late_hold(5, at(9, 11)), hold(4, at(12), at(20))])
+
+    assert (waits.short, parts(waits)) == (5, (0, 5, 0))
+    both = look([late_hold(5, at(9, 11)), hold(8, at(12), at(20))])
+    assert (both.short, parts(both)) == (6, (0, 2, 4))
+
+
+def test_avail_19_only_the_late_loads_that_are_needed_are_named_the_longest_late_first():
+    older, newer = late_hold(5, at(8, 11)), late_hold(5, at(10, 11))
+
+    assert [(load.hold, load.pieces) for load in look([newer, older]).late] == [
+        (older, 5),
+        (newer, 1),
+    ]
+
+
+def test_avail_19_a_load_due_back_earlier_today_is_a_plain_hand_over():
+    waits = look([due_today(8, back_at=at(12, 9))])
+
+    assert (waits.short, parts(waits)) == (4, (4, 0, 0))
+
+
+def test_avail_19_a_load_due_today_is_counted_before_a_late_one():
+    # With today's load back, only one piece of the late one is still needed.
+    waits = look([due_today(5, back_at=at(12, 9)), late_hold(5, at(9, 11))])
+
+    assert (waits.short, parts(waits)) == (6, (5, 1, 0))
+
+
+def test_avail_19_a_shortage_after_the_load_of_today_is_back_is_still_named():
+    # Today's load is what the first hours wait for. Tomorrow another booking takes 6, and then
+    # 2 are short whatever comes back today.
+    later = hold(6, at(13, 9), at(20))
+
+    waits = look([due_today(8, back_at=at(12, 9)), later])
+
+    assert (waits.short, parts(waits)) == (4, (2, 0, 2))
+
+
+def test_avail_19_a_missing_piece_is_never_waited_for():
+    gone = hold(6, at(10), None, HoldKind.MISSING, back_at=at(9))
+
+    assert parts(look([gone])) == (0, 0, 2)
+
+
+def test_avail_19_the_own_late_load_is_not_waited_for():
+    assert look([late_hold(6, at(12, 9), booking=OURS)]).late == ()
+
+
+def test_avail_17_only_the_pieces_that_have_not_left_can_be_short():
+    # 6 of 8 have left, and others took more than there was.
+    holds = [hold(7, at(12), at(20))]
+
+    assert look(holds, needed=8).short == 5
+    assert look(holds, needed=8, already_out=6).short == 2
+    assert look(holds, needed=8, already_out=8).short == 0
 
 
 def test_an_empty_stretch_answers_for_its_one_moment():
