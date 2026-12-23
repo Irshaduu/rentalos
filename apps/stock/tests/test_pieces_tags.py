@@ -1,10 +1,10 @@
-"""How the pages show pieces and names (apps/stock/templatetags/pieces.py)."""
+"""How the pages show pieces (apps/stock/templatetags/pieces.py)."""
 
 import pytest
 
 from apps.stock.availability import Standing
 from apps.stock.models import CountChange, Why
-from apps.stock.templatetags.pieces import bar_parts, marked, with_its_way
+from apps.stock.templatetags.pieces import bar_parts, with_its_way
 
 
 def percent(text):
@@ -46,32 +46,3 @@ def test_an_item_with_no_pieces_has_an_empty_bar():
 )
 def test_a_change_shows_its_way(pieces, why, shown):
     assert with_its_way(CountChange(pieces=pieces, why=why)) == shown
-
-
-@pytest.mark.parametrize(
-    ("name", "search", "shown"),
-    [
-        ("Chafing dish, steel", "", "Chafing dish, steel"),
-        ("Chafing dish, steel", "STEEL dish", "Chafing <mark>dish</mark>, <mark>steel</mark>"),
-        # The search finds an item by its words with no comma or bracket at their ends.
-        (
-            "Chafing dish, steel",
-            "chafing, (steel)",
-            "<mark>Chafing</mark> dish, <mark>steel</mark>",
-        ),
-        # Two words that meet or overlap are one mark.
-        ("Teapot", "tea eap", "<mark>Teap</mark>ot"),
-        # A word of the category, not of the name.
-        ("Chafing dish", "vessels", "Chafing dish"),
-        # A name whose small letters are longer is left as it is.
-        ("İ tray", "tray", "İ tray"),
-    ],
-)
-def test_stock_20_the_typed_words_are_marked_in_a_name(name, search, shown):
-    assert marked(name, search) == shown
-
-
-def test_a_name_and_a_search_are_never_read_as_html():
-    assert marked("<b>Tray</b> & lid", "b>tray lid") == (
-        "&lt;<mark>b&gt;Tray</mark>&lt;/b&gt; &amp; <mark>lid</mark>"
-    )

@@ -4,7 +4,6 @@ The rules: docs/rules/stock.md. `with_prices` is True only for a role that may s
 price (STOCK-15); without it, nothing here reads one.
 """
 
-import string
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -16,7 +15,7 @@ from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
-from apps.core.text import tidy
+from apps.core.text import tidy, words_of
 from apps.stock.availability import (
     ShortDay,
     Standing,
@@ -169,13 +168,6 @@ def _chips(categories, found, picked):
             for one, count in zip(categories, counts, strict=True)
         ],
     ]
-
-
-def words_of(typed):
-    """The words of a search or a name, in small letters, with no comma or bracket at their
-    ends. The page marks the same words that find an item."""
-    words = (word.strip(string.punctuation) for word in tidy(typed).casefold().split())
-    return [word for word in words if word]
 
 
 def _is_found(item, words):

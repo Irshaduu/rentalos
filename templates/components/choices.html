@@ -1,5 +1,8 @@
 {% load i18n icons %}
-{% comment %}The roles as buttons, for the two forms of a person.{% endcomment %}
+{% comment %}
+A choice of a few, as buttons in one bar: `field` is a box of radio buttons. A form that changes a saved
+record writes the hidden opening value beside it (ChangeForm, apps/core/forms.py).
+{% endcomment %}
 <fieldset class="choice-field"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
   <legend class="field__label">{{ field.label }}</legend>
   <div class="choices">

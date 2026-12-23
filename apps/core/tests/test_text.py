@@ -2,7 +2,7 @@
 
 import pytest
 
-from apps.core.text import tidy
+from apps.core.text import tidy, words_of
 
 
 @pytest.mark.parametrize(
@@ -23,3 +23,7 @@ from apps.core.text import tidy
 )
 def test_a_typed_name_is_tidied_and_keeps_its_letters(typed, kept):
     assert tidy(typed) == kept
+
+
+def test_a_search_is_read_as_its_words():
+    assert words_of(" Chafing  DISH, (steel) - ") == ["chafing", "dish", "steel"]
