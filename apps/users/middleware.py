@@ -6,6 +6,7 @@ from django.contrib.auth import logout
 from django.contrib.auth.middleware import LoginRequiredMiddleware
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
+from django.urls import reverse
 from django.utils.cache import add_never_cache_headers
 from django.utils.translation import gettext_lazy as _
 
@@ -18,13 +19,21 @@ def to_sign_in(request):
 
     A POST means the person was saving something when their session ended. The sign-in
     page then says that it was not saved.
+
+    A page of the Django admin goes to the admin's own sign-in page, the only one that
+    takes the developer's password (SIGN-34).
     """
     if request.method == "POST":
         messages.warning(
             request,
             _("You were signed out, so your last change was not saved. Sign in, then do it again."),
         )
-    return redirect_to_login(request.get_full_path())
+    login_url = reverse("admin:login") if in_the_admin(request) else None
+    return redirect_to_login(request.get_full_path(), login_url)
+
+
+def in_the_admin(request):
+    return "admin" in request.resolver_match.app_names
 
 
 class SignInRequiredMiddleware(LoginRequiredMiddleware):
@@ -55,7 +64,7 @@ class BusinessMiddleware:
     def process_view(self, request, view_func, view_args, view_kwargs):
         public = not getattr(view_func, "login_required", True)
         # The admin has its own check, and the developer is never a member (SIGN-34).
-        if public or "admin" in request.resolver_match.app_names:
+        if public or in_the_admin(request):
             return None
 
         membership = membership_of(request.user)
