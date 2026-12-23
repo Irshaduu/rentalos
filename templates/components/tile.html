@@ -1,0 +1,3 @@
+{% load icons %}
+{% comment %}An item's small square: its category's sign, for the eye only. `size` is empty, mini, small or large.{% endcomment %}
+<span class="tile{% if size %} tile--{{ size }}{% endif %}">{% icon item.category.sign %}</span>

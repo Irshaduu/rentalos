@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="../../../static/css/base.css">
   <link rel="stylesheet" href="../../../static/css/components.css">
   <link rel="stylesheet" href="lab.css">
+  <script src="../../../static/js/search.js" type="module"></script>
+  <script src="../../../static/js/stepper.js" type="module"></script>
   <script src="lab.js" type="module"></script>
 </head>
 <body>
@@ -81,6 +83,9 @@
       <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-sidebar"></span><span><span class="lab-code">--color-sidebar</span><br><span class="lab-swatch__values">#ffffff, dark #111214</span></span></div>
       <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-sidebar-muted"></span><span><span class="lab-code">--color-sidebar-muted</span><br><span class="lab-swatch__values">#55575d, dark #8f9194</span></span></div>
       <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-sidebar-active"></span><span><span class="lab-code">--color-sidebar-active</span><br><span class="lab-swatch__values">#f5eedb, dark #1f2024</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-held"></span><span><span class="lab-code">--color-held</span><br><span class="lab-swatch__values">#9ea0a6, dark #6a6d74</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-out"></span><span><span class="lab-code">--color-out</span><br><span class="lab-swatch__values">#4a4c52, dark #b5b8be</span></span></div>
+      <div class="lab-swatch"><span class="lab-swatch__chip" data-lab-token="--color-day-outside"></span><span><span class="lab-code">--color-day-outside</span><br><span class="lab-swatch__values">#c4bfb4, dark #4a4c52</span></span></div>
     </div>
   </section>
 
@@ -165,8 +170,9 @@
 
   <section class="lab-section" id="icons" aria-labelledby="h-icons">
     <h2 id="h-icons">Icons</h2>
-    <p>Lucide 1.59.0, only the icons we use, from static/icons/icons.svg. The chafing dish is ours, drawn in the same style. An icon never carries meaning alone: a word sits next to it, or a label for a screen reader.</p>
+    <p>Lucide 1.59.0, only the icons we use, from static/icons/icons.svg. The chafing dish, the counter, the cloth and the lamp are ours, drawn in the same style. An icon never carries meaning alone: a word sits next to it, or a label for a screen reader.</p>
     <div class="lab-icons">
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#arrow-down-up"></use></svg><span class="lab-code">arrow-down-up</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#calendar-days"></use></svg><span class="lab-code">calendar-days</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#chafing-dish"></use></svg><span class="lab-code">chafing-dish</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#check"></use></svg><span class="lab-code">check</span></span>
@@ -176,15 +182,21 @@
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#circle-check"></use></svg><span class="lab-code">circle-check</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#clipboard-list"></use></svg><span class="lab-code">clipboard-list</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#clock"></use></svg><span class="lab-code">clock</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#cloth"></use></svg><span class="lab-code">cloth</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#copy"></use></svg><span class="lab-code">copy</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#counter"></use></svg><span class="lab-code">counter</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#ellipsis"></use></svg><span class="lab-code">ellipsis</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#file-question-mark"></use></svg><span class="lab-code">file-question-mark</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#house"></use></svg><span class="lab-code">house</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#indian-rupee"></use></svg><span class="lab-code">indian-rupee</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#info"></use></svg><span class="lab-code">info</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#lamp"></use></svg><span class="lab-code">lamp</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#lock"></use></svg><span class="lab-code">lock</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#log-out"></use></svg><span class="lab-code">log-out</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#minus"></use></svg><span class="lab-code">minus</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#package"></use></svg><span class="lab-code">package</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#package-minus"></use></svg><span class="lab-code">package-minus</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#package-plus"></use></svg><span class="lab-code">package-plus</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#pencil"></use></svg><span class="lab-code">pencil</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#plus"></use></svg><span class="lab-code">plus</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#search"></use></svg><span class="lab-code">search</span></span>
@@ -294,6 +306,36 @@
       </div>
     </div>
     <div>
+      <p class="lab-label">Chips: a list's filter, one lit; and answers to pick from</p>
+      <div class="stack">
+        <nav class="chips" aria-label="Category">
+          <a class="chips__one" href="#fields" aria-current="true">All <span class="chips__count">18</span></a><a class="chips__one" href="#fields">Counters <span class="chips__count">4</span></a><a class="chips__one" href="#fields">Serving Vessels <span class="chips__count">6</span></a><a class="chips__one" href="#fields">Cloths <span class="chips__count">3</span></a>
+        </nav>
+        <fieldset class="choice-field">
+          <legend class="field__label">Why</legend>
+          <div class="chips chips--wrap"><label class="chips__one"><input type="radio" name="lab-why" checked>Broken or worn out</label><label class="chips__one"><input type="radio" name="lab-why">Lost</label><label class="chips__one"><input type="radio" name="lab-why">Counted fewer</label></div>
+        </fieldset>
+      </div>
+    </div>
+    <div class="lab-grid">
+      <fieldset class="choice-field">
+        <legend class="field__label">Category, big choices with their signs</legend>
+        <div class="choice-cards">
+          <label class="choice-card"><input type="radio" name="lab-category"><span class="tile tile--small"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#counter"></use></svg></span><span class="choice-card__name">Counters</span><span class="choice-card__tick"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#check"></use></svg></span></label>
+          <label class="choice-card"><input type="radio" name="lab-category" checked><span class="tile tile--small"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#chafing-dish"></use></svg></span><span class="choice-card__name">Serving Vessels</span><span class="choice-card__tick"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#check"></use></svg></span></label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label class="field__label" for="f-step">Stepper: one less, one more</label>
+        <div class="stepper" role="group" aria-label="Pieces"><button type="button" data-step="-1" aria-label="One less"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#minus"></use></svg></button><input class="field__input" id="f-step" inputmode="numeric" autocomplete="off" value="48"><button type="button" data-step="1" aria-label="One more"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#plus"></use></svg></button></div>
+      </div>
+      <div class="field">
+        <label class="field__label" for="f-step-2">The one number of a box, refused</label>
+        <div class="stepper stepper--large" role="group" aria-label="How many pieces"><button type="button" data-step="-1" aria-label="One less"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#minus"></use></svg></button><input class="field__input" id="f-step-2" inputmode="numeric" autocomplete="off" placeholder="0" aria-invalid="true" aria-describedby="f-step-2-error"><button type="button" data-step="1" aria-label="One more"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#plus"></use></svg></button></div>
+        <p class="field__error" id="f-step-2-error"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#circle-alert"></use></svg>Type how many pieces, like 20.</p>
+      </div>
+    </div>
+    <div>
       <p class="lab-label">Search: empty, then with words typed</p>
       <div class="lab-grid">
         <form role="search" action="#">
@@ -301,7 +343,7 @@
             <svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#search"></use></svg>
             <label class="sr-only" for="q-empty">Search the stock</label>
             <input class="field__input search__input" id="q-empty" type="search" name="q" placeholder=" " autocomplete="off">
-            <button class="search__clear" type="button" aria-label="Clear the search"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#x"></use></svg></button>
+            <a class="search__clear" href="#fields" aria-label="Clear the search"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#x"></use></svg></a>
           </div>
         </form>
         <form role="search" action="#">
@@ -309,7 +351,7 @@
             <svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#search"></use></svg>
             <label class="sr-only" for="q-typed">Search the stock</label>
             <input class="field__input search__input" id="q-typed" type="search" name="q" placeholder=" " autocomplete="off" value="chafing">
-            <button class="search__clear" type="button" aria-label="Clear the search"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#x"></use></svg></button>
+            <a class="search__clear" href="#fields" aria-label="Clear the search"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#x"></use></svg></a>
           </div>
         </form>
       </div>
@@ -378,11 +420,28 @@
       <section class="card ledger" aria-labelledby="lab-ledger">
         <div class="ledger__head"><h3 class="ledger__title" id="lab-ledger">Big rows, one card per group</h3></div>
         <ul class="ledger__rows" role="list">
-          <li><a class="ledger__row" href="#cards"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#users"></use></svg><span class="ledger__main"><span class="ledger__name">Anjali</span><span class="ledger__under">Office Staff</span></span><span class="ledger__unit">Today, 9:20 AM</span></a></li>
+          <li><a class="ledger__row" href="#cards"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#users"></use></svg><span class="ledger__main"><span class="ledger__name">Anjali</span><span class="ledger__under">Office Staff</span></span><span class="ledger__unit ledger__seen">Today, 9:20 AM</span></a></li>
           <li><a class="ledger__row" href="#cards"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#users"></use></svg><span class="ledger__main"><span class="ledger__name">Divya</span><span class="ledger__under">Accountant</span></span><span class="badge">Off</span></a></li>
         </ul>
       </section>
     </div>
+    <div class="ledgers">
+      <section class="card ledger lab-ledger" aria-labelledby="lab-columns">
+        <div class="ledger__head"><span class="tile tile--small"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#chafing-dish"></use></svg></span><div class="ledger__titles"><h3 class="ledger__title lab-h2" id="lab-columns">Straight columns on a wide screen</h3><p class="ledger__facts">2 items, 220 pieces</p></div><span class="ledger__column" aria-hidden="true">Rent</span><span class="ledger__column" aria-hidden="true">Pieces</span></div>
+        <ul class="ledger__rows" role="list">
+          <li><a class="ledger__row" href="#cards"><span class="tile"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#chafing-dish"></use></svg></span><span class="ledger__main"><span class="ledger__name">Chafing dish, round, gold finish</span></span><span class="ledger__fact">₹250<span class="ledger__word"> a piece</span></span><span class="ledger__end"><span class="ledger__number">60</span><span class="ledger__unit">pieces</span></span></a></li>
+          <li><a class="ledger__row" href="#cards"><span class="tile"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#chafing-dish"></use></svg></span><span class="ledger__main"><span class="ledger__name"><mark>Chafing</mark> dish, steel, 8 litre</span><span class="ledger__flag">1 broken</span></span><span class="ledger__fact">₹180<span class="ledger__word"> a piece</span></span><span class="ledger__end"><span class="ledger__number">160</span><span class="ledger__unit">pieces</span></span></a></li>
+        </ul>
+      </section>
+    </div>
+    <div>
+      <p class="lab-label">Tiles: mini, small, in a row, large; and the level of a number, always with its word</p>
+      <div class="cluster">
+        <span class="tile tile--mini"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#lamp"></use></svg></span><span class="tile tile--small"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#cloth"></use></svg></span><span class="tile"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#counter"></use></svg></span><span class="tile tile--large"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#chafing-dish"></use></svg></span>
+        <span class="is-good">120 available</span><span class="is-low">9 few left</span><span class="is-none">0 none left</span>
+      </div>
+    </div>
+    <details class="fold lab-narrow"><summary class="fold__toggle"><span class="fold__show">Show all 7 changes</span><span class="fold__hide">Show fewer</span><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-down"></use></svg></summary><p>The rest of the list, behind one tap, with no script.</p></details>
     <div class="stats">
       <div class="stat"><span class="stat__label">Bookings this month</span><span class="stat__value num">18</span><span class="stat__note">4 more than last month</span></div>
       <div class="stat"><span class="stat__label">Balance due</span><span class="stat__value num">₹1,47,500</span><span class="stat__note">From 6 customers</span></div>

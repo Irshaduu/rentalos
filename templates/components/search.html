@@ -1,0 +1,18 @@
+{% load i18n icons %}
+{% comment %}
+The one search box of a list (docs/DESIGN.md): its label and its sign, no example text. It finds as
+the person types: htmx puts the answer into `part`, the id of the list, and the box keeps the
+keyboard. With no script, Enter loads the page. The page loads static/js/search.js.
+`address` is the list's, `asked` what was typed, `category` the chosen chip's key, kept while
+typing, and `cleared` the address with nothing typed.
+{% endcomment %}
+<form class="field" id="find" role="search" action="{{ address }}">
+  <label class="field__label" for="search">{{ label }}</label>
+  <div class="search">
+    {% icon "search" %}
+    <input class="field__input search__input" id="search" type="search" name="q" value="{{ asked }}" placeholder=" " autocomplete="off" spellcheck="false" enterkeyhint="search"
+      hx-get="{{ address }}" hx-trigger="input changed delay:300ms" hx-include="#find" hx-target="#{{ part }}" hx-indicator="#{{ part }}" hx-sync="this:replace">
+    <a class="search__clear" href="{{ cleared }}" aria-label="{% translate 'Clear the search' %}">{% icon "x" %}</a>
+  </div>
+  {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+</form>

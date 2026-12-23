@@ -67,6 +67,13 @@
     --color-sidebar-muted: light-dark(#55575d, #8f9194);
     --color-sidebar-active: light-dark(#f5eedb, #1f2024);
 
+    /* Colour: the piece bar, for pieces held for bookings and pieces out */
+    --color-held: light-dark(#9ea0a6, #6a6d74);
+    --color-out: light-dark(#4a4c52, #b5b8be);
+
+    /* Colour: a day that is past */
+    --color-day-outside: light-dark(#c4bfb4, #4a4c52);
+
     /* Colour: behind an open box, a pressed row, and the shadows */
     --color-backdrop: light-dark(rgb(23 24 27 / 0.45), rgb(0 0 0 / 0.6));
     --color-press: light-dark(rgb(23 24 27 / 0.05), rgb(255 255 255 / 0.05));
@@ -183,8 +190,12 @@
        as wide as Home's cards. */
     --column-width: 720px;
 
-    /* A card of rows */
+    /* A card of rows, with straight columns on a wide screen */
     --ledger-row: 72px;
+    --ledger-row-tall: 80px;
+    --ledger-lead: 48px;
+    --ledger-number: 84px;
+    --ledger-status: 136px;
 
     /* Components */
     --field-gap: 6px;
@@ -197,7 +208,24 @@
     --row-min-height: 64px;
     --tile-size: 64px;
     --tile-line: 40px;
+    --tile-row: 48px;
+    --tile-row-wide: 56px;
+    --tile-photo: 72px;
+    --tile-mini: 28px;
+    --sign-size: 28px;
+    --sign-size-small: 22px;
+    --sign-size-large: 40px;
+    --sign-size-mini: 18px;
     --choice-min-width: 150px;
+    --choice-height: 56px;
+    --action-min-width: 180px;
+    --stepper-number: 64px;
+    --stepper-large: 56px;
+    --stepper-large-number: 76px;
+    --bar-height: 10px;
+    --bar-key: 14px;
+    --bar-line: 40px;
+    --day-cell: 48px;
     --stat-min-width: 200px;
     --pair-min-width: 160px;
     --box-width: 460px;

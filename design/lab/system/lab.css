@@ -286,6 +286,11 @@
     height: 22px;
   }
 
+  /* The columns of the ledger in the lab: tile, name, rent, pieces */
+  .lab-ledger {
+    --ledger-columns: var(--ledger-lead) minmax(0, 1fr) var(--ledger-number) var(--ledger-number);
+  }
+
   /* A title with its info button */
   .lab-title-row {
     display: flex;
