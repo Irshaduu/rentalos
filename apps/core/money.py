@@ -12,6 +12,7 @@ from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.boxes import MustBeSent
+from apps.core.forms import NUMBER_BOX, text_box
 
 #: Every money column holds up to 9,99,99,99,999.99.
 MAX_DIGITS = 12
@@ -133,7 +134,7 @@ class MoneyFormField(MustBeSent, forms.DecimalField):
     answer, so a saved 0 stays on show.
     """
 
-    widget = forms.TextInput(attrs={"inputmode": "decimal"})
+    widget = text_box(**{"class": NUMBER_BOX, "inputmode": "decimal"})
     default_error_messages = {**WORDS, "required": TYPE_AN_AMOUNT}
     #: Read by the template that draws any box, so a money box gets its rupee sign by itself.
     is_money = True

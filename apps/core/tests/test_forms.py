@@ -1,9 +1,12 @@
 """What the forms of every app share (apps/core/forms.py)."""
 
+from decimal import Decimal
+
 from django import forms
 from django.core.exceptions import ValidationError
 
-from apps.core.forms import point_at_the_problem, refuse, text_box
+from apps.core.forms import ChangeForm, point_at_the_problem, refuse, text_box
+from apps.core.money import MoneyFormField
 
 
 class ItemForm(forms.Form):
@@ -45,3 +48,23 @@ def test_with_no_box_in_error_the_keyboard_stays_where_it_was():
     point_at_the_problem(form)
 
     assert takes_the_keyboard(form) == ["name"]
+
+
+# A form that changes a saved record
+
+
+class RentForm(ChangeForm):
+    name = forms.CharField()
+    rent = MoneyFormField()
+
+
+def test_a_change_is_what_this_person_changed_not_how_the_page_differs_from_the_record_now():
+    # The page opened with 350, and someone else has saved 400 since.
+    form = RentForm(
+        {"name": "Chafing dish, 8 litre", "initial-name": "Chafing dish"}
+        | {"rent": "350.00", "initial-rent": "350"},
+        initial={"name": "Chafing dish", "rent": Decimal("400")},
+    )
+
+    assert form.is_valid()
+    assert form.changes() == {"name": "Chafing dish, 8 litre"}

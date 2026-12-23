@@ -25,10 +25,10 @@ if (typeof document !== "undefined") {
     if (box instanceof HTMLDialogElement && !box.open) {
       box.showModal();
     }
-    // Its first wrong box has the keyboard after a refused form, and is in view by itself.
-    if (!box.querySelector("[autofocus]")) {
-      box.scrollTop = 0;
-    }
+    // From its top, unless one part of it asks for the eye, like the first wrong box of a refused
+    // form.
+    box.scrollTop = 0;
+    box.querySelector("[autofocus]")?.scrollIntoView({ block: "center" });
   });
 
   document.addEventListener("click", (event) => {

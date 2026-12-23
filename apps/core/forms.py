@@ -1,11 +1,35 @@
-"""What the forms of every app share: a text box, and how a refusal shows."""
+"""What the forms of every app share: a text box, saving only what changed, and how a refusal
+shows."""
 
 from django import forms
+
+#: The look of a box for a number: its digits line up at the right.
+NUMBER_BOX = "field__input field__input--number"
 
 
 def text_box(**attrs):
     """A text box in our look, with no suggestions from the browser unless a form asks."""
     return forms.TextInput(attrs={"class": "field__input", "autocomplete": "off", **attrs})
+
+
+class ChangeForm(forms.Form):
+    """A form that changes a saved record. It saves only what this person changed, so two people
+    with one record open never undo each other's work.
+
+    Each box also sends, hidden, what it held when the page opened. So changes() says what this
+    person changed, and not how the page differs from the record now. A box that a template
+    writes by hand, like a row of radio buttons, writes its hidden value too:
+    self["name"].as_hidden(only_initial=True).
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.show_hidden_initial = True
+
+    def changes(self):
+        """Only what this person changed since the page opened."""
+        return {name: self.cleaned_data[name] for name in self.changed_data}
 
 
 def refuse(form, refusal):

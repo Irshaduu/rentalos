@@ -36,8 +36,12 @@ def test_an_ask_from_inside_a_page_sends_the_whole_page_on(rf):
     assert response.content == b""
 
 
-@pytest.mark.parametrize(("headers", "template"), [({}, "a.html"), (FROM_HTMX, "a.html#box")])
-def test_a_box_is_a_page_of_its_own_or_the_part_htmx_asks_for(rf, monkeypatch, headers, template):
+@pytest.mark.parametrize(
+    ("headers", "template", "alone"), [({}, "a.html", False), (FROM_HTMX, "a.html#box", True)]
+)
+def test_a_box_is_a_page_of_its_own_or_the_part_htmx_asks_for(
+    rf, monkeypatch, headers, template, alone
+):
     asked = []
 
     def render(request, name, context, status):
@@ -48,4 +52,5 @@ def test_a_box_is_a_page_of_its_own_or_the_part_htmx_asks_for(rf, monkeypatch, h
 
     htmx.render_box(rf.get("/users/", headers=headers), "a.html", {"a": 1}, 422)
 
-    assert asked == [(template, {"a": 1}, 422)]
+    # Alone, it shows the notices itself.
+    assert asked == [(template, {"a": 1, "alone": alone}, 422)]

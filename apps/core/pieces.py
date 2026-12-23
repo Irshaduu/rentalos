@@ -8,6 +8,7 @@ from django.core.validators import MinValueValidator
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.boxes import MustBeSent
+from apps.core.forms import NUMBER_BOX, text_box
 
 #: The most one box takes, 99,999, so a slip of a key never fills the stock.
 MAX_DIGITS = 5
@@ -24,7 +25,7 @@ class PiecesFormField(MustBeSent, forms.IntegerField):
     count is above 0. With allow_zero it takes 0 too, like the pieces that came back.
     """
 
-    widget = forms.TextInput(attrs={"inputmode": "numeric"})
+    widget = text_box(**{"class": NUMBER_BOX, "inputmode": "numeric"})
     default_error_messages = {
         "required": _("Type how many pieces."),
         "invalid": _("Type the pieces as a whole number, like 48, with no commas."),
