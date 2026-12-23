@@ -13,7 +13,7 @@ Edit an item. Each role gets only the boxes it may change (ROLE-9). The count is
   {% csrf_token %}
   {% include "components/form_problem.html" %}
   {% if form.name %}{% include "components/field.html" with field=form.name %}{% endif %}
-  {% if form.category %}{{ form.category_as_opened }}{% include "stock/_category_choice.html" with field=form.category %}{% endif %}
+  {% if form.category %}{{ form.as_opened.category }}{% include "stock/_category_choice.html" with field=form.category %}{% endif %}
   {% if form.rent %}{% include "components/field.html" with field=form.rent %}{% endif %}
   {% if form.purchase_price %}{% include "components/field.html" with field=form.purchase_price %}{% endif %}
   {% if perms.stock.count_pieces %}<p class="field__hint">{% translate "The count is not changed here. Use Change the count, so every change is kept." %}</p>{% endif %}

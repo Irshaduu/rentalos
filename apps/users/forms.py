@@ -136,8 +136,3 @@ class EditUserForm(ChangeForm, PersonForm):
             self.fields["role"].choices = [
                 (value, label) for value, label in Role.choices if not signs_in_by_email(value)
             ]
-
-    def role_as_opened(self):
-        """The hidden box with the role the page opened with. The template writes the roles one
-        by one, so Django does not add it by itself."""
-        return self["role"].as_hidden(only_initial=True)

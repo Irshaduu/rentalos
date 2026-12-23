@@ -19,13 +19,17 @@ class ChangeForm(forms.Form):
     Each box also sends, hidden, what it held when the page opened. So changes() says what this
     person changed, and not how the page differs from the record now. A box that a template
     writes by hand, like a row of radio buttons, writes its hidden value too:
-    self["name"].as_hidden(only_initial=True).
+    {{ form.as_opened.kind }}.
     """
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.show_hidden_initial = True
+
+    def as_opened(self):
+        """The hidden box of each name, with what it held when the page opened."""
+        return {box.name: box.as_hidden(only_initial=True) for box in self}
 
     def changes(self):
         """Only what this person changed since the page opened."""

@@ -134,7 +134,7 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   it is a `ChangeForm` (`apps/core/forms.py`), its service takes only
   `changes()`, and a test opens it twice. Two people with one record open then
   never undo each other's work. A box the template writes by hand writes its
-  hidden opening value too.
+  hidden opening value too, `{{ form.as_opened.<box> }}`.
 - **A form's link field starts empty:** `queryset=Model.objects.none()`,
   filled in `__init__` from `for_business()`. A test reads every form
   (`tests/test_queries.py`).
