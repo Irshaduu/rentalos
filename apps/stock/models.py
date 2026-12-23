@@ -5,7 +5,6 @@ these rows and from what holds pieces (holds.py, availability.py, ADR-0021).
 """
 
 from django.conf import settings
-from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
@@ -59,6 +58,9 @@ class Item(BusinessModel):
     # Empty means not known yet. It is never read as 0 (STOCK-16, BILL-9).
     purchase_price = MoneyField(_("purchase price"), null=True, blank=True)
 
+    # The rule compares one spelling of the name, not the column itself.
+    said_beside = ((NAME_TAKEN, "name"),)
+
     class Meta(BusinessModel.Meta):
         verbose_name = _("item")
         verbose_name_plural = _("items")
@@ -79,18 +81,6 @@ class Item(BusinessModel):
 
     def __str__(self):
         return self.name
-
-    def validate_constraints(self, exclude=None):
-        """Says a taken name beside its box. Django says it over the whole form, because the
-        rule compares one spelling of the name, not the column itself."""
-        try:
-            super().validate_constraints(exclude=exclude)
-        except ValidationError as refused:
-            errors = refused.error_dict
-            for error in errors.pop(NON_FIELD_ERRORS, []):
-                box = "name" if error.message == NAME_TAKEN else NON_FIELD_ERRORS
-                errors.setdefault(box, []).append(error)
-            raise ValidationError(errors) from None
 
 
 class ItemPhoto(BusinessModel):
