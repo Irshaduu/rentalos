@@ -127,6 +127,10 @@ in its rules (`docs/rules/`).
   Estimate to Paid, in the gold marks of the trip, with this role's next step
   at its place; the event; the pieces; the money. Cancel stands last, as
   plain red words.
+- **Customers:** one card in Stock's shape, by name, with the place under it
+  and a letter where an item has its photo. A tap opens the customer's page,
+  with Call and Edit. In their box, a phone number that somebody has already
+  names them, with the way to them.
 - **New estimate:** one column in the order of a phone call: who, what and
   when and where, the items, and the total always in reach of a thumb. The
   times are one line that opens only to change them.

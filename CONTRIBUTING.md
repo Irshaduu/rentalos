@@ -164,6 +164,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
 - **A typed count of pieces uses `PiecesFormField`** (`apps/core/pieces.py`).
   Django's own box reads `4.0` as 4 and `1_000` as 1000. The same test reads
   every form for it.
+- **A phone number is a `PhoneField` with its check in `Meta`, typed in
+  `PhoneFormField` and shown with `|phone`** (`apps/core/phones.py`). A test
+  reads every column for the check.
 - **Every amount, count and date on a screen takes a style from
   `docs/DESIGN.md`** (Numbers and dates). No formatting code of our own.
 - **Dates use `timezone.localdate()`;** ruff stops `date.today()` and

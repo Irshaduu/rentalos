@@ -114,7 +114,7 @@ first uses it.
 | 1 | Core base | 1 | `[~]` |
 | 2 | Going live | 4 | `[ ]` |
 | 3 | Stock | 1 | `[~]` |
-| 4 | Availability and bookings | 2 | `[ ]` |
+| 4 | Availability and bookings | 2 | `[~]` |
 | 5 | Godown out and return | 3 | `[ ]` |
 | 6 | Accounts and bills | 3 | `[ ]` |
 | 7 | Borrowed items | 2, 3 | `[ ]` |
@@ -255,8 +255,10 @@ tests in the same pull request.
 ### Step 4: Availability and bookings
 
 - [ ] Availability (`docs/rules/availability.md`, ADR-0013, ADR-0021)
-- [ ] Customers, venues, estimates and follow-ups
-      (`docs/rules/bookings.md`), and the estimate's paper (ADR-0023)
+- [x] Customers with their list, page and box, and venues with no page yet
+      (`docs/rules/bookings.md`)
+- [ ] Estimates and follow-ups (`docs/rules/bookings.md`), and the estimate's
+      paper (ADR-0023)
 - [ ] Bookings: an estimate becomes a booking, which holds its pieces
 - [ ] Home, with the calendar, the event cards and the details box
 - [ ] Stock finished with real bookings: STOCK-9, STOCK-10, and who has the

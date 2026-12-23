@@ -61,7 +61,7 @@ Each comes with the step that first needs it (`docs/PLAN.md`): `locale/`
 
 | App | Holds | Built in |
 |---|---|---|
-| `core` | shared tools: the base model that gives every model its UUID7 key (ADR-0008), the icon tag (ADR-0016), money, Indian formats, the answers to htmx, what every form shares, the paper tool (ADR-0023), and the list of sources (ADR-0021). No business rules | step 0, then each stage |
+| `core` | shared tools: the base model that gives every model its UUID7 key (ADR-0008), the icon tag (ADR-0016), money, Indian formats, phone numbers, the answers to htmx, what every form shares, the words of a search, the paper tool (ADR-0023), and the list of sources (ADR-0021). No business rules | step 0, then each stage |
 | `users` | users, their memberships (each with its role), sign-in, and the business's details for the papers, because each save keeps who made it | step 0 (the user), step 1 |
 | `businesses` | the business, its branches and godowns; the base of every business record; saving once | step 1 |
 | `stock` | items, categories, item photos, how many pieces each item has, and how many are available: it owns the question, and asks the apps above for what holds pieces (ADR-0021) | step 3, step 4 |
@@ -327,8 +327,9 @@ bookings/
   more. A list can be counted and checked; a typed reason cannot.
 - **What a person typed** is tidied with `tidy()` (`apps/core/text.py`)
   before it is saved: extra spaces go, and so does what nobody can see.
-- **Phone numbers:** kept in one form, like +919000000001, however they
-  were typed; +91 is added when no country code is typed. So a search, a
+- **Phone numbers** (`apps/core/phones.py`): kept in one form, like
+  +919000000001, however they were typed; +91 is added when no country code
+  is typed. So a search, a
   duplicate check and a WhatsApp link all work. How they look on screen:
   `docs/DESIGN.md`.
 - **Saving once:** a page that makes a new record makes its key too, and puts
