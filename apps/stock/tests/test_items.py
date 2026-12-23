@@ -18,9 +18,9 @@ from apps.stock.tests.factories import (
     CategoryFactory,
     ItemFactory,
     PriceChangeFactory,
-    a_person,
     item_with,
 )
+from apps.users.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -158,7 +158,7 @@ def test_stock_3_a_name_is_kept_tidy(add):
 @pytest.mark.django_db(transaction=True)
 def test_stock_3_two_people_who_add_one_name_at_the_same_moment():
     branch = GodownFactory().branch
-    category, person = CategoryFactory(business=branch.business), a_person()
+    category, person = CategoryFactory(business=branch.business), UserFactory()
 
     def add(key):
         return add_item(
@@ -351,7 +351,7 @@ def test_stock_14_every_change_of_a_price_is_kept(business, person, price):
 
 @pytest.mark.django_db(transaction=True)
 def test_stock_14_two_changes_of_a_rent_at_the_same_moment_follow_each_other():
-    business, person = BusinessFactory(), a_person()
+    business, person = BusinessFactory(), UserFactory()
 
     def change(item, rent):
         return lambda: edit_item(business, item.pk, person, changes={"rent": Decimal(rent)})

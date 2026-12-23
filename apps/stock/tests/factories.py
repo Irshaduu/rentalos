@@ -1,21 +1,15 @@
 """Test data for stock (factory-boy, ADR-0015)."""
 
-import uuid
 from decimal import Decimal
 
 import factory
-from django.contrib.auth import get_user_model
 from django.utils import timezone
 from factory.django import DjangoModelFactory
 
 from apps.businesses.models import Godown
 from apps.businesses.tests.factories import BranchRecordFactory, BusinessFactory, GodownFactory
 from apps.stock.models import Category, CountChange, Item, Price, PriceChange, Why
-
-
-def a_person():
-    """A person who makes changes."""
-    return get_user_model().objects.create(username=uuid.uuid7().hex)
+from apps.users.tests.factories import UserFactory
 
 
 class CategoryFactory(DjangoModelFactory):
@@ -51,7 +45,7 @@ class CountChangeFactory(BranchRecordFactory):
     godown = factory.LazyAttribute(lambda change: godown_of(change.branch))
     pieces = 48
     why = Why.FIRST
-    made_by = factory.LazyFunction(a_person)
+    made_by = factory.SubFactory(UserFactory)
     made_at = factory.LazyFunction(timezone.now)
 
 
@@ -64,7 +58,7 @@ class PriceChangeFactory(DjangoModelFactory):
     price = Price.RENT
     old_amount = Decimal("150.00")
     new_amount = Decimal("180.00")
-    made_by = factory.LazyFunction(a_person)
+    made_by = factory.SubFactory(UserFactory)
     made_at = factory.LazyFunction(timezone.now)
 
 
