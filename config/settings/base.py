@@ -42,7 +42,9 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # Every page needs sign-in, unless its view is marked @login_not_required.
-    "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    "apps.users.middleware.SignInRequiredMiddleware",
+    # Then every page needs its mark, @page, and a person that mark lets in.
+    "apps.users.middleware.BusinessMiddleware",
     # A signed-in page is never kept by the browser, so Back after signing out
     # shows nothing private.
     "apps.users.middleware.NoStoreMiddleware",

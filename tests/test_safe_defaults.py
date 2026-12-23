@@ -9,7 +9,11 @@ from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponse
 from django.urls import path
 
+from apps.users.decorators import page
+from apps.users.tests.factories import MembershipFactory
 
+
+@page(every_member=True)
 def plain_page(request):
     return HttpResponse("A page nobody marked public.")
 
@@ -69,11 +73,9 @@ def test_every_answer_carries_a_strict_content_security_policy(client, settings)
 
 
 @pytest.mark.django_db
-def test_a_page_shown_to_a_signed_in_person_is_never_kept_by_the_browser(
-    client, settings, django_user_model
-):
+def test_a_page_shown_to_a_signed_in_person_is_never_kept_by_the_browser(client, settings):
     settings.ROOT_URLCONF = __name__
-    client.force_login(django_user_model.objects.create_user(username="someone"))
+    client.force_login(MembershipFactory().user)
 
     response = client.get("/plain/")
 
