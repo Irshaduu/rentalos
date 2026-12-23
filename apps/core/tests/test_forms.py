@@ -1,0 +1,47 @@
+"""What the forms of every app share (apps/core/forms.py)."""
+
+from django import forms
+from django.core.exceptions import ValidationError
+
+from apps.core.forms import point_at_the_problem, refuse, text_box
+
+
+class ItemForm(forms.Form):
+    name = forms.CharField(widget=text_box(autofocus=True))
+    rent = forms.CharField(widget=text_box())
+
+
+def typed(**data):
+    form = ItemForm(data)
+    form.is_valid()
+    return form
+
+
+def takes_the_keyboard(form):
+    return [name for name, field in form.fields.items() if "autofocus" in field.widget.attrs]
+
+
+def test_a_refusal_shows_beside_its_box_or_for_the_whole_form_when_it_has_no_such_box():
+    form = typed(name="Chafing dish", rent="350")
+
+    refuse(form, ValidationError({"rent": "Too low.", "branch": "Not yours."}))
+    refuse(form, ValidationError("Turned off."))
+
+    assert form.errors["rent"] == ["Too low."]
+    assert form.non_field_errors() == ["Not yours.", "Turned off."]
+
+
+def test_the_first_box_with_an_error_takes_the_keyboard():
+    form = typed(name="Chafing dish", rent="")
+
+    point_at_the_problem(form)
+
+    assert takes_the_keyboard(form) == ["rent"]
+
+
+def test_with_no_box_in_error_the_keyboard_stays_where_it_was():
+    form = typed(name="Chafing dish", rent="350")
+
+    point_at_the_problem(form)
+
+    assert takes_the_keyboard(form) == ["name"]
