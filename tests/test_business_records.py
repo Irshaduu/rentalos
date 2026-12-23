@@ -38,6 +38,7 @@ BUSINESS_WIDE_MODELS = {
     "stock.Category": "every branch groups its items the same way",
     "stock.Item": "one item for the whole business: its pieces are counted per godown (STOCK-2)",
     "customers.Customer": "one customer books in any branch, under one phone number (CUST-2)",
+    "bookings.Venue": "a hall is the same place for every branch",
     "stock.PriceChange": "an item has one rent and one purchase price in the whole business",
 }
 

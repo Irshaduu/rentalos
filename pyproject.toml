@@ -54,7 +54,7 @@ layers = [
     "(home)",
     "(bills)",
     "(godown) | (staff)",
-    "(bookings)",
+    "bookings",
     "stock | customers",
     "users",
     "businesses",
