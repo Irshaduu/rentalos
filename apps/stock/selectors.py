@@ -1,0 +1,312 @@
+"""Reading the stock: the list, an item, and where its pieces are (docs/ARCHITECTURE.md).
+
+The rules: docs/rules/stock.md. `with_prices` is True only for a role that may see a purchase
+price (STOCK-15); without it, nothing here reads one.
+"""
+
+import string
+from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import Decimal
+from difflib import get_close_matches
+from itertools import accumulate, groupby
+
+from django.db.models import Sum
+from django.db.models.functions import Lower
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+
+from apps.core.text import tidy
+from apps.stock.availability import (
+    ShortDay,
+    Standing,
+    days_from,
+    first_short_day,
+    standing_at,
+    standing_on,
+)
+from apps.stock.holds import HoldKind, holds_of
+from apps.stock.models import Category, CountChange, Item, Price, PriceChange
+
+#: How many days the item box shows: whole weeks, from a Monday.
+DAYS_SHOWN = 21
+
+#: How many items with nearly the same name show while a name is typed.
+SIMILAR_SHOWN = 3
+
+
+# ---------------------------------------------------------------------------
+# The Stock list
+
+
+@dataclass(frozen=True)
+class Chip:
+    """A category to pick, or all of them, with how many items match the search."""
+
+    #: The key of the category as text, or "" for all of them.
+    key: str
+    #: None for all of them: the page says it in its own word.
+    category: Category | None
+    count: int
+    lit: bool
+
+
+@dataclass(frozen=True)
+class Row:
+    item: Item
+    pieces: int
+    missing: int
+    broken: int
+
+
+@dataclass(frozen=True)
+class Shelf:
+    """A category with the items of it that the page shows."""
+
+    category: Category
+    rows: list
+
+    @property
+    def pieces(self):
+        return sum(row.pieces for row in self.rows)
+
+
+@dataclass(frozen=True)
+class StockList:
+    """The Stock list as one person asked for it."""
+
+    #: Of the whole stock, whatever was searched.
+    item_count: int
+    piece_count: int
+    #: What the stock was bought for, as far as the prices are known. None without prices.
+    bought_for: Decimal | None
+    #: The items with no purchase price yet (STOCK-16). Empty without prices.
+    no_price: list
+    search: str
+    chips: list
+    shelves: list
+    #: How many items match in other categories, when none does in the chosen one (STOCK-21).
+    found_elsewhere: int
+
+
+def stock_list(business, branch, *, search="", category="", with_prices=False):
+    """The items under their categories, in the one order of every list (STOCK-4), with their
+    pieces in this branch.
+
+    `category` is the key of a category as text. One that is not there shows them all.
+    """
+    items = list(_items(business, with_prices).order_by("category__place", Lower("name"), "pk"))
+    owned = pieces_owned(business, branch, items)
+    holds = holds_of(business, branch, items)
+    categories = list(Category.objects.for_business(business).order_by("place"))
+
+    words = _words_of(search)
+    found = [item for item in items if _is_found(item, words)]
+    picked = category if category in {str(one.pk) for one in categories} else ""
+    shown = [item for item in found if picked in ("", str(item.category_id))]
+    rows = [
+        Row(
+            item,
+            owned[item.pk],
+            missing=_held(holds[item.pk], HoldKind.MISSING),
+            broken=_held(holds[item.pk], HoldKind.BROKEN),
+        )
+        for item in shown
+    ]
+    return StockList(
+        item_count=len(items),
+        piece_count=sum(owned.values()),
+        bought_for=_bought_for(items, owned) if with_prices else None,
+        no_price=[item for item in items if item.purchase_price is None] if with_prices else [],
+        search=tidy(search),
+        chips=_chips(categories, found, picked),
+        shelves=[
+            Shelf(shelf, list(on_it))
+            for shelf, on_it in groupby(rows, key=lambda row: row.item.category)
+        ],
+        found_elsewhere=0 if shown else len(found),
+    )
+
+
+def _items(business, with_prices):
+    items = Item.objects.for_business(business).select_related("category")
+    return items if with_prices else items.defer("purchase_price")
+
+
+def _held(holds, kind):
+    return sum(hold.pieces for hold in holds if hold.kind == kind)
+
+
+def _bought_for(items, owned):
+    known = [item for item in items if item.purchase_price is not None]
+    return sum((owned[item.pk] * item.purchase_price for item in known), Decimal("0"))
+
+
+def _chips(categories, found, picked):
+    counts = [sum(item.category_id == one.pk for item in found) for one in categories]
+    return [
+        Chip("", None, len(found), lit=not picked),
+        *[
+            Chip(str(one.pk), one, count, lit=picked == str(one.pk))
+            for one, count in zip(categories, counts, strict=True)
+        ],
+    ]
+
+
+def _words_of(typed):
+    """The words of a search or a name, in small letters, with no comma or bracket at their
+    ends."""
+    words = (word.strip(string.punctuation) for word in tidy(typed).casefold().split())
+    return [word for word in words if word]
+
+
+def _is_found(item, words):
+    """Whether every typed word is in the item's name or its category, in any order
+    (STOCK-20)."""
+    names = f"{item.name}\n{item.category.name}".casefold()
+    return all(word in names for word in words)
+
+
+def similar_items(business, name):
+    """The items with nearly the same name as the one being typed, the nearest first
+    (STOCK-3). A word counts when it is part of the item's name, or a slip away from a word
+    of it. Words of one or two letters, like the 6 and the ft of a size, say nothing alone."""
+    words = [word for word in _words_of(name) if len(word) > 2]
+
+    def alike(item):
+        theirs = _words_of(item.name)
+        return sum(
+            word in item.name.casefold() or bool(get_close_matches(word, theirs, cutoff=0.8))
+            for word in words
+        )
+
+    items = _items(business, with_prices=False).order_by(Lower("name"), "pk")
+    scores = [(alike(item), item) for item in items]
+    # Sorting keeps items with the same score by name.
+    near = sorted((pair for pair in scores if pair[0]), key=lambda pair: -pair[0])
+    return [item for _score, item in near[:SIMILAR_SHOWN]]
+
+
+# ---------------------------------------------------------------------------
+# One item
+
+
+@dataclass(frozen=True)
+class CountRow:
+    """A count change, with the pieces in stock after it."""
+
+    change: CountChange
+    after: int
+
+
+@dataclass(frozen=True)
+class ItemBox:
+    """An item on one day: where its pieces are, who has them, and its changes."""
+
+    item: Item
+    day: date
+    standing: Standing
+    #: What holds pieces at the day's busiest moment, those out first.
+    held_by: list
+    days: list
+    count_changes: list
+    price_changes: list
+
+
+def find_item(business, key, *, with_prices=False):
+    """This business's item, or not found."""
+    return get_object_or_404(_items(business, with_prices), pk=key)
+
+
+def item_box(business, branch, key, *, now, day=None, with_prices=False):
+    """One item on a day, today when none is given. A past day shows today, because
+    availability is about what can still be promised (AVAIL-11)."""
+    item = find_item(business, key, with_prices=with_prices)
+    owned, holds = _owned_and_holds(business, branch, item)
+    today = timezone.localdate(now)
+    day = max(day or today, today)
+    standing = standing_on(owned, holds, day, now)
+    monday = day - timedelta(days=day.weekday())
+    return ItemBox(
+        item=item,
+        day=day,
+        standing=standing,
+        held_by=sorted(standing.held_by, key=lambda h: (h.kind != HoldKind.OUT, h.starts)),
+        days=days_from(owned, holds, monday, DAYS_SHOWN, now),
+        count_changes=count_changes(business, branch, item),
+        price_changes=price_changes(business, item, with_prices=with_prices),
+    )
+
+
+def pieces_owned(business, branch, items):
+    """How many pieces of each item this branch owns, by the key of the item: the sum of its
+    count changes, and never a number of its own (STOCK-6)."""
+    sums = (
+        CountChange.objects.for_business(business)
+        .for_branch(branch)
+        .filter(item__in=items)
+        .values_list("item")
+        .annotate(Sum("pieces"))
+    )
+    return {item.pk: 0 for item in items} | dict(sums)
+
+
+def _owned_and_holds(business, branch, item):
+    owned = pieces_owned(business, branch, [item])[item.pk]
+    return owned, holds_of(business, branch, [item])[item.pk]
+
+
+def standing_now(business, branch, item, now):
+    """Where the item's pieces are at this moment."""
+    return standing_at(*_owned_and_holds(business, branch, item), now)
+
+
+def count_changes(business, branch, item):
+    """Every change to the item's count, newest first, with the pieces in stock after each
+    (STOCK-11)."""
+    changes = list(
+        CountChange.objects.for_business(business)
+        .for_branch(branch)
+        .filter(item=item)
+        .select_related("made_by")
+        .order_by("made_at", "pk")
+    )
+    after = accumulate(change.pieces for change in changes)
+    return [CountRow(*pair) for pair in zip(changes, after, strict=True)][::-1]
+
+
+def price_changes(business, item, *, with_prices=False):
+    """Every change of the item's rent, newest first, and of its purchase price for a role
+    that may see it (STOCK-14, STOCK-15)."""
+    changes = PriceChange.objects.for_business(business).filter(item=item)
+    if not with_prices:
+        changes = changes.filter(price=Price.RENT)
+    return list(changes.select_related("made_by").order_by("-made_at", "-pk"))
+
+
+@dataclass(frozen=True)
+class CountLook:
+    """What a change of the count would do, shown before it is saved."""
+
+    #: Where the pieces are now.
+    standing: Standing
+    after: int
+    #: More than is in the godown now, so it cannot be saved (STOCK-9).
+    too_many: bool
+    #: The first day it leaves short. It can still be saved (STOCK-10).
+    short: ShortDay | None
+
+
+def look_at_count(business, branch, item, *, pieces, taking, now):
+    """What adding these pieces, or taking them out, would do."""
+    owned, holds = _owned_and_holds(business, branch, item)
+    standing = standing_at(owned, holds, now)
+    after = owned - pieces if taking else owned + pieces
+    too_many = taking and pieces > standing.in_godown
+    warn = taking and pieces and not too_many
+    return CountLook(
+        standing=standing,
+        after=max(after, 0),
+        too_many=too_many,
+        short=first_short_day(after, holds, now) if warn else None,
+    )

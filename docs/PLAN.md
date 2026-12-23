@@ -113,7 +113,7 @@ first uses it.
 | 0 | Setup | | `[x]` |
 | 1 | Core base | 1 | `[~]` |
 | 2 | Going live | 4 | `[ ]` |
-| 3 | Stock | 1 | `[ ]` |
+| 3 | Stock | 1 | `[~]` |
 | 4 | Availability and bookings | 2 | `[ ]` |
 | 5 | Godown out and return | 3 | `[ ]` |
 | 6 | Accounts and bills | 3 | `[ ]` |
@@ -244,9 +244,12 @@ tests in the same pull request.
 
 ### Step 3: Stock
 
-- [ ] Items and categories, with photos (`docs/rules/stock.md`, ADR-0022):
-      the list, the item box, adding and changing an item, and every change
-      to a count or a price kept
+- [x] Everything under the pages of Stock (`docs/rules/stock.md`): items,
+      categories, every change to a count or a price kept, the list and its
+      search, and what is available, worked out from what holds pieces
+      (ADR-0021). Nothing holds pieces until the bookings
+- [ ] Items and categories, with photos (ADR-0022): the pages, which are the
+      list, the item box, adding and changing an item, and changing the count
 
 ### Step 4: Availability and bookings
 

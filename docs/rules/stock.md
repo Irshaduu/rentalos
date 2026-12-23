@@ -14,7 +14,9 @@ loads, and who has the pieces on the item box. What is free on a day:
 
 - **STOCK-1** An item has a name, one category, a rent, a purchase price
   and a photo. The purchase price and the photo may be empty. Two sizes are
-  two items, because their rent and price differ.
+  two items, because their rent and price differ. A rent or a purchase price
+  is above 0. An item can be added before its pieces come, with a count
+  of 0.
 - **STOCK-2** An item belongs to the whole business; its pieces are counted
   per godown. With one godown, nobody sees the word (BUS-9).
 - **STOCK-3** A name is used once in the business, whatever the case of its
@@ -54,7 +56,8 @@ loads, and who has the pieces on the item box. What is free on a day:
 - **STOCK-13** A new rent is for lines added from then on. Every saved
   estimate and booking keeps the rent it was made with.
 - **STOCK-14** Every change of a rent or a purchase price is kept: which
-  one, what it was, what it is, who and when.
+  one, what it was, what it is, who and when. A wrong purchase price can be
+  emptied again, when the right one is not known.
 - **STOCK-15** The purchase price, its changes, and the total the stock was
   bought for are left out for a role that may not see them (ROLE-12). They
   are never sent to the browser and hidden there.

@@ -6,10 +6,10 @@ and payments.
 
 > **Status: Release 1 is being built in four stages; stage 1 has begun.**
 > Tools, code checks, CI, the safe Django base, the business base, the page
-> base (the design system, its lab and the state pages), and the roles and
-> codes people sign in with are in place. Every part's rules, every screen's
-> design and every decision are written; there is no business page yet. See
-> [the plan](docs/PLAN.md).
+> base (the design system, its lab and the state pages), the roles and codes
+> people sign in with, and the stock (its records and rules) are in place.
+> Every part's rules, every screen's design and every decision are written;
+> there is no business page yet. See [the plan](docs/PLAN.md).
 
 ## Run it locally
 

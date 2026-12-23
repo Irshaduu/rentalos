@@ -157,7 +157,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   in one transaction** and locks the rows it reads to decide
   (`transaction.atomic`, `select_for_update(no_key=True)`, in the one order
   of ADR-0021). Two bookings saved at the same moment must never take the
-  same pieces.
+  same pieces. Items are locked with `lock_items()`
+  (`apps/stock/services.py`), before anything looks at what is available. A
+  test reads every lock for `no_key=True` (`tests/test_queries.py`).
 - **A form that makes a new record never saves it twice:** its service saves
   through `save_once` (`apps/businesses/services.py`), and a record under
   another one names it as `parent` (`docs/ARCHITECTURE.md`, Saving once).
