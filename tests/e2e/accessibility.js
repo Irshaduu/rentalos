@@ -24,6 +24,10 @@ export const REACH = [
   [-15, -15],
 ];
 
+// The one text let through with less contrast (docs/DESIGN.md, Accessibility): the past days on an
+// item's box. They are faded on purpose, say nothing anyone acts on, and are not read out.
+const PAST_DAY = ".days__one--past[aria-hidden='true']";
+
 const WHITE = [255, 255, 255, 1];
 
 // Large text is 24 pixels, or 18.66 when it is bold (WCAG says 18 and 14 points).
@@ -162,7 +166,7 @@ function textFindings() {
   const findings = [];
   const holders = new Set([...shownTexts()].map(([, holder]) => holder));
   for (const holder of holders) {
-    if (isOff(holder)) {
+    if (isOff(holder) || holder.matches(PAST_DAY)) {
       continue;
     }
     const style = getComputedStyle(holder);

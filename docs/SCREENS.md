@@ -52,7 +52,7 @@ role's menu comes from this list. Who may do what on a screen:
 | Users | Owner | Add a user with a role, change their name or role, turn one off or on, and make a sign-in code for a person | 1 |
 | Business details | Owner | What every paper prints at its top and foot | 1 |
 | Stock | every role | One card per category, with search | 3 |
-| Item box | every role | The photo, the rent, where the pieces are, who has them, the next three weeks, and every count change | 3 |
+| Item box | every role | The photo, the rent, where the pieces are, who has them, the next three weeks, every count change, and every price change | 3 |
 | Add an item | Owner, Office Staff, Godown Manager | Photo first, big category buttons, similar names shown, Save and add another | 3 |
 | Edit an item | every role | Each role sees only the boxes it may change | 3 |
 | Change the count | Owner, Godown Manager | Pieces in or out, with why | 3 |
