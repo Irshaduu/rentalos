@@ -81,5 +81,6 @@ class SignInBackend(ModelBackend):
         if not user.check_password(password):
             count_wrong_password(user)
             return None
-        clear_wrong_passwords(user)
-        return user if self.user_can_authenticate(user) else None
+        # The lock is asked once more here, after the slow check of the password.
+        may_come_in = clear_wrong_passwords(user)
+        return user if may_come_in and self.user_can_authenticate(user) else None
