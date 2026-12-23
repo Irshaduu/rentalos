@@ -3,12 +3,14 @@
 import uuid
 
 import pytest
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.http import Http404
 
 from apps.businesses.tests.factories import BusinessFactory
 from apps.core.tests.at_once import at_once
+from apps.core.tests.test_phones import SHAPES
 from apps.customers.models import Customer, Kind
 from apps.customers.selectors import customer_list
 from apps.customers.services import PhoneTaken, add_customer, edit_customer
@@ -75,6 +77,18 @@ def test_cust_1_the_same_form_sent_twice_adds_one_customer(business):
 
     assert (saved_now, saved_again, second) == (True, False, first)
     assert customers_of(business).count() == 1
+
+
+def test_cust_7_nothing_in_the_code_deletes_a_customer():
+    code = {
+        path: path.read_text(encoding="utf-8")
+        for app in ["customers", "bookings"]
+        for path in (settings.BASE_DIR / "apps" / app).rglob("*.py")
+        if "tests" not in path.parts
+    }
+
+    assert code
+    assert [str(path) for path, text in code.items() if "delete(" in text] == []
 
 
 # One phone number, one customer
@@ -212,6 +226,27 @@ def test_cust_4_a_customer_is_found_by_name_place_or_phone_however_it_was_typed(
     add(business, phone="90000 00001", place="Sample Town")
 
     assert names(business, search) == ["Pearl Events"]
+
+
+@pytest.mark.parametrize("search", [*SHAPES, "pearl +91 (0) 90000 00001", "+91 (0) 90000 000"])
+def test_cust_4_the_search_finds_a_number_in_every_shape_its_box_takes(business, search):
+    add(business, phone="90000 00001")
+    add(business, name="Grand Events", phone="90000 10000")
+
+    assert names(business, search) == ["Pearl Events"]
+
+
+@pytest.mark.parametrize(
+    ("typed", "searches"),
+    [
+        ("0400 200 0001", ["+91 (0400) 2000001", "04002000001", "0400", "400 200"]),
+        ("+44 20 0000 0001", ["+44 (0)20 0000 0001", "0044 (0) 20 0000", "44 20", "0000 0001"]),
+    ],
+)
+def test_cust_4_a_landline_and_a_number_of_another_country_are_found_too(business, typed, searches):
+    add(business, phone=typed)
+
+    assert [names(business, search) for search in searches] == [["Pearl Events"]] * len(searches)
 
 
 @pytest.mark.parametrize("search", ["pearls", "pearl grand", "90000 00002", "pearl 90000 00002"])

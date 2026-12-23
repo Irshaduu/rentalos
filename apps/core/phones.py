@@ -23,10 +23,20 @@ MAX_LENGTH = 16
 #: hyphen. A comma or a slash stands between two numbers, so it is refused.
 BETWEEN = re.compile(r"[\s().\u2010-\u2015-]+")
 
+#: The 0 that people write in brackets after a country's code, as in +44 (0)20 0000 0001. It is
+#: dialled only inside that country, so it is no part of the number.
+ZERO_IN_BRACKETS = re.compile(r"((?:\+|\b00)\s?[1-9][0-9]{0,2}[\s().\u2010-\u2015-]*)\(0\)")
+
 TYPE_A_NUMBER = _(
     "Type one whole number, like 90000 00001. A number of another country starts with + and its "
     "code."
 )
+
+
+def without_zero_in_brackets(typed):
+    """What was typed, with no (0) after a country's code. A search uses it on all its words,
+    before they are cut apart."""
+    return ZERO_IN_BRACKETS.sub(r"\1", typed)
 
 
 def kept_phone(typed):
@@ -34,7 +44,7 @@ def kept_phone(typed):
 
     An Indian number has 10 digits, and may come with a 0 or a 91 before them.
     """
-    bare = BETWEEN.sub("", tidy(typed))
+    bare = BETWEEN.sub("", without_zero_in_brackets(tidy(typed)))
     if not bare:
         return ""
     if bare.startswith(("+", "00")):
@@ -44,7 +54,7 @@ def kept_phone(typed):
         if not (len(digits) == 12 and digits.startswith("91")):
             digits = f"91{digits}"
     if digits.startswith("91"):
-        # Written as +91 (0) 90000 00001 too.
+        # Written as +91 0 90000 00001 too.
         national = digits.removeprefix("91").removeprefix("0")
         digits = f"91{national}" if re.fullmatch(r"[1-9][0-9]{9}", national) else ""
     if not re.fullmatch(KEPT, f"+{digits}"):
@@ -62,12 +72,21 @@ def shown_phone(kept):
 
 def is_in_phone(typed, kept):
     """Whether these typed digits are a part of a kept number, or its start as people write it:
-    0483 finds +91483. Only for what is_digits() says are digits."""
-    typed, kept = BETWEEN.sub("", typed).removeprefix("+"), kept.removeprefix("+")
+    0483 finds +91483. Only for what is_digits() says are digits. The + may be gone: a search
+    drops the signs around its words."""
+    typed = BETWEEN.sub("", typed).removeprefix("+")
     if typed in kept:
         return True
     start = typed.lstrip("0")
-    return bool(start) and kept.startswith((start, f"91{start}"))
+    if not start:
+        return False
+    if kept.startswith((f"+{start}", f"+91{start}")):
+        return True
+    # A whole number with a 0 after its country's code, as the box for a phone takes it.
+    try:
+        return kept_phone(f"+{start}") == kept
+    except ValidationError:
+        return False
 
 
 def is_digits(word):

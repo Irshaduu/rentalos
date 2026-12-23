@@ -236,7 +236,9 @@ sign is written in the template, before the number.
 | Date and time | 3 Oct 2026, 3:05 PM | no filter | The "Printed on" line of the Loading Sheet, payments, in India time |
 
 - A typed date is read day first: 10/11/2026 is 10 November.
-- An Indian mobile number looks like 90000 00001, however it was typed.
+- An Indian mobile number looks like 90000 00001, however it was typed. Any
+  other Indian number shows with its 0, like 04002000001, and a number of
+  another country with its + and its code, like +12025550101.
   How it is kept: `docs/ARCHITECTURE.md`, Shared rules.
 
 ## Help notes

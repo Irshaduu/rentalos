@@ -19,26 +19,35 @@ from apps.core.phones import (
 KEPT = "+919000000001"
 
 
-@pytest.mark.parametrize(
-    "typed",
-    [
-        "9000000001",
-        "90000 00001",
-        " 90000-00001 ",
-        "(90000) 00001",
-        "90000.00001",
-        "090000 00001",
-        "+91 90000 00001",
-        "+91-90000-00001",
-        "+91 (0) 90000 00001",
-        "91 90000 00001",
-        "0091 90000 00001",
-        # A no-break space and a no-break hyphen, and the marks a phone puts around a number
-        # copied from its contacts.
-        "\u202a+91\u00a090000\u201100001\u202c",
-        KEPT,
-    ],
-)
+#: Every way to type that one number. The search of the customers finds each too (CUST-4).
+SHAPES = [
+    "9000000001",
+    "90000 00001",
+    " 90000-00001 ",
+    "(90000) 00001",
+    "90000.00001",
+    "90000 - 00001",
+    "90000 \u2013 00001",
+    "090000 00001",
+    "+91 90000 00001",
+    "+91-90000-00001",
+    "(+91) 90000 00001",
+    "+91 (0) 90000 00001",
+    "+91(0)9000000001",
+    "+91-(0)90000-00001",
+    "(+91) (0)90000 00001",
+    "+91-0-90000-00001",
+    "91 90000 00001",
+    "0091 90000 00001",
+    "0091 (0) 90000 00001",
+    # A no-break space and a no-break hyphen, and the marks a phone puts around a number
+    # copied from its contacts.
+    "\u202a+91\u00a090000\u201100001\u202c",
+    KEPT,
+]
+
+
+@pytest.mark.parametrize("typed", SHAPES)
 def test_one_number_is_kept_in_one_form_however_it_was_typed(typed):
     assert kept_phone(typed) == KEPT
 
@@ -53,6 +62,11 @@ def test_one_number_is_kept_in_one_form_however_it_was_typed(typed):
         # Another country.
         ("+1 202 555 0101", "+12025550101", "+12025550101"),
         ("001 202 555 0101", "+12025550101", "+12025550101"),
+        # The 0 that is dialled only inside that country.
+        ("+44 (0)20 0000 0001", "+442000000001", "+442000000001"),
+        ("0044 (0) 20 0000 0001", "+442000000001", "+442000000001"),
+        # A 0 with no brackets may belong to the number, as in Italy.
+        ("+39 06 0000 0001", "+390600000001", "+390600000001"),
         ("", "", ""),
         # A person who writes a line for "none".
         (" - ", "", ""),
