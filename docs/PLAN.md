@@ -196,8 +196,8 @@ tests in the same pull request.
       stays on the page
 - [ ] Money: one column and one box for every amount
 - [x] Indian dates and numbers on screen, from one formats file
-- [ ] A double tap or a weak signal never saves a record twice: the server
-      is the guard; the button only shows it is busy
+- [x] A double tap or a weak signal never saves a record twice: the server
+      is the guard (`save_once`); the button only shows it is busy
 - [ ] A save changes only what the person changed, so two people working on
       one booking never undo each other's work
 - [ ] A longer list never means more queries: a test for every page that
