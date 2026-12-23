@@ -23,12 +23,17 @@ def to_sign_in(request):
     A POST means the person was saving something when their session ended. The sign-in
     page then says that it was not saved.
 
+    The Sign out page has nothing to save and nothing to come back to, so somebody who is
+    signed out already just gets the sign-in page (SIGN-32).
+
     A page of the Django admin goes to the admin's own sign-in page, the only one that
     takes the developer's password (SIGN-34).
 
     An ask from inside a page (htmx) sends the whole page to sign in, never just a part of
     it, and back to that page after it, not to the part it asked for (SIGN-29).
     """
+    if request.resolver_match.view_name == "users:sign_out":
+        return whole_page_to(request, reverse("users:sign_in"))
     if request.method == "POST":
         messages.warning(
             request,

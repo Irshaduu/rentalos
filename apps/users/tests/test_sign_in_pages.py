@@ -450,6 +450,15 @@ def test_sign_32_after_signing_out_the_sign_in_page_shows(client):
     assert signed_in_user(client) is None
 
 
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_sign_32_signing_out_when_signed_out_already_just_shows_the_sign_in_page(client, method):
+    # Like Sign out pressed in a second tab. Nothing was lost, so nothing is said.
+    response = getattr(client, method)("/sign-out/", follow=True)
+
+    assert page_of(response) == SIGN_IN
+    assert "not saved" not in response.text
+
+
 def test_sign_34_the_developer_gets_no_page_of_a_business(client):
     client.force_login(DeveloperFactory())
 
