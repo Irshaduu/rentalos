@@ -194,7 +194,8 @@ tests in the same pull request.
 - [ ] htmx 4.0.2 or newer, with its checksum, with the first page that
       uses it (ADR-0011); the busy button then frees a form whose answer
       stays on the page
-- [ ] Money: one column and one box for every amount
+- [x] Money: one column and one box for every amount (ADR-0028), and one
+      box for a count of pieces
 - [x] Indian dates and numbers on screen, from one formats file
 - [x] A double tap or a weak signal never saves a record twice: the server
       is the guard (`save_once`); the button only shows it is busy
