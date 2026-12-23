@@ -194,10 +194,23 @@ def test_stock_21_a_match_in_another_category_is_one_tap_away(client, signed_in,
 def test_an_empty_category_says_so(client, signed_in, categories, dish):
     signed_in()
 
-    html = client.get(LIST, {"category": categories["Cloths"].pk}).text
+    for headers in [None, IN_A_BOX]:
+        html = client.get(LIST, {"category": categories["Cloths"].pk}, headers=headers).text
 
-    assert "No item is in this category yet." in html
-    assert "matches" not in html
+        assert "No item is in this category yet." in html
+        assert "matches" not in html
+        assert '<a class="btn" href="/stock/">See every item</a>' in html
+
+
+def test_a_search_that_finds_nothing_says_so_with_a_way_back(client, signed_in, dish):
+    signed_in()
+
+    # The whole page, and what the search asks for as it is typed.
+    for headers in [None, IN_A_BOX]:
+        html = client.get(LIST, {"q": "zz"}, headers=headers).text
+
+        assert "Nothing matched" in html
+        assert '<a class="btn" href="/stock/">Clear the search</a>' in html
 
 
 def test_missing_and_broken_pieces_show_on_the_row(client, signed_in, dish, hold_pieces):

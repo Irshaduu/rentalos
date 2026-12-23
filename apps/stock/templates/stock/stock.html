@@ -83,7 +83,7 @@ saved from a box over this page brings them.
         <span class="state__sign">{% icon "search-x" %}</span>
         <h2 class="state__title">{% translate "Nothing matched" %}</h2>
         <p class="state__text">{% if not stock.search %}{% translate "No item is in this category yet." %}{% elif stock.picked %}{% blocktranslate with category=stock.picked.name search=stock.search %}No item in {{ category }} matches "{{ search }}".{% endblocktranslate %}{% else %}{% blocktranslate with search=stock.search %}No item matches "{{ search }}".{% endblocktranslate %}{% endif %}{% if stock.search and stock.found_elsewhere %} {% blocktranslate count n=stock.found_elsewhere %}{{ n }} item in another category does.{% plural %}{{ n }} items in other categories do.{% endblocktranslate %}{% endif %}</p>
-        <div class="state__actions">{% if stock.search and stock.found_elsewhere %}<a class="btn btn--primary" href="{{ in_all }}">{% translate "Look in all categories" %}</a>{% endif %}{% if stock.search %}<a class="btn" href="{{ address }}">{% translate "Clear the search" %}</a>{% else %}<a class="btn" href="{{ address }}">{% translate "See every item" %}</a>{% endif %}</div>
+        <div class="state__actions">{% if stock.search and stock.found_elsewhere %}<a class="btn btn--primary" href="{{ in_all }}">{% translate "Look in all categories" %}</a>{% endif %}{% if stock.search %}<a class="btn" href="{% url 'stock:stock' %}">{% translate "Clear the search" %}</a>{% else %}<a class="btn" href="{% url 'stock:stock' %}">{% translate "See every item" %}</a>{% endif %}</div>
       </div>
     {% else %}
       <div class="state stock-empty">
