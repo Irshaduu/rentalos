@@ -229,7 +229,8 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
 - **An ask while a person types only shows.** It answers before anything looks
   at the form's key, because the last one can come after the form is saved. A
   save never trusts that its answer was seen: a warning the person must see
-  first is checked again at the save.
+  first is checked again in the service, under its lock (`LeavesShort`,
+  `apps/stock/services.py`).
 - **A script sends a form with `requestSubmit()`, never `submit()`,** which
   goes past the busy button (`static/js/busy.js`).
 - **A JavaScript module is an ES module** in `static/js/` (or an app's
@@ -256,7 +257,8 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   the page's wiring and who may open it.
 - **A count that two people can change at once is also tested at once:** two
   saves at the same moment meet at a lock, and the count is never wrong.
-  `at_once()` (`apps/core/tests/at_once.py`) runs them.
+  `at_once()` (`apps/core/tests/at_once.py`) runs them, and `wait_for_a_lock()`
+  there sets their order.
 - **A longer list never means more queries.** Every page says in
   `tests/test_query_counts.py` whether it shows rows, and one that does is
   opened with a few and with many.

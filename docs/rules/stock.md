@@ -46,8 +46,9 @@ loads, and who has the pieces on the item box. What is free on a day:
 - **STOCK-10** Taking out pieces that leave a booking short is allowed,
   because the pieces are really gone. Before the save, a red warning names
   the first day that is short, and by how many. A save sent before the warning
-  could show, like a quick tap on a weak signal, comes back with it and saves
-  nothing; the next tap saves.
+  could show, like a quick tap on a weak signal, or because another person
+  changed the count meanwhile, comes back with it and saves nothing; the next
+  tap saves.
 - **STOCK-11** Every count change shows on the item's box, newest first,
   with the pieces in stock after it.
 - **STOCK-12** Two changes to one item at the same moment meet at a lock on

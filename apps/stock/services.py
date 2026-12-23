@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.http import Http404
+from django.template.defaultfilters import floatformat
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -25,7 +26,7 @@ from apps.stock.models import (
     PriceChange,
     Why,
 )
-from apps.stock.selectors import standing_now
+from apps.stock.selectors import look_at_count
 
 #: The categories of a new business, in their order, each with its icon (STOCK-4). They are
 #: saved as records, so they are written in the one language of the business's own data.
@@ -130,14 +131,26 @@ def edit_item(business, key, by, *, changes):
     return item
 
 
+class LeavesShort(Exception):
+    """Taking these pieces out leaves a booking short, and the person has not seen it yet
+    (STOCK-10). Nothing was saved. `look` is what the change would do."""
+
+    def __init__(self, look):
+        super().__init__(f"{look.short.pieces} pieces short on {look.short.date}")
+        self.look = look
+
+
 @transaction.atomic
-def change_count(business, branch, key, by, *, item, pieces, why, note=""):
+def change_count(business, branch, key, by, *, item, pieces, why, note="", warned=False):
     """Adds pieces to an item, or takes them out, for a reason a person picks (STOCK-7).
 
     `pieces` is how many, above 0; the reason says which way. Answers with the count change
     and whether this call saved it: the same form sent twice counts once. Only pieces that are
-    in the godown now can be taken out (STOCK-9). A booking left short does not stop it: the
-    page warned first, through look_at_count() (STOCK-10).
+    in the godown now can be taken out (STOCK-9).
+
+    A booking left short does not stop it, once the person was `warned` about it for these
+    pieces. Until then it raises LeavesShort: another save can change the answer after the page
+    asked for it, so it is worked out again here, under the lock (STOCK-10).
     """
     if why not in PICKED_IN + PICKED_OUT:
         raise ValueError(f"{why!r} is not a reason a person picks.")
@@ -145,7 +158,7 @@ def change_count(business, branch, key, by, *, item, pieces, why, note=""):
     lock_items(business, [item.pk])
     now = timezone.now()
     taking = why in PICKED_OUT
-    before = standing_now(business, branch, item, now)
+    look = look_at_count(business, branch, item, pieces=pieces, taking=taking, now=now)
     change, saved_now = save_once(
         CountChange(
             id=key,
@@ -162,13 +175,16 @@ def change_count(business, branch, key, by, *, item, pieces, why, note=""):
         parent="item",
     )
     # After saving, because only then a repeat is known. The refusal takes the row back.
-    if saved_now and taking and pieces > before.in_godown:
+    if saved_now and look.too_many:
+        in_godown = floatformat(look.standing.in_godown, "0g")
         raise ValidationError(
             {
                 "pieces": _("In the godown now: %(pieces)s. You cannot take out more.")
-                % {"pieces": before.in_godown}
+                % {"pieces": in_godown}
             }
         )
+    if saved_now and look.short and not warned:
+        raise LeavesShort(look)
     return change, saved_now
 
 

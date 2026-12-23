@@ -283,7 +283,8 @@ def count(request, key, new_key):
 
     While a number is typed, the page asks this address what the change would do. A booking it
     leaves short is named in red before anything is saved (STOCK-10): a send that did not show it
-    yet, like a quick tap on a weak signal, comes back with it and saves nothing.
+    yet, like a quick tap on a weak signal, comes back with it and saves nothing. `warned` is the
+    number of pieces the page showed it for.
     """
     changed = selectors.find_item(request.business, key)
     # Before the key, as in new_item().
@@ -299,11 +300,8 @@ def count(request, key, new_key):
         )
 
     form = CountForm(request.POST)
-    look = _look(request, changed, request.POST)
     if form.is_valid():
         typed = form.cleaned_data
-        if look["look"].short and request.POST.get("warned") != str(typed["pieces"]):
-            return _count_box(request, changed, new_key, form, {**look, "stopped": True})
         try:
             services.change_count(
                 request.business,
@@ -314,13 +312,17 @@ def count(request, key, new_key):
                 pieces=typed["pieces"],
                 why=typed["why"],
                 note=typed["note"],
+                warned=request.POST.get("warned") == str(typed["pieces"]),
             )
+        except services.LeavesShort as stopped:
+            look = {"look": stopped.look, "taking": True, "pieces": typed["pieces"]}
+            return _count_box(request, changed, new_key, form, {**look, "stopped": True})
         except ValidationError as refused:
             refuse(form, refused)
         else:
             return _counted(request, changed)
     point_at_the_problem(form)
-    return _count_box(request, changed, new_key, form, look)
+    return _count_box(request, changed, new_key, form, _look(request, changed, request.POST))
 
 
 def _look(request, changed, data):

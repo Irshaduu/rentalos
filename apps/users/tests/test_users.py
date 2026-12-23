@@ -2,7 +2,6 @@
 (services.py)."""
 
 import threading
-import time
 import uuid
 from datetime import timedelta
 
@@ -16,7 +15,7 @@ from django.utils import timezone
 
 from apps.businesses.models import Branch, Business, Godown
 from apps.businesses.tests.factories import BranchFactory, BusinessFactory
-from apps.core.tests.at_once import at_once
+from apps.core.tests.at_once import at_once, wait_for_a_lock
 from apps.users.models import Membership, Role, User
 from apps.users.selectors import membership_of, people_of
 from apps.users.services import (
@@ -46,23 +45,6 @@ def owner(db):
 def add(owner, key=None, **more):
     typed = {"by": owner.user, "name": "Biju", "role": Role.OFFICE_STAFF} | more
     return add_user(owner.business, owner.branch, key or uuid.uuid7(), **typed)
-
-
-def wait_for_a_lock():
-    """Waits until another connection to this database waits for a lock."""
-    waiting = """
-        SELECT count(*) FROM pg_stat_activity
-        WHERE datname = current_database() AND wait_event_type = 'Lock'
-    """
-    with connection.cursor() as cursor:
-        for _look in range(500):
-            # Inside a transaction, PostgreSQL shows what it saw at the first look.
-            cursor.execute("SELECT pg_stat_clear_snapshot()")
-            cursor.execute(waiting)
-            if cursor.fetchone()[0]:
-                return
-            time.sleep(0.01)
-    raise AssertionError("Nobody came to wait for the lock.")
 
 
 def everything():
