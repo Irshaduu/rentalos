@@ -29,16 +29,16 @@ class BranchFactory(DjangoModelFactory):
     name = factory.Sequence(lambda n: f"Branch {n}")
 
 
-class GodownFactory(DjangoModelFactory):
-    """A godown in a branch of its business (BUS-3).
+class BranchRecordFactory(DjangoModelFactory):
+    """The base of a factory whose record belongs to a branch (BUS-2).
 
-    Give it a business, a branch, or both. Given only a business, it goes to that
+    Give it a business, a branch, or both. Given only a business, the record goes to that
     business's first branch; given only a branch, it takes the branch's business.
     """
 
     class Meta:
-        model = Godown
-        # The business a test gives is a parameter, not the field: the godown's own
+        abstract = True
+        # The business a test gives is a parameter, not the field: the record's own
         # business is always read from its branch, so the two can never differ.
         rename = {"business_of_branch": "business"}
 
@@ -47,12 +47,20 @@ class GodownFactory(DjangoModelFactory):
 
     branch = factory.Maybe(
         "business",
-        yes_declaration=factory.LazyAttribute(lambda godown: first_branch(godown.business)),
+        yes_declaration=factory.LazyAttribute(lambda record: first_branch(record.business)),
         no_declaration=factory.SubFactory(BranchFactory),
     )
     business_of_branch = factory.LazyAttribute(
-        lambda godown: business_of(godown.branch, given=godown.business)
+        lambda record: business_of(record.branch, given=record.business)
     )
+
+
+class GodownFactory(BranchRecordFactory):
+    """A godown in a branch of its business (BUS-3)."""
+
+    class Meta:
+        model = Godown
+
     name = factory.Sequence(lambda n: f"Godown {n}")
 
 

@@ -3,17 +3,17 @@
 The tests save branches, because a branch is a real record with a unique name.
 """
 
-import threading
 import uuid
 
 import pytest
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, connection
+from django.db import IntegrityError
 from django.http import Http404
 
 from apps.businesses.models import Branch, Business
 from apps.businesses.services import save_once
 from apps.businesses.tests.factories import BranchFactory, BusinessFactory
+from apps.core.tests.at_once import at_once
 
 
 @pytest.fixture
@@ -73,26 +73,6 @@ def test_a_normal_save_costs_no_extra_look(business, django_assert_num_queries):
         save_once(new_branch(business))
 
 
-def two_sends_at_once(business, key):
-    """What each of two sends at the same moment answers: did this one save it?"""
-    start = threading.Barrier(2)
-    answers = []
-
-    def send():
-        start.wait()
-        try:
-            answers.append(save_once(new_branch(business, key, name=f"Same {key}"))[1])
-        finally:
-            connection.close()
-
-    sends = [threading.Thread(target=send) for _ in range(2)]
-    for each in sends:
-        each.start()
-    for each in sends:
-        each.join()
-    return answers
-
-
 @pytest.mark.django_db(transaction=True)
 def test_two_sends_at_the_same_moment_save_one_record():
     # Two connections each need a real commit. Which send wins is left to chance, so
@@ -102,7 +82,10 @@ def test_two_sends_at_the_same_moment_save_one_record():
     for _ in range(5):
         key = uuid.uuid7()
 
-        assert sorted(two_sends_at_once(business, key)) == [False, True]
+        def send(key=key):
+            return save_once(new_branch(business, key, name=f"Same {key}"))[1]
+
+        assert sorted(at_once(send, send)) == [False, True]
         assert Branch.objects.for_business(business).filter(pk=key).count() == 1
 
 
