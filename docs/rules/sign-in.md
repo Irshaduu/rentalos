@@ -106,7 +106,8 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
   sign in again.
 - **SIGN-31** There is one Sign out button, and it sends a POST. Opening an
   address never signs anyone out.
-- **SIGN-32** After signing out, the sign-in page shows.
+- **SIGN-32** After signing out, the sign-in page shows. It shows too, with
+  no warning, when someone who is signed out already presses Sign out.
 - **SIGN-33** A person who is turned off is signed out on every device at
   their next request, and no code works for them. The codes they made for
   others end too, and they make no new one. A change of the people that was
