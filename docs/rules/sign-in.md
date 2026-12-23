@@ -113,8 +113,22 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
 - **SIGN-35** Five wrong passwords in a row lock that account for 15
   minutes from the last one. A wrong password more than 15 minutes after the
   one before starts the count again. A locked account is refused even with
-  the right password, and the right password clears the count. Two-factor
-  sign-in for the developer comes in step 2.
+  the right password, and the right password clears the count. On the
+  server that page is off, unless a setting turns it on for an emergency
+  (ADR-0026).
+
+## The page, and the people
+
+- **SIGN-36** The sign-in page has one box, for a code or an email. What has
+  an @ in it is an email and goes on to the emailed code; anything else is a
+  code from an Owner.
+- **SIGN-37** An Owner adds a person with a name and a role. When the role
+  is Owner, an email is needed too (SIGN-3).
+- **SIGN-38** An Owner cannot turn themselves off, so a business always has
+  someone who can let people in. A person who was turned off can be turned
+  on again, and then needs a new code on every device.
+- **SIGN-39** The Users screen shows when each person was last here, and who
+  has not signed in yet.
 
 ## Not built now
 

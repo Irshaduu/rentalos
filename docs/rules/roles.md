@@ -53,11 +53,12 @@ with the client (`docs/MODULES.md`, point 16). An empty cell means no.
 | ID | Action | Accountant | Office Staff | Godown Manager |
 |---|---|---|---|---|
 | ROLE-12 | See the purchase price (point 2) | Yes | | |
-| ROLE-13 | Add an item, with its first rent | | Yes | Yes |
+| ROLE-13 | Add an item, with its first rent and its first count | | Yes | Yes |
 | ROLE-14 | Change an item's name, category or photo | | Yes | Yes |
 | ROLE-15 | Change a saved rent. Saved estimates and bookings keep the rent they were made with | Yes | | |
 | ROLE-16 | Set or change the purchase price | Yes | | |
-| ROLE-17 | Change the count, with why | | | Yes |
+| ROLE-17 | Change the count of a saved item, with why | | | Yes |
+| ROLE-43 | See what is available on a day (stage 2) | | Yes | Yes |
 
 - Only the two who give discounts change a saved rent (ROLE-15), so
   nobody else can give a hidden discount by lowering a rent before an
@@ -78,15 +79,18 @@ with the client (`docs/MODULES.md`, point 16). An empty cell means no.
 | ROLE-23 | Cancel an estimate or a booking, with a reason | | Yes | |
 | ROLE-24 | Add a borrowed item line (step 7) | | Yes | |
 | ROLE-25 | Print or share an estimate | | Yes | |
+| ROLE-44 | See the bookings list and the customers | Yes | Yes | |
+| ROLE-45 | Give a new expected back time to a load that is Out | | Yes | Yes |
+| ROLE-46 | Add or change a venue's map link | | Yes | Yes |
 
 ### Godown (step 5)
 
 | ID | Action | Accountant | Office Staff | Godown Manager |
 |---|---|---|---|---|
 | ROLE-26 | Print the Loading Sheet and the delivery list (point 22) | | | Yes |
-| ROLE-27 | Mark Out, correcting any line that loaded short | | | Yes |
+| ROLE-27 | Mark Out, with what was really loaded; and undo it | | | Yes |
 | ROLE-28 | Do the return check, and save the count | | | Yes |
-| ROLE-29 | Mark a missing piece Recovered, once it is back in the godown | | | Yes |
+| ROLE-29 | Mark missing pieces as come back, whole or broken, once they are in the godown; and undo it | | | Yes |
 | ROLE-30 | Mark a borrowed item given back to its owner (step 7) | | | Yes |
 | ROLE-31 | Print or share the Missing & Damage bill | Yes | Yes | |
 
@@ -100,15 +104,20 @@ with the client (`docs/MODULES.md`, point 16). An empty cell means no.
 | ROLE-35 | Print or share the final bill | Yes | | |
 | ROLE-36 | Record a payment (point 18) | Yes | | |
 | ROLE-37 | Correct a payment, kept with who, when and what it was | Yes | | |
-| ROLE-40 | Choose what happens to the money paid on a cancelled booking (point 20) | Yes | | |
+| ROLE-42 | Cancel a final bill, with a reason, so it can be made again | Yes | | |
+| ROLE-40 | Choose what happens to money to give back: paid on a cancelled booking (point 20), or paid above the final bill | Yes | | |
+| ROLE-48 | Type what one borrowed piece costs when it is missing or broken (GODOWN-23) | Yes | | |
 
 ### Owner only
 
 | ID | Action | Step |
 |---|---|---|
 | ROLE-38 | Add a user with a role, or turn one off | 1 |
-| ROLE-39 | See the owner dashboard, if it is built (point 7) | 8 |
+| ROLE-39 | See the Overview (point 7) | 8 |
 | ROLE-41 | Make a sign-in code for a person, never for an Owner (`docs/rules/sign-in.md`) | 1 |
+| ROLE-47 | Change the business's details, printed on the papers | 1 |
 
 - ROLE-41 can later go to the Accountant too, with one line (ROLE-7), if
   the Owner wants it.
+- Every role opens Home, a booking's page and Stock. What each sees on them
+  follows the rows above.

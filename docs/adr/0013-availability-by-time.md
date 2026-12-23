@@ -57,7 +57,9 @@ Option B.
   after the last event day. The defaults are to confirm with the client
   (`docs/MODULES.md`, point 12).
 - **A load not back by its expected back time stays held** until its
-  return check saves the count, and shows as Not back yet.
+  return check saves the count. For the rest of that day it holds until the
+  day ends, because it is usually only being unloaded. From the next day on
+  it holds with no end, and shows as Not back yet.
 - **Missing pieces stay held, with no end,** until they are recovered or
   charged.
 - **The pieces available over a stretch of time** are the pieces owned,

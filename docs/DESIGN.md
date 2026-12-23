@@ -21,8 +21,8 @@ The client's own rules come first (`docs/MODULES.md`): easy for every user,
 and no complications.
 
 - **One main thing per screen.** The most important number is the biggest
-  thing on it. On an estimate or a booking, that is what is available on the
-  date.
+  thing on it. On Availability that is what can be promised; on a bill, its
+  total.
 - **Colour means status, never decoration, and never alone.** Every status
   also has its word, because the Loading Sheet and bills print in black and
   white.
@@ -47,18 +47,95 @@ and no complications.
   its tile.
 - **Icons** come from one family, Lucide (ADR-0016), and never stand alone:
   a word or a label always says what they mean.
-- **The frame** (its look is in the lab; it is built with users and roles):
-  on a phone, a top bar with the page's name and the round button, and at
-  most five tabs at the bottom; from 900 pixels wide, a sidebar with the
-  person on top. The round button, or the person in the sidebar, opens Sign
-  out, and Users for the Owner. A role with more than five sections has
-  More as its fifth tab: a short list of the rest, floating above the tab
-  bar, opened and closed with no script (`docs/SCREENS.md`).
+- **The frame** (its look is in the lab; it is built with users and roles): on
+  a phone, a top bar with the page's name and the round button, and at most
+  five tabs at the bottom; from 900 pixels wide, a sidebar with the person on
+  top. The round button, or the person in the sidebar, opens Sign out, and for
+  the Owner also Users and Business details. A role with more than five
+  sections has More as its fifth tab: a short list of the rest, floating above
+  the tab bar, opened and closed with no script (`docs/SCREENS.md`).
 - **Boxes** open over the screen they come from: from the bottom on a phone,
   at the right side on a laptop. A question is asked in a card in the
   middle, never in the browser's own box.
 - **Notices** answer what just happened, at the top of the page, and stay
   until the next page. Nothing disappears by itself before it is read.
+
+## How every screen is built
+
+Home and Stock were designed first, over many rounds, and approved. Every
+other screen follows what they share. Check a new screen against this list
+before anything else:
+
+1. **The eye only moves down.** One column, no two cards of different things
+   side by side. A list uses the full width; one thing (an event, a booking,
+   a bill, a form) sits in one centred column, as wide as Home's cards.
+2. **A thing is said once.** A day stands once, above or beside its first
+   row. The names of columns stand once, in the card's head. Under the
+   page's name comes a fact ("18 items, 2,862 pieces"), never a sentence
+   about what the page is for.
+3. **The whole row or card is the button.** No buttons inside a row. A tap
+   opens a box, or the page of a big thing.
+4. **A box is its card opened up,** in the same order, over the page it came
+   from.
+5. **A problem comes first, in red, with its way out.** Red is only for a
+   real problem: late, short, missing. What goes to plan is plain.
+6. **Each role sees its own next step, and only that one,** at its place in
+   the work, when it is due.
+7. **Numbers add up, and each can be explained:** who, when and why, one tap
+   away.
+8. **No example text in a box, no legend, no help sentence** that repeats a
+   title.
+9. **A photo is a small square in a list,** and big only when its item is
+   open. With no photo, the category's sign on a soft square.
+10. **The calendar never moves or changes its size:** full width, the first
+    thing on Home and on Availability, at the same place.
+11. **Money shows only where it is the point,** and only to a role that sees
+    it.
+12. **Typing is the last choice:** a tap on a usual answer first, then a
+    number with big buttons, then a text box.
+
+## The screens
+
+The decisions behind each screen. Its look is its template; what it may do is
+in its rules (`docs/rules/`).
+
+- **Home** (approved): the calendar, then the booked events from today on,
+  one card per row in the centred column. On a card: who, the event, the
+  place, the trip of the pieces as one line (loading, event, back), the
+  pieces and the site manager, and at most one hand-over in and one out.
+- **Details box** (approved): the card's order, a problem first, the place
+  with Map and Share, the trip with its times and the next step at its stop,
+  the hand-overs, the load behind one tap, and Open the booking.
+- **Stock** (approved): one card for each category; the rent, the purchase
+  price and the pieces in straight columns on a wide screen, under the name
+  on a phone.
+- **Item box** (approved): the photo, the rent, where the pieces are (the
+  lines add up), who has them, the next three weeks, every count change.
+- **Availability:** Home's calendar at Home's place, where a tap picks the
+  day; then Stock's cards, with owned, booked, out and available in straight
+  columns. The big number is what can be promised.
+- **Bookings:** the calls due first, then one card per month in Stock's
+  shape, the day once. The same search and chips as Stock.
+- **A booking:** one column. Who and when; a problem; the steps from
+  Estimate to Paid, in the gold marks of the trip, with this role's next step
+  at its place; the event; the pieces; the money. Cancel stands last, as
+  plain red words.
+- **New estimate:** one column in the order of a phone call: who, what and
+  when and where, the items, and the total always in reach of a thumb. The
+  times are one line that opens only to change them.
+- **Godown:** a timetable. What is late first, then each day once, its loads
+  by the clock. A tap opens the same details box as Home.
+- **Return check:** one card for each line of the sheet. The usual line
+  takes one tap, All 48 back; only a line that differs opens its two
+  numbers.
+- **Accounts:** the money work that waits, in the order to do it, under one
+  fact: how much there is to collect.
+- **Final bill:** one column that adds up downwards, the total the biggest
+  thing on it. Once made: the balance, the payments, and the paper.
+- **Overview:** what needs the Owner first, then the month in money, then
+  the items that earn most.
+- **Sign in:** one box and one button.
+- **Papers:** the paper as it prints, under Share and Print.
 
 ## Devices and their users
 
@@ -90,9 +167,11 @@ the office laptop, which runs Windows, and the Accountant's own.
 
 ## Printing
 
-- The Loading Sheet and the bills print clearly in black and white, in large
-  type, on a plain printer. No colour printer is needed.
-- What each print shows is in its part's rules (`docs/rules/`).
+- Every paper prints clearly in black and white, in large type, on a plain
+  printer. No colour printer is needed.
+- A paper on the screen is always light, like the sheet that comes out of the
+  printer, also in dark mode.
+- What each paper shows: `docs/rules/papers.md`.
 
 ## Screen states
 

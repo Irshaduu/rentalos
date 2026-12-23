@@ -1,0 +1,63 @@
+# Rules: papers
+
+The rules of everything that is printed or shared: the estimate, the Loading
+Sheet, the delivery list, the Missing & Damage bill, and the final bill.
+The estimate is built in stage 2, the others in stage 3 (`docs/PLAN.md`).
+How they are made: ADR-0023. Look: `docs/DESIGN.md`, Printing.
+
+- Each rule has an ID. A test names the ID of the rule it protects.
+- An ID never changes. A new rule takes the next free number.
+
+## Every paper
+
+- **PAPER-1** A paper looks the same on the screen and in its file: both come
+  from one template, and its figures from one selector.
+- **PAPER-2** It is A4, black on white, in large type, and needs no colour
+  printer.
+- **PAPER-3** Its top shows the business's name, address and phone numbers,
+  and its logo when there is one. They come from Business details, as they
+  were when the paper was made: a bill made last month never changes.
+- **PAPER-4** On a longer paper, the column names repeat on each page, a row
+  is never cut in two, the total stays with the last row, and each page says
+  its number and which booking it belongs to.
+- **PAPER-5** Amounts have two decimals, so a customer can add up a column.
+- **PAPER-6** A phone shares the file itself through its own share menu, so
+  it goes straight into WhatsApp. A laptop opens or saves it. The system
+  never sends anything by itself.
+- **PAPER-7** The file's name says what it is, its number and whose it is,
+  in plain letters.
+- **PAPER-8** A paper is made only for a role that may send or print it
+  (`docs/rules/roles.md`), and only from records of that business.
+- **PAPER-9** Making a paper reads only our own files. A typed name or note
+  can never make the server fetch an address.
+
+## Each one
+
+- **PAPER-10** The estimate: its number and day, the customer, the event, its
+  date and venue, each item and borrowed item with its pieces, rent and amount,
+  the rent in all, and the business's own line at the foot. It says that
+  transport, loading, washing and staff are added when needed.
+- **PAPER-11** The Loading Sheet: the booking's number, the customer, the
+  event, the venue with its contact, the loading, setup and back times, the
+  site manager, blank lines for the vehicle and the driver, and each item
+  with the pieces sent and boxes for Loaded, Site check, Came back, Broken
+  and Notes. Three places to sign, and when it was printed. No money.
+- **PAPER-12** The delivery list: the items, borrowed ones too, and the
+  pieces sent, for the customer to sign. No money.
+- **PAPER-13** The Missing & Damage bill: each missing or broken item, its
+  pieces, the price of one and the amount, and the total. It asks the
+  customer to bring a found piece back before the final bill.
+- **PAPER-14** The final bill: its number and day, the booking's number, the
+  customer, the event, every line of the frozen copy (BILL-11), the
+  discount, the round-off, the total, each payment, the balance, and how to
+  pay.
+- **PAPER-15** A cancelled bill's paper says Cancelled across its top.
+
+## Business details
+
+- **PAPER-16** Only the Owner changes the business's details: the name on the
+  papers, the address, two phone numbers, the logo, how to pay, and one line
+  each for the foot of an estimate and of a bill. Each save is kept, with
+  who and when.
+- **PAPER-17** Until they are filled in, a paper shows the business's name
+  only, and the Owner is reminded on the Overview.

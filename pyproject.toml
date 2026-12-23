@@ -49,7 +49,7 @@ name = "Apps use only the floors below their own"
 type = "layers"
 containers = ["apps"]
 layers = [
-    "(reports)",
+    "(home)",
     "(bills)",
     "(godown) | (staff)",
     "(bookings)",

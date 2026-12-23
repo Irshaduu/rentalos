@@ -6,9 +6,10 @@ return, final bills and payments.
 
 ## Status
 
-**Step 0, the setup, is built. Step 1, the core base, has begun: the
-whole map is drawn, and the business base and the page base are built;
-users and roles are next** (`docs/PLAN.md`). The Django project exists
+**Release 1 is being built in four stages, and stage 1 is next**
+(`docs/PLAN.md`, The four stages). The setup, the business base and the page
+base are built; every part's rules, every screen's design and every open
+decision are written. The Django project exists
 (`manage.py`, `config/`) with code checks, tests and CI. The apps so far:
 `core` (the base model and the icon tag), `businesses` (the business, its
 branches and godowns, and the base of every business record) and `users`
@@ -27,7 +28,7 @@ new dependency needs an ADR first.
 | `docs/ARCHITECTURE.md` | how the code is organised |
 | `docs/DESIGN.md` | how screens look and behave; read it before any UI work |
 | `docs/GLOSSARY.md` | the one name for each thing, on screen and in code |
-| `docs/rules/` | each part's rules, with IDs, written when its building starts |
+| `docs/rules/` | each part's rules, with IDs; read the part's file before building it |
 | `docs/adr/` | why each big decision was made |
 | `CONTRIBUTING.md` | how work is done here |
 | `../CLAUDE.md` | private context (client, developer, working style); outside git, loaded automatically when present |
@@ -47,5 +48,4 @@ The client's requirements, from the meeting of 20 Nov 2026, are kept
 privately, outside git (`../private/REQUIREMENTS.md`), because they name real
 people and businesses. What is built from them lives in this repo: the parts
 in `docs/MODULES.md`, the words in `docs/GLOSSARY.md`, and each part's rules
-in `docs/rules/`, written in step 1 of the loop. Once a part's rules are
-written here, they win over the private file.
+in `docs/rules/`. These win over the private file.

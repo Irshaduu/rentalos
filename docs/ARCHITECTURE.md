@@ -40,7 +40,8 @@ rentalos/
 ├── static/            the design system's CSS, the icons, the font, shared JS
 ├── design/lab/system/ the design system's lab page, never imported by the app
 ├── tests/             project-wide tests (settings, safe defaults, layers, keys,
-│                      the page base); tests/js/ for the JavaScript modules
+│                      the page base); tests/js/ for the JavaScript modules;
+│                      later tests/e2e/ for the browser tests (ADR-0025)
 ├── docs/
 ├── .github/           CI and the pull request template
 ├── pyproject.toml     dependencies, ruff, import-linter and pytest settings
@@ -51,21 +52,22 @@ rentalos/
 
 Each comes with the step that first needs it (`docs/PLAN.md`): `locale/`
 (Malayalam, when wanted), `static/vendor/htmx/` (with the first page that
-uses it, ADR-0011), and `config/settings/production.py`.
+uses it, ADR-0011), and `config/settings/production.py`, the `Dockerfile`
+and `render.yaml` (ADR-0026).
 
 ## Apps: small, each answering one question
 
 | App | Holds | Built in |
 |---|---|---|
-| `core` | shared tools: the base model that gives every model its UUID7 key (ADR-0008), the icon tag (ADR-0016); later money and Indian formats. No business rules | step 0 |
-| `users` | users, their memberships (each with its role), and sign-in | step 0 (the user), step 1 |
-| `businesses` | the business, its branches and godowns; the base of every business record | step 1 |
-| `stock` | items, categories, item photos, how many pieces each item has | step 3 |
-| `customers` | event companies and direct parties | step 4 |
-| `bookings` | estimates, follow-ups, bookings with their event details, venues, borrowed items | step 4 |
+| `core` | shared tools: the base model that gives every model its UUID7 key (ADR-0008), the icon tag (ADR-0016), money, Indian formats, the answers to htmx, the paper tool (ADR-0023), and the list of sources (ADR-0021). No business rules | step 0, then each stage |
+| `users` | users, their memberships (each with its role), sign-in, and the business's details for the papers, because each save keeps who made it | step 0 (the user), step 1 |
+| `businesses` | the business, its branches and godowns; the base of every business record; saving once | step 1 |
+| `stock` | items, categories, item photos, how many pieces each item has, and how many are available: it owns the question, and asks the apps above for what holds pieces (ADR-0021) | step 3, step 4 |
+| `customers` | event companies and direct parties: the record, its form and its services. Their pages show bookings, so those live in `bookings` | step 4 |
+| `bookings` | estimates, follow-ups, bookings with their event details, venues, borrowed items, and the customers' pages | step 4 |
 | `godown` | the Loading Sheet, Out, the return check, the Missing & Damage list, Recovered | step 5 |
 | `bills` | extra charges, the final bill, the discount, the round-off, payments, the balance | step 6 |
-| `reports` | the owner dashboard, if one is wanted; read-only | to decide |
+| `home` | the pages that look across every part: Home, the details box, a day of the calendar, Availability (it shows the calendar), and the Owner's Overview. It only reads | step 4, step 8 |
 | `staff` | staff, their work on bookings, attendance, wages (Release 2) | step 9 |
 
 An app is created with its first real code: a model, a page or a shared
@@ -74,7 +76,7 @@ tool. No empty apps.
 ## Layers: who may import whom
 
 ```
-Top        reports                   (nothing imports it)
+Top        home                      (nothing imports it)
 Business   bills
            godown, staff
            bookings
@@ -90,8 +92,18 @@ Base       users
   models or to lower rows. A link written as text
   (`ForeignKey("bookings.Booking")`) needs no import, so import-linter cannot
   see it; a test does.
-- A lower app never reads an upper one. When it needs data that an upper app
-  creates, the upper app's service passes it down.
+- **A page lives in the lowest app that may read everything on it.** So a
+  customer's page is in `bookings`, and Availability is in `home`.
+- A lower app never reads an upper one. When its service needs data that an
+  upper app creates, the upper app's service passes it down: Mark Out and its
+  undo (`godown`) hand the loaded pieces to a service in `bookings`, which
+  keeps them on the line in the same save, and a test holds that they equal
+  the sum of the Outs that count.
+- When a lower app's page or count needs it, the lower app keeps a short list
+  of sources, and each upper app adds one function to it from its `ready()`
+  (ADR-0021): what holds pieces (`stock`), the cards of a booking's page and
+  a booking's balance (`bookings`). A source only reads, and checks the
+  permission of what it hands down.
 - `staff` sits above `bookings`, because staff are given work on a booking.
   Release 2 then adds its app without changing Release 1.
 - The row order lives in the `import-linter` settings in `pyproject.toml`,
@@ -112,16 +124,16 @@ request.
 - **A link points down the layers:** every arrow goes from a record to a
   record it links to, in its own app or a lower one. The dotted arrows are
   Release 2.
-- **Availability has no record here yet.** What holds pieces (a booking, a
-  load not back, missing pieces) is read from these records. Where the
-  holds are kept is open decision 5.
-- **Recommended for step 4's plan:** an estimate and its booking are one
-  record, so one number runs from the estimate to the final bill, as in the
-  approved design.
-- **Recommended for step 6's plan:** money kept from a cancelled booking is
-  saved as a cancellation charge, one more kind of extra charge, so that
-  booking's money adds up to 0 like any other (`docs/MODULES.md`, point
-  20).
+- **Availability has no record, on purpose.** What holds pieces (a booking, a
+  load not back, missing pieces) is read from these records (ADR-0021).
+- **An estimate and its booking are one record,** so one number runs from the
+  estimate to the final bill (BOOK-1).
+- **Money kept from a cancelled booking is a cancellation charge,** one more
+  kind of extra charge, so that booking's money adds up to 0 like any other
+  (BILL-23).
+- **Left out of the picture, so it stays readable:** the lines of an Out, of a
+  return check and of a final bill, the two number counters, and the user on
+  every row that keeps who.
 
 ```mermaid
 flowchart LR
@@ -134,7 +146,7 @@ flowchart LR
         sheetprint["Sheet print"]
         outload["Out"]
         returncheck["Return check"]
-        missing["Missing or broken"]
+        missing["Gone pieces"]
     end
     subgraph app_staff ["staff, Release 2"]
         staff["Staff"]
@@ -145,8 +157,10 @@ flowchart LR
         booking["Booking"]
         line["Booking line"]
         borrowed["Borrowed item"]
+        givenback["Given back"]
         followup["Follow-up"]
         statuschange["Status change"]
+        bookingchange["Booking change"]
         venue["Venue"]
     end
     subgraph app_customers ["customers"]
@@ -156,11 +170,14 @@ flowchart LR
         item["Item"]
         category["Category"]
         countchange["Count change"]
+        pricechange["Price change"]
+        photo["Item photo"]
     end
     subgraph app_users ["users"]
         user["User"]
         membership["Membership"]
         signincode["Sign-in code"]
+        details["Business details"]
     end
     subgraph app_businesses ["businesses"]
         business["Business"]
@@ -175,17 +192,23 @@ flowchart LR
     outload --> booking
     returncheck --> booking
     missing --> booking
-    missing --> item
+    missing --> line
+    missing --> borrowed
     line --> booking
     line --> item
     borrowed --> booking
+    givenback --> borrowed
     followup --> booking
     statuschange --> booking
+    bookingchange --> booking
     booking --> customer
     booking --> venue
     item --> category
     countchange --> item
     countchange --> godownplace
+    pricechange --> item
+    photo --> item
+    details --> business
     membership --> user
     signincode --> user
     godownplace --> branch
@@ -199,29 +222,35 @@ flowchart LR
 
 | Record | App | Branch | What it holds |
 |---|---|---|---|
-| Business | `businesses` | | The rental business, with the details printed on the Loading Sheet and the bills |
+| Business | `businesses` | | The rental business |
 | Branch | `businesses` | | A separate unit of the business, with its own godowns. One today |
 | Godown | `businesses` | Yes | A storage place. One today |
 | User | `users` | | A person who signs in. Belongs to no business: their membership does |
 | Membership | `users` | Yes | A user's place in the business, with their role (`docs/rules/roles.md`). Turned off, never deleted |
+| Business details | `users` | | What the papers print about the business. Each save is a new row, with who made it, so an old bill keeps the details of its day (PAPER-3) |
 | Sign-in code | `users` | | A code that lets one device in, once: sent to an Owner's email, or made by an Owner for one person (`docs/rules/sign-in.md`). Belongs to a user, not to a business |
-| Category | `stock` | | A group of items. Four today |
-| Item | `stock` | | One type of thing rented out: its photo, name, rent and purchase price. Its pieces are counted per godown |
+| Category | `stock` | | A group of items, with its sign and its place in the order. Four today |
+| Item | `stock` | | One type of thing rented out: its name, rent and purchase price. Its pieces are counted per godown |
+| Item photo | `stock` | | An item's photo in two sizes, never read with the item itself (ADR-0022) |
+| Price change | `stock` | | One change of a rent or a purchase price: what it was, what it is, who and when |
 | Count change | `stock` | Yes | One change to the pieces of an item in a godown: how many in or out, why, who and when. A charged piece writes one too, so the pieces owned are the sum of these rows |
 | Customer | `customers` | | An event company or a direct party, with a phone number |
-| Venue | `bookings` | | Where events happen, with its map link, typed once |
-| Booking | `bookings` | Yes | From the estimate to the final bill: the customer, the venue, the event details with the loading time and expected back, the site manager's name, and the status |
-| Booking line | `bookings` | Yes | The pieces of one item on a booking, with the rent saved when it was added, so a later rent change never changes it |
-| Borrowed item | `bookings` | Yes | An item taken from another event group for one booking: its pieces, its cost to us, its rent, and when it was given back |
+| Venue | `bookings` | | Where events happen, with its map link, typed once. A customer's own home belongs to that customer |
+| Booking number | `bookings` | Yes | The last number given in a branch. Locked while a new one is taken |
+| Booking | `bookings` | Yes | From the estimate to the final bill: its number, the customer, the venue, the event details with the setup, loading and expected back times, the site manager's name, the contact at the venue, and the status |
+| Booking line | `bookings` | Yes | The pieces of one item on a booking, how many of them have gone Out, and the rent saved when it was added, so a later rent change never changes it |
+| Borrowed item | `bookings` | Yes | An item taken from another event group for one booking: its pieces, how many have gone Out, its cost to us and its rent |
+| Given back | `bookings` | Yes | Pieces of a borrowed item given back to their owner: how many, who and when. One row each time |
 | Follow-up | `bookings` | Yes | When to call the customer back about an estimate, and what was said |
 | Status change | `bookings` | Yes | One row per change of a booking's status, with who and when. A cancel keeps its reason |
-| Sheet print | `godown` | Yes | Each print of a Loading Sheet, with when, so an older paper is caught |
+| Booking change | `bookings` | Yes | One row per change to a saved booking: what it was, what it is, who and when |
+| Sheet print | `godown` | Yes | Each print of a Loading Sheet, with when and a mark of what it held, so an older paper is caught |
 | Out | `godown` | Yes | A load leaving the godown: who, when, and the pieces loaded on each line. A second trip is a second Out (`docs/MODULES.md`, point 11) |
 | Return check | `godown` | Yes | The count of what came back: on each line, the pieces back and broken |
-| Missing or broken | `godown` | Yes | Pieces of one item from a return check, missing or broken: open, then recovered or charged |
-| Extra charge | `bills` | Yes | One typed total for a booking: transport, loading and unloading, washing, setup, or service staff |
-| Final bill | `bills` | Yes | The discount, the round-off, who made it and when. Its number comes when it is made, per branch and financial year, ready for GST bills later |
-| Payment | `bills` | Yes | Money received for a booking, given back, or moved to another booking of the same customer: the amount, the date, how it was paid, and who recorded it. A mixed payment is one row per way |
+| Gone pieces | `godown` | Yes | Pieces of one line from a return check, of an item or of a borrowed item, missing or broken, with the price of one that day: open, then recovered or charged |
+| Extra charge | `bills` | Yes | One typed total for a booking: transport, loading and unloading, washing, setup, or service staff; or a cancellation charge |
+| Final bill | `bills` | Yes | Its number, per branch and financial year, ready for GST bills later; its lines as they were printed; the discount, the round-off, who made it and when; and its cancel, if any (ADR-0024) |
+| Payment | `bills` | Yes | Money received for a booking, given back, or moved to another booking of the same customer: the amount, the date, how it was paid, and who recorded it. A mixed payment is one row per way. A wrong one is marked, never changed |
 
 **Where Release 2 joins.** The `staff` app links down to Release 1 and
 changes nothing in it:
@@ -302,26 +331,25 @@ bookings/
 
 ---
 
-## Open decisions: each becomes an ADR
+## Decisions: where each one is
 
-1. **The business base** (step 1): decided in ADR-0014.
-2. **Sign-in and roles** (step 1): proposed in ADR-0019 (sign-in) and
-   ADR-0020 (roles).
-3. **Hosting** (step 2): which host, whose account, backups and the
-   address.
-4. **Item photos** (step 3): where uploaded photos are kept on the server,
-   and the image library.
-5. **Availability** (step 4). A booking holds its pieces by time, from its
-   loading time to its expected back time (ADR-0013). Proposal: the rows
-   that make a piece unavailable (held by a booking, out, missing) live in
-   one low app, written by the services of the apps above it, so one
-   selector reads them all. To settle: where those rows live, and how two
-   bookings saved at one moment meet at a lock.
-6. **The Loading Sheet** (step 5): a print page from the browser, or a PDF
-   made on the server.
-7. **Change history** (step 6): whether a change to money keeps a frozen
-   copy of what changed, who and when.
-8. **Per-business settings** (with the first one): each setting lives
-   beside the rule that uses it, in its app, one row per business; with no
-   saved row, the default in the code applies. A setting acts at the moment
-   of an action, never on saved records.
+The open decisions of the first plan each have their ADR now
+(`docs/adr/README.md`). Each is Proposed until it is built, and is checked
+once more then.
+
+| Question | Answer |
+|---|---|
+| The business base | ADR-0014 |
+| Sign-in and roles | ADR-0019, ADR-0020 |
+| Availability: by time, read from the bookings, two saves meet at the items | ADR-0013, ADR-0021 |
+| Item photos | ADR-0022 |
+| The Loading Sheet and every other paper | ADR-0023 |
+| Change history, for money and the rest | ADR-0024 |
+| Browser tests | ADR-0025 |
+| Hosting, static files, backups | ADR-0026 |
+| Errors and uptime | ADR-0027 |
+
+Still open, until something needs it: **per-business settings.** Each will
+live beside the rule that uses it, in its app, one row per business; with no
+saved row, the default in the code applies. A setting acts at the moment of
+an action, never on saved records.

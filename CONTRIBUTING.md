@@ -43,18 +43,19 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
 1. **Rules:** list the part's rules into `docs/rules/<part>.md`, each with an
    ID, from the client's requirements and later answers; its words go into
    `docs/GLOSSARY.md`. A point the client has not settled is written with its
-   default, marked to confirm.
-2. **Design:** a main screen (one a role uses all day, like availability,
-   the booking or the return check) gets one design in the private lab,
-   one part ahead of its code (`docs/PLAN.md`). Other screens are built
-   straight from the components.
-3. **Plan:** a short written plan: models, screens, tests. Approved before
-   code.
+   default, marked to confirm. Release 1's rules are written; check the
+   part's file once more before its code.
+2. **Design:** each screen gets one design in the private lab before its code,
+   and follows `docs/DESIGN.md`, How every screen is built.
+3. **Plan:** a short written plan: models, screens, tests. For Release 1 the
+   rules, `docs/DESIGN.md` and the stages in `docs/PLAN.md` are the approved
+   plan.
 4. **Build:** small commits on a branch, tests in the same commit.
 5. **Check:** CI green; clicked through in a browser at phone, tablet and
    laptop widths; behaviour matches the rules.
 6. **Merge:** rule catalogue updated; an ADR if a decision was made.
-7. **Sign-off:** the client checks it on staging before it goes live.
+7. **Sign-off:** the client checks it on staging before it goes live. For
+   Release 1 that comes after stage 4.
 
 ## UI lab
 
@@ -62,11 +63,12 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   every token and component in every state, and the app's frame, the
   reference to check before writing a screen (ADR-0010). It stays. **Never
   imported by the app.** How to open it: `README.md`.
-- **Each part's screens are sketched in a private lab,** outside this
-  repo, one part ahead of their code (`docs/PLAN.md`). A sketch is
-  throwaway code with fake data, so it never enters this public repo.
-- From step 1 on, the private lab uses the real tokens from
-  `static/css/tokens.css`, and follows `docs/DESIGN.md`.
+- **Each part's screens are sketched in a private lab,** outside this repo,
+  before their code. A sketch has made-up data, and never enters this public
+  repo as it is.
+- The private lab uses the real base page, tokens and components, and follows
+  `docs/DESIGN.md`. So a screen moves into the app with its template and its
+  CSS, and a selector gives it the same context the lab gave it.
 - A main screen gets one proposed design, with the reason it is recommended.
   A second design only when the developer asks for one; then one is chosen,
   or parts of both are combined. The developer approves each design.
@@ -123,15 +125,16 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   ruff stops `date.today()` and `datetime.now()`.
 - **A service that changes stock, the pieces a booking holds, or money runs
   in one transaction** and locks the rows it reads to decide
-  (`transaction.atomic`, `select_for_update`). Two bookings saved at the same
-  moment must never take the same pieces.
+  (`transaction.atomic`, `select_for_update(no_key=True)`, in the one order
+  of ADR-0021). Two bookings saved at the same moment must never take the
+  same pieces.
 - **A locking query joins nothing:** no `select_for_update()` with
   `select_related()`. A save that waited for the lock would get the row as it
   is now beside the linked row as it was. Read the links after the lock. A
   test reads every query for it (`tests/test_queries.py`).
-- **A balance, a total or what is available is worked out from its rows
-  when it is read.** It is stored only when measured slowness needs it, with a test that
-  it equals its rows.
+- **A balance, a total or what is available is worked out from its rows when it
+  is read.** It is stored only when measured slowness needs it, with a test
+  that it equals its rows.
 - **A calculation rounds on purpose before it saves.** PostgreSQL rounds an
   extra decimal with no error.
 - **A box for a number is a text box with `inputmode`, never
@@ -192,7 +195,8 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
 - **Factories, not hand-made fixtures:** factory-boy, one `<Model>Factory`
   per model in its app's `tests/factories.py` (ADR-0015). Every business
   model needs one, for the leak test.
-- **Browser tests** for the key flows, before Release 1 closes.
+- **Browser tests** from the first page with the app's frame: each stage adds
+  the flows it builds, and one test measures every page (ADR-0025).
 - **A failing test means the code regressed.** Fix the code, not the test.
 
 ## Docs
