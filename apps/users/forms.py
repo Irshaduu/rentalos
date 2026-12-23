@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator
 from django.utils.translation import gettext_lazy as _
 
-from apps.core.forms import text_box
+from apps.core.forms import ChangeForm, text_box
 from apps.users.models import Role, User
 from apps.users.selectors import signs_in_by_email
 
@@ -124,12 +124,9 @@ class NewUserForm(PersonForm):
         return typed
 
 
-class EditUserForm(PersonForm):
+class EditUserForm(ChangeForm, PersonForm):
     """A person's name, and their role among those that sign in with a code from an Owner. A
-    person who signs in by email keeps their role, so its box is left out (SIGN-40).
-
-    Each box also sends, hidden, what it held when the page opened. So changes() says what this
-    person changed, and not how the page differs from the record now."""
+    person who signs in by email keeps their role, so its box is left out (SIGN-40)."""
 
     def __init__(self, *args, role, **kwargs):
         super().__init__(*args, **kwargs)
@@ -139,14 +136,8 @@ class EditUserForm(PersonForm):
             self.fields["role"].choices = [
                 (value, label) for value, label in Role.choices if not signs_in_by_email(value)
             ]
-        for field in self.fields.values():
-            field.show_hidden_initial = True
 
     def role_as_opened(self):
         """The hidden box with the role the page opened with. The template writes the roles one
         by one, so Django does not add it by itself."""
         return self["role"].as_hidden(only_initial=True)
-
-    def changes(self):
-        """Only what this person changed since the page opened."""
-        return {name: self.cleaned_data[name] for name in self.changed_data}

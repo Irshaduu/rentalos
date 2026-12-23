@@ -27,5 +27,7 @@ def render_box(request, template, context, status=200):
     """A box (docs/DESIGN.md, Boxes). htmx gets the template's partial named "box" alone, to open
     over the page. Its own address, with no script or from a link, gets the same box as a page
     (templates/box_page.html)."""
-    part = "#box" if asks_for_a_part(request) else ""
-    return render(request, f"{template}{part}", context, status=status)
+    alone = asks_for_a_part(request)
+    part = "#box" if alone else ""
+    # A box alone shows the notices itself (components/box_head.html). On a page, the frame does.
+    return render(request, f"{template}{part}", {**context, "alone": alone}, status=status)
