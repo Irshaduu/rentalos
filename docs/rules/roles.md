@@ -112,7 +112,7 @@ with the client (`docs/MODULES.md`, point 16). An empty cell means no.
 
 | ID | Action | Step |
 |---|---|---|
-| ROLE-38 | Add a user with a role, or turn one off | 1 |
+| ROLE-38 | Add a user with a role, change their name or role (SIGN-40), or turn one off or on | 1 |
 | ROLE-39 | See the Overview (point 7) | 8 |
 | ROLE-41 | Make a sign-in code for a person, never for an Owner (`docs/rules/sign-in.md`) | 1 |
 | ROLE-47 | Change the business's details, printed on the papers | 1 |

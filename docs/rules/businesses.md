@@ -31,7 +31,7 @@ and ADR-0014 for how. Words: `docs/GLOSSARY.md`.
   business". A query that truly cannot says why, on the line above.
 - **BUS-6** A query for one business returns only that business's records,
   and a query for one branch only that branch's. A test covers every
-  model. Which branches a person may see comes with the memberships.
+  model. A person's pages work in the branch of their membership (ADR-0020).
 
 ## Names and deleting
 

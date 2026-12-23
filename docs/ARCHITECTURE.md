@@ -226,7 +226,7 @@ flowchart LR
 | Branch | `businesses` | | A separate unit of the business, with its own godowns. One today |
 | Godown | `businesses` | Yes | A storage place. One today |
 | User | `users` | | A person who signs in. Belongs to no business: their membership does |
-| Membership | `users` | Yes | A user's place in the business, with their role (`docs/rules/roles.md`). Turned off, never deleted |
+| Membership | `users` | Yes | A user's place in the business, with their role (`docs/rules/roles.md`), and when they were last here. Turned off, never deleted |
 | Business details | `users` | | What the papers print about the business. Each save is a new row, with who made it, so an old bill keeps the details of its day (PAPER-3) |
 | Sign-in code | `users` | | A code that lets one device in, once: sent to an Owner's email, or made by an Owner for one person (`docs/rules/sign-in.md`). Belongs to a user, not to a business |
 | Category | `stock` | | A group of items, with its sign and its place in the order. Four today |
@@ -278,6 +278,7 @@ bookings/
 ├── views.py       thin: request, then form, then service, then response
 ├── urls.py
 ├── admin.py       only for the setup records allowed in the admin
+├── permissions.py what each role may do in this app (ADR-0020)
 ├── templates/bookings/
 ├── static/bookings/
 └── tests/
@@ -291,6 +292,8 @@ bookings/
 | a check on what a person typed | `forms.py` |
 | the handling of a page request | `views.py`, kept thin |
 | a page address | `urls.py` |
+| who may do something | `permissions.py`, asked with `@page`, `has_perm` and `perms` |
+| a command for the developer | `management/commands/` |
 | HTML | `templates/<app>/` |
 | page-specific CSS or JS | `static/<app>/` |
 | a component used by several pages | `templates/components/` and `static/` |
@@ -320,6 +323,8 @@ bookings/
 - **Reasons:** every "why" (a count change, a cancel, a corrected payment)
   is picked from a fixed list in the code, with a note box for anything
   more. A list can be counted and checked; a typed reason cannot.
+- **What a person typed** is tidied with `tidy()` (`apps/core/text.py`)
+  before it is saved: extra spaces go, and so does what nobody can see.
 - **Phone numbers:** kept in one form, like +919000000001, however they
   were typed; +91 is added when no country code is typed. So a search, a
   duplicate check and a WhatsApp link all work. How they look on screen:
@@ -335,6 +340,10 @@ bookings/
   locks the record, looks at its state, and answers a repeat as done.
 - **Changes that decide a count or money** run in one transaction and lock
   the rows they read (`CONTRIBUTING.md`, Code rules).
+- **Who gets in** (`apps/users/middleware.py`): each request finds the
+  person's membership once, and puts `request.business`, `request.branch` and
+  `request.membership` on the request. Then the page's mark, `@page`, says who
+  may open it. A page with no mark is refused to everyone.
 - **Safe defaults** (`config/settings/base.py`): every page needs sign-in,
   unless marked `@login_not_required`; a page shown to a signed-in person is
   never kept by the browser (`apps/users/middleware.py`); a strict

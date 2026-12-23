@@ -6,7 +6,9 @@ Parts: `docs/MODULES.md`. Design: `docs/DESIGN.md`. Why: `docs/adr/`.
 
 **Now:** stage 1 of the four stages below. The whole map is drawn, every
 part's rules and every screen's design are written, and the business base
-and the page base are built; users and roles are next.
+and the page base are built. Of users and roles, all that stands under the
+pages is built: who may do what, the codes that let people in, and the guard
+of every page. Their pages are next.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -183,7 +185,7 @@ tests in the same pull request.
       font (ADR-0017)
 - [x] The packages brought up to date first: Django 6.1.4 is a security
       release
-- [ ] Users and roles (ADR-0019 for sign-in, ADR-0020 for roles), from
+- [~] Users and roles (ADR-0019 for sign-in, ADR-0020 for roles), from
       `docs/rules/sign-in.md` and `docs/rules/roles.md`: the
       four roles, the sign-in page, the app's frame with each role's menu,
       a mark on every page naming what it needs, a test of every page for
