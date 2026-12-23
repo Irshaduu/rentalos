@@ -115,10 +115,12 @@ def test_cust_4_the_search_as_it_is_typed_gets_only_what_changes(
 def test_a_search_that_finds_nobody_says_so_with_a_way_back(client, signed_in, pearl):
     signed_in()
 
-    said = client.get(LIST, {"q": "<b>zz"}).text
+    # The whole page, and what the search asks for as it is typed.
+    for headers in [None, IN_A_BOX]:
+        said = client.get(LIST, {"q": "<b>zz"}, headers=headers).text
 
-    assert 'No customer matches "&lt;b&gt;zz".' in said
-    assert "Clear the search" in said
+        assert 'No customer matches "&lt;b&gt;zz".' in said
+        assert '<a class="btn" href="/customers/">Clear the search</a>' in said
 
 
 def test_role_19_and_role_44_the_accountant_sees_customers_and_changes_none(
@@ -203,7 +205,7 @@ def test_cust_2_a_taken_number_names_who_has_it_with_the_way_to_them(
     assert refused.status_code == 422
     assert "Pearl Events, Sample Town has this number already." in refused.text
     assert f'href="{page_of(pearl)}"' in refused.text
-    assert "Open Pearl Events" in words(refused.text)
+    assert "Open this customer" in words(refused.text)
     # Nothing typed is lost, and the box with the problem has the keyboard.
     boxes = boxes_of(refused.text, "customer")
     assert (boxes["name"], boxes["place"]) == ("Grand Weddings", "Sample Town")
