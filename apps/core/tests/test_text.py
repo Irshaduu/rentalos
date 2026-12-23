@@ -27,3 +27,4 @@ def test_a_typed_name_is_tidied_and_keeps_its_letters(typed, kept):
 
 def test_a_search_is_read_as_its_words():
     assert words_of(" Chafing  DISH, (steel) - ") == ["chafing", "dish", "steel"]
+    assert words_of("Pearl \u2013 Events\u2014") == ["pearl", "events"]

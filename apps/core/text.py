@@ -32,8 +32,12 @@ def one_spelling(column):
     return Lower(Trim(one_space))
 
 
+#: What may stand around a word: every sign of a keyboard, and the long dashes.
+SIGNS = f"{string.punctuation}\u2010\u2011\u2012\u2013\u2014\u2015"
+
+
 def words_of(typed):
-    """The words of a search or a name, in small letters, with no comma or bracket at their
-    ends. A list marks the same words that found its row."""
-    words = (word.strip(string.punctuation) for word in tidy(typed).casefold().split())
+    """The words of a search or a name, in small letters, with no comma, dash or bracket at
+    their ends. A list marks the same words that found its row."""
+    words = (word.strip(SIGNS) for word in tidy(typed).casefold().split())
     return [word for word in words if word]

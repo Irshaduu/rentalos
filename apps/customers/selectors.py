@@ -9,7 +9,7 @@ from itertools import groupby
 from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
 
-from apps.core.phones import is_digits, is_in_phone
+from apps.core.phones import is_digits, is_in_phone, without_zero_in_brackets
 from apps.core.text import tidy, words_of
 from apps.customers.models import Customer
 
@@ -28,7 +28,7 @@ def customer_list(business, *, search=""):
     """The customers by name, those with the same name by their place, that match a search
     (CUST-4)."""
     customers = list(_customers(business).order_by(Lower("name"), Lower("place"), "pk"))
-    words = words_of(search)
+    words = words_of(without_zero_in_brackets(tidy(search)))
     return CustomerList(
         customer_count=len(customers),
         search=tidy(search),
