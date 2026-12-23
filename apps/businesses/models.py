@@ -41,7 +41,8 @@ class WrittenOnce(models.Model):
         abstract = True
 
     def save(self, **kwargs):
-        if not self._state.adding:
+        # force_update on a new object would write over the saved row that has its key.
+        if not self._state.adding or kwargs.get("force_update"):
             raise _written_once_error(type(self))
         super().save(**kwargs)
 
@@ -109,6 +110,9 @@ class BusinessModel(BaseModel):
 
     class Meta:
         abstract = True
+        # Django changes rows by itself through the base manager, as in
+        # item.count_changes.add(row). So that one refuses a row written once too.
+        base_manager_name = "objects"
         constraints = [
             models.UniqueConstraint(
                 fields=["business", "id"], name="%(app_label)s_%(class)s_business_id"

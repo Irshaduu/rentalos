@@ -17,23 +17,37 @@ from apps.businesses.tests.factories import BranchFactory
 def change_model(db):
     with isolate_apps("apps.businesses"):
 
+        class Parent(BranchModel):
+            class Meta(BranchModel.Meta):
+                app_label = "businesses"
+
         class Change(WrittenOnce, BranchModel):
+            # A named other side, like item.count_changes, so a test can come from there.
+            parent = models.ForeignKey(Parent, on_delete=models.PROTECT, related_name="changes")
             note = models.CharField(max_length=20)
 
             class Meta(BranchModel.Meta):
                 app_label = "businesses"
 
         with connection.schema_editor() as editor:
+            editor.create_model(Parent)
             editor.create_model(Change)
         yield Change
+
+
+def new_parent(change_model, branch):
+    parent_model = change_model._meta.get_field("parent").related_model
+    return parent_model.objects.create(business=branch.business, branch=branch)
 
 
 @pytest.fixture
 def new_change(change_model):
     branch = BranchFactory()
+    parent = new_parent(change_model, branch)
 
     def make(**values):
-        return change_model(business=branch.business, branch=branch, **{"note": "first"} | values)
+        given = {"parent": parent, "note": "first"} | values
+        return change_model(business=branch.business, branch=branch, **given)
 
     return make
 
@@ -89,11 +103,30 @@ def change_in_bulk(row):
     type(row).objects.bulk_update([row], ["note"])
 
 
-def write_over_in_bulk(row):
-    again = type(row)(id=row.id, business=row.business, branch=row.branch, note="second")
-    type(row).objects.bulk_create(
-        [again], update_conflicts=True, update_fields=["note"], unique_fields=["id"]
+def same_key(row):
+    """A new row that carries the key of a saved one."""
+    return type(row)(
+        id=row.id, business=row.business, branch=row.branch, parent=row.parent, note="second"
     )
+
+
+def write_over_in_bulk(row):
+    type(row).objects.bulk_create(
+        [same_key(row)], update_conflicts=True, update_fields=["note"], unique_fields=["id"]
+    )
+
+
+def write_over_with_a_new_row(row):
+    same_key(row).save(force_update=True)
+
+
+def move_to_another_parent(row):
+    # Django's add() changes the rows through the model's base manager, not through objects.
+    new_parent(type(row), row.branch).changes.add(row)
+
+
+def change_through_the_base_manager(row):
+    type(row)._base_manager.update(note="second")
 
 
 def delete_it(row):
@@ -114,22 +147,30 @@ def delete_all(row):
         change_by_update_or_create,
         change_in_bulk,
         write_over_in_bulk,
+        write_over_with_a_new_row,
+        move_to_another_parent,
+        change_through_the_base_manager,
         delete_it,
         delete_all,
     ],
 )
 def test_no_way_to_change_or_delete_a_row(change_model, change, wrong):
+    # Read before: add() moves the row in memory first, and only then asks the database.
+    parent_id = change.parent_id
+
     with pytest.raises(TypeError, match="A Change is written once"), transaction.atomic():
         wrong(change)
 
-    assert change_model.objects.get().note == "first"
+    saved = change_model.objects.get()
+    assert (saved.note, saved.parent_id) == ("first", parent_id)
 
 
+@pytest.mark.parametrize("how", [{}, {"update_fields": ["note"]}])
 def test_a_new_row_under_a_used_key_never_writes_over_the_saved_one(
-    change_model, change, new_change
+    change_model, change, new_change, how
 ):
     with pytest.raises(IntegrityError), transaction.atomic():
-        new_change(id=change.id, note="second").save()
+        new_change(id=change.id, note="second").save(**how)
 
     assert change_model.objects.get().note == "first"
 
