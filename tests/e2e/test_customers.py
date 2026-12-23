@@ -33,7 +33,7 @@ def test_a_customer_is_found_added_and_never_added_twice(owners_page, business, 
     box.get_by_role("button", name="Save customer").click()
     expect(box.locator(".field__error")).to_contain_text("Pearl Events, Sample Town has this")
     expect(box.get_by_label("Phone")).to_be_focused()
-    box.get_by_role("link", name="Open Pearl Events").click()
+    box.get_by_role("link", name="Open this customer").click()
     expect(page.get_by_role("heading", name="Pearl Events")).to_be_visible()
 
     # A new one, with two more taps while the first is on its way.

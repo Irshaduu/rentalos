@@ -106,6 +106,7 @@
     flex: 1 1 var(--page-head-min-width);
     gap: var(--space-1);
     min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .page-head__eyebrow {
@@ -369,6 +370,7 @@
     color: var(--color-danger-text);
     font-size: var(--text-14);
     font-weight: var(--weight-semibold);
+    overflow-wrap: anywhere;
   }
 
   .field__input[aria-invalid="true"] {
@@ -1066,6 +1068,7 @@
     display: grid;
     gap: 2px;
     min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .ledger__name {
@@ -1534,6 +1537,7 @@
   .state__text {
     max-width: var(--text-measure);
     color: var(--color-text-muted);
+    overflow-wrap: anywhere;
   }
 
   .state__actions {

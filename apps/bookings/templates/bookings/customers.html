@@ -53,7 +53,7 @@ that says how many are shown.
       <span class="state__sign">{% icon "search-x" %}</span>
       <h2 class="state__title">{% translate "Nothing matched" %}</h2>
       <p class="state__text">{% blocktranslate with search=listed.search %}No customer matches "{{ search }}".{% endblocktranslate %}</p>
-      <div class="state__actions"><a class="btn" href="{{ address }}">{% translate "Clear the search" %}</a></div>
+      <div class="state__actions"><a class="btn" href="{% url 'bookings:customers' %}">{% translate "Clear the search" %}</a></div>
     </div>
   {% else %}
     <div class="state">

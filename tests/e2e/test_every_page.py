@@ -248,16 +248,25 @@ def test_what_a_page_shows_only_after_a_form_is_sent(page, sign_in, owner, busin
     expect(box.locator(".field__error").first).to_be_visible()
     measured("too many pieces to take out")
 
-    customer = CustomerFactory(business=business)
+    # A long word with no space: nothing may push the page or the box wider than the screen.
+    long = {"name": "Internationalweddingsandconventions" * 2, "place": "Conventioncentretown" * 4}
+    customer = CustomerFactory(business=business, **long)
+    page.goto(reverse("bookings:customer", args=[customer.pk]))
+    measured("a customer with a long name")
     page.goto(reverse("bookings:customers"))
     page.get_by_role("link", name="Add customer").click()
     box = page.get_by_role("dialog")
     box.get_by_label("Name").fill("Grand Weddings")
     box.get_by_label("Phone").fill(customer.phone)
     send("Save customer")
-    expect(box.get_by_role("link", name=f"Open {customer.name}")).to_be_visible()
+    expect(box.get_by_role("link", name="Open this customer")).to_be_visible()
     measured("a phone number that another customer has")
-    page.goto(reverse("bookings:customers") + "?q=nobody")
+    page.goto(reverse("bookings:customers"))
+    set_width(page, WIDTHS[0])
+    # The card cuts what is wider, so no sideways scroll would tell.
+    for line in (page.locator(".ledger__name"), page.locator(".ledger__under")):
+        assert line.evaluate("line => line.scrollWidth <= line.closest('.ledger').clientWidth")
+    page.goto(reverse("bookings:customers") + "?q=" + "nobodywiththisname" * 5)
     expect(page.get_by_role("heading", name="Nothing matched")).to_be_visible()
     measured("a search that finds nobody")
 
