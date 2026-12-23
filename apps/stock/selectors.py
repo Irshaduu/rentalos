@@ -10,7 +10,7 @@ from decimal import Decimal
 from difflib import get_close_matches
 from itertools import accumulate, groupby
 
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -25,7 +25,7 @@ from apps.stock.availability import (
     standing_on,
 )
 from apps.stock.holds import HoldKind, holds_of
-from apps.stock.models import Category, CountChange, Item, Price, PriceChange, Why
+from apps.stock.models import Category, CountChange, Item, ItemPhoto, Price, PriceChange, Why
 
 #: How many days the item box shows: whole weeks, from a Monday.
 DAYS_SHOWN = 21
@@ -146,7 +146,13 @@ def stock_list(business, branch, *, search="", category="", with_prices=False):
 
 
 def _items(business, with_prices):
-    items = Item.objects.for_business(business).select_related("category")
+    # Only the key of the photo, which makes its address: never item.photo, which reads its bytes
+    # (STOCK-18). components/tile.html shows it.
+    items = (
+        Item.objects.for_business(business)
+        .select_related("category")
+        .annotate(photo_key=F("photo__pk"))
+    )
     return items if with_prices else items.defer("purchase_price")
 
 
@@ -236,6 +242,12 @@ def saved_item(business, key):
     """The item this form already added, or None. A page looks before it checks a form that comes
     again, because its name would be refused as taken (docs/ARCHITECTURE.md, Saving once)."""
     return _items(business, with_prices=True).filter(pk=key).first()
+
+
+def photo_bytes(business, key, size):
+    """The JPEG of one size of a photo, "small" or "big", or not found."""
+    photo = get_object_or_404(ItemPhoto.objects.for_business(business).only(size), pk=key)
+    return bytes(getattr(photo, size))
 
 
 def first_count(business, branch, item):

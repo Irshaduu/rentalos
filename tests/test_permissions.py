@@ -16,7 +16,7 @@ from django.urls import URLPattern, URLResolver, get_resolver, include, path, re
 
 from apps.businesses.tests.factories import BusinessFactory
 from apps.customers.tests.factories import CustomerFactory
-from apps.stock.tests.factories import ItemFactory
+from apps.stock.tests.factories import ItemFactory, ItemPhotoFactory
 from apps.users.decorators import page
 from apps.users.models import Role
 from apps.users.roles import PERMISSIONS
@@ -84,6 +84,9 @@ MATRIX: dict[str, dict] = {
     # Each role gets its own boxes (ROLE-14 to ROLE-16; apps/stock/tests/test_stock_pages.py).
     "stock:edit_item": row(owner=200, accountant=200, office=200, godown=200),
     "stock:count": row(owner=200, accountant=403, office=403, godown=200),
+    "stock:set_photo": row(owner=200, accountant=403, office=200, godown=200),
+    "stock:small_photo": row(owner=200, accountant=200, office=200, godown=200),
+    "stock:big_photo": row(owner=200, accountant=200, office=200, godown=200),
     # ROLE-44 and ROLE-19.
     "bookings:customers": row(owner=200, accountant=200, office=200, godown=403),
     "bookings:customer": row(owner=200, accountant=200, office=200, godown=403),
@@ -91,13 +94,19 @@ MATRIX: dict[str, dict] = {
     "bookings:edit_customer": row(owner=200, accountant=403, office=200, godown=403),
 }
 
+#: Addresses that answer with a picture, never with a page to read or to measure.
+PICTURES = {"stock:small_photo", "stock:big_photo"}
+
 #: Each page whose address holds a record's key: how to make such a record for a business.
 RECORD_PAGES = (
     dict.fromkeys(
         ["users:user", "users:edit", "users:code", "users:turn_off", "users:turn_on"],
         MembershipFactory,
     )
-    | dict.fromkeys(["stock:item", "stock:edit_item", "stock:count"], ItemFactory)
+    | dict.fromkeys(
+        ["stock:item", "stock:edit_item", "stock:count", "stock:set_photo"], ItemFactory
+    )
+    | dict.fromkeys(PICTURES, ItemPhotoFactory)
     | dict.fromkeys(["bookings:customer", "bookings:edit_customer"], CustomerFactory)
 )
 

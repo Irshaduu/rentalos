@@ -71,6 +71,14 @@ def owners_page(page, sign_in, owner):
 
 
 @pytest.fixture
+def plain_page(new_context, sign_in, owner):
+    """A page of a browser that runs no JavaScript, with the Owner signed in."""
+    context = new_context(java_script_enabled=False)
+    sign_in(context, owner.user)
+    return context.new_page()
+
+
+@pytest.fixture
 def send_twice():
     """Sends a form with its button, and tries twice more while the first send is on its way, as
     on a slow network. The busy button lets only the first one go (SIGN-24). Gives back every send

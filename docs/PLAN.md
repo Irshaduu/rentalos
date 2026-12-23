@@ -7,8 +7,8 @@ Parts: `docs/MODULES.md`. Design: `docs/DESIGN.md`. Why: `docs/adr/`.
 **Now:** stage 1 of the four stages below. The whole map is drawn, every
 part's rules and every screen's design are written, and the business base
 and the page base are built. Each role signs in and stands in the app's
-frame, the Owner has the Users screen, and the stock list can be filled.
-Photos of the items are next.
+frame, the Owner has the Users screen, and the stock list can be filled,
+with photos. The business details are next.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -113,7 +113,7 @@ first uses it.
 | 0 | Setup | | `[x]` |
 | 1 | Core base | 1 | `[~]` |
 | 2 | Going live | 4 | `[ ]` |
-| 3 | Stock | 1 | `[~]` |
+| 3 | Stock | 1 | `[x]` |
 | 4 | Availability and bookings | 2 | `[~]` |
 | 5 | Godown out and return | 3 | `[ ]` |
 | 6 | Accounts and bills | 3 | `[ ]` |
@@ -250,7 +250,7 @@ tests in the same pull request.
       (ADR-0021). Nothing holds pieces until the bookings
 - [x] The pages: the list, the item box, adding and changing an item, and
       changing the count
-- [ ] A photo for each item (ADR-0022)
+- [x] A photo for each item (ADR-0022)
 
 ### Step 4: Availability and bookings
 

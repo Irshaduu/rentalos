@@ -19,7 +19,12 @@ from test_permissions import PAGES
 from apps.businesses.models import Branch
 from apps.businesses.tests.factories import BranchFactory
 from apps.customers.tests.factories import CustomerFactory
-from apps.stock.tests.factories import CountChangeFactory, ItemFactory, PriceChangeFactory
+from apps.stock.tests.factories import (
+    CountChangeFactory,
+    ItemFactory,
+    ItemPhotoFactory,
+    PriceChangeFactory,
+)
 from apps.users.tests.factories import MembershipFactory
 
 FEW, MANY = 2, 12
@@ -40,6 +45,8 @@ NO_ROWS = {
     "stock:new_item",
     "stock:edit_item",
     "stock:count",
+    "stock:small_photo",
+    "stock:big_photo",
     # Their bookings come with the bookings.
     "bookings:customer",
     "bookings:new_customer",
@@ -58,10 +65,11 @@ def people_rows(member):
 
 
 def items(member):
-    """The Stock list: one more category, with an item and its count."""
+    """The Stock list: one more category, with an item, its count and its photo."""
 
     def add_row():
-        CountChangeFactory(branch=member.branch)
+        change = CountChangeFactory(branch=member.branch)
+        ItemPhotoFactory(business=member.business, item=change.item)
 
     return reverse("stock:stock"), add_row
 
@@ -86,6 +94,12 @@ def customers(member):
     return reverse("bookings:customers"), add_row
 
 
+def changes_under_its_photo(member):
+    """The same box, opened by the address its photo is sent to."""
+    address, add_row = changes_of_an_item(member)
+    return f"{address}photo/", add_row
+
+
 #: Pages that show rows: from a signed-in Owner, who sees the most, to the page's address and a
 #: function that adds one row. Each row brings links of its own, or a missing select_related()
 #: would stay hidden.
@@ -93,6 +107,7 @@ WITH_ROWS = {
     "users:users": people_rows,
     "stock:stock": items,
     "stock:item": changes_of_an_item,
+    "stock:set_photo": changes_under_its_photo,
     "bookings:customers": customers,
 }
 

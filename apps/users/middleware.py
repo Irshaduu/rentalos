@@ -9,12 +9,15 @@ from django.contrib.auth.middleware import LoginRequiredMiddleware
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse
-from django.utils.cache import add_never_cache_headers
+from django.utils.cache import add_never_cache_headers, patch_cache_control
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.htmx import whole_page_to
 from apps.users.selectors import may_open, membership_of, on_this_site
 from apps.users.services import note_visit
+
+#: How long a browser may keep what it may keep, in seconds.
+A_YEAR = 60 * 60 * 24 * 365
 
 
 def to_sign_in(request):
@@ -113,7 +116,14 @@ class NoStoreMiddleware:
     browser never kept cannot come back. Pages for visitors hold nothing
     private, so they are left alone.
 
-    It reads request.user, so it runs after AuthenticationMiddleware.
+    The one exception is a view marked @kept_by_the_browser: an item's photo. "private"
+    keeps it out of any cache but the person's own browser. What such a view refuses is
+    never kept.
+
+    It stands above SessionMiddleware, which tells the browser that every answer depends on
+    its cookies ("Vary: Cookie"). A photo does not, and one new cookie, like the one of the
+    first form, would make the browser ask for every photo again. The answer comes back
+    through here last, when AuthenticationMiddleware has long set request.user.
     """
 
     def __init__(self, get_response):
@@ -121,6 +131,18 @@ class NoStoreMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
-        if request.user.is_authenticated:
-            add_never_cache_headers(response)
+        # A request refused before anyone asked who sent it has no user.
+        user = getattr(request, "user", None)
+        if user is not None and user.is_authenticated:
+            if response.status_code == 200 and may_be_kept(request):
+                patch_cache_control(response, private=True, max_age=A_YEAR, immutable=True)
+                del response["Vary"]
+            else:
+                add_never_cache_headers(response)
         return response
+
+
+def may_be_kept(request):
+    # None for an address that no page has.
+    match = request.resolver_match
+    return match is not None and getattr(match.func, "kept_by_the_browser", False)

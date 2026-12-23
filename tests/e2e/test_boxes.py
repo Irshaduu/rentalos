@@ -4,7 +4,6 @@ done on plain pages."""
 
 import re
 
-import pytest
 from django.contrib.sessions.models import Session
 from django.urls import reverse
 from playwright.sync_api import expect
@@ -109,14 +108,6 @@ def test_sign_18_the_code_is_sent_or_copied_with_its_words(owners_page, business
     given = page.evaluate("window.given")
     assert given["share"] == given["copy"]
     assert f"Your sign-in code is {code}." in given["copy"]
-
-
-@pytest.fixture
-def plain_page(new_context, sign_in, owner):
-    """A page of a browser that runs no JavaScript, with the Owner signed in."""
-    context = new_context(java_script_enabled=False)
-    sign_in(context, owner.user)
-    return context.new_page()
 
 
 def test_with_no_javascript_the_same_work_is_done_on_plain_pages(plain_page):

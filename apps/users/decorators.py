@@ -29,3 +29,11 @@ def page(permission=None, *, every_member=False):
         return view_func
 
     return decorator
+
+
+def kept_by_the_browser(view_func):
+    """Marks the one kind of answer a signed-in person's browser may keep, for a year: an item's
+    photo (ADR-0022). Its address must change when what it shows does, and it must show nothing
+    private. NoStoreMiddleware reads the mark, and a test lists every view that has it."""
+    view_func.kept_by_the_browser = True
+    return view_func

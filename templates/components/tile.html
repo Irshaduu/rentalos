@@ -1,3 +1,3 @@
 {% load icons %}
-{% comment %}An item's small square: its category's sign, for the eye only. `size` is empty, mini, small or large.{% endcomment %}
-<span class="tile{% if size %} tile--{{ size }}{% endif %}">{% icon item.category.sign %}</span>
+{% comment %}An item's small square, for the eye only: its photo, or its category's sign. The item comes from a selector that gives it photo_key (apps/stock/selectors.py). `size` is empty, mini, small or large.{% endcomment %}
+<span class="tile{% if size %} tile--{{ size }}{% endif %}">{% if item.photo_key %}<img src="{% url 'stock:small_photo' item.photo_key %}" alt="" width="192" height="192" loading="lazy">{% else %}{% icon item.category.sign %}{% endif %}</span>

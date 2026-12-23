@@ -1,14 +1,14 @@
 {% extends "box_page.html" %}
 {% load i18n static icons pieces %}
 {% comment %}
-The item's box (approved 2026-11-22), the same from every page that opens it: its rent, where the
+The item's box (approved 2026-11-22), the same from every page that opens it: its photo, its rent, where the
 pieces are on the day (the lines add up to the pieces owned), this role's next steps, who has the
 pieces, the next three weeks, and every change to its count and its prices, with who and when.
 {% endcomment %}
 {% block title %}{{ box.item.name }}{% endblock %}
 {% block page_name %}{% translate "Item" %}{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'stock/stock.css' %}">{% endblock %}
-{% block page_js %}<script src="{% static 'js/stepper.js' %}" type="module"></script>{% endblock %}
+{% block page_js %}<script src="{% static 'js/stepper.js' %}" type="module"></script><script src="{% static 'js/photo.js' %}" type="module"></script>{% endblock %}
 {% block box %}
 {% partialdef count_row %}
 <li class="changes__one"><span class="changes__pieces{% if row.change.why != 'first' %}{% if row.change.pieces > 0 %} is-good{% else %} is-none{% endif %}{% endif %}">{{ row.change|with_its_way }}</span><span class="changes__what"><b>{{ row.change.get_why_display }}</b><span class="changes__who">{{ row.change.made_by.shown_name }}, {{ row.change.made_at|date }}</span>{% if row.change.note %}<span class="changes__note">{{ row.change.note }}</span>{% endif %}</span><span class="changes__after"><b>{{ row.after|floatformat:"0g" }}</b><span>{% translate "in stock" %}</span></span></li>
@@ -16,12 +16,23 @@ pieces, the next three weeks, and every change to its count and its prices, with
 {% partialdef price_row %}
 <li class="changes__one changes__one--price"><span class="changes__what"><b>{{ change.get_price_display }}</b><span class="changes__who">{{ change.made_by.shown_name }}, {{ change.made_at|date }}</span></span><span class="changes__after"><b>{% if change.new_amount %}&#8377;{{ change.new_amount|floatformat:"-2g" }}{% else %}{% translate "Not set" %}{% endif %}</b><span>{% if change.old_amount %}{% translate "was" %} &#8377;{{ change.old_amount|floatformat:"-2g" }}{% else %}{% translate "was not set" %}{% endif %}</span></span></li>
 {% endpartialdef %}
+{% partialdef photo_form %}
+{% url "stock:set_photo" item.pk as photo_address %}
+<form class="photo-form" id="item-photo" method="post" action="{{ photo_address }}" enctype="multipart/form-data" hx-post="{{ photo_address }}" hx-target="#box" data-photo-now>{% csrf_token %}<button class="btn photo-form__save" type="submit">{% translate "Save the photo" %}</button>{% include "stock/_photo_button.html" with field=photo_form.photo %}</form>
+{% endpartialdef %}
 {% partialdef box inline %}
 {% url "stock:stock" as back %}
 {% with item=box.item standing=box.standing %}
 {% include "components/box_head.html" with title=item.name under=item.category.name %}
 <div class="sections">
-  <div class="no-photo">{% include "components/tile.html" with size="large" %}<b>{% translate "No photo yet" %}</b></div>
+  <div class="stack">
+    {% if item.photo_key %}
+      <div class="item-photo"><img src="{% url 'stock:big_photo' item.photo_key %}" alt="{% blocktranslate with name=item.name %}Photo of {{ name }}{% endblocktranslate %}">{% if perms.stock.edit_item %}{% translate "Change the photo" as words %}{% partial photo_form %}{% endif %}</div>
+    {% else %}
+      <div class="photo-line">{% include "components/tile.html" with size="large" %}<div class="photo-line__words"><b>{% translate "No photo yet" %}</b><span>{% if perms.stock.edit_item %}{% translate "A plain phone photo is enough." %}{% else %}{% translate "The godown adds it." %}{% endif %}</span></div>{% if perms.stock.edit_item %}{% translate "Add a photo" as words %}{% partial photo_form %}{% endif %}</div>
+    {% endif %}
+    {% if perms.stock.edit_item %}{% include "stock/_photo_problem.html" with field=photo_form.photo %}{% endif %}
+  </div>
   <dl class="pairs">
     <div><dt>{% translate "Rent" %}</dt><dd class="num">&#8377;{{ item.rent|floatformat:"-2g" }} {% translate "a piece" %}</dd></div>
     {% if perms.stock.see_purchase_price %}<div><dt>{% translate "Purchase price" %}</dt><dd class="num">{% if item.purchase_price %}&#8377;{{ item.purchase_price|floatformat:"-2g" }} {% translate "a piece" %}{% else %}<span class="is-low">{% translate "Not set yet" %}</span>{% endif %}</dd></div>{% endif %}

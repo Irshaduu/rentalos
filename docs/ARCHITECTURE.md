@@ -61,7 +61,7 @@ Each comes with the step that first needs it (`docs/PLAN.md`): `locale/`
 
 | App | Holds | Built in |
 |---|---|---|
-| `core` | shared tools: the base model that gives every model its UUID7 key (ADR-0008), the icon tag (ADR-0016), money, Indian formats, phone numbers, the answers to htmx, what every form shares, the words of a search, the paper tool (ADR-0023), and the list of sources (ADR-0021). No business rules | step 0, then each stage |
+| `core` | shared tools: the base model that gives every model its UUID7 key (ADR-0008), the icon tag (ADR-0016), money, Indian formats, phone numbers, reading a photo, the answers to htmx, what every form shares, the words of a search, the paper tool (ADR-0023), and the list of sources (ADR-0021). No business rules | step 0, then each stage |
 | `users` | users, their memberships (each with its role), sign-in, and the business's details for the papers, because each save keeps who made it | step 0 (the user), step 1 |
 | `businesses` | the business, its branches and godowns; the base of every business record; saving once | step 1 |
 | `stock` | items, categories, item photos, how many pieces each item has, and how many are available: it owns the question, and asks the apps above for what holds pieces (ADR-0021) | step 3, step 4 |
@@ -233,7 +233,7 @@ flowchart LR
 | Sign-in code | `users` | | A code that lets one device in, once: sent to an Owner's email, made by an Owner for one person, or made by the developer to give an Owner by phone (`docs/rules/sign-in.md`). Belongs to a user, not to a business |
 | Category | `stock` | | A group of items, with its sign and its place in the order. Four today |
 | Item | `stock` | | One type of thing rented out: its name, rent and purchase price. Its pieces are counted per godown |
-| Item photo | `stock` | | An item's photo in two sizes, never read with the item itself (ADR-0022) |
+| Item photo | `stock` | | An item's one photo in two sizes, never read with the item itself (ADR-0022). A new photo takes the place of the old one |
 | Price change | `stock` | | One change of a rent or a purchase price: what it was, what it is, who and when |
 | Count change | `stock` | Yes | One change to the pieces of an item in a godown: how many in or out, why, who and when. A charged piece writes one too, so the pieces owned are the sum of these rows |
 | Customer | `customers` | | An event company or a direct party, with a phone number |
@@ -327,6 +327,9 @@ bookings/
   more. A list can be counted and checked; a typed reason cannot.
 - **What a person typed** is tidied with `tidy()` (`apps/core/text.py`)
   before it is saved: extra spaces go, and so does what nobody can see.
+- **A photo:** its box is a `PictureFormField` (`apps/core/pictures.py`),
+  which gives the picture itself, checked and the right way up. The file is
+  never kept: the service makes new pictures from it (ADR-0022).
 - **Phone numbers** (`apps/core/phones.py`): kept in one form, like
   +919000000001, however they were typed; +91 is added when no country code
   is typed. So a search, a
@@ -352,7 +355,8 @@ bookings/
   may open it. A page with no mark is refused to everyone.
 - **Safe defaults** (`config/settings/base.py`): every page needs sign-in,
   unless marked `@login_not_required`; a page shown to a signed-in person is
-  never kept by the browser (`apps/users/middleware.py`); a strict
+  never kept by the browser (`apps/users/middleware.py`), except an item's
+  photo, whose view is marked `@kept_by_the_browser` (ADR-0022); a strict
   Content-Security-Policy, with no inline script or style.
 
 ---

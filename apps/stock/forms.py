@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.core.forms import ChangeForm, text_box
 from apps.core.money import MoneyFormField
+from apps.core.pictures import PictureFormField
 from apps.core.pieces import PiecesFormField
 from apps.stock.models import PICKED_IN, PICKED_OUT, Category, CountChange, Item
 
@@ -48,12 +49,27 @@ class ItemForm(forms.Form):
         self.fields["category"].queryset = categories
 
 
-class NewItemForm(ItemForm):
-    """A new item, with its first count (ROLE-13)."""
+class PhotoFormField(PictureFormField):
+    """The box for an item's photo. static/js/photo.js makes the photo smaller (STOCK-17)."""
 
+    def __init__(self, **kwargs):
+        super().__init__(label=_("Photo"), **kwargs)
+        self.widget.attrs["data-photo"] = True
+
+
+class PhotoForm(forms.Form):
+    """The photo of a saved item (ROLE-14)."""
+
+    photo = PhotoFormField(error_messages={"required": _("Choose a photo.")})
+
+
+class NewItemForm(ItemForm):
+    """A new item, with its first count (ROLE-13) and its photo."""
+
+    photo = PhotoFormField(required=False)
     pieces = PiecesFormField(label=_("Pieces you own"), allow_zero=True)
 
-    field_order = ["name", "category", "pieces", "rent", "purchase_price"]
+    field_order = ["photo", "name", "category", "pieces", "rent", "purchase_price"]
 
     def __init__(self, *args, with_purchase_price, **kwargs):
         super().__init__(*args, **kwargs)
@@ -62,6 +78,11 @@ class NewItemForm(ItemForm):
         )
         if not with_purchase_price:
             del self.fields["purchase_price"]
+
+    def photo_is_lost(self):
+        """Whether a good photo came with a refused form. No browser lets a page fill a file box, so
+        the photo has to be chosen again. photo.js does that by itself."""
+        return bool(self.errors and self.cleaned_data.get("photo"))
 
 
 class EditItemForm(ChangeForm, ItemForm):

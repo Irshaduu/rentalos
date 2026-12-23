@@ -1,6 +1,6 @@
 # 0022: Item photos: made small on the phone, kept in PostgreSQL
 
-**Status:** Proposed (2026-12-23). Accepted when it is built.
+**Status:** Accepted (2026-12-24)
 
 ## Context
 
@@ -30,14 +30,20 @@
   that it is a real picture within a size limit, turns it the right way up,
   and makes two new ones: at most 1,200 pixels for the item's box, and 192
   for lists. Everything else in the file, like where it was taken, is gone.
+- **It reads only JPEG and PNG,** of at most 10 MB and 16 million pixels. The
+  pixels are counted before the picture is unpacked, so a small file cannot
+  fill the server's memory. A phone's other kinds become a JPEG on the phone.
 - **Both are kept in PostgreSQL,** in their own model, `ItemPhoto`, never
   read with the item itself.
 - **A signed-in address serves them.** Its key changes with each new photo,
-  so the phone may keep a photo for a year. This is the one answer a
+  so the phone may keep a photo for a year, whatever its cookies are. This is the one answer a
   signed-in person gets that the browser may keep: it holds a picture of a
   dish, nothing private.
 - **Pillow** is the image library, at an exact version, updated with the
-  monthly updates. Its security notes are read each time.
+  monthly updates. Its security notes are read each time. Version 13.0.0 has
+  one open note (GHSA-rr9w-vmjp-9cg9, in ImageMath, which nothing here uses)
+  and no fixed version yet. CI lets this one through until a fix is out, and
+  then turns red by itself.
 
 ## Consequences
 

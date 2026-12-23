@@ -93,6 +93,35 @@ class Item(BusinessModel):
             raise ValidationError(errors) from None
 
 
+class ItemPhoto(BusinessModel):
+    """An item's one photo, in the two sizes the server made (STOCK-17, ADR-0022).
+
+    Each new photo is a new row, so its key is a new address, and a phone may keep what an address
+    showed (STOCK-18). It takes the place of the old one, which nobody needs any more: a photo says
+    nothing about a booking or money (STOCK-23).
+
+    Its bytes are read only to show them. A list asks for the key alone (selectors.py).
+    """
+
+    item = models.OneToOneField(
+        Item, on_delete=models.PROTECT, related_name="photo", verbose_name=_("item")
+    )
+    # JPEGs. The small one is a square for the lists; the big one is for the item's box.
+    small = models.BinaryField(_("small photo"))
+    big = models.BinaryField(_("big photo"))
+
+    class Meta(BusinessModel.Meta):
+        verbose_name = _("item photo")
+        verbose_name_plural = _("item photos")
+        constraints = [
+            *BusinessModel.Meta.constraints,
+            SameBusiness("item", name="stock_itemphoto_item_same_business"),
+        ]
+
+    def __str__(self):
+        return str(self.item)
+
+
 class Why(models.TextChoices):
     """Why a count changed (STOCK-7). Each reason goes one way: in or out."""
 
