@@ -12,7 +12,7 @@ from django.contrib.auth.models import Group
 from django.db import connection, models
 from django.test.utils import isolate_apps
 
-from apps.businesses.constraints import SameBusiness
+from apps.businesses.constraints import SameBranch, SameBusiness
 from apps.businesses.models import (
     Branch,
     BranchModel,
@@ -75,15 +75,25 @@ def links(model):
 
 def unguarded_links(model):
     """Each link to a business record that PostgreSQL does not keep inside its business."""
+    return links_without(SameBusiness, model, to=BusinessModel)
+
+
+def links_out_of_the_branch(model):
+    """Each link between two records of a branch that PostgreSQL does not keep inside it."""
+    if not issubclass(model, BranchModel):
+        return []
+    return links_without(SameBranch, model, to=BranchModel)
+
+
+def links_without(guard, model, *, to):
+    """Each link to a record of this kind that does not carry this guard."""
     guarded = {
-        constraint.link
-        for constraint in model._meta.constraints
-        if isinstance(constraint, SameBusiness)
+        constraint.link for constraint in model._meta.constraints if type(constraint) is guard
     }
     return [
         field.name
         for field in links(model)
-        if issubclass(field.related_model, BusinessModel) and field.name not in guarded
+        if issubclass(field.related_model, to) and field.name not in guarded
     ]
 
 
@@ -194,6 +204,31 @@ def test_bus_4_a_link_with_no_same_business_is_caught_and_one_with_it_passes():
             constraints = [SameBusiness("guarded", name="guarded_same_business")]
 
     assert sorted(unguarded_links(Planted)) == ["also_unguarded", "many", "unguarded"]
+
+
+def test_bus_4_every_link_between_two_records_of_a_branch_stays_inside_it(our_models):
+    found = {model._meta.label: links_out_of_the_branch(model) for model in our_models}
+
+    assert {label: names for label, names in found.items() if names} == {}
+
+
+@isolate_apps("apps.businesses")
+def test_bus_4_a_link_with_no_same_branch_is_caught_and_one_with_it_passes():
+    class Planted(BranchModel):
+        # Kept inside its business, and still free to leave the branch.
+        unguarded = models.ForeignKey(Godown, on_delete=models.PROTECT, related_name="+")
+        guarded = models.ForeignKey(Godown, on_delete=models.PROTECT, related_name="+")
+
+        class Meta(BranchModel.Meta):
+            app_label = "businesses"
+            constraints = [
+                SameBusiness("unguarded", name="unguarded_same_business"),
+                SameBranch("guarded", name="guarded_same_branch"),
+            ]
+
+    assert links_out_of_the_branch(Planted) == ["unguarded"]
+    # The guard of the branch never stands in for the guard of the business.
+    assert unguarded_links(Planted) == ["branch", "guarded"]
 
 
 def test_bus_8_every_link_to_a_business_branch_or_godown_protects_it(our_models):

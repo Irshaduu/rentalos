@@ -24,8 +24,9 @@ and ADR-0014 for how. Words: `docs/GLOSSARY.md`.
 ## Nothing crosses to another business
 
 - **BUS-4** A link from one business record to another stays inside its
-  business: PostgreSQL refuses a link to another business's record. The
-  check before saving says so first, in plain words.
+  business, and a link between two records of a branch inside that branch:
+  PostgreSQL refuses any other. The check before saving says so first, in
+  plain words.
 - **BUS-5** Every query is given its business by hand, and a query on a
   record with a branch is given its branch too. Never a hidden "current
   business". A query that truly cannot says why, on the line above.
