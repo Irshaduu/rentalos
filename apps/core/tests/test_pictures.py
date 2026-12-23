@@ -1,0 +1,142 @@
+"""Reading a picture a person chose (apps/core/pictures.py, ADR-0022; STOCK-17)."""
+
+import pytest
+from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import ExifTags, Image, ImageCms, ImageFile
+
+from apps.core import pictures
+from apps.core.pictures import NOT_A_PICTURE, TURNS, PictureFormField, read_picture
+from apps.core.tests.photos import BLUE, YELLOW, file_of, is_near, photo_file, two_colours
+
+
+def refusal_of(file):
+    with pytest.raises(ValidationError) as refused:
+        read_picture(file)
+    return refused.value.messages[0]
+
+
+def turned_file(orientation, kind="JPEG"):
+    details = Image.Exif()
+    details[ExifTags.Base.Orientation] = orientation
+    return file_of(two_colours(), kind, exif=details)
+
+
+@pytest.mark.parametrize("kind", ["JPEG", "PNG"])
+def test_stock_17_a_jpeg_and_a_png_are_read_whatever_their_name_says(kind):
+    picture = read_picture(file_of(two_colours(), kind, name="photo.exe"))
+
+    assert (picture.size, picture.mode) == ((400, 300), "RGB")
+    assert is_near(picture.getpixel((200, 10)), BLUE)
+    assert is_near(picture.getpixel((200, 290)), YELLOW)
+
+
+def test_stock_17_a_photo_with_more_pictures_behind_it_gives_its_first():
+    # Many an iPhone's JPEG is one of these.
+    more = Image.new("RGB", (50, 50), "red")
+    file = file_of(two_colours(), "MPO", save_all=True, append_images=[more])
+
+    assert read_picture(file).size == (400, 300)
+
+
+@pytest.mark.parametrize("kind", ["JPEG", "PNG"])
+def test_stock_17_a_photo_is_turned_the_right_way_up(kind):
+    # 6: the camera was held upright, so the top of the scene is at the right of the file.
+    picture = read_picture(turned_file(6, kind))
+
+    assert picture.size == (300, 400)
+    assert is_near(picture.getpixel((290, 200)), BLUE)
+    assert is_near(picture.getpixel((10, 200)), YELLOW)
+
+
+def test_stock_17_every_way_to_turn_a_photo_is_known():
+    assert TURNS.keys() == set(range(2, 9))
+    assert [read_picture(turned_file(way)).size for way in (1, 3, 8, 99)] == [
+        (400, 300),
+        (400, 300),
+        (300, 400),
+        (400, 300),
+    ]
+
+
+def test_a_photo_with_broken_details_is_still_read():
+    file = file_of(two_colours(), exif=b"Exif\x00\x00MM\x00*\x00\x00\x00\x08\x00\x09broken")
+
+    with pytest.warns(UserWarning, match="EXIF"):
+        assert read_picture(file).size == (400, 300)
+
+
+def test_a_photo_in_other_colours_is_turned_into_the_colours_of_a_screen():
+    # A profile that swaps nothing keeps the colours; one that nobody can read is left out.
+    srgb = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    lab = ImageCms.ImageCmsProfile(ImageCms.createProfile("LAB")).tobytes()
+
+    for profile in (srgb, lab, b"no profile"):
+        picture = read_picture(file_of(two_colours(), icc_profile=profile))
+        assert is_near(picture.getpixel((200, 10)), BLUE)
+    assert read_picture(file_of(two_colours().convert("CMYK"))).mode == "RGB"
+
+
+@pytest.mark.parametrize("mode", ["RGBA", "LA", "P"])
+def test_a_png_keeps_its_clear_parts_for_the_caller(mode):
+    clear = Image.new("RGBA", (40, 30), (0, 0, 0, 0)).convert(mode)
+    details = {"transparency": 0} if mode == "P" else {}
+
+    picture = read_picture(file_of(clear, "PNG", **details))
+
+    assert picture.mode == "RGBA"
+    assert picture.getpixel((5, 5))[3] == 0
+
+
+@pytest.mark.parametrize(
+    "file",
+    [
+        SimpleUploadedFile("photo.jpg", b"This is no photo."),
+        SimpleUploadedFile("photo.svg", b"<svg xmlns='http://www.w3.org/2000/svg'></svg>"),
+        # Pictures, but of kinds that only a reader we never open can read.
+        file_of(two_colours(), "GIF"),
+        file_of(two_colours(), "TIFF"),
+        file_of(two_colours(), "BMP"),
+    ],
+    ids=["text", "svg", "gif", "tiff", "bmp"],
+)
+def test_stock_17_a_file_that_is_no_jpeg_or_png_is_refused(file):
+    assert refusal_of(file) == NOT_A_PICTURE
+
+
+@pytest.mark.parametrize("kind", ["JPEG", "PNG"])
+def test_stock_17_a_cut_photo_is_refused(monkeypatch, kind):
+    # The tool that makes the PDFs turns this on, and Pillow would then fill the rest with grey.
+    monkeypatch.setattr(ImageFile, "LOAD_TRUNCATED_IMAGES", True)
+    noise = Image.effect_noise((400, 300), 90).convert("RGB")
+    whole = file_of(noise, kind).read()
+
+    assert refusal_of(SimpleUploadedFile("photo.jpg", whole[: len(whole) // 2])) == NOT_A_PICTURE
+
+
+def test_stock_17_a_file_that_is_too_big_is_refused_before_it_is_read(monkeypatch):
+    monkeypatch.setattr(pictures, "MAX_FILE_BYTES", 100)
+
+    assert refusal_of(photo_file()) == "This photo is over 10 MB. Choose a smaller copy of it."
+
+
+def test_stock_17_a_small_file_with_too_many_pixels_is_refused_before_it_is_unpacked(monkeypatch):
+    def unpack(self):
+        raise AssertionError("It was unpacked.")
+
+    file = file_of(Image.new("1", (4001, 4000)), "PNG")
+    assert file.size < 20_000
+    monkeypatch.setattr(ImageFile.ImageFile, "load", unpack)
+
+    said = refusal_of(file)
+
+    assert said == "This photo is over 16 million pixels. Choose a smaller copy of it."
+
+
+def test_the_box_gives_the_picture_or_nothing():
+    box = PictureFormField(required=False)
+
+    assert box.clean(None) is None
+    assert box.clean(photo_file()).size == (400, 300)
+    with pytest.raises(ValidationError, match="not a photo we can open"):
+        box.clean(SimpleUploadedFile("photo.jpg", b""))
