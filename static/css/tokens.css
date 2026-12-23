@@ -179,6 +179,13 @@
        320-pixel phone, where its words take two lines; 69 on a laptop. */
     --actionbar-clear: 120px;
 
+    /* One thing on its page (an event, a booking, a form) sits in one column,
+       as wide as Home's cards. */
+    --column-width: 720px;
+
+    /* A card of rows */
+    --ledger-row: 72px;
+
     /* Components */
     --field-gap: 6px;
     --field-min-width: 240px;
@@ -189,6 +196,8 @@
     --spinner-size: 16px;
     --row-min-height: 64px;
     --tile-size: 64px;
+    --tile-line: 40px;
+    --choice-min-width: 150px;
     --stat-min-width: 200px;
     --pair-min-width: 160px;
     --box-width: 460px;

@@ -75,9 +75,20 @@ def test_every_page_loads_the_design_system_the_font_and_the_busy_button(client)
     assert "<title>A page | RentalOS</title>" in html
 
 
+def test_a_page_holds_what_it_says_when_a_send_did_not_go(client):
+    # With no internet nothing more can be asked for, so the words wait on the page, hidden.
+    html = client.get("/page/").content.decode()
+    notice = html[html.index('id="not-sent"') :]
+
+    assert "hidden" in notice.split(">")[0]
+    assert 'data-silent="No internet, or it is too slow.' in notice
+    # A page outside the app saves nothing.
+    assert "Not saved" not in notice
+
+
 def test_every_file_the_base_page_names_exists(client):
     html = client.get("/page/").content.decode()
-    files = re.findall(r'"/static/([^"]+)"', html)
+    files = re.findall(r'"/static/([^"#]+)', html)
 
     assert files
     assert [file for file in files if finders.find(file) is None] == []

@@ -59,6 +59,11 @@
     outline: none;
   }
 
+  /* The app's notice of a send that did not go stands under the top bar. */
+  .app ~ .notice--over {
+    top: calc(var(--safe-top) + var(--kasavu-height) + var(--topbar-height) + var(--space-2));
+  }
+
   /* The first letter of the person's name in a gold circle. A photo can
      take its place later; the letter stays the default. */
   .avatar {
@@ -278,6 +283,7 @@
   }
 
   .account__chevron {
+    display: grid;
     color: var(--color-sidebar-muted);
     transition: rotate 0.2s;
   }
@@ -479,6 +485,10 @@
 
     .actionbar {
       bottom: var(--space-4);
+    }
+
+    .app ~ .notice--over {
+      top: calc(var(--kasavu-height) + var(--space-2));
     }
   }
 }

@@ -1,0 +1,20 @@
+{% load i18n icons %}
+{% comment %}
+What the page says when a send did not go (static/js/busy.js; docs/DESIGN.md, Weak signal). It
+ships hidden on every page with its words in it, because with no internet nothing more can be
+asked for. A page of the app says what became of a save, with `saves`; the sign-in pages save
+nothing.
+{% endcomment %}
+<div class="notice notice--danger notice--over" id="not-sent" role="alert" popover="manual" hidden
+  data-silent="{% translate 'No internet, or it is too slow. Try again when the signal is back.' %}"
+  data-broken="{% translate 'Something went wrong on our side. Try again in a minute.' %}"
+  {% if saves %}
+  data-silent-saving="{% translate 'Not saved: no internet, or it is too slow. What you typed is still here. Try again when the signal is back.' %}"
+  data-broken-saving="{% translate 'Not saved: something went wrong on our side. What you typed is still here. Try again in a minute.' %}"
+  data-refused-saving="{% translate 'Not saved. Load this page again, then try once more.' %}"
+  data-lost-saving="{% translate 'The internet went away before the answer came. Load this page again to see if it was saved.' %}"
+  {% endif %}>
+  {% icon "wifi-off" %}
+  <p class="notice__text"></p>
+  <button class="notice__close" type="button" aria-label="{% translate 'Close' %}">{% icon "x" %}</button>
+</div>
