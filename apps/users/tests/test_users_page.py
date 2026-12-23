@@ -367,6 +367,7 @@ def test_a_name_is_shown_as_it_was_typed_never_as_html(client, owner, anjali):
 
 
 def test_role_7_making_codes_can_move_to_the_accountant_alone(client, monkeypatch):
+    """The matrix cannot tell the two permissions apart, because the Owner has both."""
     from apps.users.roles import PERMISSIONS
 
     both = frozenset({Role.OWNER, Role.ACCOUNTANT})
@@ -382,4 +383,14 @@ def test_role_7_making_codes_can_move_to_the_accountant_alone(client, monkeypatc
     assert "Save the changes" not in box
     assert address("turn_off", person) not in box
     assert code_on(make_code(client, person))
-    assert client.post(address("turn_off", person)).status_code == 403
+    for name in ["edit", "turn_off", "turn_on"]:
+        assert client.get(address(name, person)).status_code == 403
+        assert client.post(address(name, person)).status_code == 403
+    new = reverse("users:new", args=[uuid.uuid7()])
+    assert client.get(new).status_code == 403
+    assert adds(client, role="owner", email="door@example.com").status_code == 403
+
+    Membership.objects.filter(pk=person.pk).update(is_active=False)
+    turned_off = client.get(address("user", person)).text
+    assert "Turned off" in turned_off
+    assert address("turn_on", person) not in turned_off
