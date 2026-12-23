@@ -4,7 +4,8 @@
 //
 // It works on any file box with data-photo, in a page or in a box that came later. On a new item the
 // photo shows beside its button at once, and is sent with the item. On a saved item the form has
-// data-photo-now, and a chosen photo is sent straight away.
+// data-photo-now, and a chosen photo is sent straight away. A form never goes while its photo is
+// still being made smaller: the send waits, with its button busy, and then goes by itself.
 //
 // The small copy is drawn on a <canvas>. So no address made in the browser (blob:) is needed, and the
 // strict rules for pictures (CSP) stay as they are.
@@ -61,6 +62,9 @@ function put(input, file) {
 function startPhotos() {
   // The photo of the new item being typed: its form's address, the file and the picture.
   let last = null;
+  // The forms whose photo is being made smaller now, each with the send that waits for it, if one
+  // does: `held`, with the tapped button.
+  const making = new WeakMap();
 
   // Shows the photo beside its button, or the button as it was before one was chosen.
   function show(form, picture) {
@@ -86,45 +90,63 @@ function startPhotos() {
     }
   }
 
+  // Marks the form's next send as one that waits for its photo, and its button as busy.
+  function hold(work, button) {
+    if (!work.held) {
+      work.held = { button };
+      button?.setAttribute("aria-busy", "true");
+    }
+  }
+
   async function choose(input) {
     const { form } = input;
     const [file] = input.files;
     const now = "photoNow" in form.dataset;
-    const button = now ? form.querySelector("[type=submit]") : null;
-    if (!file) {
-      last = null;
+    // The photo chosen before is not the one to send any more.
+    last = null;
+    const work = { held: making.get(form)?.held };
+    making.set(form, work);
+    if (now && file) {
+      // What was said of the photo before is not true of this one.
+      form.closest("dialog, main").querySelector(".notice--success")?.remove();
+      hold(work, form.querySelector("[type=submit]"));
+    }
+    const made = file ? await smaller(file).catch(() => null) : null;
+    // Another one was chosen meanwhile. A send that waits goes with that one.
+    if (making.get(form) !== work) {
+      return;
+    }
+    making.delete(form);
+    work.held?.button?.removeAttribute("aria-busy");
+    // The box was closed, or shows something else: the person took it back, so nothing goes.
+    if (!form.isConnected || form.closest("dialog:not([open])")) {
+      return;
+    }
+    delete form.dataset.photoReady;
+    sayProblem(form, Boolean(file) && !made);
+    if (!made) {
       show(form, null);
-      return;
+      if (file) {
+        input.value = "";
+        if (work.held) {
+          // The tapped button may be far under it.
+          document.getElementById(`${input.id}_error`).scrollIntoView({ block: "center" });
+        }
+        return;
+      }
+    } else {
+      put(input, made.file);
+      if (now) {
+        // When it does not go, like with no internet, the button stays to send it again.
+        form.dataset.photoReady = "";
+      } else {
+        last = { address: form.getAttribute("action"), ...made };
+        show(form, made.picture);
+      }
     }
-    button?.setAttribute("aria-busy", "true");
-    let made = null;
-    try {
-      made = await smaller(file);
-    } catch {
-      // Said below.
+    if (work.held) {
+      form.requestSubmit(work.held.button);
     }
-    button?.removeAttribute("aria-busy");
-    // Another one was chosen meanwhile, or the box is gone.
-    if (input.files[0] !== file || !input.isConnected) {
-      return;
-    }
-    sayProblem(form, made === null);
-    if (made === null) {
-      input.value = "";
-      delete form.dataset.photoReady;
-      last = null;
-      show(form, null);
-      return;
-    }
-    put(input, made.file);
-    if (now) {
-      // When it does not go, like with no internet, the button stays to send it again.
-      form.dataset.photoReady = "";
-      form.requestSubmit(button);
-      return;
-    }
-    last = { address: form.getAttribute("action"), ...made };
-    show(form, made.picture);
   }
 
   document.addEventListener("change", ({ target }) => {
@@ -132,6 +154,21 @@ function startPhotos() {
       choose(target);
     }
   });
+
+  // A Save tapped while the photo is being made smaller waits for it, or the whole file would go.
+  // Caught on the window, so it comes before busy.js and htmx.
+  window.addEventListener(
+    "submit",
+    (event) => {
+      const work = making.get(event.target);
+      if (work) {
+        event.preventDefault();
+        event.stopPropagation();
+        hold(work, event.submitter);
+      }
+    },
+    true,
+  );
 
   // A form that was refused for another reason, like a name already taken, gets its photo back.
   document.addEventListener("htmx:after:swap", () => {

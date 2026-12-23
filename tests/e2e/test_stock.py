@@ -13,12 +13,25 @@ from playwright.sync_api import expect
 
 from apps.businesses.tests.factories import GodownFactory
 from apps.core import pictures
-from apps.core.tests.photos import BLUE, file_of, picture_in
+from apps.core.tests.photos import BLUE, file_of, is_near, picture_in
 from apps.stock.models import Category, ItemPhoto
 from apps.stock.services import make_categories
 from apps.stock.tests.factories import ItemPhotoFactory, item_with
 
 STOCK = reverse("stock:stock")
+
+#: Stands in for a slow phone: each photo waits to be made smaller until the test says go. The
+#: photos go one by one, in the order they were chosen.
+SLOW_PHONE = """
+const make = window.createImageBitmap;
+const waiting = [];
+window.createImageBitmap = async (...given) => {
+  await new Promise((go) => waiting.push(go));
+  return make.apply(window, given);
+};
+window.makeOnePhoto = () => waiting.shift()();
+"""
+MAKE_ONE_PHOTO = "window.makeOnePhoto()"
 
 
 @pytest.fixture
@@ -215,6 +228,118 @@ def test_stock_17_a_new_items_photo_shows_at_once_and_is_sent_small(
     assert is_loaded(page.locator(".stock-row", has_text="Water jug").locator("img"))
 
 
+def test_stock_17_a_save_right_after_choosing_waits_for_the_small_photo(
+    owners_page, owner, vessels, phone_photo, received
+):
+    page = owners_page
+    page.add_init_script(SLOW_PHONE)
+    item_with(5, owner.branch, name="Ladle", category=vessels)
+    page.goto(STOCK)
+    page.get_by_role("link", name="Add item").press("Enter")
+    box = page.get_by_role("dialog", name="Add an item")
+    save = box.get_by_role("button", name="Save item")
+    sent = sent_by(page)
+    fill_item(box, "Ladle")
+
+    # Another photo is chosen before the first one is ready.
+    box.get_by_label("Add a photo").set_input_files(phone_photo)
+    box.get_by_label("Add a photo").set_input_files(photo_of(BLUE))
+    save.click()
+    box.get_by_label("Name").press("Enter")
+
+    expect(save).to_have_attribute("aria-busy", "true")
+    page.evaluate(MAKE_ONE_PHOTO)
+    # A send would leave at once. Half a second makes sure that none does.
+    page.wait_for_timeout(500)
+    expect(save).to_have_attribute("aria-busy", "true")
+    assert sent == []
+    page.evaluate(MAKE_ONE_PHOTO)
+
+    # Refused for its name: the photo that comes back is the one chosen last.
+    expect(box.get_by_text("The stock already has an item with this name.")).to_be_visible()
+    expect(box.get_by_text("Photo added")).to_be_visible()
+    assert len(sent) == 1
+    # Now a big one, with Save tapped at once.
+    box.get_by_label("Change").set_input_files(phone_photo)
+    box.get_by_label("Name").fill("Water jug")
+    save.click()
+    page.evaluate(MAKE_ONE_PHOTO)
+    expect(page.get_by_text("Water jug is in the stock list.")).to_be_visible()
+
+    assert [picture_in(file).size for file in received] == [(400, 300), (1200, 1600)]
+    assert is_near(picture_in(received[0]).getpixel((200, 150)), BLUE)
+    assert is_small(received[1], phone_photo)
+
+
+def test_a_photo_that_cannot_be_opened_stops_the_save_that_waits_for_it(owners_page, vessels):
+    page = owners_page
+    page.add_init_script(SLOW_PHONE)
+    page.goto(STOCK)
+    page.get_by_role("link", name="Add item").press("Enter")
+    box = page.get_by_role("dialog", name="Add an item")
+    save = box.get_by_role("button", name="Save item")
+    sent = sent_by(page)
+    fill_item(box, "Ladle")
+
+    box.get_by_label("Add a photo").set_input_files(NO_PHOTO)
+    save.click()
+    page.evaluate(MAKE_ONE_PHOTO)
+
+    problem = box.get_by_role("alert")
+    expect(problem).to_contain_text("This file is not a photo we can open.")
+    expect(problem).to_be_in_viewport()
+    expect(save).not_to_have_attribute("aria-busy", "true")
+    assert sent == []
+    # The next tap saves the item with no photo (STOCK-19).
+    save.click()
+    expect(page.get_by_text("Ladle is in the stock list.")).to_be_visible()
+
+
+def test_a_photo_chosen_after_a_send_never_comes_back_as_the_one_before(
+    owners_page, owner, vessels
+):
+    page = owners_page
+    page.add_init_script(SLOW_PHONE)
+    item_with(5, owner.branch, name="Ladle", category=vessels)
+    page.goto(STOCK)
+    page.get_by_role("link", name="Add item").press("Enter")
+    box = page.get_by_role("dialog", name="Add an item")
+    fill_item(box, "Ladle")
+    box.get_by_label("Add a photo").set_input_files(photo_of("red"))
+    page.evaluate(MAKE_ONE_PHOTO)
+    expect(box.get_by_text("Photo added")).to_be_visible()
+    held = held_sends(page)
+    with page.expect_request(lambda request: request.method == "POST"):
+        box.get_by_role("button", name="Save item").click()
+
+    box.get_by_label("Change").set_input_files(photo_of(BLUE))
+    held[0].continue_()
+
+    expect(box.get_by_text("The stock already has an item with this name.")).to_be_visible()
+    expect(box.get_by_text("Choose the photo again")).to_be_visible()
+    expect(box.get_by_text("Photo added")).to_be_hidden()
+
+
+def test_a_box_closed_while_its_photo_is_made_sends_nothing(owners_page, owner, vessels):
+    page = owners_page
+    page.add_init_script(SLOW_PHONE)
+    item_with(20, owner.branch, name="Tray", category=vessels)
+    page.goto(STOCK)
+    page.locator(".stock-row", has_text="Tray").press("Enter")
+    box = page.get_by_role("dialog", name="Tray")
+    sent = sent_by(page)
+    box.get_by_label("Add a photo").set_input_files(photo_of(BLUE))
+    page.keyboard.press("Escape")
+    expect(box).to_be_hidden()
+
+    page.evaluate(MAKE_ONE_PHOTO)
+
+    # The photo is ready when its button is free again. A send would leave right after that.
+    expect(page.locator("#item-photo [aria-busy=true]")).to_have_count(0)
+    page.wait_for_timeout(1000)
+    assert sent == []
+
+
 def test_an_answer_that_comes_late_never_takes_the_place_of_an_open_box(
     owners_page, owner, vessels
 ):
@@ -303,6 +428,13 @@ def test_stock_17_a_photo_chosen_in_the_items_box_is_sent_at_once(
     expect(row.locator("img")).not_to_have_attribute("src", first)
     assert len(received) == 2
     assert all(is_small(file, phone_photo) for file in received)
+
+    # "Photo saved" is not said of the next file.
+    saved = box.get_by_text("Photo saved.")
+    expect(saved).to_be_visible()
+    box.get_by_label("Change the photo").set_input_files(NO_PHOTO)
+    expect(box.get_by_role("alert")).to_contain_text("This file is not a photo we can open.")
+    expect(saved).to_have_count(0)
 
 
 def test_stock_19_a_file_that_is_no_photo_is_refused_before_it_is_sent(owners_page, owner, vessels):

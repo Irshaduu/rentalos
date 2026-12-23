@@ -75,7 +75,8 @@ loads, and who has the pieces on the item box. What is free on a day:
 ## Photos
 
 - **STOCK-17** The phone makes a photo smaller before it is sent, so it
-  goes through on a weak signal. The server checks that it is a real
+  goes through on a weak signal. A Save tapped before the small photo is ready
+  waits for it, then goes by itself. The server checks that it is a real
   picture, makes it again in its own two sizes, and leaves out everything
   else in the file, such as where it was taken.
 - **STOCK-18** Lists show the small size only. The big one loads when the
