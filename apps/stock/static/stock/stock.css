@@ -10,6 +10,11 @@
     margin-bottom: var(--space-6);
   }
 
+  /* With no items yet there is nothing to find */
+  .stock-tools:has(+ .ledgers .stock-empty) {
+    display: none;
+  }
+
   .stock-tools > * {
     min-width: 0;
   }
