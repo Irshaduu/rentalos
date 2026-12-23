@@ -140,9 +140,26 @@ def test_sign_35_the_right_password_clears_the_count(developer, django_assert_nu
 
     developer.refresh_from_db()
     assert (developer.wrong_passwords, developer.last_wrong_password_at) == (0, None)
-    # With no count, nothing is written.
-    with django_assert_num_queries(0):
-        clear_wrong_passwords(developer)
+    # With no count, nothing is written: only the locked read, inside its savepoint.
+    with django_assert_num_queries(3):
+        assert clear_wrong_passwords(developer) is True
+
+
+def test_sign_35_the_right_password_after_five_wrong_ones_sent_with_it_is_refused(
+    developer, monkeypatch
+):
+    # The check of a password is slow. Five wrong ones are counted while it runs.
+    check_password = User.check_password
+
+    def slow_check(user, raw):
+        wrong(User.objects.get(pk=user.pk), 5)
+        return check_password(user, raw)
+
+    monkeypatch.setattr(User, "check_password", slow_check)
+
+    assert authenticate(None, username="developer", password=PASSWORD) is None
+    developer.refresh_from_db()
+    assert is_locked(developer)
 
 
 def test_sign_35_one_locked_account_never_locks_another(developer):

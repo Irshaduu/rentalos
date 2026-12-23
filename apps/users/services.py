@@ -194,11 +194,21 @@ def count_wrong_password(user):
     user.save(update_fields=["wrong_passwords", "last_wrong_password_at"])
 
 
+@transaction.atomic
 def clear_wrong_passwords(user):
-    """The right password clears the count (SIGN-35). With no count, nothing is written."""
+    """The right password clears the count (SIGN-35). With no count, nothing is written.
+
+    Answers whether they may come in. The lock is asked again on the locked row, because
+    checking a password is slow: wrong ones sent at the same moment may have locked the
+    user meanwhile, and then the right one is refused too.
+    """
+    user = User.objects.select_for_update(no_key=True).get(pk=user.pk)
+    if is_locked(user):
+        return False
     if user.wrong_passwords:
         user.wrong_passwords, user.last_wrong_password_at = 0, None
         user.save(update_fields=["wrong_passwords", "last_wrong_password_at"])
+    return True
 
 
 # ---------------------------------------------------------------------------

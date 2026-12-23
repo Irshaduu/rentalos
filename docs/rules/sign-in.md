@@ -114,9 +114,9 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
 - **SIGN-35** Five wrong passwords in a row lock that account for 15
   minutes from the last one. A wrong password more than 15 minutes after the
   one before starts the count again. A locked account is refused even with
-  the right password, and the right password clears the count. On the
-  server that page is off, unless a setting turns it on for an emergency
-  (ADR-0026).
+  the right password, also when both were sent at the same moment. Otherwise
+  the right password clears the count. On the server that page is off, unless
+  a setting turns it on for an emergency (ADR-0026).
 
 ## The page, and the people
 
