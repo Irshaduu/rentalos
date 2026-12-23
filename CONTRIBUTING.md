@@ -114,9 +114,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
 - **A link from one business record to another carries `SameBusiness`**
   (`apps/businesses/constraints.py`), so PostgreSQL refuses a link to
   another business's record. Between two records of a branch it carries
-  `SameBranch` too, and the target gets a unique (branch, id) pair. A link to a business, a branch or a godown is
-  `on_delete=PROTECT`, so none is deleted while a record belongs to it. A
-  test walks every link.
+  `SameBranch` too, and the target gets a unique (branch, id) pair. A link to
+  a business, a branch or a godown is `on_delete=PROTECT`, so none is deleted
+  while a record belongs to it. A test walks every link.
 - **Every page needs sign-in, and its mark.** `@page("app.name")` names the
   one permission the page needs, or `@page(every_member=True)` opens it to
   every role (ADR-0020). A page with no mark is refused to everyone. A public
