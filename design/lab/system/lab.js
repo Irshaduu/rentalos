@@ -1,7 +1,7 @@
 // The lab pages only: never used by the app. The colour switch, the colour
-// swatches and their contrast, the boxes, the info notes and the search's
-// clear button, so each component can be tried by hand. The app's own
-// modules take over each of these jobs when a screen first needs them.
+// swatches and their contrast, the boxes and the info notes, so each
+// component can be tried by hand. The app's own modules take over each of
+// these jobs when a screen first needs them, as search.js and stepper.js did.
 
 const root = document.documentElement;
 
@@ -114,14 +114,6 @@ document.addEventListener("click", (event) => {
     const open = info.getAttribute("aria-expanded") !== "true";
     info.setAttribute("aria-expanded", String(open));
     note.hidden = !open;
-  }
-
-  // The search's clear button empties the box and puts the cursor back.
-  const clear = event.target.closest(".search__clear");
-  if (clear) {
-    const input = clear.parentElement.querySelector(".search__input");
-    input.value = "";
-    input.focus();
   }
 });
 

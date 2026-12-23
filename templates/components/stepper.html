@@ -1,0 +1,6 @@
+{% load i18n icons %}
+{% comment %}
+One less, the number, one more, around a form's own box for pieces. The page loads
+static/js/stepper.js. With no script the number is typed. `large` for the one number of a box.
+{% endcomment %}
+<div class="stepper{% if large %} stepper--large{% endif %}" role="group" aria-label="{{ field.label }}"><button type="button" data-step="-1" aria-label="{% translate 'One less' %}">{% icon "minus" %}</button>{{ field }}<button type="button" data-step="1" aria-label="{% translate 'One more' %}">{% icon "plus" %}</button></div>

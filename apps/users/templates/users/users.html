@@ -14,7 +14,7 @@ Turn off. The turned-off people stand last, in a card of their own.
   <a class="ledger__row" href="{% url 'users:user' person.pk %}" hx-get="{% url 'users:user' person.pk %}" hx-target="#box">
     <span class="avatar avatar--large" aria-hidden="true">{{ person.user.shown_name|first|upper }}</span>
     <span class="ledger__main"><span class="ledger__name">{{ person.user.shown_name }}</span><span class="ledger__under">{{ person.get_role_display }}</span></span>
-    {% if person.is_active %}<span class="ledger__unit">{{ person|last_here }}</span>{% else %}<span class="badge">{% translate "Off" %}</span>{% endif %}
+    {% if person.is_active %}<span class="ledger__unit ledger__seen">{{ person|last_here }}</span>{% else %}<span class="badge">{% translate "Off" %}</span>{% endif %}
   </a>
 </li>
 {% endpartialdef %}

@@ -80,6 +80,17 @@
     min-width: 0;
   }
 
+  /* A small heading inside a box or a card */
+  .label-heading {
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+    font-weight: var(--weight-heading);
+  }
+
+  .nowrap {
+    white-space: nowrap;
+  }
+
   /* Page head: the page's name, a short line under it, and its main
      buttons, which move under the name on a phone. */
   .page-head {
@@ -405,6 +416,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: var(--space-2);
     min-height: var(--tap-min);
     padding: var(--space-1) var(--space-3);
     border-radius: var(--radius-sm);
@@ -417,7 +429,9 @@
 
   /* The real radio button lies over its words, unseen, so the keyboard and a
      screen reader meet a plain one. */
-  .choices__one input {
+  .choices__one input,
+  .choice-card input,
+  .chips__one input {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -433,9 +447,237 @@
     box-shadow: inset 0 0 0 1px var(--color-primary);
   }
 
-  .choices__one:has(input:focus-visible) {
+  .choices__one:has(input:focus-visible),
+  .choice-card:has(input:focus-visible),
+  .chips__one:has(input:focus-visible) {
     outline: var(--focus-width) solid var(--color-focus);
     outline-offset: 2px;
+  }
+
+  /* Big choices, each with its sign, like the category of an item. Two in a
+     row, or one where two have no room for their words. */
+  .choice-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--choice-min-width)), 1fr));
+    gap: var(--space-2);
+  }
+
+  .choice-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--choice-height);
+    padding: var(--space-2);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    font-size: var(--text-14);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    cursor: pointer;
+  }
+
+  .choice-card__name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .choice-card__tick {
+    color: var(--color-brand-text);
+    opacity: 0;
+  }
+
+  .choice-card:has(input:checked) {
+    border-color: var(--color-primary);
+    background: var(--color-brand-soft);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+  }
+
+  .choice-card:has(input:checked) .choice-card__tick {
+    opacity: 1;
+  }
+
+  /* Chips: a row of links that filters a list, each with its count, and one
+     lit (templates/components/chips.html). It stays on one line and scrolls
+     sideways. Radio buttons as chips are a short list of answers, which wraps. */
+  .chips {
+    display: flex;
+    gap: var(--space-2);
+    padding: 2px;
+    margin: -2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .chips--wrap {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .chips__one {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--tap-min);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+    font-weight: var(--weight-semibold);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .chips__count {
+    color: var(--color-text-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chips__one[aria-current="true"],
+  .chips__one:has(input:checked) {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  .chips__one[aria-current="true"] .chips__count {
+    color: inherit;
+  }
+
+  /* Stepper: one less, the number, one more (templates/components/stepper.html,
+     static/js/stepper.js). Big buttons, so a count needs almost no typing. */
+  .stepper {
+    display: inline-grid;
+    grid-template-columns: var(--tap-min) var(--stepper-number) var(--tap-min);
+    align-items: stretch;
+    justify-self: start;
+    overflow: hidden;
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .stepper:focus-within {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .stepper:has([aria-invalid="true"]) {
+    border-color: var(--color-danger);
+    box-shadow: 0 0 0 1px var(--color-danger);
+  }
+
+  .stepper button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: var(--color-surface-sunken);
+  }
+
+  .stepper button:active {
+    background: var(--color-border);
+  }
+
+  .stepper input {
+    width: 100%;
+    min-height: var(--tap-min);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--color-surface);
+    font-size: var(--text-18);
+    font-weight: var(--weight-bold);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The ring and the red edge are around the whole stepper; a button keeps a
+     ring of its own. */
+  .stepper input:focus-visible {
+    outline: none;
+  }
+
+  .stepper input[aria-invalid="true"] {
+    box-shadow: none;
+  }
+
+  .stepper button:focus-visible {
+    outline-offset: calc(var(--focus-width) * -1);
+  }
+
+  .stepper input::placeholder {
+    color: var(--color-text-faint);
+    opacity: 1;
+  }
+
+  .stepper--large {
+    grid-template-columns: var(--stepper-large) var(--stepper-large-number) var(--stepper-large);
+  }
+
+  .stepper--large input {
+    min-height: var(--stepper-large);
+    font-family: var(--font-display);
+    font-size: var(--text-24);
+  }
+
+  /* Tile: an item's small square, its photo or its category's sign
+     (templates/components/tile.html) */
+  .tile {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--tile-row);
+    height: var(--tile-row);
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--color-brand-soft);
+    color: var(--color-brand-text);
+  }
+
+  .tile .icon {
+    width: var(--sign-size);
+    height: var(--sign-size);
+    stroke-width: var(--mark-stroke);
+  }
+
+  .tile--small {
+    width: var(--tile-line);
+    height: var(--tile-line);
+    border-radius: var(--mark-radius);
+  }
+
+  .tile--small .icon {
+    width: var(--sign-size-small);
+    height: var(--sign-size-small);
+  }
+
+  .tile--mini {
+    width: var(--tile-mini);
+    height: var(--tile-mini);
+    border-radius: var(--radius-sm);
+  }
+
+  .tile--mini .icon {
+    width: var(--sign-size-mini);
+    height: var(--sign-size-mini);
+  }
+
+  .tile--large {
+    width: var(--tile-photo);
+    height: var(--tile-photo);
+  }
+
+  .tile--large .icon {
+    width: var(--sign-size-large);
+    height: var(--sign-size-large);
   }
 
   /* Search: one box for every list, with its sign and no example text.
@@ -465,6 +707,8 @@
     appearance: none;
   }
 
+  /* A link, so it works with no script; static/js/search.js keeps the keyboard
+     in the box. */
   .search__clear {
     position: absolute;
     top: 0;
@@ -730,11 +974,21 @@
   }
 
   /* A card of big rows, one card per group: the people who sign in, and the
-     lists of Stock, Bookings and the Godown. The whole row is the link. */
+     lists of Stock, Bookings and the Godown. The whole row is the link. On a
+     wide screen the facts stand in straight columns, named once in the card's
+     head; on a phone they fold under the name. A page with columns sets their
+     widths in --ledger-columns. */
   .ledgers {
     container: ledger / inline-size;
     display: grid;
     gap: var(--space-6);
+  }
+
+  /* A list that waits for its answer goes pale, like a link does. A quick
+     answer never shows it. */
+  .ledgers.htmx-request {
+    opacity: 0.6;
+    transition: opacity 0.15s 0.25s;
   }
 
   .ledger {
@@ -750,8 +1004,26 @@
     border-bottom: 1px solid var(--color-border);
   }
 
+  .ledger__titles {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+  }
+
   .ledger__title {
     font-size: var(--text-18);
+    overflow-wrap: anywhere;
+  }
+
+  .ledger__facts {
+    color: var(--color-text-faint);
+    font-size: var(--text-13);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ledger__column {
+    display: none;
   }
 
   .ledger__row {
@@ -802,9 +1074,61 @@
     overflow-wrap: anywhere;
   }
 
+  /* The words of a search, marked where they stand in a name */
+  .ledger__name mark {
+    border-radius: 2px;
+    background: var(--color-brand-soft);
+    color: inherit;
+    box-shadow: inset 0 -2px 0 var(--color-gold);
+  }
+
   .ledger__under {
     color: var(--color-text-muted);
     font-size: var(--text-14);
+  }
+
+  /* A fact that stands under the name on a phone, and in its column on a wide
+     screen. Its .ledger__word is for the phone and for a screen reader. */
+  .ledger__fact {
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ledger__end {
+    display: grid;
+    justify-items: end;
+    gap: var(--space-1);
+    text-align: right;
+  }
+
+  /* The one big number of the row */
+  .ledger__number {
+    font-family: var(--font-display);
+    font-size: var(--text-24);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-heading);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A problem of the row, in its own words */
+  .ledger__flag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--field-gap);
+    color: var(--color-danger-text);
+    font-size: var(--text-13);
+    font-weight: var(--weight-semibold);
+  }
+
+  .ledger__flag::before {
+    content: "";
+    flex: none;
+    width: var(--badge-dot-size);
+    height: var(--badge-dot-size);
+    border-radius: 50%;
+    background: currentColor;
   }
 
   .ledger__unit {
@@ -819,9 +1143,102 @@
       padding-inline: var(--space-4);
     }
 
+    .ledger__head {
+      padding-block: var(--space-3);
+    }
+
     .ledger__row {
       column-gap: var(--space-3);
     }
+
+    .ledger__number {
+      font-size: var(--text-20);
+    }
+  }
+
+  @container ledger (min-width: 680px) {
+    .ledger__head,
+    .ledger__row {
+      display: grid;
+      grid-template-columns: var(--ledger-columns, auto minmax(0, 1fr) auto);
+      column-gap: var(--space-5);
+    }
+
+    .ledger__head {
+      align-items: end;
+    }
+
+    .ledger__head > .tile,
+    .ledger__titles {
+      align-self: center;
+    }
+
+    .ledger__column {
+      display: block;
+      padding-bottom: 2px;
+      color: var(--color-text-faint);
+      font-size: var(--text-12);
+      font-weight: var(--weight-semibold);
+      letter-spacing: var(--tracking-wide);
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .ledger__fact {
+      color: var(--color-text);
+      font-size: var(--text-16);
+      text-align: right;
+    }
+
+    /* The column's name says the word here. A unit that says something of its
+       own, like when a person was last here, stays seen. */
+    .ledger__word,
+    .ledger__unit:not(.ledger__seen) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /* Fold: more of the same behind one tap, with no script (a <details>) */
+  .fold {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .fold__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: var(--tap-min);
+    color: var(--color-brand-text);
+    font-size: var(--text-14);
+    font-weight: var(--weight-semibold);
+    list-style: none;
+  }
+
+  .fold__toggle::-webkit-details-marker {
+    display: none;
+  }
+
+  .fold__toggle .icon {
+    transition: rotate 0.15s;
+  }
+
+  .fold[open] .fold__toggle .icon {
+    rotate: 180deg;
+  }
+
+  .fold__hide,
+  .fold[open] .fold__show {
+    display: none;
+  }
+
+  .fold[open] .fold__hide {
+    display: inline;
   }
 
   /* Pairs: a name and its value, such as Phone and the number. */
@@ -1149,4 +1566,9 @@
     width: 100%;
     max-width: var(--state-width);
   }
+
+  /* A number's level, last so that it wins. Its word always stands beside it: colour is never alone. */
+  .is-good { color: var(--color-success-text); }
+  .is-low { color: var(--color-warning-text); }
+  .is-none { color: var(--color-danger-text); }
 }

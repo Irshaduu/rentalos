@@ -1,0 +1,8 @@
+{% comment %}
+A row of chips that filters a list: each a link with how many it shows, and one lit. The page
+loads static/js/chips.js, which brings the lit one into view. `chips` has a name, an address, a
+count and lit for each; `label` names the row for a screen reader.
+{% endcomment %}
+<nav class="chips" aria-label="{{ label }}">
+  {% for chip in chips %}<a class="chips__one" href="{{ chip.address }}"{% if chip.lit %} aria-current="true"{% endif %}>{{ chip.name }} <span class="chips__count">{{ chip.count|floatformat:"0g" }}</span></a>{% endfor %}
+</nav>
