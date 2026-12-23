@@ -1,6 +1,6 @@
 """The Stock list and one item, as the pages read them (docs/rules/stock.md)."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -219,6 +219,15 @@ def test_avail_11_the_item_box_of_a_past_day_shows_today(boxed):
 
     assert boxed(now=now, day=today - timedelta(days=3)).day == today
     assert boxed(now=now).day == today
+
+
+def test_avail_11_the_item_box_of_a_day_too_far_ahead_shows_the_last_one(boxed):
+    now = timezone.now()
+    last = timezone.localdate(now) + timedelta(days=730)
+
+    assert boxed(now=now, day=last).day == last
+    assert boxed(now=now, day=last + timedelta(days=1)).day == last
+    assert boxed(now=now, day=date.max).day == last
 
 
 def test_the_item_box_counts_only_its_own_branch(business, stocked):
