@@ -14,6 +14,7 @@ from django.conf import settings
 from django.contrib.messages import get_messages
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 
 from apps.core.tests.page_reader import boxes_of
 from apps.stock.holds import HoldKind
@@ -124,7 +125,6 @@ def test_an_empty_stock_says_where_to_start(client, signed_in):
     html = client.get(LIST).text
 
     assert "No items yet" in html
-    assert 'type="search"' not in html
     assert "Add item" in html
 
 
@@ -148,8 +148,20 @@ def test_stock_20_the_search_as_it_is_typed_gets_only_what_changes(
     assert part["HX-Replace-Url"] == f"/stock/?q=steel+dish&category={vessels}"
     # The answer names the places it changes, and each is on the page.
     places = set(re.findall(r'id="([^"]+)" hx-swap-oob', part.text))
-    assert places == {"stock-sums", "stock-chips", "stock-found"}
+    assert places == {"stock-sums", "stock-chips", "stock-found", "stock-add"}
     assert places <= set(re.findall(r'\bid="([^"]+)"', page.text))
+
+
+@pytest.mark.parametrize("role", [OWNER, ACCOUNTANT])
+def test_every_place_the_answer_changes_is_on_an_empty_page_too(client, signed_in, role):
+    signed_in(role)
+
+    page, part = client.get(LIST).text, client.get(LIST, headers=IN_A_BOX).text
+
+    places = set(re.findall(r'id="([^"]+)" hx-swap-oob', part))
+    assert places <= set(re.findall(r'\bid="([^"]+)"', page))
+    # The Accountant adds no items (ROLE-13).
+    assert ("stock-add" in places) == ("Add item" in page) == (role == OWNER)
 
 
 def test_stock_20_a_chip_keeps_the_search_and_the_search_keeps_the_chip(
@@ -286,7 +298,8 @@ def test_stock_11_every_count_change_shows_newest_first_with_who_and_why(
     said = words(client.get(address("item", dish)).text)
     changes = said.split("Count changes")[1]
 
-    assert changes.strip().startswith(f"\N{MINUS SIGN}4 Lost {user.first_name},")
+    today = date_format(timezone.localdate())
+    assert changes.strip().startswith(f"\N{MINUS SIGN}4 Lost {user.first_name}, {today} Tea")
     assert "Tea 150 in stock" in changes
     # The first four, then the rest behind one tap.
     assert changes.index("Show all 5 changes") < changes.index("160 First count")
@@ -302,7 +315,7 @@ def test_stock_14_every_price_change_shows_with_who_and_what_it_was(
     said = words(client.get(address("item", dish)).text).split("Price changes")[1]
 
     assert said.index("Purchase price") < said.index("Rent")
-    assert f"Rent {user.first_name}," in said
+    assert f"Rent {user.first_name}, {date_format(timezone.localdate())} " in said
     assert "&#8377;200.50 was &#8377;180" in said
     assert "Not set was &#8377;3,217" in said
 
@@ -408,6 +421,25 @@ def test_save_and_add_another_opens_an_empty_form_in_the_same_category(
     assert "stock-changed" in in_a_box["HX-Trigger"]
     # Its form has a key of its own.
     assert "Serving tray" not in str(boxes_of(in_a_box.text, "new-item"))
+
+
+def test_after_save_and_add_another_the_lists_own_button_opens_a_new_form(
+    client, signed_in, adds, categories
+):
+    signed_in()
+    cloths = str(categories["Cloths"].pk)
+    link = re.compile(r'hx-get="(/stock/new/([^/"]+)/[^"]*)"')
+    used = link.search(client.get(LIST).text).group(2)
+    adds(used, then="next", headers=IN_A_BOX)
+
+    # The list under the box asks for itself again.
+    listed = client.get(LIST, {"category": cloths}, headers=IN_A_BOX).text
+    address, key = link.search(listed).groups()
+    opened = client.get(address, headers=IN_A_BOX)
+
+    assert key != used
+    boxes = boxes_of(opened.text, "new-item")
+    assert (boxes["name"], boxes["category"]) == ("", cloths)
 
 
 def test_a_new_item_opens_in_the_category_of_the_list(client, signed_in, categories, dish):
@@ -712,7 +744,9 @@ def test_stock_10_while_the_pieces_are_typed_the_page_shows_what_the_change_woul
     client, signed_in, dish, hold_pieces
 ):
     signed_in()
-    hold_pieces(dish, 150, HoldKind.BOOKED)
+    loading = timezone.now() + timedelta(days=9)
+    hold_pieces(dish, 150, HoldKind.BOOKED, starts=loading)
+    day = date_format(timezone.localdate(loading), "D j M")
 
     def look(**typed):
         return words(client.get(address("count", dish, uuid.uuid7()), typed, headers=IN_A_BOX).text)
@@ -721,8 +755,7 @@ def test_stock_10_while_the_pieces_are_typed_the_page_shows_what_the_change_woul
         way="in", pieces="20"
     )
     short = look(way="out", pieces="20")
-    assert "After saving 140 Then " in short
-    assert "is 10 short." in short
+    assert f"After saving 140 Then {day} is 10 short." in short
     assert short.endswith("Take out 20 pieces")
     assert "Only 160 are in the godown now, so only 160 can be taken out." in look(
         way="out", pieces="161"

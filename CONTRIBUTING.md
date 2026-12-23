@@ -223,7 +223,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   same address in `hx-post`. A refused form answers 422 with the box again;
   a saved one answers `whole_page_to()`, or the next box in its place. Then
   `HX-Trigger` tells the page under it to ask for its list again, as Stock does
-  (`apps/stock/views.py`). What was saved is said with Django's messages: a box
+  (`apps/stock/views.py`). That list has `hx-swap="innerMorph"`, or Safari jumps
+  to the top of the page, and its answer brings a new key for the page's own Add
+  button. What was saved is said with Django's messages: a box
   shows them itself. An address that only saves sends a GET to a page that
   shows something.
 - **An ask while a person types only shows.** It answers before anything looks

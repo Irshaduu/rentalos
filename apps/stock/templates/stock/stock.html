@@ -5,9 +5,14 @@ Stock (approved 2026-11-22): what the business owns, one card per category, in t
 wide screen the rent, the purchase price and the pieces stand in straight columns, named once; on a
 phone they sit under the name. A tap opens the item's box.
 
-The search as it is typed changes four places: the list, and by hx-swap-oob the chips, the line
-that says how many are shown, and the line under the page's name. The same answer comes when an
-item's box has saved something: the list hears stock-changed (views.py) and asks for itself again.
+The search as it is typed changes five places: the list, and by hx-swap-oob the chips, the line
+that says how many are shown, the line under the page's name, and Add item, whose key the last
+saved form may have used. The same answer comes when an item's box has saved something: the list
+hears stock-changed (views.py) and asks for itself again. It is then morphed, so what did not
+change stays: the place on the page (Safari would jump to the top) and the row that opened the box.
+
+With no items yet the search and the chips are there, and hidden (stock.css), so the first item
+saved from a box over this page brings them.
 {% endcomment %}
 {% block title %}{% translate "Stock" %}{% endblock %}
 {% block page_name %}{% translate "Stock" %}{% endblock %}
@@ -22,27 +27,27 @@ item's box has saved something: the list hears stock-changed (views.py) and asks
 {% partialdef sums %}{% if stock.item_count %}{% blocktranslate count n=stock.item_count %}{{ n }} item{% plural %}{{ n }} items{% endblocktranslate %}, {% blocktranslate count n=stock.piece_count with shown=stock.piece_count|floatformat:"0g" %}{{ shown }} piece{% plural %}{{ shown }} pieces{% endblocktranslate %}.{% if perms.stock.see_purchase_price %} {% translate "Bought for" %} <span class="nowrap">&#8377;{{ stock.bought_for|floatformat:"0g" }}</span> {% translate "in all." %}{% endif %}{% endif %}{% endpartialdef %}
 {% partialdef chips %}{% translate "Category" as label %}{% include "components/chips.html" %}{% endpartialdef %}
 {% partialdef found %}{% if stock.search or stock.picked %}{% if stock.shown_count %}{% blocktranslate count total=stock.item_count with n=stock.shown_count %}Showing {{ n }} of {{ total }} item.{% plural %}Showing {{ n }} of {{ total }} items.{% endblocktranslate %}{% else %}<span class="sr-only">{% translate "Nothing matched" %}</span>{% endif %}{% endif %}{% endpartialdef %}
+{% partialdef add %}{% url "stock:new_item" new_key as new_address %}<a class="btn btn--primary" href="{{ new_address }}{% if picked %}?category={{ picked }}{% endif %}" hx-get="{{ new_address }}{% if picked %}?category={{ picked }}{% endif %}" hx-target="#box">{% icon "plus" %}{% translate "Add item" %}</a>{% endpartialdef %}
 {% partialdef list_answer %}{% partial stock_list %}
+{% if perms.stock.new_item %}<div id="stock-add" hx-swap-oob="innerMorph">{% partial add %}</div>{% endif %}
 <p id="stock-sums" hx-swap-oob="innerHTML">{% partial sums %}</p>
 <div id="stock-chips" hx-swap-oob="innerHTML">{% partial chips %}</div>
 <p id="stock-found" hx-swap-oob="innerHTML">{% partial found %}</p>{% endpartialdef %}
 
-{% url "stock:stock" as address %}{% url "stock:new_item" new_key as new_address %}
+{% url "stock:stock" as address %}
 <div class="page-head">
   <div class="page-head__titles">
     <h1>{% translate "Stock" %}</h1>
     <p class="page-head__sub num" id="stock-sums">{% partial sums %}</p>
   </div>
-  {% if perms.stock.new_item %}<div class="page-head__actions"><a class="btn btn--primary" href="{{ new_address }}{% if picked %}?category={{ picked }}{% endif %}" hx-get="{{ new_address }}{% if picked %}?category={{ picked }}{% endif %}" hx-target="#box">{% icon "plus" %}{% translate "Add item" %}</a></div>{% endif %}
+  {% if perms.stock.new_item %}<div class="page-head__actions" id="stock-add">{% partial add %}</div>{% endif %}
 </div>
-{% if stock.item_count %}
 <div class="stock-tools">
   {% translate "Find an item" as find %}{% include "components/search.html" with label=find asked=stock.search category=picked part="stock-list" %}
   <div class="stock-chips" id="stock-chips">{% partial chips %}</div>
   <p class="stock-found num" id="stock-found" role="status">{% partial found %}</p>
 </div>
-{% endif %}
-<div class="ledgers" id="stock-list" hx-get="{{ address }}" hx-trigger="stock-changed from:body" hx-include="#find">{% partialdef stock_list inline %}
+<div class="ledgers" id="stock-list" hx-get="{{ address }}" hx-trigger="stock-changed from:body" hx-include="#find" hx-swap="innerMorph">{% partialdef stock_list inline %}
   {% if stock.no_price %}
     <div class="notice notice--warning">{% icon "triangle-alert" %}<p class="notice__text"><b>{% blocktranslate count n=stock.no_price|length %}{{ n }} item has no purchase price yet:{% plural %}{{ n }} items have no purchase price yet:{% endblocktranslate %}</b> {% for item in stock.no_price|slice:":8" %}{{ item.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if stock.no_price|length > 8 %} {% blocktranslate with n=stock.no_price|length|add:"-8" %}and {{ n }} more{% endblocktranslate %}{% endif %}. {% translate "A broken or missing piece is charged at its purchase price." %}</p></div>
   {% endif %}
@@ -81,7 +86,7 @@ item's box has saved something: the list hears stock-changed (views.py) and asks
         <div class="state__actions">{% if stock.search and stock.found_elsewhere %}<a class="btn btn--primary" href="{{ in_all }}">{% translate "Look in all categories" %}</a>{% endif %}{% if stock.search %}<a class="btn" href="{{ address }}">{% translate "Clear the search" %}</a>{% else %}<a class="btn" href="{{ address }}">{% translate "See every item" %}</a>{% endif %}</div>
       </div>
     {% else %}
-      <div class="state">
+      <div class="state stock-empty">
         <span class="state__sign">{% icon "package" %}</span>
         <h2 class="state__title">{% translate "No items yet" %}</h2>
         <p class="state__text">{% translate "Start with the items that go on almost every booking. The rest can follow." %}</p>
