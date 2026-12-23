@@ -195,7 +195,7 @@ tests in the same pull request.
       uses it (ADR-0011); the busy button then frees a form whose answer
       stays on the page
 - [ ] Money: one column and one box for every amount
-- [ ] Indian dates and numbers on screen, from one formats file
+- [x] Indian dates and numbers on screen, from one formats file
 - [ ] A double tap or a weak signal never saves a record twice: the server
       is the guard; the button only shows it is busy
 - [ ] A save changes only what the person changed, so two people working on

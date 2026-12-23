@@ -196,16 +196,19 @@ it. A screen is not done until it handles every state that can happen on it.
 
 ## Numbers and dates
 
-Indian numbers and dates on every screen, from one formats file (step 1),
-read by Django's own filters. The rupee sign is written in the template,
-before the number.
+Indian numbers and dates on every screen, from one formats file
+(`apps/core/formats/en/formats.py`), read by Django's own filters. The rupee
+sign is written in the template, before the number.
 
-| Money | Looks like | Where |
-|---|---|---|
-| Whole rupees | 45,23,678 | A headline or a total, read at a glance |
-| Paise when there are any | 1,200 or 499.50 | A list row, so it can be matched to its payment |
-| Paise always | 17,800.00 | A printed estimate or bill, in a column a customer adds up by eye |
+| Number | Looks like | In a template | Where |
+|---|---|---|---|
+| Whole rupees | 45,23,678 | `floatformat:"0g"` | A headline or a total, read at a glance |
+| Paise when there are any | 1,200 or 499.50 | `floatformat:"-2g"` | A list row, so it can be matched to its payment |
+| Paise always | 17,800.00 | `floatformat:"2g"` | A printed estimate or bill, in a column a customer adds up by eye |
+| Pieces | 1,000 | `floatformat:"0g"` | Every count |
 
+- A number with no filter stays plain, so a year is never split. An amount
+  or a count always takes one of these styles.
 - An empty amount shows nothing, never 0.00 as if it were free.
 - A money box holds a plain number with no commas, like 147500 or 1250.50,
   ready to type over. It is a text box with a number keypad
@@ -213,10 +216,10 @@ before the number.
 - A count of pieces is a whole number, with a number keypad
   (`inputmode="numeric"`).
 
-| Date | Looks like | Where |
-|---|---|---|
-| Date, the default | 3 Oct 2026 | Every screen, unless a line below says otherwise |
-| Date and time | 3 Oct 2026, 3:05 PM | The "Printed on" line of the Loading Sheet, payments, in India time |
+| Date | Looks like | In a template | Where |
+|---|---|---|---|
+| Date, the default | 3 Oct 2026 | no filter | Every screen, unless a line below says otherwise |
+| Date and time | 3 Oct 2026, 3:05 PM | no filter | The "Printed on" line of the Loading Sheet, payments, in India time |
 
 - A typed date is read day first: 10/11/2026 is 10 November.
 - An Indian mobile number looks like 90000 00001, however it was typed.
