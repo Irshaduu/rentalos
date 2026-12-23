@@ -68,8 +68,11 @@ def test_a_second_tap_in_a_box_sends_nothing(owners_page, business, new_person, 
     person = MembershipFactory(business=business)
     page.goto(USERS)
     page.get_by_role("link", name=person.user.first_name).click()
-    send_twice(page, page.get_by_role("button", name="Make a sign-in code"))
+    sent = send_twice(page, page.get_by_role("button", name="Make a sign-in code"))
     expect(page.locator("#code")).to_be_visible()
+    # htmx sends a second one only after the first answer. Half a second makes sure that none goes.
+    page.wait_for_timeout(500)
+    assert len(sent) == 1
     assert SignInCode.objects.count() == 1
 
 
