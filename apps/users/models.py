@@ -116,12 +116,18 @@ class Membership(BranchModel):
 
 
 class CodeKind(models.TextChoices):
-    """The two kinds of code a person types to sign in (ADR-0019)."""
+    """The kinds of code a person types to sign in (ADR-0019)."""
 
     # 6 digits, sent to an Owner's email.
     EMAIL = "email", _("Code by email")
     # 8 letters, made by an Owner for one person.
     FROM_OWNER = "from_owner", _("Code from an Owner")
+    # 8 letters, made on the server for an Owner whom no email reaches (SIGN-14).
+    BY_PHONE = "by_phone", _("Code by phone")
+
+
+#: The kinds typed alone and found by their hash.
+LETTER_KINDS = [CodeKind.FROM_OWNER, CodeKind.BY_PHONE]
 
 
 class SignInCode(BaseModel):
@@ -136,7 +142,8 @@ class SignInCode(BaseModel):
         User, on_delete=models.PROTECT, related_name="+", db_index=False, verbose_name=_("user")
     )
     kind = models.CharField(_("kind"), max_length=10, choices=CodeKind)
-    # The Owner who made it. Empty for a code by email, which nobody makes.
+    # The Owner who made it. Empty for a code by email, which nobody makes, and for one by
+    # phone, which the developer makes on the server.
     made_by = models.ForeignKey(
         User,
         on_delete=models.PROTECT,
@@ -161,15 +168,15 @@ class SignInCode(BaseModel):
             models.Index(fields=["user", "-created_at"], name="users_code_user_recent"),
         ]
         constraints = [
-            # A code from an Owner is typed alone and found by its hash, so no two people
+            # A code of 8 letters is typed alone and found by its hash, so no two people
             # may ever hold the same one. Its index also finds it.
             models.UniqueConstraint(
                 fields=["code_hash"],
-                condition=models.Q(kind="from_owner"),
-                name="users_code_from_owner_once",
+                condition=models.Q(kind__in=LETTER_KINDS),
+                name="users_code_of_letters_once",
             ),
             models.CheckConstraint(
-                condition=models.Q(kind="email", made_by__isnull=True)
+                condition=models.Q(kind__in=["email", "by_phone"], made_by__isnull=True)
                 | models.Q(kind="from_owner", made_by__isnull=False),
                 name="users_code_kind_and_maker",
                 violation_error_message=_("Only a code from an Owner says who made it."),

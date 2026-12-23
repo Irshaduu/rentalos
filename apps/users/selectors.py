@@ -22,10 +22,10 @@ CODE_GAP = timedelta(minutes=1)
 CODE_HOUR = timedelta(hours=1)
 CODES_PER_HOUR = 3
 
-#: A code from an Owner: 8 letters from 20, with no vowels and nothing that looks like a
-#: digit, as RFC 8628 gives it (SIGN-16).
-OWNER_CODE_LETTERS = "BCDFGHJKLMNPQRSTVWXZ"
-OWNER_CODE_LENGTH = 8
+#: A code from an Owner, or by phone: 8 letters from 20, with no vowels and nothing that
+#: looks like a digit, as RFC 8628 gives it (SIGN-14, SIGN-16).
+CODE_LETTERS = "BCDFGHJKLMNPQRSTVWXZ"
+CODE_LENGTH = 8
 
 
 # ---------------------------------------------------------------------------
@@ -142,15 +142,15 @@ def tries_left(sign_in_code):
 
 
 def plain_code(typed):
-    """The 8 letters of a code from an Owner, however they were typed: capitals, spaces
-    and dashes never matter (SIGN-16). None when it cannot be one."""
+    """The 8 letters of a code from an Owner or by phone, however they were typed: capitals,
+    spaces and dashes never matter (SIGN-16). None when it cannot be one."""
     code = "".join(letter for letter in typed.upper() if letter.isalnum())
-    if len(code) != OWNER_CODE_LENGTH or not set(code) <= set(OWNER_CODE_LETTERS):
+    if len(code) != CODE_LENGTH or not set(code) <= set(CODE_LETTERS):
         return None
     return code
 
 
 def shown_code(code):
-    """A code from an Owner as it is shown: two groups of 4, like BCDF-GHJK (SIGN-16)."""
-    half = OWNER_CODE_LENGTH // 2
+    """A code of 8 letters as it is shown: two groups of 4, like BCDF-GHJK (SIGN-16)."""
+    half = CODE_LENGTH // 2
     return f"{code[:half]}-{code[half:]}"

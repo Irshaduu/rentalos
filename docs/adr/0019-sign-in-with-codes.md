@@ -67,7 +67,7 @@ on the client's iPhone on staging.
   10 minutes, works once, and is never made for an Owner. Making a code is
   a permission (ROLE-41, ADR-0020), so it can later go to the Accountant
   with one line.
-- **One model for both kinds of code:** `SignInCode` in `users`, with the
+- **One model for every kind of code:** `SignInCode` in `users`, with the
   person it is for, the hash, when it was made, when it ends, its wrong
   tries, when it was used, and who made it. The hash is keyed with the
   server's secret key (Django's `salted_hmac`) and compared in constant
@@ -75,7 +75,7 @@ on the client's iPhone on staging.
   get in (SIGN-22).
 - **One authentication backend, in place of Django's `ModelBackend`,** and
   the only one in `AUTHENTICATION_BACKENDS`, so every way in goes through
-  it: an Owner's email code, a code from an Owner, and the developer's
+  it: an Owner's email code, a code of 8 letters, and the developer's
   password at the Django admin's page, with the lockout (SIGN-34, SIGN-35).
   A person of a business has no usable password.
 - **Staying signed in:** Django's database sessions, until 30 days after
@@ -87,8 +87,11 @@ on the client's iPhone on staging.
   against a hash of the user's password field. Turning off gives that field a
   new unusable value, so even a device that was not used meanwhile stays
   signed out when the person is turned on again (SIGN-38).
-- **A bad day for email:** a command for the developer makes a code for an
-  Owner who has started signing in (SIGN-14).
+- **A bad day for email:** a command for the developer makes a code of 8
+  letters for an Owner, to give by phone (SIGN-14). It works on any device and
+  needs nothing from the emails. The earlier project gives a new value to the
+  code by email that a browser waits for. That fails on the very day it is
+  for: when the email cannot go out, there is no such code (SIGN-12).
 - **The mail service** for the Owner's codes is set up in step 2, with the
   domain's SPF, DKIM and DMARC records, so codes land in the inbox.
 - **One design for both systems:** once this one is built and tested, the
@@ -109,6 +112,15 @@ on the client's iPhone on staging.
   not go out (SIGN-12). Somebody who looks for it could learn that an address
   is an Owner's. Accepted: it opens nothing without the code, and the limit
   per internet address (step 2) slows the asking.
+- **A stranger who knows an Owner's email can keep codes by email from that
+  Owner,** with 3 asks an hour: each ask ends the Owner's own code (SIGN-8) and
+  spends their limit (SIGN-9), and the page still says a code is on its way.
+  An Owner who is signed in already notices nothing but the emails. A limit
+  per internet address does not stop so few asks. Accepted: it lets nobody in,
+  and the code by phone (SIGN-14) gives the Owner a way in that such asks
+  cannot touch.
+- A code by phone lets in whoever types it, as the Owner. So the developer
+  calls the Owner on a number they know, and never gives one to a caller.
 - Every new device of a staff member needs an Owner, or later a person
   given the permission. So does a device that was not used for 30 days.
 - An Owner's email is the key to the business. It must be their own

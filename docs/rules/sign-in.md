@@ -31,7 +31,7 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
   shows it without opening the mail.
 - **SIGN-7** The email names the business, and says: never share this code;
   nobody will ask you for it.
-- **SIGN-8** A new code ends the one before.
+- **SIGN-8** A new code by email ends the one before.
 - **SIGN-9** An Owner gets at most one code a minute, and 3 an hour,
   counted in the database.
 - **SIGN-10** When this browser has asked too often, the page says so, and
@@ -43,9 +43,13 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
 - **SIGN-12** If the email cannot be sent, the code is deleted, the page
   says the email did not go out, and the try counts towards no limit.
 - **SIGN-13** The code step cannot be opened without the email step.
-- **SIGN-14** When email does not work, the developer can make a code on the
-  server for an Owner who has started signing in, and give it to them by
-  phone.
+- **SIGN-14** When no email reaches an Owner, the developer can make a code
+  on the server and give it to them by phone. No email has to have gone out
+  first. The code is 8 letters, like one from an Owner (SIGN-16), and is
+  typed in the same box, on any device. It works once, for 10 minutes. A new
+  one ends the one before. It spends no limit of the codes by email, and a
+  code by email never ends it, so a stranger who keeps asking for codes
+  cannot stop it. It is made only for an Owner who is not turned off.
 
 ## A code from an Owner
 
@@ -122,7 +126,7 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
 
 - **SIGN-36** The sign-in page has one box, for a code or an email. What has
   an @ in it is an email and goes on to the emailed code; anything else is a
-  code from an Owner.
+  code of 8 letters, from an Owner or by phone (SIGN-14).
 - **SIGN-37** An Owner adds a person with a name and a role. When the role
   is Owner, an email is needed too (SIGN-3).
 - **SIGN-38** An Owner cannot turn themselves off, so a business always has

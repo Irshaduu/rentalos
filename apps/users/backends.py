@@ -12,7 +12,7 @@ from apps.users.roles import permissions_of
 from apps.users.selectors import is_locked, membership_of, user_by_username
 from apps.users.services import (
     check_email_code,
-    check_owner_code,
+    check_letter_code,
     clear_wrong_passwords,
     count_wrong_password,
 )
@@ -21,9 +21,10 @@ from apps.users.services import (
 class SignInBackend(ModelBackend):
     """Django's own backend, with its sign-in check and its permissions replaced.
 
-    Three ways in: an Owner's code by email, a code from an Owner for everyone else, and
-    a username with a password for the developer only, at the Django admin's own page
-    (SIGN-2, SIGN-34). A backend only says yes or no, never why.
+    Three ways in: an Owner's code by email, a code of 8 letters (from an Owner for
+    everyone else, or by phone for an Owner), and a username with a password for the
+    developer only, at the Django admin's own page (SIGN-2, SIGN-14, SIGN-34). A backend
+    only says yes or no, never why.
     """
 
     def get_all_permissions(self, user_obj, obj=None):
@@ -50,11 +51,11 @@ class SignInBackend(ModelBackend):
         password=None,
         sign_in_code_id=None,
         email_code_secret=None,
-        owner_code_secret=None,
+        letter_code_secret=None,
         **kwargs,
     ):
-        if owner_code_secret is not None:
-            record = check_owner_code(owner_code_secret)
+        if letter_code_secret is not None:
+            record = check_letter_code(letter_code_secret)
             return record.user if record else None
         if sign_in_code_id is not None and email_code_secret is not None:
             record = check_email_code(sign_in_code_id, email_code_secret)

@@ -228,7 +228,7 @@ flowchart LR
 | User | `users` | | A person who signs in. Belongs to no business: their membership does |
 | Membership | `users` | Yes | A user's place in the business, with their role (`docs/rules/roles.md`), and when they were last here. Turned off, never deleted |
 | Business details | `users` | | What the papers print about the business. Each save is a new row, with who made it, so an old bill keeps the details of its day (PAPER-3) |
-| Sign-in code | `users` | | A code that lets one device in, once: sent to an Owner's email, or made by an Owner for one person (`docs/rules/sign-in.md`). Belongs to a user, not to a business |
+| Sign-in code | `users` | | A code that lets one device in, once: sent to an Owner's email, made by an Owner for one person, or made by the developer to give an Owner by phone (`docs/rules/sign-in.md`). Belongs to a user, not to a business |
 | Category | `stock` | | A group of items, with its sign and its place in the order. Four today |
 | Item | `stock` | | One type of thing rented out: its name, rent and purchase price. Its pieces are counted per godown |
 | Item photo | `stock` | | An item's photo in two sizes, never read with the item itself (ADR-0022) |
