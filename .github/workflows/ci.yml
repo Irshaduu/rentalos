@@ -139,8 +139,11 @@ jobs:
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           version: ${{ env.UV_VERSION }}
+      # GHSA-rr9w-vmjp-9cg9 is in Pillow's ImageMath, which no code of ours uses, and no fixed Pillow
+      # is out yet (looked up on 2026-12-24). The day one is, this turns red again by itself: then
+      # update Pillow and take the option out (ADR-0022).
       - name: Known security issues in any package in uv.lock
-        run: uv audit --locked --preview-features audit-command
+        run: uv audit --locked --preview-features audit-command --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
 
   secrets:
     name: Secret scan
