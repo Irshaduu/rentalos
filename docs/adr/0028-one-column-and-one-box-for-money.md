@@ -7,8 +7,8 @@
 - Every rupee must be right (`docs/ARCHITECTURE.md`; `docs/rules/bills.md`,
   BILL-1). The first amounts are an item's rent and purchase price, and many
   more follow.
-- Checked on Django 6.1 and PostgreSQL 18, in the developer's earlier project
-  and again by the tests here:
+- Measured on Django 6.1 and PostgreSQL 18 in the developer's earlier project.
+  The tests here hold the first three again:
   - PostgreSQL rounds a third decimal with no error: 2950.555 is saved as
     2950.56. It also calls NaN above zero, so a check alone lets it in.
   - Python reads `2_95` as 295 and `1e3` as 1000.
