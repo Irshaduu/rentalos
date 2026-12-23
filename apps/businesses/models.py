@@ -28,12 +28,60 @@ class Business(BaseModel):
         return self.name
 
 
+class WrittenOnce(models.Model):
+    """A row that says what happened, like a count change: written once, and never changed or
+    deleted (ADR-0024). A wrong one is put right by a new row.
+
+    It stands before the base of the record: class CountChange(WrittenOnce, BranchModel).
+    BusinessQuerySet refuses the same for many rows at once. Changing one is a programmer's
+    mistake, so it is a TypeError, which no page shows as a message on a form.
+    """
+
+    class Meta:
+        abstract = True
+
+    def save(self, **kwargs):
+        if not self._state.adding:
+            raise _written_once_error(type(self))
+        super().save(**kwargs)
+
+    def delete(self, using=None, keep_parents=False):
+        raise _written_once_error(type(self))
+
+
+def _written_once_error(model):
+    return TypeError(f"A {model.__name__} is written once: add a new row, never change this one.")
+
+
 class BusinessQuerySet(models.QuerySet):
     def for_business(self, business):
         """Only this business's records. Every query of a business model starts here (BUS-5)."""
         if not isinstance(business, Business):
             raise TypeError(f"for_business() needs a Business, not {business!r}.")
         return self.filter(business=business)
+
+    # Django's own ways to change or delete many rows, each closed for rows written once.
+    # bulk_update() goes through update().
+
+    def update(self, **kwargs):
+        self._refuse_written_once()
+        return super().update(**kwargs)
+
+    def delete(self):
+        self._refuse_written_once()
+        return super().delete()
+
+    # As on Django's own: a manager has no delete(), so nobody empties a table by a slip.
+    delete.queryset_only = True
+
+    def bulk_create(self, objs, *args, update_conflicts=False, **kwargs):
+        if update_conflicts:
+            self._refuse_written_once()
+        return super().bulk_create(objs, *args, update_conflicts=update_conflicts, **kwargs)
+
+    def _refuse_written_once(self):
+        if issubclass(self.model, WrittenOnce):
+            raise _written_once_error(self.model)
 
 
 class BusinessModel(BaseModel):

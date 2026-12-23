@@ -35,7 +35,7 @@
   bill, each save of the business's details in `users`.
 - **Rows that are written once** (a status change, a count change, a price
   change, a line of a bill) come from one base that refuses to be updated or
-  deleted.
+  deleted (`WrittenOnce`, `apps/businesses/models.py`).
 - **Every query on bills and payments says which it reads:** those that
   count, or the cancelled and corrected ones too, and why. A test reads the
   code for it, as it does for the business (ADR-0014).

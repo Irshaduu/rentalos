@@ -13,7 +13,14 @@ from django.db import connection, models
 from django.test.utils import isolate_apps
 
 from apps.businesses.constraints import SameBusiness
-from apps.businesses.models import Branch, BranchModel, Business, BusinessModel, Godown
+from apps.businesses.models import (
+    Branch,
+    BranchModel,
+    Business,
+    BusinessModel,
+    Godown,
+    WrittenOnce,
+)
 from apps.businesses.tests.factories import BranchFactory, BusinessFactory
 from apps.users.models import User
 
@@ -88,6 +95,16 @@ def unprotected_links(model):
         and not (
             isinstance(field, models.ForeignKey) and field.remote_field.on_delete is models.PROTECT
         )
+    ]
+
+
+def links_that_would_change_it(model):
+    """Each link that would delete or empty a row written once when the other record goes.
+    Django does that by itself, past every check of the row's own (ADR-0024)."""
+    return [
+        field.name
+        for field in links(model)
+        if field.many_to_many or field.remote_field.on_delete is not models.PROTECT
     ]
 
 
@@ -196,6 +213,27 @@ def test_bus_8_a_link_that_would_let_one_be_deleted_is_caught():
             app_label = "businesses"
 
     assert sorted(unprotected_links(Planted)) == ["emptied", "gone_with_it", "many"]
+
+
+def test_no_link_can_delete_or_empty_a_row_written_once(our_models):
+    written_once = [model for model in our_models if issubclass(model, WrittenOnce)]
+    found = {model._meta.label: links_that_would_change_it(model) for model in written_once}
+
+    assert {label: names for label, names in found.items() if names} == {}
+
+
+@isolate_apps("apps.businesses")
+def test_a_link_that_would_delete_or_empty_a_row_written_once_is_caught():
+    class Planted(WrittenOnce, BusinessModel):
+        kept = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="+")
+        gone_with_it = models.ForeignKey(Branch, on_delete=models.CASCADE, related_name="+")
+        emptied = models.ForeignKey(Branch, null=True, on_delete=models.SET_NULL, related_name="+")
+        many = models.ManyToManyField(Branch, related_name="+")
+
+        class Meta(BusinessModel.Meta):
+            app_label = "businesses"
+
+    assert sorted(links_that_would_change_it(Planted)) == ["emptied", "gone_with_it", "many"]
 
 
 def test_a_factory_is_found_by_its_name():
