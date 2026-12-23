@@ -27,6 +27,7 @@ from apps.users.models import User
 #: Models in our apps that do not belong to one business, and why (BUS-1).
 NOT_BUSINESS_MODELS = {
     "users.User": "one person can belong to several businesses, each through a membership",
+    "users.SignInCode": "a code belongs to its user, and is checked before anyone has a business",
     "businesses.Business": "it is the business itself",
 }
 
@@ -238,8 +239,7 @@ def test_a_link_that_would_delete_or_empty_a_row_written_once_is_caught():
 
 def test_a_factory_is_found_by_its_name():
     assert factory_for(Branch) is BranchFactory
-    # An app with no tests folder, and one of Django's own.
-    assert factory_for(User) is None
+    # An app with no factories file: Django's own.
     assert factory_for(Group) is None
 
 

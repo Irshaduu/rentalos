@@ -1,0 +1,156 @@
+"""Reads for users: rules that read data, never change it (docs/ARCHITECTURE.md)."""
+
+from datetime import timedelta
+
+from django.db.models import Count, Max
+from django.db.models.functions import Lower
+from django.utils import timezone
+
+from apps.users.models import CodeKind, Membership, SignInCode, User
+from apps.users.roles import permissions_of
+
+#: The lockout for the developer's password (SIGN-35).
+LOCK_AFTER = 5
+LOCK_TIME = timedelta(minutes=15)
+
+#: Every code works for 10 minutes (SIGN-5, SIGN-17).
+CODE_TIME = timedelta(minutes=10)
+
+#: An Owner's code by email: 5 tries (SIGN-11), one a minute and 3 an hour (SIGN-9).
+WRONG_CODES = 5
+CODE_GAP = timedelta(minutes=1)
+CODE_HOUR = timedelta(hours=1)
+CODES_PER_HOUR = 3
+
+#: A code from an Owner: 8 letters from 20, with no vowels and nothing that looks like a
+#: digit, as RFC 8628 gives it (SIGN-16).
+OWNER_CODE_LETTERS = "BCDFGHJKLMNPQRSTVWXZ"
+OWNER_CODE_LENGTH = 8
+
+
+# ---------------------------------------------------------------------------
+# People, and what they may do
+
+
+def membership_of(user):
+    """This user's place in the business, with the business and its branch, in one query.
+
+    None for a visitor, for a person who is turned off (SIGN-33), and for the developer,
+    whatever the data says (SIGN-34).
+
+    The answer stays on the user object, and each request loads its user again, so a
+    page asks the database once however often it checks a permission, and a changed role
+    counts from the next request.
+    """
+    if not user.is_active or user.is_developer:
+        return None
+    if not hasattr(user, "_membership"):
+        user._membership = (
+            # not for_business: this is how a request finds its business and its branch.
+            Membership.objects.filter(user=user, is_active=True)
+            .select_related("business", "branch")
+            .first()
+        )
+    return user._membership
+
+
+def people_of(business):
+    """Everyone who signs in to this business, the turned-off ones last, each group by
+    name (SIGN-39). A person's last_here_at is empty until they first sign in."""
+    return (
+        # not for_branch: the Owner sees every person of the business.
+        Membership.objects.for_business(business)
+        .select_related("user")
+        .order_by("-is_active", Lower("user__first_name"), "id")
+    )
+
+
+def signs_in_by_email(role):
+    """Whether this role signs in with an email and a code sent to it, like an Owner, and
+    not with a code from an Owner (SIGN-2). Asked of the permission list, so a role added
+    later starts with a code from an Owner (ROLE-5)."""
+    return "users.sign_in_by_email" in permissions_of(role)
+
+
+def may_open(user, view):
+    """Whether this user may open this page: the one check, asked by every page and every
+    menu row (ROLE-6, ROLE-8).
+
+    Only a member gets in, so a superuser's yes to every permission opens nothing. A page
+    with no mark is refused to everyone.
+    """
+    mark = getattr(view, "page_mark", None)
+    if mark is None or membership_of(user) is None:
+        return False
+    return mark.every_member or user.has_perm(mark.permission)
+
+
+# ---------------------------------------------------------------------------
+# The developer's password
+
+
+def user_by_username(username):
+    """The user with this username, whatever its capitals; or None."""
+    return User.objects.filter(username__iexact=username.strip()).first()
+
+
+def is_locked(user):
+    """Whether five wrong passwords in a row lock this user now, for 15 minutes from the
+    last one (SIGN-35)."""
+    return (
+        user.wrong_passwords >= LOCK_AFTER
+        and user.last_wrong_password_at is not None
+        and timezone.now() - user.last_wrong_password_at < LOCK_TIME
+    )
+
+
+# ---------------------------------------------------------------------------
+# Sign-in codes
+
+
+def owner_by_email(email):
+    """The person who signs in with this email, whatever its capitals (SIGN-3); or None,
+    also when they are turned off (SIGN-4)."""
+    user = User.objects.filter(email__iexact=email.strip()).exclude(email="").first()
+    membership = membership_of(user) if user is not None else None
+    return user if membership is not None and signs_in_by_email(membership.role) else None
+
+
+def may_ask_for_code(owner):
+    """Whether this Owner may get a new code by email now: one a minute, 3 an hour (SIGN-9).
+
+    Counted from the codes in the database, so clearing a browser's cookies never starts
+    the count again.
+    """
+    now = timezone.now()
+    asked = SignInCode.objects.filter(
+        user=owner, kind=CodeKind.EMAIL, created_at__gt=now - CODE_HOUR
+    ).aggregate(count=Count("id"), newest=Max("created_at"))
+    if asked["newest"] is not None and now - asked["newest"] < CODE_GAP:
+        return False
+    return asked["count"] < CODES_PER_HOUR
+
+
+def tries_left(sign_in_code):
+    """How many more tries a code by email has (SIGN-11). None are left once it is used
+    or ended, and a missing code (None) has none either."""
+    if sign_in_code is None or sign_in_code.used_at is not None:
+        return 0
+    if sign_in_code.ends_at <= timezone.now():
+        return 0
+    return max(0, WRONG_CODES - sign_in_code.wrong_tries)
+
+
+def plain_code(typed):
+    """The 8 letters of a code from an Owner, however they were typed: capitals, spaces
+    and dashes never matter (SIGN-16). None when it cannot be one."""
+    code = "".join(letter for letter in typed.upper() if letter.isalnum())
+    if len(code) != OWNER_CODE_LENGTH or not set(code) <= set(OWNER_CODE_LETTERS):
+        return None
+    return code
+
+
+def shown_code(code):
+    """A code from an Owner as it is shown: two groups of 4, like BCDF-GHJK (SIGN-16)."""
+    half = OWNER_CODE_LENGTH // 2
+    return f"{code[:half]}-{code[half:]}"
