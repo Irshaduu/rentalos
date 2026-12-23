@@ -181,8 +181,8 @@ tests in the same pull request.
       and the design system with its lab in `design/lab/system/`: tokens,
       components, the look of the app's frame, icons (ADR-0016) and the
       font (ADR-0017)
-- [ ] The packages brought up to date first, as their own pull request:
-      Django 6.1.4 is a security release
+- [x] The packages brought up to date first: Django 6.1.4 is a security
+      release
 - [ ] Users and roles (ADR-0019 for sign-in, ADR-0020 for roles), from
       `docs/rules/sign-in.md` and `docs/rules/roles.md`: the
       four roles, the sign-in page, the app's frame with each role's menu,
