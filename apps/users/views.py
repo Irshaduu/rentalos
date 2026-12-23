@@ -52,7 +52,7 @@ from apps.users.selectors import (
 # What the browser's session keeps while a person signs in, all gone once they are in. PENDING
 # holds what they typed ("who", only ever an email) and the page they first asked for ("next"). On
 # the step of the 6 digits it also holds "step", the code's key ("code"), when it was asked for,
-# and the wrong tries of an email with no Owner behind it.
+# and the wrong tries.
 PENDING = "sign_in"
 # When this browser asked for a code by email, in the last hour (SIGN-10).
 ASKED = "sign_in_codes_asked"
@@ -91,7 +91,7 @@ def sign_in(request):
             if "next" in request.GET
             else pending.get("next", "")
         )
-    context = {"form": form, "next": next_address}
+    context = {"form": form, "next": next_address, "key": uuid.uuid7()}
     return render(request, "users/sign_in.html", context, status=422 if form.errors else 200)
 
 
@@ -103,7 +103,11 @@ def sign_in(request):
 @sensitive_variables()
 def sign_in_code(request):
     """The 6 digits from an Owner's email. Every email that comes here gets this same page and
-    the same answers, so it never tells who is an Owner (SIGN-4, SIGN-11)."""
+    the same answers, so it never tells who is an Owner (SIGN-4, SIGN-11).
+
+    The code in the database only decides who gets in. What the page says comes from this
+    browser's session, for every email alike: a code that ended early, because another browser
+    asked for a newer one, would otherwise tell that there was a code."""
     if request.user.is_authenticated:
         return redirect("users:start")
     pending = request.session.get(PENDING, {})
@@ -116,13 +120,11 @@ def sign_in_code(request):
             owner = authenticate(request, sign_in_code_id=pending["code"], email_code_secret=code)
             if owner is not None:
                 return _signed_in(request, owner, pending["next"])
-            left = email_code_tries_left(pending["code"])
-        else:
-            pending["wrong"] += 1
-            request.session[PENDING] = pending
-            left = _tries_left_without_a_code(pending)
+        pending["wrong"] += 1
+        request.session[PENDING] = pending
+        left = _tries_left_here(pending)
         if not left:
-            # Used, too old, or 5 wrong tries: back to the one box, with the email kept.
+            # Too old, or 5 wrong tries: back to the one box, with the email kept.
             request.session[PENDING] = {"who": pending["who"], "next": pending["next"]}
             messages.error(
                 request, _("That code no longer works. Press Continue to get a new one.")
@@ -142,17 +144,25 @@ def _with_email(request, form, next_address):
     the 6 digits, with the same answer for any email (SIGN-4)."""
     email = form.cleaned_data["who"]
     pending = request.session.get(PENDING, {})
+    asked_before = pending.get("step") == "code" and pending["who"].lower() == email.lower()
     wait = _ask_wait(request)
     if wait:
         messages.warning(request, wait)
         # For the same email, the code this browser waits for still works.
-        if pending.get("step") == "code" and pending["who"].lower() == email.lower():
+        if asked_before:
             return redirect("users:sign_in_code")
         request.session[PENDING] = {"who": email, "next": next_address}
         return redirect("users:sign_in")
     try:
-        record = services.send_sign_in_code(email)
+        record = services.send_sign_in_code(email, _form_key(request))
     except services.CodeNotSent:
+        # Nothing was changed, so the code of an earlier email still works (SIGN-12).
+        if asked_before and email_code_tries_left(pending["code"]):
+            messages.error(
+                request,
+                _("The new email did not go out. The code from the email before it still works."),
+            )
+            return redirect("users:sign_in_code")
         # Back to the one box, where a code by phone is typed too (SIGN-14). This try counts
         # towards no limit (SIGN-12).
         request.session[PENDING] = {"who": email, "next": next_address}
@@ -176,9 +186,19 @@ def _with_email(request, form, next_address):
     return redirect("users:sign_in_code")
 
 
-def _tries_left_without_a_code(pending):
-    """For an email no code went out to: the tries a real code would have left, and none after
-    the 10 minutes a real one lasts (SIGN-11)."""
+def _form_key(request):
+    """The key the sign-in page made for its form, or a new one when it sent none."""
+    try:
+        key = uuid.UUID(request.POST.get("key", ""))
+    except ValueError:
+        return uuid.uuid7()
+    # Only a UUID7 may become a key (ADR-0008).
+    return key if key.version == 7 else uuid.uuid7()
+
+
+def _tries_left_here(pending):
+    """The tries this browser has left for the code it asked for, and none after the 10 minutes
+    a code lasts, whether or not a code went out (SIGN-11)."""
     if timezone.now() - parse_datetime(pending["asked_at"]) >= CODE_TIME:
         return 0
     return max(0, WRONG_CODES - pending["wrong"])

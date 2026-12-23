@@ -282,8 +282,13 @@ def _lets_in(record):
 
 
 @sensitive_variables()
-def send_sign_in_code(email):
+def send_sign_in_code(email, key=None):
     """Emails a new code to the Owner with this email, if there is one (SIGN-4 to SIGN-9).
+
+    `key` is made by the page that asks, and the code is saved under it. When the answer to
+    the first send got lost on a weak signal, the same form sent again goes on with that
+    code, and no second email goes out (SIGN-24). Once that code is used or ended, the form
+    gets a new one.
 
     Answers with the code's record, or None when no code went out: no Owner has this
     email, they are turned off, or they asked too often. It never says which, so the
@@ -300,11 +305,21 @@ def send_sign_in_code(email):
         # Two asks at the same moment meet the limits one after the other.
         owner = User.objects.select_for_update(no_key=True).get(pk=owner.pk)
         # Read again after the lock: another Owner may have turned them off just now.
-        if membership_of(owner) is None or not may_ask_for_code(owner):
+        if membership_of(owner) is None:
+            return None
+        # Under the lock too, so a second send waits for a first one that is still emailing.
+        sent_before = SignInCode.objects.filter(pk=key).first()
+        if sent_before is not None:
+            is_theirs = sent_before.user_id == owner.pk and sent_before.kind == CodeKind.EMAIL
+            if is_theirs and tries_left(sent_before):
+                return sent_before
+            key = None
+        if not may_ask_for_code(owner):
             return None
         code = _new_email_code()
         now = timezone.now()
         record = SignInCode.objects.create(
+            id=key or uuid.uuid7(),
             user=owner,
             kind=CodeKind.EMAIL,
             code_hash=code_hash(code),

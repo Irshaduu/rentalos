@@ -39,9 +39,13 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
   has an email here.
 - **SIGN-11** Five wrong codes end the code. Each wrong code says how many
   tries are left, and stays in its box, so one wrong digit can be fixed. An
-  email with no Owner behind it is answered the same way.
+  email with no Owner behind it is answered the same way: the tries and the
+  10 minutes that the page speaks of are counted in the browser, for every
+  email. So a code that a newer one ended is answered as a wrong one.
 - **SIGN-12** If the email cannot be sent, the code is deleted, the page
   says the email did not go out, and the try counts towards no limit.
+  When the browser still waits for an earlier code, the page says that this
+  one still works.
 - **SIGN-13** The code step cannot be opened without the email step.
 - **SIGN-14** When no email reaches an Owner, the developer can make a code
   on the server and give it to them by phone. No email has to have gone out
@@ -82,7 +86,8 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
   key, never as the code itself.
 - **SIGN-24** A button shows it is busy after the first tap, and a second
   tap sends nothing. So a double tap never spends two tries, and never
-  sends two emails.
+  sends two emails. When the answer gets lost on a weak signal, the same form
+  sent again goes on with the code already sent, and sends no second email.
 
 ## Staying signed in
 
@@ -131,7 +136,9 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
 
 - **SIGN-36** The sign-in page has one box, for a code or an email. What has
   an @ in it is an email and goes on to the emailed code; anything else is a
-  code of 8 letters, from an Owner or by phone (SIGN-14).
+  code of 8 letters, from an Owner or by phone (SIGN-14). An email that is
+  not whole, like one with nothing after the @, is a slip: the page says so,
+  and it counts nothing (SIGN-10).
 - **SIGN-37** An Owner adds a person with a name and a role. When the role
   is Owner, an email is needed too (SIGN-3).
 - **SIGN-38** An Owner cannot turn themselves off, so a business always has

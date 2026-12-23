@@ -25,7 +25,8 @@ const HEALTH = "/health/";
 // that opens a new connection.
 export const ANSWER_LIMIT = 6000;
 // How long a send may be on its way before its form is free again. The server never saves twice,
-// so a second tap after a send that was only slow does no harm.
+// and never emails a second code for one form, so a second tap after a send that was only slow does
+// no harm.
 export const SEND_LIMIT = 15000;
 
 const timers = new WeakMap();

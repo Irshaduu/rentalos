@@ -10,6 +10,7 @@ signs a person in; an email goes on to the page for the emailed code.
 <form class="card stack" method="post" action="{% url 'users:sign_in' %}">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
+  <input type="hidden" name="key" value="{{ key }}">
   {% include "components/field.html" with field=form.who %}
   <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Continue" %}</button>
 </form>
