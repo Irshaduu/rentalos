@@ -35,6 +35,9 @@ NOT_BUSINESS_MODELS = {
 #: any other model knows its branch, so a second branch changes no saved record.
 BUSINESS_WIDE_MODELS = {
     "businesses.Branch": "it is the branch itself",
+    "stock.Category": "every branch groups its items the same way",
+    "stock.Item": "one item for the whole business: its pieces are counted per godown (STOCK-2)",
+    "stock.PriceChange": "an item has one rent and one purchase price in the whole business",
 }
 
 #: The records that are never deleted while a record belongs to them (BUS-8).
