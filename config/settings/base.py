@@ -122,6 +122,10 @@ LANGUAGES = [("en", _("English"))]
 
 LOCALE_PATHS = [BASE_DIR / "locale"]
 
+# Indian dates and numbers on every screen: Django has none of its own for
+# English in India (docs/DESIGN.md, Numbers and dates).
+FORMAT_MODULE_PATH = ["apps.core.formats"]
+
 # India time for every date the system shows or stores as "today".
 TIME_ZONE = "Asia/Kolkata"
 
