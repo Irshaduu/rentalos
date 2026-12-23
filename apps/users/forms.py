@@ -100,6 +100,16 @@ class NewUserForm(PersonForm):
         error_messages={"invalid": _("Type the whole email, like name@example.com.")},
     )
 
+    def clean(self):
+        """For a role that never uses the email, the page hides its box (users.css). So an email
+        half typed for another role is dropped, and never refused where nobody sees why."""
+        typed = super().clean()
+        role = typed.get("role")
+        if role and not signs_in_by_email(role):
+            self.errors.pop("email", None)
+            typed["email"] = ""
+        return typed
+
 
 class EditUserForm(PersonForm):
     """A person's name, and their role among those that sign in with a code from an Owner. A

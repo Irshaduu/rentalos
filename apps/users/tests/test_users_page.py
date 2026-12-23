@@ -123,6 +123,23 @@ def test_sign_37_a_new_owner_needs_an_email_and_the_box_says_so(client, owner):
     assert people_of(owner.business).filter(user__email="divya@example.com").exists()
 
 
+def test_an_email_half_typed_for_another_role_is_never_refused(client, owner):
+    # The page hides the email's box for this role, so nobody would see why.
+    key = uuid.uuid7()
+
+    response = adds(client, key, role="office_staff", email="half@")
+
+    assert response.url == reverse("users:user", args=[key])
+    assert people_of(owner.business).get(pk=key).user.email == ""
+
+
+def test_an_owners_email_half_typed_is_refused_beside_its_box(client, owner):
+    refused = adds(client, role="owner", email="half@")
+
+    assert refused.status_code == 422
+    assert "Type the whole email, like name@example.com." in refused.text
+
+
 def test_an_email_of_another_user_is_refused_in_words(client, owner):
     refused = adds(client, role="owner", email=owner.user.email.upper())
 
