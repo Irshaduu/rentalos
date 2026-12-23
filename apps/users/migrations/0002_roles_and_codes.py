@@ -77,7 +77,11 @@ class Migration(migrations.Migration):
                 (
                     "kind",
                     models.CharField(
-                        choices=[("email", "Code by email"), ("from_owner", "Code from an Owner")],
+                        choices=[
+                            ("email", "Code by email"),
+                            ("from_owner", "Code from an Owner"),
+                            ("by_phone", "Code by phone"),
+                        ],
                         max_length=10,
                         verbose_name="kind",
                     ),
@@ -220,16 +224,16 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="signincode",
             constraint=models.UniqueConstraint(
-                condition=models.Q(("kind", "from_owner")),
+                condition=models.Q(("kind__in", ["from_owner", "by_phone"])),
                 fields=("code_hash",),
-                name="users_code_from_owner_once",
+                name="users_code_of_letters_once",
             ),
         ),
         migrations.AddConstraint(
             model_name="signincode",
             constraint=models.CheckConstraint(
                 condition=models.Q(
-                    models.Q(("kind", "email"), ("made_by__isnull", True)),
+                    models.Q(("kind__in", ["email", "by_phone"]), ("made_by__isnull", True)),
                     models.Q(("kind", "from_owner"), ("made_by__isnull", False)),
                     _connector="OR",
                 ),

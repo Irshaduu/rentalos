@@ -13,9 +13,9 @@ from django.views.debug import ExceptionReporter
 
 from apps.core.tests.at_once import at_once
 from apps.users.models import CodeKind, Role, SignInCode
-from apps.users.selectors import OWNER_CODE_LETTERS, plain_code, shown_code
+from apps.users.selectors import CODE_LETTERS, plain_code, shown_code
 from apps.users.services import (
-    check_owner_code,
+    check_letter_code,
     code_hash,
     make_sign_in_code,
     turn_off,
@@ -49,7 +49,7 @@ def test_sign_15_an_owner_makes_a_code_that_signs_one_person_in(person, owner):
     code, record = made(person, owner)
 
     assert (record.user, record.kind) == (person.user, CodeKind.FROM_OWNER)
-    assert authenticate(None, owner_code_secret=code) == person.user
+    assert authenticate(None, letter_code_secret=code) == person.user
 
 
 def test_sign_15_a_code_is_never_made_for_an_owner(owner):
@@ -75,13 +75,13 @@ def test_a_person_of_another_business_is_not_found(person):
 
 
 def test_sign_16_a_code_is_8_letters_with_no_vowel_and_nothing_like_a_digit(person, owner):
-    assert len(set(OWNER_CODE_LETTERS)) == 20
-    assert not set(OWNER_CODE_LETTERS) & set("AEIOUY0123456789")
+    assert len(set(CODE_LETTERS)) == 20
+    assert not set(CODE_LETTERS) & set("AEIOUY0123456789")
 
     for _ in range(30):
         code, _record = made(person, owner)
         assert len(code) == 8
-        assert set(code) <= set(OWNER_CODE_LETTERS)
+        assert set(code) <= set(CODE_LETTERS)
 
 
 def test_sign_16_a_code_shows_in_two_groups_of_4():
@@ -95,21 +95,21 @@ def test_sign_16_a_code_shows_in_two_groups_of_4():
 def test_sign_16_capitals_spaces_and_the_dash_never_matter(person, owner, typed):
     record = SignInCodeFactory(user=person.user, made_by=owner.user, code="BCDFGHJK")
 
-    assert check_owner_code(typed) == record
+    assert check_letter_code(typed) == record
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("typed", ["", "BCDF", "BCDFGHJKL", "ABCDFGHJ", "BCDFGHJ1", "anjali"])
 def test_sign_16_what_cannot_be_a_code_is_none(typed):
     assert plain_code(typed) is None
-    assert check_owner_code(typed) is None
+    assert check_letter_code(typed) is None
 
 
 def test_sign_17_a_code_works_once(person, owner):
     code, record = made(person, owner)
 
-    assert check_owner_code(code) == record
-    assert check_owner_code(code) is None
+    assert check_letter_code(code) == record
+    assert check_letter_code(code) is None
 
 
 @pytest.mark.parametrize(("minutes", "works"), [(9, True), (10, False)])
@@ -117,7 +117,7 @@ def test_sign_17_a_code_works_for_10_minutes(person, owner, minutes, works):
     code, record = made(person, owner)
     made_minutes_ago(record, minutes)
 
-    assert (check_owner_code(code) is not None) is works
+    assert (check_letter_code(code) is not None) is works
 
 
 def test_sign_17_a_new_code_ends_the_one_before_for_the_same_person_only(person, owner):
@@ -127,9 +127,9 @@ def test_sign_17_a_new_code_ends_the_one_before_for_the_same_person_only(person,
 
     second, _ = made(person, owner)
 
-    assert check_owner_code(first) is None
-    assert check_owner_code(second) is not None
-    assert check_owner_code(others) is not None
+    assert check_letter_code(first) is None
+    assert check_letter_code(second) is not None
+    assert check_letter_code(others) is not None
 
 
 def test_sign_17_an_ended_code_is_in_the_past_for_every_clock(person, owner, monkeypatch):
@@ -141,7 +141,7 @@ def test_sign_17_an_ended_code_is_in_the_past_for_every_clock(person, owner, mon
     just_before = record.created_at + timedelta(microseconds=1)
     monkeypatch.setattr("apps.users.services.timezone.now", lambda: just_before)
 
-    assert check_owner_code(first) is None
+    assert check_letter_code(first) is None
 
 
 def test_sign_18_the_same_tap_sent_twice_shows_no_second_code_and_keeps_the_first(person, owner):
@@ -151,7 +151,7 @@ def test_sign_18_the_same_tap_sent_twice_shows_no_second_code_and_keeps_the_firs
     assert made(person, owner, new_key) is None
 
     assert SignInCode.objects.count() == 1
-    assert check_owner_code(code) == record
+    assert check_letter_code(code) == record
 
 
 def test_a_key_sent_again_for_another_person_is_not_found(person, owner):
@@ -161,13 +161,13 @@ def test_a_key_sent_again_for_another_person_is_not_found(person, owner):
 
     with pytest.raises(Http404):
         made(other, owner, new_key)
-    assert check_owner_code(code) == record
+    assert check_letter_code(code) == record
 
 
 def test_sign_19_a_code_keeps_who_made_it_for_whom_and_when(person, owner):
     before = timezone.now()
     code, record = made(person, owner)
-    check_owner_code(code)
+    check_letter_code(code)
 
     record.refresh_from_db()
     assert (record.made_by, record.user) == (owner.user, person.user)
@@ -176,7 +176,7 @@ def test_sign_19_a_code_keeps_who_made_it_for_whom_and_when(person, owner):
 
 def test_sign_19_a_used_code_stays_as_it_was_when_a_new_one_is_made(person, owner):
     code, record = made(person, owner)
-    check_owner_code(code)
+    check_letter_code(code)
     record.refresh_from_db()
     ends_at = record.ends_at
 
@@ -188,7 +188,13 @@ def test_sign_19_a_used_code_stays_as_it_was_when_a_new_one_is_made(person, owne
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    ("kind", "has_maker"), [(CodeKind.EMAIL, True), (CodeKind.FROM_OWNER, False), ("sms", True)]
+    ("kind", "has_maker"),
+    [
+        (CodeKind.EMAIL, True),
+        (CodeKind.BY_PHONE, True),
+        (CodeKind.FROM_OWNER, False),
+        ("sms", True),
+    ],
 )
 def test_sign_19_postgresql_refuses_a_code_with_the_wrong_maker_or_kind(kind, has_maker):
     record = SignInCodeFactory.build(user=MembershipFactory().user, made_by=None, kind=kind)
@@ -203,13 +209,15 @@ def test_sign_19_postgresql_refuses_a_code_with_the_wrong_maker_or_kind(kind, ha
 def test_postgresql_never_keeps_one_code_for_two_people():
     SignInCodeFactory(code="BCDFGHJK")
 
-    with pytest.raises(IntegrityError, match="from_owner_once"), transaction.atomic():
+    with pytest.raises(IntegrityError, match="letters_once"), transaction.atomic():
         SignInCodeFactory(code="BCDFGHJK")
+    with pytest.raises(IntegrityError, match="letters_once"), transaction.atomic():
+        SignInCodeFactory(code="BCDFGHJK", kind=CodeKind.BY_PHONE, made_by=None)
 
 
 def test_sign_20_every_code_that_does_not_work_gets_the_same_answer(person, owner):
     used, _ = made(person, owner)
-    check_owner_code(used)
+    check_letter_code(used)
     ended, record = made(person, owner)
     made_minutes_ago(record, 11)
     off = MembershipFactory(business=owner.business, is_active=False).user
@@ -218,7 +226,7 @@ def test_sign_20_every_code_that_does_not_work_gets_the_same_answer(person, owne
 
     # Used, ended, for a person who is turned off, for an Owner, and never made.
     for code in [used, ended, "ZZZZZZZZ", "XXXXXXXX", "BBBBBBBB"]:
-        assert authenticate(None, owner_code_secret=code) is None
+        assert authenticate(None, letter_code_secret=code) is None
 
 
 def test_a_code_by_email_is_never_a_code_from_an_owner(owner):
@@ -231,7 +239,7 @@ def test_a_code_by_email_is_never_a_code_from_an_owner(owner):
         ends_at=now + timedelta(minutes=10),
     )
 
-    assert check_owner_code("BCDFGHJK") is None
+    assert check_letter_code("BCDFGHJK") is None
 
 
 @pytest.mark.django_db(transaction=True)
@@ -240,7 +248,7 @@ def test_sign_22_two_devices_with_one_code_at_the_same_moment_meet_at_a_lock():
     owner = MembershipFactory(owner=True, business=person.business)
     code, record = made(person, owner)
 
-    answers = at_once(lambda: check_owner_code(code), lambda: check_owner_code(code))
+    answers = at_once(lambda: check_letter_code(code), lambda: check_letter_code(code))
 
     assert record in answers
     assert None in answers
@@ -255,7 +263,7 @@ def test_sign_17_two_new_codes_at_the_same_moment_leave_one_that_works():
     for _ in range(5):
         answers = at_once(lambda: made(person, owner), lambda: made(person, owner))
 
-        working = [code for code, _record in answers if check_owner_code(code) is not None]
+        working = [code for code, _record in answers if check_letter_code(code) is not None]
         assert len(working) == 1
 
 
@@ -263,10 +271,10 @@ def test_sign_33_turning_a_person_off_ends_their_code_for_good(person, owner):
     code, _ = made(person, owner)
 
     turn_off(owner.business, person.pk, by=owner.user)
-    assert check_owner_code(code) is None
+    assert check_letter_code(code) is None
 
     turn_on(owner.business, person.pk)
-    assert check_owner_code(code) is None
+    assert check_letter_code(code) is None
 
 
 def broken(*args, **kwargs):
@@ -291,11 +299,11 @@ def test_sign_23_an_error_while_a_code_is_checked_shows_no_code_in_its_report(
     code, _ = made(person, owner)
 
     with pytest.raises(RuntimeError) as failed:
-        authenticate(None, owner_code_secret=code)
+        authenticate(None, letter_code_secret=code)
 
     # Django's authenticate, our backend, the service, and transaction.atomic around it.
     showing, functions = frames_that_show(code, failed)
-    assert "check_owner_code" in functions
+    assert "check_letter_code" in functions
     assert showing == []
 
 
@@ -322,7 +330,7 @@ def test_sign_23_a_failed_code_reaches_djangos_signal_masked():
 
     user_login_failed.connect(receiver)
     try:
-        authenticate(None, owner_code_secret="BCDF-GHJK")
+        authenticate(None, letter_code_secret="BCDF-GHJK")
         authenticate(None, sign_in_code_id=uuid.uuid7(), email_code_secret="123456")
     finally:
         user_login_failed.disconnect(receiver)

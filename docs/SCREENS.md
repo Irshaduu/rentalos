@@ -48,7 +48,7 @@ role's menu comes from this list. Who may do what on a screen:
 
 | Screen | Who opens it | What it is for | Step |
 |---|---|---|---|
-| Sign in | anyone signed out | Start using the system: an Owner with their email and the code sent to it, everyone else with a code from an Owner (`docs/rules/sign-in.md`) | 1 |
+| Sign in | anyone signed out | Start using the system: an Owner with their email and the code sent to it, everyone else with a code from an Owner; an Owner whom no email reaches, with a code by phone (`docs/rules/sign-in.md`) | 1 |
 | Users | Owner | Add a user with a role, change their name or role, turn one off or on, and make a sign-in code for a person | 1 |
 | Business details | Owner | What every paper prints at its top and foot | 1 |
 | Stock | every role | One card per category, with search | 3 |

@@ -22,12 +22,12 @@ from django.views.decorators.debug import sensitive_variables
 from apps.businesses.models import Branch, Business, Godown
 from apps.businesses.services import save_once
 from apps.core.text import tidy
-from apps.users.models import CodeKind, Membership, Role, SignInCode, User
+from apps.users.models import LETTER_KINDS, CodeKind, Membership, Role, SignInCode, User
 from apps.users.selectors import (
+    CODE_LENGTH,
+    CODE_LETTERS,
     CODE_TIME,
     LOCK_TIME,
-    OWNER_CODE_LENGTH,
-    OWNER_CODE_LETTERS,
     WRONG_CODES,
     is_locked,
     may_ask_for_code,
@@ -135,7 +135,7 @@ def turn_off(business, key, *, by):
     # when they are turned back on.
     membership.user.set_unusable_password()
     membership.user.save(update_fields=["password"])
-    _end_open_codes(membership.user)
+    _end_open_codes(SignInCode.objects.filter(user=membership.user))
     return membership
 
 
@@ -229,16 +229,26 @@ def code_hash(code):
     return salted_hmac("users.SignInCode", code, algorithm="sha256").hexdigest()
 
 
-def _end_open_codes(user, *, but=None):
-    """Ends every code of this person that was not used yet, but not the new one just made.
+@sensitive_variables()
+def _new_letter_code():
+    """8 letters, from the operating system's secure random source (SIGN-16)."""
+    return "".join(secrets.choice(CODE_LETTERS) for _place in range(CODE_LENGTH))
+
+
+def _end_open_codes(codes):
+    """Ends each of these codes that was not used yet.
 
     A code ends when it was made: in the past for every clock, so a device that types it
     at this very moment stays out.
     """
-    open_codes = SignInCode.objects.filter(user=user, used_at=None, ends_at__gt=timezone.now())
-    if but is not None:
-        open_codes = open_codes.exclude(pk=but.pk)
-    open_codes.update(ends_at=F("created_at"))
+    codes.filter(used_at=None, ends_at__gt=timezone.now()).update(ends_at=F("created_at"))
+
+
+def _end_the_one_before(record):
+    """A new code ends the one before of its own kind (SIGN-8, SIGN-14, SIGN-17). So a
+    stranger who asks for codes by email never ends the one an Owner got by phone."""
+    same_kind = SignInCode.objects.filter(user=record.user_id, kind=record.kind)
+    _end_open_codes(same_kind.exclude(pk=record.pk))
 
 
 def _lets_in(record):
@@ -247,7 +257,7 @@ def _lets_in(record):
     membership = membership_of(record.user)
     if membership is None:
         return False
-    return signs_in_by_email(membership.role) == (record.kind == CodeKind.EMAIL)
+    return signs_in_by_email(membership.role) == (record.kind != CodeKind.FROM_OWNER)
 
 
 @sensitive_variables()
@@ -279,39 +289,37 @@ def send_sign_in_code(email):
             created_at=now,
             ends_at=now + CODE_TIME,
         )
-        # A new code ends the one before (SIGN-8).
-        _end_open_codes(owner, but=record)
+        _end_the_one_before(record)
         _email_code(owner, code)
     return record
 
 
 @sensitive_variables()
-def remake_sign_in_code(email):
-    """A new value for the code an Owner's browser waits for, to give by phone (SIGN-14).
+def make_phone_code(email):
+    """A code for an Owner whom no email reaches, to give them by phone (SIGN-14).
 
-    For a day when email does not work: the Owner typed their email on the sign-in page,
-    but no code came. Their open code gets a new value, fresh tries and 10 more minutes.
-    It still works only in that browser, and spends no limit. Answers with the code and
-    its record, or None when the Owner has no open code.
+    8 letters, typed in the one box on any device. It asks nothing of the emails: none has
+    to have gone out, no limit of theirs counts, and a new one never ends it. Answers with
+    the code and its record, or None when no Owner who is turned on has this email.
     """
     owner = owner_by_email(email)
     if owner is None:
         return None
     with transaction.atomic():
-        now = timezone.now()
-        record = (
-            SignInCode.objects.select_for_update(no_key=True)
-            .filter(user=owner, kind=CodeKind.EMAIL, used_at=None, ends_at__gt=now)
-            .order_by("-created_at")
-            .first()
-        )
-        if record is None:
+        # Never beside a Turn off: read again after the lock, as when a code is emailed.
+        owner = User.objects.select_for_update(no_key=True).get(pk=owner.pk)
+        if membership_of(owner) is None:
             return None
-        code = _new_email_code()
-        record.code_hash = code_hash(code)
-        record.wrong_tries = 0
-        record.ends_at = now + CODE_TIME
-        record.save(update_fields=["code_hash", "wrong_tries", "ends_at"])
+        code = _new_letter_code()
+        now = timezone.now()
+        record = SignInCode.objects.create(
+            user=owner,
+            kind=CodeKind.BY_PHONE,
+            code_hash=code_hash(code),
+            created_at=now,
+            ends_at=now + CODE_TIME,
+        )
+        _end_the_one_before(record)
     return code, record
 
 
@@ -389,7 +397,7 @@ def make_sign_in_code(business, key, new_key, *, by):
         raise ValidationError(_("This person is turned off. Turn them on first."))
     if signs_in_by_email(current.role):
         raise ValidationError(_("An Owner signs in with their own email, never with this code."))
-    code = "".join(secrets.choice(OWNER_CODE_LETTERS) for _place in range(OWNER_CODE_LENGTH))
+    code = _new_letter_code()
     now = timezone.now()
     record, made = save_once(
         SignInCode(
@@ -405,16 +413,15 @@ def make_sign_in_code(business, key, new_key, *, by):
     )
     if not made:
         return None
-    # A new code ends the one before (SIGN-17).
-    _end_open_codes(person, but=record)
+    _end_the_one_before(record)
     return code, record
 
 
 @sensitive_variables()
 @transaction.atomic
-def check_owner_code(typed):
-    """The record of this code from an Owner, when it lets a device in now; otherwise
-    None, whatever the reason (SIGN-20). The right code is used up.
+def check_letter_code(typed):
+    """The record of this code of 8 letters, from an Owner or by phone, when it lets a
+    device in now; otherwise None, whatever the reason (SIGN-20). The right code is used up.
 
     It is found by its hash, under a lock: two devices that type one code at the same
     moment meet there, and the second finds it used (SIGN-22).
@@ -425,7 +432,7 @@ def check_owner_code(typed):
     now = timezone.now()
     record = (
         SignInCode.objects.select_for_update(no_key=True)
-        .filter(kind=CodeKind.FROM_OWNER, code_hash=code_hash(code), used_at=None, ends_at__gt=now)
+        .filter(kind__in=LETTER_KINDS, code_hash=code_hash(code), used_at=None, ends_at__gt=now)
         .first()
     )
     # The person is read after the lock, so one turned off by now stays out.

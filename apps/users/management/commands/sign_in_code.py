@@ -1,6 +1,6 @@
-"""For a day when email does not work: a code the developer gives an Owner by phone (SIGN-14).
+"""For an Owner whom no email reaches: a code the developer gives them by phone (SIGN-14).
 
-Run on the server, after the Owner has typed their email on the sign-in page:
+Run on the server. The Owner types the code in the box of the sign-in page, on any device:
 
     uv run python manage.py sign_in_code anjali@example.com
 """
@@ -9,27 +9,25 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 from django.utils.formats import time_format
 
-from apps.users.services import remake_sign_in_code
+from apps.users.selectors import shown_code
+from apps.users.services import make_phone_code
 
 
 class Command(BaseCommand):
-    help = "Makes a sign-in code for an Owner whose browser waits for one, to give by phone."
+    help = "Makes a sign-in code for an Owner whom no email reaches, to give by phone."
 
     def add_arguments(self, parser):
-        parser.add_argument("email", help="The Owner's email, as typed on the sign-in page.")
+        parser.add_argument("email", help="The email the Owner signs in with.")
 
     def handle(self, *args, email, **options):
-        made = remake_sign_in_code(email)
+        made = make_phone_code(email)
         if made is None:
-            raise CommandError(
-                "This Owner has no open code. Ask them to type their email on the sign-in "
-                "page first, then run this again."
-            )
+            raise CommandError("No Owner who is turned on has this email.")
         code, record = made
-        # When it was asked for, so you can check that it is the Owner's own browser.
-        asked = time_format(timezone.localtime(record.created_at))
         ends = time_format(timezone.localtime(record.ends_at))
+        # Whoever types it gets in as the Owner, so the call goes out from the developer.
         self.stdout.write(
-            f"Code {code}, for the browser that asked at {asked}. It works until {ends}.\n"
-            "Give it to the Owner by phone, never by email or chat."
+            f"Code {shown_code(code)}. It works once, on any device, until {ends}.\n"
+            "Call the Owner on the number you know and read it to them. Never send it by "
+            "email or chat, and never give it to someone who called you."
         )

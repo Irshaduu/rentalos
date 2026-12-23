@@ -112,7 +112,7 @@ the code (models, functions, files, addresses) and in the docs.
 | Staff | | | People who work for the business: setup crew, service boys, godown workers. Most never sign in. Release 2. Django's own `is_staff` only lets a person into the Django admin; it never means staff |
 | Service staff | | | Catering boys or service boys sent to an event |
 | Sign in | | log in | Start using the system |
-| Sign-in code | `SignInCode` | password, PIN | A code that lets one device in, once: sent to an Owner's email, or made by an Owner for one person on the Users screen (`docs/rules/sign-in.md`) |
+| Sign-in code | `SignInCode` | password, PIN | A code that lets one device in, once: sent to an Owner's email, made by an Owner for one person on the Users screen, or made by the developer for an Owner whom no email reaches, a code by phone (`docs/rules/sign-in.md`) |
 | Sign out | | log out | End the session on this device |
 | Turn off | | delete, block | Stop a person's use of the system: every device of theirs is signed out, and no code works for them. Their past work stays. Turn on lets them use it again, with a new code |
 | Start page | | home page | Where a person lands after signing in, and where a state page's button leads: Home, once it is built; until then, the first part that is live (`docs/SCREENS.md`) |
