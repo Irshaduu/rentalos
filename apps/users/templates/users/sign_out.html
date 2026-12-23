@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n static icons %}
+{% comment %}
+Sign out asks first, because a new code is then needed (SIGN-30). Only its own button, a POST,
+signs out (SIGN-31).
+{% endcomment %}
+{% block title %}{% translate "Sign out" %}{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'users/users.css' %}">{% endblock %}
+{% block body %}
+<main class="sign-in">
+  <form class="confirm" method="post" action="{% url 'users:sign_out' %}">
+    {% csrf_token %}
+    <span class="confirm__sign" aria-hidden="true">{% icon "log-out" %}</span>
+    <h1 class="confirm__title">{% translate "Sign out of this device?" %}</h1>
+    <p class="confirm__text">{% if perms.users.sign_in_by_email %}{% translate "To sign in again, you need a new code from your email." %}{% else %}{% translate "To sign in again, you need a new code from the Owner." %}{% endif %}</p>
+    <div class="confirm__actions">
+      <a class="btn" href="{% url 'users:start' %}">{% translate "Stay" %}</a>
+      <button class="btn btn--primary" type="submit">{% translate "Sign out" %}</button>
+    </div>
+  </form>
+</main>
+{% endblock %}

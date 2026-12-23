@@ -1,6 +1,8 @@
 """Sends a visitor to sign in first, gives each request its business, guards every page
 by its mark (ADR-0020), and keeps signed-in pages out of the browser's cache."""
 
+from urllib.parse import urlsplit
+
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.middleware import LoginRequiredMiddleware
@@ -10,7 +12,8 @@ from django.urls import reverse
 from django.utils.cache import add_never_cache_headers
 from django.utils.translation import gettext_lazy as _
 
-from apps.users.selectors import may_open, membership_of
+from apps.core.htmx import whole_page_to
+from apps.users.selectors import may_open, membership_of, on_this_site
 from apps.users.services import note_visit
 
 
@@ -22,6 +25,9 @@ def to_sign_in(request):
 
     A page of the Django admin goes to the admin's own sign-in page, the only one that
     takes the developer's password (SIGN-34).
+
+    An ask from inside a page (htmx) sends the whole page to sign in, never just a part of
+    it, and back to that page after it, not to the part it asked for (SIGN-29).
     """
     if request.method == "POST":
         messages.warning(
@@ -29,7 +35,18 @@ def to_sign_in(request):
             _("You were signed out, so your last change was not saved. Sign in, then do it again."),
         )
     login_url = reverse("admin:login") if in_the_admin(request) else None
-    return redirect_to_login(request.get_full_path(), login_url)
+    back_to = request.get_full_path()
+    if request.headers.get("HX-Request") == "true":
+        back_to = page_behind(request)
+    return whole_page_to(request, redirect_to_login(back_to, login_url).url)
+
+
+def page_behind(request):
+    """The page that htmx asked from, as a path of this site; the start page when it is not
+    one."""
+    page = request.headers.get("HX-Current-URL", "")
+    parts = urlsplit(page if on_this_site(request, page) else "")
+    return (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
 
 
 def in_the_admin(request):

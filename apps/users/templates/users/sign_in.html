@@ -1,0 +1,16 @@
+{% extends "users/sign_in_layout.html" %}
+{% load i18n %}
+{% comment %}
+Sign in: one page and one box for every role (SIGN-1, SIGN-36). A code from an Owner, or by phone,
+signs a person in; an email goes on to the page for the emailed code.
+{% endcomment %}
+{% block title %}{% translate "Sign in" %}{% endblock %}
+{% block heading %}{% translate "Sign in" %}{% endblock %}
+{% block card %}
+<form class="card stack" method="post" action="{% url 'users:sign_in' %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% include "components/field.html" with field=form.who %}
+  <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Continue" %}</button>
+</form>
+{% endblock %}

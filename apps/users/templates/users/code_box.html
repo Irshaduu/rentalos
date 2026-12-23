@@ -1,0 +1,22 @@
+{% extends "box_page.html" %}
+{% load i18n static icons %}
+{% comment %}
+A new code for one person, shown this once (SIGN-18). Whoever types it first gets in, so the card
+says who it is for. Send it and Copy it show only where the browser can do them (share.js).
+{% endcomment %}
+{% block title %}{% translate "Sign-in code" %}{% endblock %}
+{% block page_name %}{% translate "Sign-in code" %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'users/users.css' %}">{% endblock %}
+{% block page_js %}<script src="{% static 'js/share.js' %}" type="module"></script>{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% translate "Sign-in code" as title %}{% url "users:users" as back %}
+{% include "components/box_head.html" with under=person.user.shown_name %}
+{% blocktranslate asvar message with until=ends_at|time %}Your sign-in code is {{ code }}. It works once, until {{ until }}. Type it at {{ sign_in_address }} and never share it.{% endblocktranslate %}
+<div class="stack code-card">
+  <p class="code-shown" id="code">{{ code }}</p>
+  <p>{% blocktranslate with name=person.user.shown_name until=ends_at|time %}It works once, until {{ until }}, and is not shown again. Give it only to {{ name }}: whoever types it first gets in.{% endblocktranslate %}</p>
+  <button class="btn btn--primary btn--large btn--block" type="button" hidden data-share="share" data-share-text="{{ message }}" data-failed="{% translate 'It was not sent. Copy it, or read it out.' %}">{% icon "share-2" %}{% translate "Send it" %}</button>
+  <button class="btn btn--large btn--block" type="button" hidden data-share="copy" data-share-text="{{ message }}" data-done="{% translate 'Copied. Paste it in a message.' %}" data-failed="{% translate 'It was not copied. Read it out instead.' %}">{% icon "copy" %}{% translate "Copy it" %}</button>
+  <p class="page-head__sub" role="status" data-share-said></p>
+</div>
+{% endpartialdef %}{% endblock %}

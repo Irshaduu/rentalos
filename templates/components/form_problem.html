@@ -1,0 +1,5 @@
+{% load icons %}
+{% comment %}Why a form was refused as a whole, when no one box is to blame.{% endcomment %}
+{% for reason in form.non_field_errors %}
+  <div class="notice notice--danger" role="alert">{% icon "circle-alert" %}<p class="notice__text">{{ reason }}</p></div>
+{% endfor %}

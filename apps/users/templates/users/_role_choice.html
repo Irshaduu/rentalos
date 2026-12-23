@@ -1,0 +1,9 @@
+{% load i18n icons %}
+{% comment %}The roles as buttons, for the two forms of a person.{% endcomment %}
+<fieldset class="choice-field"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+  <legend class="field__label">{{ field.label }}</legend>
+  <div class="choices">
+    {% for radio in field %}<label class="choices__one">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}
+  </div>
+  {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}
+</fieldset>

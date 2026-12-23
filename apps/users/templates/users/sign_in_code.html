@@ -1,0 +1,17 @@
+{% extends "users/sign_in_layout.html" %}
+{% load i18n %}
+{% comment %}
+The 6 digits from an Owner's email. Every email gets this same page, so it never tells who is an
+Owner (SIGN-4). A wrong code stays in its box, so one wrong digit can be fixed (SIGN-11).
+{% endcomment %}
+{% block title %}{% translate "Check your email" %}{% endblock %}
+{% block heading %}{% translate "Check your email" %}{% endblock %}
+{% block card %}
+<form class="card stack" method="post" action="{% url 'users:sign_in_code' %}">
+  {% csrf_token %}
+  <p>{% blocktranslate %}If <strong>{{ email }}</strong> belongs to an Owner, a 6-digit code is on its way.{% endblocktranslate %}</p>
+  {% include "components/field.html" with field=form.code %}
+  <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Sign in" %}</button>
+  <a class="btn btn--quiet" href="{% url 'users:sign_in' %}">{% translate "Send it again, or use another email" %}</a>
+</form>
+{% endblock %}

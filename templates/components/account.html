@@ -1,0 +1,25 @@
+{% load i18n icons %}
+{% comment %}
+Who is signed in, and a tap opens Sign out, and for the Owner also Users. `place` is sidebar or
+phone, because each page holds both and app.css shows one of them. The rows come from
+apps/users/menu.py: only those whose page lets this person in.
+{% endcomment %}
+<details class="account{% if place == 'phone' %} account--phone{% endif %}">
+  <summary class="account__toggle">
+    <span class="avatar{% if place != 'phone' %} avatar--large{% endif %}" aria-hidden="true">{{ name|first|upper }}</span>
+    {% if place == "phone" %}
+      <span class="sr-only">{% blocktranslate %}Menu for {{ name }}, {{ role }}{% endblocktranslate %}</span>
+    {% else %}
+      <span class="account__who"><span class="account__role">{{ role }}</span><span class="account__name">{{ name }}</span></span>
+      <span class="account__chevron">{% icon "chevron-down" %}</span>
+    {% endif %}
+  </summary>
+  <div class="account__menu{% if place == 'phone' %} menu-panel{% endif %}">
+    {% if place == "phone" %}<div class="account__menu-who"><span class="account__role">{{ role }}</span><span class="account__name">{{ name }}</span></div>{% endif %}
+    <ul class="menu__list" role="list">
+      {% for row in menu.account %}
+        <li><a class="menu__link" href="{{ row.address }}"{% if row.lit %} aria-current="page"{% endif %}>{% icon row.icon %}{{ row.word }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</details>

@@ -1,0 +1,75 @@
+/*
+ * The sign-in pages and the Users screen (docs/DESIGN.md, The screens).
+ * Needs tokens.css, base.css and components.css first.
+ */
+
+@layer page {
+  /* One card alone in the middle of the screen: signing in, and signing out */
+  .sign-in {
+    display: grid;
+    min-height: 100dvh;
+    padding: calc(var(--safe-top) + var(--space-8)) max(var(--page-gutter), var(--safe-right))
+      var(--space-8) max(var(--page-gutter), var(--safe-left));
+    place-items: center;
+  }
+
+  .sign-in__card {
+    display: grid;
+    gap: var(--space-5);
+    width: 100%;
+    max-width: var(--confirm-width);
+  }
+
+  .sign-in__card > * {
+    min-width: 0;
+  }
+
+  .sign-in__card h1 {
+    text-align: center;
+  }
+
+  .sign-in__card strong {
+    overflow-wrap: anywhere;
+  }
+
+  .sign-in__mark {
+    display: grid;
+    place-items: center;
+    width: var(--tile-size);
+    height: var(--tile-size);
+    margin-inline: auto;
+    border-radius: var(--radius-lg);
+    background: var(--color-gold);
+    color: var(--color-on-gold);
+  }
+
+  .sign-in__mark .icon {
+    width: var(--tile-line);
+    height: var(--tile-line);
+    stroke-width: var(--mark-stroke);
+  }
+
+  /* The code from an Owner, shown once: big enough to read out on a call */
+  .code-shown {
+    padding: var(--space-5) var(--space-2);
+    border-radius: var(--radius-lg);
+    background: var(--color-brand-soft);
+    font-family: var(--font-display);
+    font-size: clamp(var(--text-24), 11cqi, var(--text-40));
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-wide);
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .code-card {
+    container-type: inline-size;
+  }
+
+  /* The email's box stands there only for a role that signs in by email. A
+     browser that cannot tell (no :has) always shows it. */
+  .user-form:has(input[type="radio"]):not(:has([data-by-email]:checked)) .user-form__email {
+    display: none;
+  }
+}

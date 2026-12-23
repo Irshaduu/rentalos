@@ -1,0 +1,9 @@
+{% load i18n icons %}
+{% comment %}
+The top of every box: its title, a line under it, and the way to close it. `back` is the page it
+opens over, where Close leads when the box is a page of its own.
+{% endcomment %}
+<div class="box__head">
+  <div class="box__title"><h2 id="box-title">{{ title }}</h2>{% if under %}<p class="page-head__sub">{{ under }}</p>{% endif %}</div>
+  <a class="btn btn--icon" href="{{ back }}" aria-label="{% translate 'Close' %}" data-box-close>{% icon "x" %}</a>
+</div>

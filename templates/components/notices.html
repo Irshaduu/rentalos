@@ -1,0 +1,11 @@
+{% load icons %}
+{% comment %}
+The answer to what just happened, at the top of the page, until the next page. An error or a
+warning is read out at once; the others wait their turn.
+{% endcomment %}
+{% for message in messages %}
+  <div class="notice{% if message.level_tag == 'error' %} notice--danger{% elif message.level_tag != 'info' %} notice--{{ message.level_tag }}{% endif %} main__notice" role="{% if message.level_tag == 'error' or message.level_tag == 'warning' %}alert{% else %}status{% endif %}">
+    {% if message.level_tag == "success" %}{% icon "circle-check" %}{% elif message.level_tag == "warning" %}{% icon "triangle-alert" %}{% elif message.level_tag == "error" %}{% icon "circle-alert" %}{% else %}{% icon "info" %}{% endif %}
+    <p class="notice__text">{{ message }}</p>
+  </div>
+{% endfor %}

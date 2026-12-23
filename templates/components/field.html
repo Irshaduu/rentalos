@@ -1,0 +1,11 @@
+{% load icons %}
+{% comment %}
+One box of a form: its label, the box, and its error or its hint under it. Django gives the box
+its aria-invalid and aria-describedby, which name the two lines below by these ids.
+{% endcomment %}
+<div class="field{% if extra %} {{ extra }}{% endif %}">
+  <label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {{ field }}
+  {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}
+  {% if field.help_text %}<p class="field__hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
+</div>

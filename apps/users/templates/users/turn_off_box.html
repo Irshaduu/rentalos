@@ -1,0 +1,19 @@
+{% extends "box_page.html" %}
+{% load i18n %}
+{% comment %}Asks before a person is turned off, because every device of theirs is signed out (SIGN-33).{% endcomment %}
+{% block title %}{% translate "Turn off" %}{% endblock %}
+{% block page_name %}{% translate "Turn off" %}{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% blocktranslate asvar title with name=person.user.shown_name %}Turn off {{ name }}?{% endblocktranslate %}
+{% url "users:user" person.pk as back %}
+{% include "components/box_head.html" with under=person.get_role_display %}
+{% url "users:turn_off" person.pk as address %}
+<form class="sections" id="turn-off" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+  {% csrf_token %}
+  <p>{% translate "They are signed out on every device, and no code works for them. Their past work stays. You can turn them on again." %}</p>
+  <div class="button-row">
+    <a class="btn btn--large" href="{{ back }}" hx-get="{{ back }}" hx-target="#box">{% translate "Keep them on" %}</a>
+    <button class="btn btn--danger btn--large" type="submit">{% translate "Turn off" %}</button>
+  </div>
+</form>
+{% endpartialdef %}{% endblock %}

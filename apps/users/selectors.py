@@ -5,6 +5,7 @@ from datetime import timedelta
 from django.db.models import Count, Max
 from django.db.models.functions import Lower
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from apps.users.models import CodeKind, Membership, SignInCode, User
 from apps.users.roles import permissions_of
@@ -21,6 +22,14 @@ WRONG_CODES = 5
 CODE_GAP = timedelta(minutes=1)
 CODE_HOUR = timedelta(hours=1)
 CODES_PER_HOUR = 3
+
+#: A browser that types 5 wrong codes of 8 letters in 15 minutes waits (SIGN-21).
+WRONG_CODES_ON_A_BROWSER = 5
+WRONG_CODE_TIME = timedelta(minutes=15)
+
+#: The longest address kept while a person signs in. It waits in the session, which anyone may
+#: start, so nobody fills the database with it.
+NEXT_MAX_LENGTH = 500
 
 #: A code from an Owner, or by phone: 8 letters from 20, with no vowels and nothing that
 #: looks like a digit, as RFC 8628 gives it (SIGN-14, SIGN-16).
@@ -141,6 +150,11 @@ def tries_left(sign_in_code):
     return max(0, WRONG_CODES - sign_in_code.wrong_tries)
 
 
+def email_code_tries_left(sign_in_code_id):
+    """tries_left() for the code by email that a browser waits for, found by its key."""
+    return tries_left(SignInCode.objects.filter(pk=sign_in_code_id, kind=CodeKind.EMAIL).first())
+
+
 def plain_code(typed):
     """The 8 letters of a code from an Owner or by phone, however they were typed: capitals,
     spaces and dashes never matter (SIGN-16). None when it cannot be one."""
@@ -154,3 +168,43 @@ def shown_code(code):
     """A code of 8 letters as it is shown: two groups of 4, like BCDF-GHJK (SIGN-16)."""
     half = CODE_LENGTH // 2
     return f"{code[:half]}-{code[half:]}"
+
+
+# ---------------------------------------------------------------------------
+# The sign-in pages
+
+
+def on_this_site(request, address):
+    """Whether this address is on this site, so going there never sends a person to another
+    one (SIGN-27, SIGN-29)."""
+    return url_has_allowed_host_and_scheme(
+        address, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    )
+
+
+def next_page(request, asked):
+    """The page a person first asked for, to open after signing in: a path of this site, short
+    enough to keep. Empty for anything else, which then opens the start page (SIGN-27)."""
+    if not asked.startswith("/") or len(asked) > NEXT_MAX_LENGTH:
+        return ""
+    return asked if on_this_site(request, asked) else ""
+
+
+def wait_ends_at(times, limit, within):
+    """When a wait ends: the moment fewer than `limit` of these times are left in the last
+    `within`. None when fewer are already (SIGN-10, SIGN-21)."""
+    now = timezone.now()
+    recent = sorted(time for time in times if now - time < within)
+    if len(recent) < limit:
+        return None
+    # The oldest ones leave first. When this one leaves, fewer than the limit are left.
+    return recent[-limit] + within
+
+
+def shown_until(moment):
+    """When a wait ends, as a page says it: in India time, rounded up to the next whole minute,
+    so trying again after that time always works."""
+    local = timezone.localtime(moment)
+    if local.second or local.microsecond:
+        local = local.replace(second=0, microsecond=0) + timedelta(minutes=1)
+    return local
