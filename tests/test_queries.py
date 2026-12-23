@@ -187,6 +187,34 @@ def test_a_lock_alone_and_a_join_alone_pass():
     assert locks_and_joins('Item.objects.select_related("category").get(pk=1)') == []
 
 
+def plain_locks(source):
+    """The lines that lock rows without no_key=True. A plain lock also stops a save that only
+    links to the row, and then two saves can stop each other for good (ADR-0021)."""
+    return [
+        node.lineno
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "select_for_update"
+        and not any(
+            word.arg == "no_key" and isinstance(word.value, ast.Constant) and word.value.value
+            for word in node.keywords
+        )
+    ]
+
+
+def test_every_lock_leaves_the_links_to_its_rows_free():
+    found = {str(path): plain_locks(path.read_text(encoding="utf-8")) for path in scanned_files()}
+
+    assert {name: lines for name, lines in found.items() if lines} == {}
+
+
+def test_a_plain_lock_is_caught_and_one_with_no_key_passes():
+    assert plain_locks("Item.objects.select_for_update().get(pk=1)") == [1]
+    assert plain_locks("Item.objects.select_for_update(no_key=False).get(pk=1)") == [1]
+    assert plain_locks("Item.objects.select_for_update(no_key=True).get(pk=1)") == []
+
+
 def test_bus_5_every_query_in_the_apps_asks_for_its_business_and_its_branch():
     files = scanned_files()
     # A floor, so a scan that read nothing cannot pass for clean.
@@ -210,7 +238,7 @@ def test_bus_5_every_query_in_the_apps_asks_for_its_business_and_its_branch():
 def test_the_scan_reads_the_files_with_queries_and_leaves_out_the_rest():
     names = {str(path.relative_to(APPS).as_posix()) for path in scanned_files()}
 
-    assert {"businesses/models.py", "businesses/constraints.py", "users/middleware.py"} <= names
+    assert {"businesses/models.py", "stock/selectors.py", "users/middleware.py"} <= names
     assert "users/admin.py" not in names
     assert not [name for name in names if "/tests/" in name or "/migrations/" in name]
 
