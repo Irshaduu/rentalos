@@ -53,20 +53,14 @@ def make_categories(business):
 
 @contextmanager
 def _name_refused_beside_its_box():
-    """Two people can type one name at the same moment. The check before saving then finds
-    nothing, and PostgreSQL refuses the second."""
+    """Two people can type one name at the same moment. The model's check before saving then
+    finds nothing, and PostgreSQL refuses the second."""
     try:
         yield
     except IntegrityError as error:
         if error.__cause__.diag.constraint_name != "stock_item_name_once":
             raise
         raise ValidationError({"name": NAME_TAKEN}) from None
-
-
-def _refuse_a_taken_name(business, key, name):
-    same = Item.objects.for_business(business).filter(name__iexact=name).exclude(pk=key)
-    if same.exists():
-        raise ValidationError({"name": NAME_TAKEN})
 
 
 @_name_refused_beside_its_box()
@@ -77,13 +71,11 @@ def add_item(business, branch, key, by, *, name, category, rent, pieces, purchas
     Answers with the item and whether this call saved it: the same form sent twice adds one
     item, and counts its pieces once. With no pieces yet, there is no count to write.
     """
-    name = tidy(name)
-    _refuse_a_taken_name(business, key, name)
     item, saved_now = save_once(
         Item(
             id=key,
             business=business,
-            name=name,
+            name=tidy(name),
             category=category,
             rent=rent,
             purchase_price=purchase_price,
@@ -120,8 +112,6 @@ def edit_item(business, key, by, *, changes):
     old = {price: getattr(item, price) for price in Price.values}
     for column, value in changes.items():
         setattr(item, column, tidy(value) if column == "name" else value)
-    if "name" in changes:
-        _refuse_a_taken_name(business, key, item.name)
     item.full_clean()
     item.save(update_fields=list(changes))
 

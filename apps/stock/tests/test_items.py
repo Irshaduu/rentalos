@@ -180,19 +180,35 @@ def test_stock_3_two_people_who_add_one_name_at_the_same_moment():
     assert pieces_owned(branch.business, branch, [item]) == {item.pk: 5}
 
 
-def test_stock_3_an_edit_that_meets_another_save_is_refused_beside_its_box(
-    business, person, monkeypatch
+@pytest.fixture
+def rename(business, person):
+    """Gives a new item this name, as its form does."""
+    item = ItemFactory(business=business)
+    return lambda name: edit_item(business, item.pk, person, changes={"name": name})
+
+
+@pytest.mark.parametrize("way", ["add", "rename"])
+def test_stock_3_a_name_taken_just_after_the_check_is_refused_beside_its_box(
+    business, monkeypatch, request, way
 ):
+    send = request.getfixturevalue(way)
     ItemFactory(business=business, name="Chafing dish")
-    item = ItemFactory(business=business, name="Tray")
-    # The other save came just after both checks.
-    monkeypatch.setattr("apps.stock.services._refuse_a_taken_name", lambda *args: None)
-    monkeypatch.setattr(Item, "full_clean", lambda self: None)
+    # The other save came after the check, so only PostgreSQL sees it.
+    monkeypatch.setattr(Item, "full_clean", lambda self, **options: None)
 
     with pytest.raises(ValidationError) as refused:
-        edit_item(business, item.pk, person, changes={"name": "chafing dish"})
+        send(name="chafing dish")
 
     assert list(refused.value.message_dict) == ["name"]
+
+
+def test_stock_3_a_taken_name_and_a_wrong_rent_are_said_together(add):
+    add()
+
+    with pytest.raises(ValidationError) as refused:
+        add(rent=Decimal("0"))
+
+    assert set(refused.value.message_dict) == {"name", "rent"}
 
 
 def names(items):
