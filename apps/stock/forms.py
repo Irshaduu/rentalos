@@ -80,11 +80,6 @@ class EditItemForm(ChangeForm, ItemForm):
                 "were made with."
             )
 
-    def category_as_opened(self):
-        """The hidden box with the category the page opened with. The template writes the
-        categories one by one, so Django does not add it by itself."""
-        return self["category"].as_hidden(only_initial=True)
-
 
 class CountForm(forms.Form):
     """Pieces in or out, with why (STOCK-7). The page shows only the reasons of the picked way

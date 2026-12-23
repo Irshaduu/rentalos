@@ -68,3 +68,13 @@ def test_a_change_is_what_this_person_changed_not_how_the_page_differs_from_the_
 
     assert form.is_valid()
     assert form.changes() == {"name": "Chafing dish, 8 litre"}
+
+
+def test_a_box_written_by_hand_has_the_same_hidden_value_as_one_that_django_writes():
+    form = RentForm(initial={"name": "Chafing dish", "rent": Decimal("350")})
+
+    hidden = form.as_opened()
+
+    assert list(hidden) == ["name", "rent"]
+    assert 'name="initial-name" value="Chafing dish"' in hidden["name"]
+    assert all(hidden[box.name] in str(box) for box in form)

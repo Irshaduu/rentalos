@@ -40,8 +40,3 @@ class EditCustomerForm(ChangeForm, CustomerForm):
     def __init__(self, *args, customer, **kwargs):
         opened_with = {name: getattr(customer, name) for name in self.base_fields}
         super().__init__(*args, initial=opened_with, **kwargs)
-
-    def kind_as_opened(self):
-        """The hidden box with the kind the page opened with. The template writes the kinds one
-        by one, so Django does not add it by itself."""
-        return self["kind"].as_hidden(only_initial=True)
