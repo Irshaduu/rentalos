@@ -5,12 +5,16 @@ test_owner_codes.py). Here: what each page says, and what a browser is told.
 """
 
 import re
+import sys
+import uuid
 from datetime import datetime, timedelta
 
 import pytest
 from django.conf import settings
 from django.core import mail
+from django.core.signals import got_request_exception
 from django.utils import timezone
+from django.views.debug import ExceptionReporter
 
 from apps.users.models import Role
 from apps.users.selectors import next_page, shown_until, wait_ends_at
@@ -344,6 +348,24 @@ def test_sign_27_a_person_goes_to_the_page_they_first_asked_for(client, owner):
     assert page_of(response) == "/users/"
 
 
+def test_sign_27_a_code_of_letters_opens_the_page_first_asked_for_too(client):
+    SignInCodeFactory()
+
+    response = types(client, "BCDFGHJK", next="/users/")
+
+    assert response.redirect_chain[0][0] == "/users/"
+
+
+def test_sign_27_the_page_asked_for_is_kept_when_a_code_stops_working(client, owner):
+    types(client, EMAIL, next="/users/")
+
+    for _try in range(5):
+        response = types_digits(client, wrong_digits())
+
+    assert page_of(response) == SIGN_IN
+    assert 'name="next" value="/users/"' in response.text
+
+
 def test_sign_27_with_no_page_asked_for_it_is_the_start_page(client):
     code = SignInCodeFactory()
 
@@ -414,6 +436,72 @@ def test_a_wait_ends_when_the_oldest_try_no_longer_counts(clock):
 def test_a_wait_is_said_in_whole_minutes_that_always_work(clock):
     assert shown_until(clock.now).strftime("%H:%M:%S") == "14:44:00"
     assert shown_until(clock.now.replace(second=0)).strftime("%H:%M:%S") == "14:43:00"
+
+
+# ---------------------------------------------------------------------------
+# An error report never shows a code (SIGN-23)
+
+
+def broken(*args, **kwargs):
+    raise RuntimeError("It broke.")
+
+
+@pytest.fixture
+def report_of(client):
+    """What the report of the error that this POST ends in shows: each function on the way with
+    its values, and what was sent."""
+    client.raise_request_exception = False
+    reports = []
+
+    def write(sender, request, **kwargs):
+        report = ExceptionReporter(request, *sys.exc_info()).get_traceback_data()
+        shown = [(frame["function"], frame["vars"]) for frame in report["frames"]]
+        reports.append(str([shown, report["filtered_POST_items"]]))
+
+    def post(address, typed=None):
+        got_request_exception.connect(write)
+        try:
+            assert client.post(address, typed).status_code == 500
+        finally:
+            got_request_exception.disconnect(write)
+        return reports[-1]
+
+    return post
+
+
+def test_sign_23_an_error_while_a_code_of_letters_is_typed_never_shows_it(report_of, monkeypatch):
+    monkeypatch.setattr("apps.users.views.authenticate", broken)
+
+    report = report_of(SIGN_IN, {"who": "BCDF-GHJK"})
+
+    assert "_with_letter_code" in report
+    assert "BCDF" not in report
+
+
+def test_sign_23_an_error_while_6_digits_are_typed_never_shows_them(
+    client, owner, report_of, monkeypatch
+):
+    types(client, EMAIL)
+    monkeypatch.setattr("apps.users.views.authenticate", broken)
+
+    report = report_of(CODE, {"code": "482915"})
+
+    assert "sign_in_code" in report
+    # With its quotes, because an object's address in a report may hold any digits.
+    assert "'482915'" not in report
+
+
+def test_sign_23_an_error_while_a_made_code_is_shown_never_shows_it(client, report_of, monkeypatch):
+    owner = MembershipFactory(owner=True)
+    person = MembershipFactory(business=owner.business)
+    client.force_login(owner.user)
+    monkeypatch.setattr("apps.users.services.secrets.choice", lambda letters: "B")
+    monkeypatch.setattr("apps.users.views.render_box", broken)
+
+    report = report_of(f"/users/{person.pk}/code/{uuid.uuid7()}/")
+
+    assert "make_code" in report
+    assert "BBBB" not in report
 
 
 # ---------------------------------------------------------------------------
