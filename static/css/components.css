@@ -56,6 +56,30 @@
     gap: var(--space-2);
   }
 
+  /* One column for one thing: a person, an event, a bill, a form. As wide as
+     Home's cards and centred, so the eye only moves down (docs/DESIGN.md). */
+  .column {
+    display: grid;
+    align-content: start;
+    gap: var(--space-5);
+    width: 100%;
+    max-width: var(--column-width);
+    margin-inline: auto;
+  }
+
+  /* The parts of one box or one card, each with room around it */
+  .sections {
+    display: grid;
+    align-content: start;
+    gap: var(--space-6);
+    min-width: 0;
+  }
+
+  .column > *,
+  .sections > * {
+    min-width: 0;
+  }
+
   /* Page head: the page's name, a short line under it, and its main
      buttons, which move under the name on a phone. */
   .page-head {
@@ -161,6 +185,14 @@
     color: var(--color-on-danger);
   }
 
+  /* The same, said quietly: plain red words. The question it opens has the
+     red button. */
+  .btn--text-danger {
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-danger-text);
+  }
+
   .btn--large {
     min-height: var(--tap-large);
     padding: 0 var(--space-5);
@@ -212,6 +244,25 @@
     to {
       transform: rotate(360deg);
     }
+  }
+
+  /* A link that waits for its box on a weak signal goes pale. A quick answer
+     never shows it. */
+  a.htmx-request {
+    opacity: 0.6;
+    cursor: progress;
+    transition: opacity 0.15s 0.25s;
+  }
+
+  /* Two buttons that share a row, and stack when they cannot */
+  .button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .button-row > .btn {
+    flex: 1 1 auto;
   }
 
   /* Field: its label, the box, then a hint or an error. */
@@ -312,6 +363,79 @@
   .field__input[aria-invalid="true"] {
     border-color: var(--color-danger);
     box-shadow: inset 0 0 0 1px var(--color-danger);
+  }
+
+  /* A code to type: big letters with room between them, in the middle. */
+  .field__input--code {
+    min-height: var(--tap-large);
+    font-size: var(--text-20);
+    letter-spacing: var(--tracking-wide);
+    text-align: center;
+  }
+
+  /* A choice of a few: radio buttons shown as one bar, so one tap picks. Its
+     name is the fieldset's legend. */
+  .choice-field {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .choice-field > legend {
+    margin-bottom: var(--field-gap);
+    padding: 0;
+  }
+
+  .choice-field > .field__error {
+    margin-top: var(--field-gap);
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--choice-min-width)), 1fr));
+    gap: var(--space-1);
+    min-width: 0;
+    padding: var(--space-1);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
+  }
+
+  .choices__one {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap-min);
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+    font-weight: var(--weight-semibold);
+    text-align: center;
+    cursor: pointer;
+  }
+
+  /* The real radio button lies over its words, unseen, so the keyboard and a
+     screen reader meet a plain one. */
+  .choices__one input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* An edge as well as a tint: colour is never alone. */
+  .choices__one:has(input:checked) {
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+  }
+
+  .choices__one:has(input:focus-visible) {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: 2px;
   }
 
   /* Search: one box for every list, with its sign and no example text.
@@ -431,6 +555,12 @@
   .notice__text {
     flex: 1;
     min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Above the content of a page (templates/components/notices.html) */
+  .main__notice {
+    margin-bottom: var(--space-5);
   }
 
   .notice--success {
@@ -455,6 +585,53 @@
 
   .notice--danger > .icon {
     color: var(--color-danger-text);
+  }
+
+  /* The notice of a send that did not go (templates/components/not_sent.html),
+     which ships hidden. On a page it stands at the top of the screen, because
+     the tapped button may be far down. It is a popover, so the browser puts it
+     above everything. */
+  .notice--over {
+    position: fixed;
+    inset: calc(var(--safe-top) + var(--kasavu-height) + var(--space-2)) 0 auto;
+    width: calc(100% - 2 * var(--space-4));
+    max-width: var(--state-width);
+    margin: 0 auto;
+    border: 0;
+    box-shadow: var(--shadow-raised);
+  }
+
+  /* In an open box it stands at its end, under the button: what stands
+     outside an open box cannot be tapped. */
+  dialog > .notice--over {
+    position: static;
+    width: auto;
+    max-width: none;
+    margin-top: var(--space-4);
+    box-shadow: none;
+  }
+
+  .notice__close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    margin: calc(var(--space-3) * -1) calc(var(--space-4) * -1) calc(var(--space-3) * -1) 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+  }
+
+  /* The one next step, at its place, when it is due (docs/DESIGN.md) */
+  .next-step {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-brand-soft);
+    font-size: var(--text-14);
+    overflow-wrap: anywhere;
   }
 
   /* Card: one surface that groups one thing. */
@@ -550,6 +727,101 @@
 
   .list__go {
     color: var(--color-text-faint);
+  }
+
+  /* A card of big rows, one card per group: the people who sign in, and the
+     lists of Stock, Bookings and the Godown. The whole row is the link. */
+  .ledgers {
+    container: ledger / inline-size;
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .ledger {
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .ledger__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .ledger__title {
+    font-size: var(--text-18);
+  }
+
+  .ledger__row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px var(--space-4);
+    width: 100%;
+    min-height: var(--ledger-row);
+    padding: var(--space-3) var(--space-5);
+    border-top: 1px solid var(--color-border);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .ledger__rows > li:first-child > .ledger__row {
+    border-top: 0;
+  }
+
+  .ledger__row:active {
+    background: var(--color-press);
+  }
+
+  @media (hover: hover) {
+    .ledger__row:hover {
+      background: var(--color-press);
+    }
+
+    .ledger__row:hover .ledger__name {
+      color: var(--color-brand-text);
+    }
+  }
+
+  .ledger__row:focus-visible {
+    border-radius: var(--radius-md);
+    outline-offset: calc(var(--focus-width) * -1);
+  }
+
+  .ledger__main {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .ledger__name {
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .ledger__under {
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+  }
+
+  .ledger__unit {
+    color: var(--color-text-faint);
+    font-size: var(--text-12);
+    text-align: right;
+  }
+
+  @container ledger (max-width: 420px) {
+    .ledger__head,
+    .ledger__row {
+      padding-inline: var(--space-4);
+    }
+
+    .ledger__row {
+      column-gap: var(--space-3);
+    }
   }
 
   /* Pairs: a name and its value, such as Phone and the number. */
@@ -700,6 +972,7 @@
   .box__title {
     flex: 1;
     min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   @media (min-width: 900px) {
@@ -779,6 +1052,7 @@
 
   .confirm__title {
     font-size: var(--text-18);
+    overflow-wrap: anywhere;
   }
 
   .confirm__text {

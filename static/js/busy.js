@@ -1,54 +1,236 @@
-// The busy button (docs/DESIGN.md, Weak signal): after the first tap, the
-// button shows it is busy, and a second tap or Enter sends nothing, so a
-// double tap never sends a form twice. It only shows that the first tap is
-// on its way: the server is the guard against a double save (docs/PLAN.md,
-// step 1).
+// How every form is sent (docs/DESIGN.md, Weak signal).
 //
-// Two marks. data-sending on the form is the guard: a second submit stops,
-// whichever button or key sent it. aria-busy on the tapped button is what
-// people see (components.css shows a turning ring) and what a screen reader
-// hears. The button is never disabled: a disabled button's name and value
-// are left out of what the form sends, and the developer's earlier project
-// found that disabling it does not stop an Enter already on its way.
+// The busy button: after the first tap, the button shows it is busy, and a second tap or Enter
+// sends nothing, so a double tap never sends a form twice (SIGN-24). It only shows that the first
+// tap is on its way: the server still refuses a double save (docs/ARCHITECTURE.md).
+//
+// Two marks. data-sending on the form is the guard: a second submit stops, whichever button or key
+// sent it. aria-busy on the tapped button is what people see (components.css shows a turning ring)
+// and what a screen reader hears. The button is never disabled: a disabled button's name and value
+// are left out of what the form sends, and the developer's earlier project found that disabling it
+// does not stop an Enter already on its way.
+//
+// Nothing typed is lost with no internet. The browser would put its own error page in the place of
+// ours, and everything typed would be gone. So a form that saves first asks the server whether it
+// answers. With no answer nothing is sent: the page stays as it is, its button is free again, and
+// a notice says so (templates/components/not_sent.html). navigator.onLine cannot tell: with the
+// Wi-Fi on and no internet behind it, it says true (measured in that project).
+//
+// A form that htmx sends, like one in a box, goes the same way. Its answer may stay on the page,
+// so its button is freed when the answer is there.
 
-// Whether this submit may go. The first one may: the form is marked as
-// sending, and the tapped button as busy. Every later one stops.
+// Says whether the site works, and nothing else (config/health.py).
+const HEALTH = "/health/";
+// How long the server has for its answer before a send, in milliseconds: room for a slow phone
+// that opens a new connection.
+export const ANSWER_LIMIT = 6000;
+// How long a send may be on its way before its form is free again. The server never saves twice,
+// so a second tap after a send that was only slow does no harm.
+export const SEND_LIMIT = 15000;
+
+const timers = new WeakMap();
+
+// Whether this submit may go. The first one may: the form is marked as sending, and the tapped
+// button as busy. Every later one stops.
 export function claim(form, button) {
   if ("sending" in form.dataset) {
     return false;
   }
-  form.dataset.sending = "true";
+  form.dataset.sending = "asking";
   button?.setAttribute("aria-busy", "true");
   return true;
 }
 
-// Frees every form on the page again. For a page the browser shows from its
-// memory after Back: the marks from before would stop its forms for good.
-export function release(root) {
-  for (const form of root.querySelectorAll("form[data-sending]")) {
-    delete form.dataset.sending;
-    for (const button of form.querySelectorAll('[aria-busy="true"]')) {
-      button.removeAttribute("aria-busy");
+// Frees a form again. Its busy button may stand outside it, so it is looked for among the form's
+// own elements, wherever they are on the page.
+export function free(form) {
+  clearTimeout(timers.get(form));
+  delete form.dataset.sending;
+  for (const element of form.elements) {
+    if (element.getAttribute("aria-busy") === "true") {
+      element.removeAttribute("aria-busy");
     }
   }
 }
 
+// Frees every form on the page again. For a page the browser shows from its memory after Back: the
+// marks from before would stop its forms for good.
+export function release(root) {
+  root.querySelectorAll("form[data-sending]").forEach(free);
+}
+
+// The form is on its way now. A send that never leaves the page, like one the person stopped,
+// frees its form after a while, so its button is never dead until a reload.
+export function goes(form) {
+  form.dataset.sending = "sent";
+  timers.set(form, setTimeout(free, SEND_LIMIT, form));
+}
+
+// Whether a send saves something. A search only reads, so nothing typed is lost with it. The
+// attributes are read, never form.method: a box named method would take its place there.
+export function saves(form, button) {
+  const method = button?.getAttribute("formmethod") ?? form.getAttribute("method") ?? "get";
+  return method.toLowerCase() === "post";
+}
+
+// What the server says before a send: "works"; "broken", when it answers and cannot work, like
+// with its database down; or "silent", when no answer came in time.
+export async function askServer(ask) {
+  const late = new AbortController();
+  const timer = setTimeout(() => late.abort(), ANSWER_LIMIT);
+  try {
+    const answer = await ask(HEALTH, { cache: "no-store", signal: late.signal });
+    return answer.ok ? "works" : "broken";
+  } catch {
+    return "silent";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// What went wrong with an ask that htmx sent; null when nothing did. A form was on its way when
+// its answer got lost, so nobody can say that it was not saved: "lost". An ask that only reads,
+// like a link that opens a box, is "silent". A refused form (422) comes back with its own words.
+export function problemOf(status, saving) {
+  if (status === undefined) {
+    return saving ? "lost" : "silent";
+  }
+  if (status >= 500) {
+    return "broken";
+  }
+  return saving && status >= 400 && status !== 422 ? "refused" : null;
+}
+
+// The words for a problem, from the notice itself, so they can be translated. A page of the app
+// has words of its own for a form that saves.
+export function wordsFor(words, problem, saving) {
+  return (saving && words[`${problem}Saving`]) || words[problem];
+}
+
 // Everything below needs a browser.
 
-if (typeof document !== "undefined") {
-  document.addEventListener("submit", (event) => {
-    // A submit the page's own code already stopped is left alone.
-    if (event.defaultPrevented) {
+// It has its words from the start: with no internet, nothing more can be asked for.
+function startNotice(notice) {
+  function hide() {
+    notice.hidden = true;
+  }
+
+  // On a page at the top of the screen, over everything, because the tapped button may be far
+  // down. In an open box at its end, under its button.
+  function show(tapped, problem, saving) {
+    const box = tapped.closest("dialog[open]");
+    (box ?? document.body).append(notice);
+    notice.hidden = false;
+    notice.querySelector(".notice__text").textContent = wordsFor(notice.dataset, problem, saving);
+    if (box) {
+      notice.scrollIntoView({ block: "nearest" });
+    } else {
+      notice.showPopover?.();
+    }
+  }
+
+  notice.querySelector(".notice__close").addEventListener("click", hide);
+  // It goes with its box, and comes back out of it: the box's next content takes the old one's
+  // place, with all that stands in it. A close never bubbles, so it is caught on its way down.
+  document.addEventListener("close", hide, true);
+  document.addEventListener("htmx:before:swap", ({ detail }) => {
+    // An error page is never swapped in, and its notice stays.
+    if (detail.ctx.swap !== "none") {
+      hide();
+      document.body.append(notice);
+    }
+  });
+  return { show, hide };
+}
+
+function startSending() {
+  const notice = startNotice(document.getElementById("not-sent"));
+  // The forms whose send the server has answered for: their next submit is the real one.
+  const answered = new WeakSet();
+
+  async function askThenSend(form, button) {
+    notice.hide();
+    const box = form.closest("dialog[open]");
+    const answer = await askServer(fetch);
+    // Closed or replaced meanwhile: the person took it back, so nothing goes.
+    if (!form.isConnected || (box && !box.open)) {
+      free(form);
       return;
     }
-    if (!claim(event.target, event.submitter)) {
-      event.preventDefault();
+    if (answer !== "works") {
+      free(form);
+      notice.show(form, answer, true);
+      return;
     }
+    answered.add(form);
+    form.requestSubmit(button);
+    // A box was emptied meanwhile, and the browser says which.
+    if (form.dataset.sending !== "sent") {
+      answered.delete(form);
+      free(form);
+    }
+  }
+
+  // Caught on its way down, so it comes before htmx, which listens on the form itself.
+  document.addEventListener(
+    "submit",
+    (event) => {
+      const { target: form, submitter: button } = event;
+      if (answered.delete(form)) {
+        goes(form);
+        return;
+      }
+      if (claim(form, button)) {
+        if (!saves(form, button)) {
+          goes(form);
+          return;
+        }
+        askThenSend(form, button ?? undefined);
+      }
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    true,
+  );
+
+  // htmx has its answer, or none. A form on its way to another page stays busy until it is there.
+  document.addEventListener("htmx:finally:request", ({ target, detail }) => {
+    if (target.matches?.("form") && !detail.ctx.keepIndicators) {
+      free(target);
+    }
+  });
+
+  function tell(target, status) {
+    if (!(target instanceof Element)) {
+      return;
+    }
+    const saving = target.matches("form") && saves(target);
+    const problem = problemOf(status, saving);
+    if (problem) {
+      notice.show(target, problem, saving);
+    } else if (status !== 422 && target.matches("a[href]")) {
+      // Not found, or not open to this role: that page says so itself.
+      location.assign(target.href);
+    }
+  }
+  // An error after the answer came is a fault in our own code, not in the send.
+  document.addEventListener("htmx:error", ({ target, detail }) => {
+    if (detail.ctx && !detail.ctx.response) {
+      tell(target, undefined);
+    }
+  });
+  document.addEventListener("htmx:response:error", ({ target, detail }) => {
+    tell(target, detail.ctx.response.status);
   });
 
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) {
       release(document);
+      notice.hide();
     }
   });
+}
+
+if (typeof document !== "undefined") {
+  startSending();
 }

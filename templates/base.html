@@ -17,12 +17,14 @@
 <body>
 {% comment %}
 The page every other page builds on: the language, the design system, the
-font, the busy button (docs/DESIGN.md, Weak signal) and the kasavu border.
+font, the busy button with its notice for a send that did not go
+(docs/DESIGN.md, Weak signal) and the kasavu border.
 It uses nothing from a request, so a state page still shows when the app
 itself fails. A page adds its own files in the css and js blocks, never
 inside the page (ADR-0010).
 {% endcomment %}
 <div class="kasavu" aria-hidden="true"></div>
 {% block body %}{% endblock %}
+{% block not_sent %}{% include "components/not_sent.html" %}{% endblock %}
 </body>
 </html>

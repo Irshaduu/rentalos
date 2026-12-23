@@ -37,10 +37,14 @@ ADMIN_MODELS = {
 #: Files from outside the repo, kept exactly as they were checked. A new version
 #: changes its line here in the same commit, so a file changed by anything else
 #: fails. The font: Anek Malayalam, English letters, as Google Fonts served it
-#: (ADR-0017). htmx joins this list with the first page that uses it (ADR-0011).
+#: (ADR-0017). htmx 4.0.2, its licence beside it, as npm's own checksum matched it (ADR-0011):
+#: never 4.0.1, whose swaps broke in Chrome.
 FILES_FROM_OUTSIDE = {
     "static/fonts/anek-malayalam/latin.woff2": (
         "c85ad831a67708182cd61eb83d50ae1a0f519c09eac9f93be4aaada5e50bd5d2"
+    ),
+    "static/vendor/htmx/htmx.min.js": (
+        "fd25ba3fe5e44768756f23862a6daa4f928192199a121e825e882e719bc8aabd"
     ),
 }
 
