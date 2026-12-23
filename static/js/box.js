@@ -21,7 +21,8 @@ if (typeof document !== "undefined") {
     if (detail.ctx.target !== box || detail.ctx.swap === "none") {
       return;
     }
-    if (!box.open) {
+    // On a page of its own the box is a card of the page, already there.
+    if (box instanceof HTMLDialogElement && !box.open) {
       box.showModal();
     }
     // Its first wrong box has the keyboard after a refused form, and is in view by itself.

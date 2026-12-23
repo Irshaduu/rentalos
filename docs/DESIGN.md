@@ -47,7 +47,7 @@ and no complications.
   its tile.
 - **Icons** come from one family, Lucide (ADR-0016), and never stand alone:
   a word or a label always says what they mean.
-- **The frame** (its look is in the lab; it is built with users and roles): on
+- **The frame** (`templates/app.html`): on
   a phone, a top bar with the page's name and the round button, and at most
   five tabs at the bottom; from 900 pixels wide, a sidebar with the person on
   top. The round button, or the person in the sidebar, opens Sign out, and for
@@ -162,7 +162,10 @@ the office laptop, which runs Windows, and the Accountant's own.
 - A double tap or a slow network never saves the same thing twice. The server
   is the guard (step 1); the button only shows it is busy.
 - With no internet, a save says "Not saved", and nothing is sent again later
-  by itself.
+  by itself. A form asks the server whether it answers before it sends, so
+  what was typed stays on the page. If the signal goes after that, nobody can
+  say whether it was saved, so the page says to load it again and look.
+- A row that waits for its box goes pale, when the answer is slow.
 - Pages stay light. A size limit is measured and set before Release 1 closes.
 
 ## Printing

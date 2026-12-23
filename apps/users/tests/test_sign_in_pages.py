@@ -372,6 +372,11 @@ def test_sign_27_a_page_of_another_site_is_never_opened(client, rf, asked):
     assert types(client, "BCDFGHJK", next=asked).redirect_chain[0][0] == "/"
 
 
+def test_sign_27_signing_in_never_opens_the_sign_out_page(client, rf):
+    # Back, after signing out, asks for that page again.
+    assert next_page(rf.get(SIGN_IN), "/sign-out/") == ""
+
+
 def test_sign_28_the_sign_in_page_says_what_was_not_saved(client):
     response = client.post("/users/", follow=True)
 

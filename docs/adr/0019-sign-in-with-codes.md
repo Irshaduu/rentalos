@@ -1,7 +1,7 @@
 # 0019: Sign-in: a code by email for the Owner, a code from the Owner for everyone else
 
-**Status:** Proposed (2026-11-29). Accepted when it is built, and checked
-on the client's iPhone on staging.
+**Status:** Accepted (2026-12-23). Still to check before go-live, on the
+client's iPhone on staging: the last point below.
 
 ## Context
 

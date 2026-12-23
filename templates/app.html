@@ -72,6 +72,6 @@ its rows come from apps/users/menu.py. The box at the end is empty until a link 
   {% endif %}
 </div>
 
-<dialog class="box" id="box" aria-labelledby="box-title"></dialog>
+{% block box_place %}<dialog class="box" id="box" aria-labelledby="box-title"></dialog>{% endblock %}
 {% endblock %}
 {% block not_sent %}{% include "components/not_sent.html" with saves=True %}{% endblock %}
