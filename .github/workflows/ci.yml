@@ -13,7 +13,7 @@ permissions:
 
 env:
   # Keep these the same as the uv and the Node on the laptop.
-  UV_VERSION: "0.13.8"
+  UV_VERSION: "0.13.10"
   NODE_VERSION: "24.19.0"
 
 jobs:
@@ -33,9 +33,13 @@ jobs:
   tests:
     name: Tests
     runs-on: ubuntu-latest
+    # Far above a normal run, so a test that hangs stops here.
+    timeout-minutes: 10
     services:
       postgres:
-        image: postgres:18
+        # Amazon's copy of the same image: Docker's own site sometimes
+        # refuses GitHub's machines with "too many requests".
+        image: public.ecr.aws/docker/library/postgres:18
         env:
           POSTGRES_USER: rentalos
           POSTGRES_PASSWORD: ci-only
