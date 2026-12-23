@@ -45,7 +45,9 @@ loads, and who has the pieces on the item box. What is free on a day:
   pieces owned, less those out at events and those missing or broken.
 - **STOCK-10** Taking out pieces that leave a booking short is allowed,
   because the pieces are really gone. Before the save, a red warning names
-  the first day that is short, and by how many.
+  the first day that is short, and by how many. A save sent before the warning
+  could show, like a quick tap on a weak signal, comes back with it and saves
+  nothing; the next tap saves.
 - **STOCK-11** Every count change shows on the item's box, newest first,
   with the pieces in stock after it.
 - **STOCK-12** Two changes to one item at the same moment meet at a lock on
@@ -56,14 +58,16 @@ loads, and who has the pieces on the item box. What is free on a day:
 - **STOCK-13** A new rent is for lines added from then on. Every saved
   estimate and booking keeps the rent it was made with.
 - **STOCK-14** Every change of a rent or a purchase price is kept: which
-  one, what it was, what it is, who and when. A wrong purchase price can be
-  emptied again, when the right one is not known.
+  one, what it was, what it is, who and when. The changes show on the item's
+  box, newest first. A wrong purchase price can be emptied again, when the right
+  one is not known.
 - **STOCK-15** The purchase price, its changes, and the total the stock was
   bought for are left out for a role that may not see them (ROLE-12). They
   are never sent to the browser and hidden there.
 - **STOCK-16** An item with no purchase price is named to the Owner and the
   Accountant at the top of Stock: a broken or missing piece is charged at
-  it (BILL-9).
+  it (BILL-9). With more than eight, the first eight are named and the rest
+  counted; each one also says it on its own row.
 
 ## Photos
 

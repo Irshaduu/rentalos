@@ -130,6 +130,11 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   row asks the page's own mark, so it shows only to whom the page lets in.
 - **A form holds only what its role may change.** A box is left out, never
   hidden (ROLE-9). A test reads every form.
+- **A form that changes a saved record saves only what the person changed:**
+  it is a `ChangeForm` (`apps/core/forms.py`), its service takes only
+  `changes()`, and a test opens it twice. Two people with one record open then
+  never undo each other's work. A box the template writes by hand writes its
+  hidden opening value too.
 - **A form's link field starts empty:** `queryset=Model.objects.none()`,
   filled in `__init__` from `for_business()`. A test reads every form
   (`tests/test_queries.py`).
@@ -216,8 +221,15 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   `hx-get` and `hx-target="#box"` opens it over the page. With no script the
   same link opens it as a page. Its form has `method` and `action`, and the
   same address in `hx-post`. A refused form answers 422 with the box again;
-  a saved one answers `whole_page_to()`. An address that only saves sends a
-  GET to a page that shows something.
+  a saved one answers `whole_page_to()`, or the next box in its place. Then
+  `HX-Trigger` tells the page under it to ask for its list again, as Stock does
+  (`apps/stock/views.py`). What was saved is said with Django's messages: a box
+  shows them itself. An address that only saves sends a GET to a page that
+  shows something.
+- **An ask while a person types only shows.** It answers before anything looks
+  at the form's key, because the last one can come after the form is saved. A
+  save never trusts that its answer was seen: a warning the person must see
+  first is checked again at the save.
 - **A script sends a form with `requestSubmit()`, never `submit()`,** which
   goes past the busy button (`static/js/busy.js`).
 - **A JavaScript module is an ES module** in `static/js/` (or an app's

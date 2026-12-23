@@ -340,6 +340,9 @@ bookings/
   old page brought back by Back: the page says that it was not saved. A
   change of a saved record, like Mark Out, has no new key: its service
   locks the record, looks at its state, and answers a repeat as done.
+- **Saving only what changed:** a form of a saved record sends, hidden, what
+  each box held when the page opened, and saves only what differs from it
+  (`ChangeForm`, `apps/core/forms.py`).
 - **Changes that decide a count or money** run in one transaction and lock
   the rows they read (`CONTRIBUTING.md`, Code rules).
 - **Who gets in** (`apps/users/middleware.py`): each request finds the
