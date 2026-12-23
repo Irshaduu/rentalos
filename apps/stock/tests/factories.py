@@ -8,7 +8,9 @@ from factory.django import DjangoModelFactory
 
 from apps.businesses.models import Godown
 from apps.businesses.tests.factories import BranchRecordFactory, BusinessFactory, GodownFactory
-from apps.stock.models import Category, CountChange, Item, Price, PriceChange, Why
+from apps.core.tests.photos import two_colours
+from apps.stock.models import Category, CountChange, Item, ItemPhoto, Price, PriceChange, Why
+from apps.stock.services import photo_sizes
 from apps.users.tests.factories import UserFactory
 
 
@@ -34,6 +36,20 @@ class ItemFactory(DjangoModelFactory):
     name = factory.Sequence(lambda n: f"Item {n}")
     rent = Decimal("180.00")
     purchase_price = Decimal("3200.00")
+
+
+#: One made-up photo in its two sizes, for every test that only needs a photo to be there.
+SMALL, BIG = photo_sizes(two_colours())
+
+
+class ItemPhotoFactory(DjangoModelFactory):
+    class Meta:
+        model = ItemPhoto
+
+    business = factory.SubFactory(BusinessFactory)
+    item = factory.SubFactory(ItemFactory, business=factory.SelfAttribute("..business"))
+    small = SMALL
+    big = BIG
 
 
 class CountChangeFactory(BranchRecordFactory):

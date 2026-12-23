@@ -10,7 +10,7 @@ and payments.
 > roles, the Users screen, [Stock](docs/design/stock.md) and the
 > [customers](docs/design/customers.md) are in place.
 > Every part's rules, every screen's design and every decision are written;
-> photos of the items are next. See [the plan](docs/PLAN.md).
+> the business details are next. See [the plan](docs/PLAN.md).
 
 ## Run it locally
 
@@ -49,7 +49,9 @@ You need [uv](https://docs.astral.sh/uv/) and PostgreSQL 18
   floors below its own; the tests run it too
   ([ADR-0007](docs/adr/0007-apps-in-layers.md)).
 - `uv audit --preview-features audit-command` checks every package in
-  `uv.lock` for known security issues.
+  `uv.lock` for known security issues. It names one in Pillow that has no fix
+  yet and that nothing here uses
+  ([ADR-0022](docs/adr/0022-item-photos-in-postgresql.md)).
 - CI runs all of these on GitHub, plus a secret scan, on every push to `main`
   and every pull request ([ADR-0006](docs/adr/0006-ci-on-github-actions.md)).
 - `/health/` answers 200 when the site and its database work, 503 when the

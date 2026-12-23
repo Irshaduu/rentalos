@@ -1,0 +1,7 @@
+{% load icons %}
+{% comment %}
+The button that opens the phone's camera or its photos: the real file box lies over its words,
+unseen, so a tap, the keyboard and a screen reader meet a plain one. With no script the plain box
+shows by itself (stock.css). `chosen` is the word once a new item has its photo (static/js/photo.js).
+{% endcomment %}
+<label class="btn photo-pick">{% icon "camera" %}<span data-photo-before>{{ words }}</span>{% if chosen %}<span data-photo-after hidden>{{ chosen }}</span>{% endif %}{{ field }}</label>

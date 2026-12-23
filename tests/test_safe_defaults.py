@@ -8,8 +8,9 @@ from django.contrib import admin
 from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponse
 from django.urls import path
+from test_permissions import PAGES
 
-from apps.users.decorators import page
+from apps.users.decorators import kept_by_the_browser, page
 from apps.users.tests.factories import MembershipFactory
 
 
@@ -24,7 +25,23 @@ def public_page(request):
     return HttpResponse("A page marked public.")
 
 
-urlpatterns = [path("plain/", plain_page), path("public/", public_page)]
+@page(every_member=True)
+@kept_by_the_browser
+def kept_picture(request):
+    return HttpResponse("A picture.", status=int(request.GET.get("status", 200)))
+
+
+urlpatterns = [
+    path("plain/", plain_page),
+    path("public/", public_page),
+    path("kept/", kept_picture),
+]
+
+#: The only pages a signed-in person's browser may keep, and why (ADR-0022).
+KEPT_PAGES = {
+    "stock:small_photo": "a picture of a dish, nothing private; a new photo has a new address",
+    "stock:big_photo": "the same photo, bigger",
+}
 
 #: The only models in the Django admin, and why. The admin is for emergencies.
 #: A business record is never in it: it changes only through its service, so
@@ -85,6 +102,36 @@ def test_a_page_shown_to_a_signed_in_person_is_never_kept_by_the_browser(client,
 
     assert response.status_code == 200
     assert "no-store" in response["Cache-Control"]
+
+
+def test_only_the_photos_of_items_may_be_kept_by_the_browser():
+    marked = {
+        name for name, found in PAGES.items() if hasattr(found.callback, "kept_by_the_browser")
+    }
+
+    assert marked == KEPT_PAGES.keys()
+
+
+@pytest.mark.django_db
+def test_stock_18_a_page_that_may_be_kept_is_kept_for_a_year_by_this_browser_only(client, settings):
+    settings.ROOT_URLCONF = __name__
+    client.force_login(MembershipFactory().user)
+
+    answer = client.get("/kept/")
+
+    parts = set(answer["Cache-Control"].split(", "))
+    assert parts == {"private", "max-age=31536000", "immutable"}
+    # Or a new cookie would make the browser ask for every photo again.
+    assert "Vary" not in answer
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("status", [403, 404, 500])
+def test_what_such_a_page_refuses_is_never_kept(client, settings, status):
+    settings.ROOT_URLCONF = __name__
+    client.force_login(MembershipFactory().user)
+
+    assert "no-store" in client.get("/kept/", {"status": status})["Cache-Control"]
 
 
 def test_a_page_for_a_visitor_is_left_to_the_browser(client, settings):

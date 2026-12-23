@@ -81,9 +81,12 @@ loads, and who has the pieces on the item box. What is free on a day:
 - **STOCK-18** Lists show the small size only. The big one loads when the
   item is opened. The phone keeps both, so a list costs nothing the second
   time.
-- **STOCK-19** An item is saved without waiting for its photo to be right:
-  a file that is not a picture is refused beside its box, and nothing typed
-  is lost.
+- **STOCK-19** A file that is not a picture is refused beside its box, and
+  nothing typed is lost. Its box is then empty, so the next tap on Save
+  saves the item with no photo: an item never waits for its photo.
+- **STOCK-23** An item has one photo. A new one takes the place of the old
+  one, which is not kept: it says nothing about a booking or money. It
+  cannot be taken away with no new one in its place.
 
 ## Finding
 

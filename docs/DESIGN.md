@@ -114,8 +114,8 @@ in its rules (`docs/rules/`).
   lines add up), who has them, the next three weeks, every count change, then
   every price change, when there is one. A long list shows its newest four, and
   the rest behind one tap.
-- **Add an item, Change the count** (approved): the usual answer is picked
-  already. While a name is typed, items of nearly the same name show. While a
+- **Add an item, Change the count** (approved): the photo first, which shows at
+  once in its small square. The usual answer is picked already. While a name is typed, items of nearly the same name show. While a
   count is typed, the pieces after saving show, and in red a booking it would
   leave short.
 - **Availability:** Home's calendar at Home's place, where a tap picks the

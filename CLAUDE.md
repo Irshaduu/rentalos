@@ -8,18 +8,18 @@ return, final bills and payments.
 
 **Release 1 is being built in four stages, and stage 1 has begun**
 (`docs/PLAN.md`, The four stages). The setup, the business base, the page
-base, users and roles, and Stock without its photos are built: each role signs
+base, users and roles, and Stock are built: each role signs
 in with a code, the Owner has the Users screen, and Stock is the first section
 of the menu. Every part's rules, every screen's design and every open decision
 are written. The Django project exists (`manage.py`, `config/`) with
 code checks, tests and CI. The apps so far: `core` (the base model, the icon
-tag, money and pieces, phone numbers, Indian formats, typed text, the answers to
+tag, money and pieces, phone numbers, reading a photo, Indian formats, typed text, the answers to
 htmx, and the list of sources), `businesses` (the business, its branches and
 godowns, the base of every business record, the base of a row written once,
 and saving once), `users` (the user, the roles and their permissions, the
 menu, the sign-in codes and pages, the guard of every page, and the Users
 screen), `stock` (items, their
-counts and prices, what is available, and the Stock pages), `customers`
+counts, prices and photos, what is available, and the Stock pages), `customers`
 (the customers) and `bookings` (so far the venues, and the customers' pages).
 The design system is in `static/`, with its lab in `design/lab/system/`; the
 base page, the app's frame, its shared components and the state pages are in

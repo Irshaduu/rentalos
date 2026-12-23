@@ -40,6 +40,10 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
+    # A signed-in page is never kept by the browser, so Back after signing out
+    # shows nothing private. Above the sessions, because it has the last word on
+    # what they say to the browser's cache.
+    "apps.users.middleware.NoStoreMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -48,9 +52,6 @@ MIDDLEWARE = [
     "apps.users.middleware.SignInRequiredMiddleware",
     # Then every page needs its mark, @page, and a person that mark lets in.
     "apps.users.middleware.BusinessMiddleware",
-    # A signed-in page is never kept by the browser, so Back after signing out
-    # shows nothing private.
-    "apps.users.middleware.NoStoreMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]

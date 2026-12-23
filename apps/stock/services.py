@@ -3,6 +3,7 @@
 The rules: docs/rules/stock.md.
 """
 
+import io
 from contextlib import contextmanager
 
 from django.core.exceptions import ValidationError
@@ -11,6 +12,7 @@ from django.http import Http404
 from django.template.defaultfilters import floatformat
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from PIL import Image, ImageOps
 
 from apps.businesses.models import Godown
 from apps.businesses.services import save_once
@@ -22,6 +24,7 @@ from apps.stock.models import (
     Category,
     CountChange,
     Item,
+    ItemPhoto,
     Price,
     PriceChange,
     Why,
@@ -39,6 +42,12 @@ CATEGORIES = (
 
 #: What edit_item() may change.
 EDITABLE = {"name", "category", *Price.values}
+
+#: The two sizes of a photo, in pixels: the square of the lists, and the longest side of the big
+#: one (ADR-0022).
+SMALL_PHOTO = 192
+BIG_PHOTO = 1200
+PHOTO_QUALITY = 80
 
 
 def make_categories(business):
@@ -66,8 +75,11 @@ def _name_refused_beside_its_box():
 
 @_name_refused_beside_its_box()
 @transaction.atomic
-def add_item(business, branch, key, by, *, name, category, rent, pieces, purchase_price=None):
-    """Adds an item with its first count, under the key its form was opened with (STOCK-1).
+def add_item(
+    business, branch, key, by, *, name, category, rent, pieces, purchase_price=None, photo=None
+):
+    """Adds an item with its first count and its photo, under the key its form was opened with
+    (STOCK-1). `photo` is a picture as read_picture() gives it (apps/core/pictures.py).
 
     Answers with the item and whether this call saved it: the same form sent twice adds one
     item, and counts its pieces once. With no pieces yet, there is no count to write.
@@ -95,6 +107,8 @@ def add_item(business, branch, key, by, *, name, category, rent, pieces, purchas
         )
         first.full_clean()
         first.save()
+    if saved_now and photo:
+        _photo_of(business, item.pk, photo).save()
     return item, saved_now
 
 
@@ -129,6 +143,45 @@ def edit_item(business, key, by, *, changes):
                 made_at=now,
             ).save()
     return item
+
+
+@transaction.atomic
+def set_photo(business, key, photo):
+    """Gives an item its photo. A new one takes the place of the old (STOCK-23), so the same photo
+    sent twice leaves one. `photo` is a picture, as for add_item()."""
+    new = _photo_of(business, key, photo)
+    # Two photos of one item meet here, so the second finds the first and replaces it.
+    lock_items(business, [key])
+    ItemPhoto.objects.for_business(business).filter(item=key).delete()
+    new.save()
+
+
+def _photo_of(business, key, photo):
+    small, big = photo_sizes(photo)
+    return ItemPhoto(business=business, item_id=key, small=small, big=big)
+
+
+def photo_sizes(photo):
+    """The small and the big photo made from a picture, as JPEGs. Nothing else of its file is in
+    them, like where it was taken (STOCK-17)."""
+    if photo.mode == "RGBA":
+        # A JPEG has no clear parts. They turn white, not black.
+        white = Image.new("RGB", photo.size, "white")
+        white.paste(photo, mask=photo)
+        photo = white
+    small = ImageOps.fit(photo, (SMALL_PHOTO, SMALL_PHOTO), Image.Resampling.LANCZOS)
+    big = photo.copy()
+    # Never bigger than it was.
+    big.thumbnail((BIG_PHOTO, BIG_PHOTO), Image.Resampling.LANCZOS)
+    return _jpeg_of(small), _jpeg_of(big)
+
+
+def _jpeg_of(picture):
+    # Pillow carries the details of the file along, and would write some of them again.
+    picture.info = {}
+    file = io.BytesIO()
+    picture.save(file, "JPEG", quality=PHOTO_QUALITY, optimize=True)
+    return file.getvalue()
 
 
 class LeavesShort(Exception):

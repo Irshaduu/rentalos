@@ -28,6 +28,7 @@ the code (models, functions, files, addresses) and in the docs.
 |---|---|---|---|
 | Item | `Item` | product, SKU | One type of thing the business rents out |
 | Category | `Category` | | A group of items: Counters, Serving Vessels, Cloths, Premium (showpieces and premium vessels). Its sign is the icon that stands for an item with no photo |
+| Photo | `ItemPhoto` | image, picture (on screen) | An item's one photo: a small square in the lists, big in the item's box |
 | Piece | | unit | One single thing of an item. Every count is in pieces |
 | Stock | | inventory, quantity on hand | How many pieces of an item the business owns |
 | Count change | `CountChange` | adjustment, movement | One change to the pieces an item has: how many in or out, why (picked from a list), who and when. The pieces owned are the sum of these changes |

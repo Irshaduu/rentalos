@@ -1,5 +1,5 @@
-"""The pages of stock: the list, an item's box, adding and changing an item, and changing its
-count. Thin: from the request to a form, a service and the answer (docs/ARCHITECTURE.md).
+"""The pages of stock: the list, an item's box, adding and changing an item, its photo, and changing
+its count. Thin: from the request to a form, a service and the answer (docs/ARCHITECTURE.md).
 
 A box is opened over the page it came from, and works as a page of its own too. What is saved in
 an item's box is answered there, with the item as it is now, so the person keeps their place.
@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.template.defaultfilters import floatformat
 from django.urls import reverse
@@ -24,9 +25,9 @@ from apps.core.htmx import asks_for_a_part, render_box, whole_page_to
 from apps.core.pieces import PiecesFormField
 from apps.core.text import tidy
 from apps.stock import selectors, services
-from apps.stock.forms import CountForm, EditItemForm, NewItemForm
+from apps.stock.forms import CountForm, EditItemForm, NewItemForm, PhotoForm
 from apps.stock.models import Category
-from apps.users.decorators import page
+from apps.users.decorators import kept_by_the_browser, page
 
 SEE_PURCHASE_PRICE = "stock.see_purchase_price"
 SET_PURCHASE_PRICE = "stock.set_purchase_price"
@@ -103,8 +104,8 @@ def item(request, key):
     return _item_box(request, key)
 
 
-def _item_box(request, key):
-    """The item's box on the day its address names, or today."""
+def _item_box(request, key, photo_form=None):
+    """The item's box on the day its address names, or today. `photo_form` is a refused photo."""
     now = timezone.now()
     box = selectors.item_box(
         request.business,
@@ -114,8 +115,13 @@ def _item_box(request, key):
         day=_day_asked(request),
         with_prices=request.user.has_perm(SEE_PURCHASE_PRICE),
     )
-    context = {"box": box, "today": timezone.localdate(now), "count_key": uuid.uuid7()}
-    return render_box(request, "stock/item_box.html", context)
+    context = {
+        "box": box,
+        "today": timezone.localdate(now),
+        "count_key": uuid.uuid7(),
+        "photo_form": photo_form or PhotoForm(),
+    }
+    return render_box(request, "stock/item_box.html", context, 422 if photo_form else 200)
 
 
 def _day_asked(request):
@@ -134,6 +140,36 @@ def _back_to_the_item(request, key):
     answer = _item_box(request, key)
     answer["HX-Trigger"] = STOCK_CHANGED
     return answer
+
+
+# ---------------------------------------------------------------------------
+# An item's photo
+
+
+@page("stock.see_stock")
+@kept_by_the_browser
+@require_safe
+def photo(request, key, size):
+    """One size of a photo, by the photo's own key (STOCK-18)."""
+    return HttpResponse(
+        selectors.photo_bytes(request.business, key, size), content_type="image/jpeg"
+    )
+
+
+@page("stock.edit_item")
+@require_http_methods(["GET", "POST"])
+def set_photo(request, key):
+    """Gives an item its photo, from the item's box (ROLE-14). Opened by its address, it is that
+    box."""
+    if request.method == "GET":
+        return _item_box(request, key)
+    form = PhotoForm(request.POST, request.FILES)
+    if form.is_valid():
+        services.set_photo(request.business, key, form.cleaned_data["photo"])
+        messages.success(request, _("Photo saved. It shows in the stock list."))
+        return _back_to_the_item(request, key)
+    point_at_the_problem(form)
+    return _item_box(request, key, form)
 
 
 # ---------------------------------------------------------------------------
@@ -158,7 +194,7 @@ def new_item(request, key):
             "category": request.GET.get("category") or _usual_category(request.business),
         }
         return _new_item_box(request, key, _new_item_form(request, initial=opened_with))
-    form = _new_item_form(request, request.POST)
+    form = _new_item_form(request, request.POST, request.FILES)
     if form.is_valid():
         try:
             added, _now = services.add_item(
@@ -172,9 +208,9 @@ def new_item(request, key):
     return _new_item_box(request, key, form)
 
 
-def _new_item_form(request, data=None, **more):
+def _new_item_form(request, data=None, files=None, **more):
     allowed = request.user.has_perm(SET_PURCHASE_PRICE)
-    return NewItemForm(data, business=request.business, with_purchase_price=allowed, **more)
+    return NewItemForm(data, files, business=request.business, with_purchase_price=allowed, **more)
 
 
 def _new_item_box(request, key, form):
@@ -213,7 +249,7 @@ def _added_before(request, saved):
     """A form whose key is saved already. The same boxes are the same tap sent twice, and get the
     same answer. Anything else is an old page brought back by Back, which saved nothing."""
     if request.method == "POST":
-        form = _new_item_form(request, request.POST)
+        form = _new_item_form(request, request.POST, request.FILES)
         if form.is_valid() and _is_this_item(request, form.cleaned_data, saved):
             return _added(request, saved)
         messages.warning(
@@ -229,9 +265,19 @@ def _added_before(request, saved):
 
 def _is_this_item(request, typed, saved):
     first = selectors.first_count(request.business, request.branch, saved)
-    return typed | {"name": tidy(typed["name"])} == {
-        name: first if name == "pieces" else getattr(saved, name) for name in typed
-    }
+    boxes = {name: value for name, value in typed.items() if name != "photo"}
+    return (
+        boxes | {"name": tidy(boxes["name"])}
+        == {name: first if name == "pieces" else getattr(saved, name) for name in boxes}
+    ) and _is_its_photo(request, typed["photo"], saved)
+
+
+def _is_its_photo(request, sent, saved):
+    """Whether this is the photo the item has. The same file always makes the same bytes."""
+    if sent is None or saved.photo_key is None:
+        return sent is None and saved.photo_key is None
+    _small, big = services.photo_sizes(sent)
+    return selectors.photo_bytes(request.business, saved.photo_key, "big") == big
 
 
 @page("stock.see_stock")

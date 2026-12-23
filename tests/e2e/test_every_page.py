@@ -19,13 +19,15 @@ from test_permissions import (
     MATRIX,
     OFFICE,
     OWNER,
+    PICTURES,
     SIGNED_OUT,
     address_of,
 )
 from test_query_counts import FEW, WITH_ROWS
 
+from apps.core.tests.photos import photo_file
 from apps.customers.tests.factories import CustomerFactory
-from apps.stock.tests.factories import item_with
+from apps.stock.tests.factories import ItemPhotoFactory, item_with
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
 
@@ -81,10 +83,11 @@ def none_of(problems):
 
 def pages_for(visitor, member):
     """The address of each page that this visitor may open. A list has a few rows, made the way
-    the query count test makes them, because each row brings links of its own."""
+    the query count test makes them, because each row brings links of its own. A picture has nothing
+    to measure, and Chrome puts a page of its own around it, whose styles our rules refuse (CSP)."""
     business = member.business
     for name in sorted(MATRIX):
-        if MATRIX[name][visitor] != 200:
+        if MATRIX[name][visitor] != 200 or name in PICTURES:
             continue
         address = address_of(name, business)
         if name in WITH_ROWS:
@@ -123,8 +126,6 @@ def test_every_page_at_every_width_light_and_dark(page, sign_in, measured, visit
     for address in pages_for(visitor, member):
         answer = page.goto(address)
         assert answer.status == 200, f"{address} answered {answer.status}"
-        if not answer.headers["content-type"].startswith("text/html"):
-            continue  # A picture has nothing to measure.
         measured(address)
         for kind, (width, place) in boxes_on(page, address).items():
             set_width(page, width)
@@ -236,7 +237,7 @@ def test_what_a_page_shows_only_after_a_form_is_sent(page, sign_in, owner, busin
     box.get_by_label("Pieces you own").fill("40")
     box.get_by_label("Rent for one piece").fill("180")
     send("Save item")
-    expect(box.locator(".field__error").first).to_be_visible()
+    expect(box.locator(".field__error:visible").first).to_be_visible()
     measured("a new item, refused")
     page.goto(reverse("stock:item", args=[item.pk]))
     page.get_by_role("link", name="Change the count").click()
@@ -247,6 +248,28 @@ def test_what_a_page_shows_only_after_a_form_is_sent(page, sign_in, owner, busin
     send("Take out 21 pieces")
     expect(box.locator(".field__error").first).to_be_visible()
     measured("too many pieces to take out")
+
+    # Photos: beside their button on a new item, refused, big in the item's box, and not sent.
+    a_photo = {"name": "a.jpg", "mimeType": "image/jpeg", "buffer": photo_file().read()}
+    no_photo = a_photo | {"buffer": b"This is no photo."}
+    page.goto(reverse("stock:stock"))
+    page.get_by_role("link", name="Add item").click()
+    box.get_by_label("Add a photo").set_input_files(a_photo)
+    expect(box.get_by_text("Photo added")).to_be_visible()
+    measured("a new item with its photo")
+    box.get_by_label("Change").set_input_files(no_photo)
+    expect(box.get_by_role("alert")).to_be_visible()
+    measured("a new item, its photo refused")
+    ItemPhotoFactory(business=business, item=item)
+    page.goto(reverse("stock:item", args=[item.pk]))
+    expect(box.get_by_role("img", name="Photo of Chafing dish, steel")).to_be_visible()
+    measured("an item with its photo")
+    page.context.set_offline(True)
+    box.get_by_label("Change the photo").set_input_files(a_photo)
+    expect(page.locator("#not-sent")).to_be_visible()
+    page.context.set_offline(False)
+    page.locator("#not-sent .notice__close").click()
+    measured("a photo that did not go")
 
     # A long word with no space: nothing may push the page or the box wider than the screen.
     long = {"name": "Internationalweddingsandconventions" * 2, "place": "Conventioncentretown" * 4}

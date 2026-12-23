@@ -136,10 +136,36 @@
     }
   }
 
-  /* The item's box: where the pieces are. The lines add up to the pieces owned. */
-  .no-photo {
-    display: flex;
-    flex-wrap: wrap;
+  /* The photo, big, only in the item's box. Its shape is known before it comes, so
+     nothing jumps. */
+  .item-photo {
+    position: relative;
+  }
+
+  .item-photo img {
+    width: 100%;
+    max-height: var(--photo-max-height);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-sunken);
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  .item-photo .photo-form {
+    position: absolute;
+    right: var(--space-3);
+    bottom: var(--space-3);
+  }
+
+  .item-photo .btn {
+    box-shadow: var(--shadow-card);
+  }
+
+  /* With no photo yet, and on a new item: the sign or the photo, its words, and its
+     button, under them on a narrow phone */
+  .photo-line {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: var(--space-3) var(--space-4);
     padding: var(--space-3);
@@ -147,6 +173,126 @@
     background: var(--color-surface-sunken);
   }
 
+  .photo-line--new {
+    border: 1px dashed var(--color-border-strong);
+    background: transparent;
+  }
+
+  .photo-line--new .tile {
+    width: var(--tile-row-wide);
+    height: var(--tile-row-wide);
+  }
+
+  .photo-line__words {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .photo-line__words > span {
+    color: var(--color-text-muted);
+    font-size: var(--text-13);
+  }
+
+  .photo-line > .btn,
+  .photo-line > .photo-form {
+    grid-column: 1 / -1;
+  }
+
+  .photo-line > .photo-form > .btn {
+    width: 100%;
+  }
+
+  @media (min-width: 400px) {
+    .photo-line {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .photo-line > .btn,
+    .photo-line > .photo-form {
+      grid-column: auto;
+    }
+  }
+
+  /* The real file box lies over the button's words, unseen */
+  .photo-pick {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .photo-pick input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .photo-pick input::file-selector-button {
+    cursor: pointer;
+  }
+
+  .photo-pick:has(input:focus-visible) {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* On a saved item a chosen photo is sent at once (static/js/photo.js). While it is on
+     its way the busy button stands in the place of the other one. If it did not go, both
+     are there. */
+  .photo-form {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  .photo-form:not([data-photo-ready]) .photo-form__save:not([aria-busy="true"]),
+  .photo-form__save[aria-busy="true"] + .photo-pick {
+    display: none;
+  }
+
+  /* With no script: the browser's own file box, which says what is chosen, and a button
+     to send it */
+  @media (scripting: none) {
+    .photo-line {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .photo-line > .btn,
+    .photo-line > .photo-form {
+      grid-column: 1 / -1;
+    }
+
+    .item-photo .photo-form {
+      position: static;
+      margin-top: var(--space-3);
+      justify-content: flex-start;
+    }
+
+    .photo-pick {
+      flex-wrap: wrap;
+      padding: var(--space-2) var(--space-4);
+      white-space: normal;
+    }
+
+    .photo-form > .photo-pick {
+      order: -1;
+    }
+
+    .photo-pick input {
+      position: static;
+      height: auto;
+      opacity: 1;
+    }
+
+    .photo-form:not([data-photo-ready]) .photo-form__save:not([aria-busy="true"]) {
+      display: inline-flex;
+    }
+  }
+
+  /* The item's box: where the pieces are. The lines add up to the pieces owned. */
   .section-line {
     display: flex;
     flex-wrap: wrap;

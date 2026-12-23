@@ -1,0 +1,6 @@
+{% load icons %}
+{% comment %}
+Why a photo was refused, beside its box. The server says why, or the phone does before it sends
+anything (static/js/photo.js); so the words for a file that is no photo are here from the start.
+{% endcomment %}
+<p class="field__error" id="{{ field.auto_id }}_error" role="alert" data-photo-problem="{{ field.field.error_messages.invalid }}"{% if not field.errors %} hidden{% endif %}>{% icon "circle-alert" %}<span>{% if field.errors %}{{ field.errors.0 }}{% else %}{{ field.field.error_messages.invalid }}{% endif %}</span></p>

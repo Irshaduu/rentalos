@@ -1,19 +1,29 @@
 {% extends "box_page.html" %}
 {% load i18n static icons %}
 {% comment %}
-Add an item: its name, with the items of nearly the same name shown while it is typed, so nothing is
+Add an item: its photo, if there is one (static/js/photo.js shows it and makes it smaller), its name, with the items of nearly the same name shown while it is typed, so nothing is
 added twice (STOCK-3), its category, the pieces, the rent, and the purchase price for a role that
 may set it (ROLE-16).
 {% endcomment %}
 {% block title %}{% translate "Add an item" %}{% endblock %}
 {% block page_name %}{% translate "Add an item" %}{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'stock/stock.css' %}">{% endblock %}
+{% block page_js %}<script src="{% static 'js/photo.js' %}" type="module"></script>{% endblock %}
 {% block box %}{% partialdef box inline %}
 {% translate "Add an item" as title %}{% url "stock:stock" as back %}{% include "components/box_head.html" %}
 {% url "stock:new_item" key as address %}
-<form class="stack" id="new-item" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+<form class="stack" id="new-item" method="post" action="{{ address }}" enctype="multipart/form-data" hx-post="{{ address }}" hx-target="#box">
   {% csrf_token %}
   {% include "components/form_problem.html" %}
+  <div class="field">
+    <div class="photo-line photo-line--new">
+      <span class="tile"><canvas data-photo-after hidden></canvas><span data-photo-before>{% icon "camera" %}</span></span>
+      <div class="photo-line__words" role="status"><b data-photo-before>{{ form.photo.label }}</b><span data-photo-before>{% translate "If you want. A plain phone photo is enough." %}</span><b data-photo-after hidden>{% translate "Photo added" %}</b><span data-photo-after hidden>{% translate "It shows in the stock list." %}</span></div>
+      {% translate "Add a photo" as words %}{% translate "Change" as chosen %}{% include "stock/_photo_button.html" with field=form.photo %}
+    </div>
+    {% include "stock/_photo_problem.html" with field=form.photo %}
+    {% if form.photo_is_lost %}<p class="field__error" data-photo-lost>{% icon "circle-alert" %}<span>{% translate "Choose the photo again. It did not come back with the form." %}</span></p>{% endif %}
+  </div>
   {% include "components/field.html" with field=form.name %}
   <div class="similar" id="similar" aria-live="polite" hx-get="{{ address }}" hx-trigger="input delay:300ms from:#{{ form.name.id_for_label }}" hx-include="#{{ form.name.id_for_label }}" hx-target="this" hx-sync="this:replace">{% partialdef similar inline %}{% if similar %}<p>{% translate "Already in the stock:" %}</p><ul class="similar__list" role="list">{% for item in similar %}<li>{% include "components/tile.html" with size="mini" %}<span>{{ item.name }}</span></li>{% endfor %}</ul>{% endif %}{% endpartialdef %}</div>
   {% include "stock/_category_choice.html" with field=form.category %}

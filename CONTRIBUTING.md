@@ -148,7 +148,12 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   never shows it.
 - **A business record is never deleted.** A cancelled or changed record is
   kept and marked, so past bookings and bills stay true, and staff and wages
-  can be added to them later (`docs/MODULES.md`).
+  can be added to them later (`docs/MODULES.md`). The one exception is an
+  item's old photo (STOCK-23).
+- **A file a person sends is read only through a box of ours,** like
+  `PictureFormField` (`apps/core/pictures.py`, ADR-0022), and is never kept or
+  shown as it came. A list of items takes only a photo's key, `photo_key`,
+  never `item.photo`, which reads its bytes.
 - **A row that says what happened** (a count change, a price change, a status
   change, a line of a final bill) **is written once:** its model is
   `WrittenOnce` (`apps/businesses/models.py`, ADR-0024), and each of its links

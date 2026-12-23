@@ -212,6 +212,7 @@
     --tile-row-wide: 56px;
     --tile-photo: 72px;
     --tile-mini: 28px;
+    --photo-max-height: 300px;
     --sign-size: 28px;
     --sign-size-small: 22px;
     --sign-size-large: 40px;
