@@ -176,6 +176,8 @@
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#circle-check"></use></svg><span class="lab-code">circle-check</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#clipboard-list"></use></svg><span class="lab-code">clipboard-list</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#clock"></use></svg><span class="lab-code">clock</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#copy"></use></svg><span class="lab-code">copy</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#ellipsis"></use></svg><span class="lab-code">ellipsis</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#file-question-mark"></use></svg><span class="lab-code">file-question-mark</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#house"></use></svg><span class="lab-code">house</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#indian-rupee"></use></svg><span class="lab-code">indian-rupee</span></span>
@@ -187,6 +189,7 @@
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#plus"></use></svg><span class="lab-code">plus</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#search"></use></svg><span class="lab-code">search</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#search-x"></use></svg><span class="lab-code">search-x</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#share-2"></use></svg><span class="lab-code">share-2</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#triangle-alert"></use></svg><span class="lab-code">triangle-alert</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#truck"></use></svg><span class="lab-code">truck</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#users"></use></svg><span class="lab-code">users</span></span>
@@ -204,6 +207,7 @@
         <button class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#pencil"></use></svg>Edit</button>
         <button class="btn btn--quiet" type="button">Go back</button>
         <button class="btn btn--danger" type="button">Cancel booking</button>
+        <button class="btn btn--text-danger" type="button">Turn off</button>
         <button class="btn btn--icon" type="button" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#x"></use></svg></button>
       </div>
     </div>
@@ -275,6 +279,20 @@
         <input class="field__input" id="f-off" name="off" value="Anjali" disabled>
       </div>
     </form>
+    <div class="lab-grid">
+      <fieldset class="choice-field">
+        <legend class="field__label">Role, a choice of a few</legend>
+        <div class="choices">
+          <label class="choices__one"><input type="radio" name="lab-role">Accountant</label>
+          <label class="choices__one"><input type="radio" name="lab-role" checked>Office Staff</label>
+          <label class="choices__one"><input type="radio" name="lab-role">Godown Manager</label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label class="field__label" for="f-code">A code to type</label>
+        <input class="field__input field__input--code" id="f-code" name="code" autocomplete="off" value="BCDF-GHJK">
+      </div>
+    </div>
     <div>
       <p class="lab-label">Search: empty, then with words typed</p>
       <div class="lab-grid">
@@ -319,6 +337,11 @@
       <div class="notice notice--warning" role="status"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#triangle-alert"></use></svg><p class="notice__text">8 pieces short on 14 Dec 2026. Borrow them, or change the booking.</p></div>
       <div class="notice notice--danger" role="status"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#circle-alert"></use></svg><p class="notice__text">Not saved. Two boxes need a fix: see the red words under them.</p></div>
       <div class="notice notice--danger" role="status"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#wifi-off"></use></svg><p class="notice__text">No internet, so this was not saved. Nothing is sent again by itself: try again when the signal is back.</p></div>
+      <div class="notice notice--danger" role="status"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#wifi-off"></use></svg><p class="notice__text">The same, over the page or in an open box: it can be closed.</p><button class="notice__close" type="button" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#x"></use></svg></button></div>
+      <div class="next-step">
+        <p>The one next step: a new phone or laptop needs a code. It works once, for 10 minutes.</p>
+        <div class="button-row"><button class="btn btn--primary" type="button">Make a sign-in code</button></div>
+      </div>
     </div>
   </section>
 
@@ -349,6 +372,15 @@
           <div><dt>Added</dt><dd>3 Oct 2026</dd></div>
           <div><dt>Last signed in</dt><dd>28 Nov 2026, 3:05 PM</dd></div>
         </dl>
+      </section>
+    </div>
+    <div class="ledgers">
+      <section class="card ledger" aria-labelledby="lab-ledger">
+        <div class="ledger__head"><h3 class="ledger__title" id="lab-ledger">Big rows, one card per group</h3></div>
+        <ul class="ledger__rows" role="list">
+          <li><a class="ledger__row" href="#cards"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#users"></use></svg><span class="ledger__main"><span class="ledger__name">Anjali</span><span class="ledger__under">Office Staff</span></span><span class="ledger__unit">Today, 9:20 AM</span></a></li>
+          <li><a class="ledger__row" href="#cards"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#users"></use></svg><span class="ledger__main"><span class="ledger__name">Divya</span><span class="ledger__under">Accountant</span></span><span class="badge">Off</span></a></li>
+        </ul>
       </section>
     </div>
     <div class="stats">

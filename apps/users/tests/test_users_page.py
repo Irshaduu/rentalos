@@ -171,6 +171,11 @@ def test_a_box_is_only_its_part_for_htmx_and_a_page_by_its_address(client, owner
     assert 'id="box-title"' in in_a_box
     assert "<html" in page
     assert in_a_box.count("<form") == page.count("<form")
+    # Each page has one box to swap into, and no two things with one id.
+    for html in [page, client.get(LIST).text]:
+        ids = re.findall(r'\bid="([^"]+)"', html)
+        assert ids.count("box") == 1
+        assert len(ids) == len(set(ids))
 
 
 def test_sign_40_a_person_gets_a_new_name_and_a_new_role(client, owner, anjali):

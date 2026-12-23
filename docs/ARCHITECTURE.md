@@ -36,11 +36,14 @@ between businesses their own settings, never code.
 rentalos/
 ├── apps/              all Django apps (below)
 ├── config/            settings (base, local, test), urls, wsgi, health check
-├── templates/         the base page and the state pages; later shared components
-├── static/            the design system's CSS, the icons, the font, shared JS
+├── templates/         the base page, the app's frame, a box as a page, the state
+│                      pages; components/ for what several pages share
+├── static/            the design system's CSS, the icons, the font, shared JS;
+│                      vendor/htmx/ (ADR-0011)
 ├── design/lab/system/ the design system's lab page, never imported by the app
 ├── tests/             project-wide tests (settings, safe defaults, layers, keys,
-│                      the page base); tests/js/ for the JavaScript modules;
+│                      the page base, every page for every role, query counts);
+│                      tests/js/ for the JavaScript modules;
 │                      later tests/e2e/ for the browser tests (ADR-0025)
 ├── docs/
 ├── .github/           CI and the pull request template
@@ -51,15 +54,14 @@ rentalos/
 ```
 
 Each comes with the step that first needs it (`docs/PLAN.md`): `locale/`
-(Malayalam, when wanted), `static/vendor/htmx/` (with the first page that
-uses it, ADR-0011), and `config/settings/production.py`, the `Dockerfile`
-and `render.yaml` (ADR-0026).
+(Malayalam, when wanted), and `config/settings/production.py`, the
+`Dockerfile` and `render.yaml` (ADR-0026).
 
 ## Apps: small, each answering one question
 
 | App | Holds | Built in |
 |---|---|---|
-| `core` | shared tools: the base model that gives every model its UUID7 key (ADR-0008), the icon tag (ADR-0016), money, Indian formats, the answers to htmx, the paper tool (ADR-0023), and the list of sources (ADR-0021). No business rules | step 0, then each stage |
+| `core` | shared tools: the base model that gives every model its UUID7 key (ADR-0008), the icon tag (ADR-0016), money, Indian formats, the answers to htmx, what every form shares, the paper tool (ADR-0023), and the list of sources (ADR-0021). No business rules | step 0, then each stage |
 | `users` | users, their memberships (each with its role), sign-in, and the business's details for the papers, because each save keeps who made it | step 0 (the user), step 1 |
 | `businesses` | the business, its branches and godowns; the base of every business record; saving once | step 1 |
 | `stock` | items, categories, item photos, how many pieces each item has, and how many are available: it owns the question, and asks the apps above for what holds pieces (ADR-0021) | step 3, step 4 |

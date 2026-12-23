@@ -6,9 +6,9 @@ Parts: `docs/MODULES.md`. Design: `docs/DESIGN.md`. Why: `docs/adr/`.
 
 **Now:** stage 1 of the four stages below. The whole map is drawn, every
 part's rules and every screen's design are written, and the business base
-and the page base are built. Of users and roles, all that stands under the
-pages is built: who may do what, the codes that let people in, and the guard
-of every page. Their pages are next.
+and the page base are built. Each role signs in and stands in the app's
+frame, and the Owner has the Users screen. Stock, the first section of the
+menu, is next.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -185,7 +185,7 @@ tests in the same pull request.
       font (ADR-0017)
 - [x] The packages brought up to date first: Django 6.1.4 is a security
       release
-- [~] Users and roles (ADR-0019 for sign-in, ADR-0020 for roles), from
+- [x] Users and roles (ADR-0019 for sign-in, ADR-0020 for roles), from
       `docs/rules/sign-in.md` and `docs/rules/roles.md`: the
       four roles, the sign-in page, the app's frame with each role's menu,
       a mark on every page naming what it needs, a test of every page for
@@ -193,9 +193,9 @@ tests in the same pull request.
       screen; how a business is set up with its first Owner, how each page
       finds its business and branch, and the check that a form's link
       field starts empty
-- [ ] htmx 4.0.2 or newer, with its checksum, with the first page that
-      uses it (ADR-0011); the busy button then frees a form whose answer
-      stays on the page
+- [x] htmx 4.0.2, with its checksum (ADR-0011): a box opens over its page,
+      and the busy button frees a form whose answer stays on the page. With
+      no internet a save says "Not saved", and nothing typed is lost
 - [x] Money: one column and one box for every amount (ADR-0028), and one
       box for a count of pieces
 - [x] Indian dates and numbers on screen, from one formats file
@@ -203,7 +203,7 @@ tests in the same pull request.
       is the guard (`save_once`); the button only shows it is busy
 - [ ] A save changes only what the person changed, so two people working on
       one booking never undo each other's work
-- [ ] A longer list never means more queries: a test for every page that
+- [x] A longer list never means more queries: a test for every page that
       shows rows
 - [x] JavaScript unit tests with Node's own test runner, with the first JS
       module, the busy button (ADR-0018, and a step in CI)

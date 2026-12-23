@@ -123,6 +123,14 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   page is marked `@login_not_required` instead, with a comment saying why.
   Each page has its row in the matrix (`tests/test_permissions.py`), typed by
   hand, in the same commit.
+- **A page's menu row comes with the page:** one line in
+  `apps/users/menu.py`, in each role's list, in the same pull request. The
+  row asks the page's own mark, so it shows only to whom the page lets in.
+- **A form holds only what its role may change.** A box is left out, never
+  hidden (ROLE-9). A test reads every form.
+- **A form's link field starts empty:** `queryset=Model.objects.none()`,
+  filled in `__init__` from `for_business()`. A test reads every form
+  (`tests/test_queries.py`).
 - **Ask a permission, never a role:** `has_perm` in Python, `perms` in a
   template. Each app lists its own in `permissions.py`, with every role named
   one by one, and hands the list over from its `ready()`. A name never starts
@@ -201,6 +209,15 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   server calls: mark inherited attributes with `:inherited`, use the htmx 4
   event names, and no `hx-on`, `js:` values or trigger filters. JS modules
   hold no business rules and work out no money or availability.
+- **A box is one template and one address:** it extends `box_page.html`, its
+  view answers with `render_box()` (`apps/core/htmx.py`), and a link with
+  `hx-get` and `hx-target="#box"` opens it over the page. With no script the
+  same link opens it as a page. Its form has `method` and `action`, and the
+  same address in `hx-post`. A refused form answers 422 with the box again;
+  a saved one answers `whole_page_to()`. An address that only saves sends a
+  GET to a page that shows something.
+- **A script sends a form with `requestSubmit()`, never `submit()`,** which
+  goes past the busy button (`static/js/busy.js`).
 - **A JavaScript module is an ES module** in `static/js/` (or an app's
   static folder). Its rules are plain functions, tested with Node's own
   test runner in `tests/js/` (ADR-0018); it touches the page only in a
@@ -226,6 +243,12 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
 - **A count that two people can change at once is also tested at once:** two
   saves at the same moment meet at a lock, and the count is never wrong.
   `at_once()` (`apps/core/tests/at_once.py`) runs them.
+- **A longer list never means more queries.** Every page says in
+  `tests/test_query_counts.py` whether it shows rows, and one that does is
+  opened with a few and with many.
+- **A page whose address holds a record's key says so in
+  `tests/test_permissions.py`,** which then asks it for a record of another
+  business: always "not found".
 - **`transaction=True` only when a test needs a real commit.** It empties
   every table after each test, so it is slow.
 - **Factories, not hand-made fixtures:** factory-boy, one `<Model>Factory`

@@ -71,7 +71,8 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
   wait, and when it can try again. This only slows guessing, because
   clearing the browser's cookies starts the count again. The real guard is
   the code's length (SIGN-16) and its 10 minutes, until a limit per
-  internet address comes in step 2.
+  internet address comes in step 2. What cannot be a code, like 7 letters,
+  is a slip and counts nothing.
 - **SIGN-22** Two devices that type one code at the same moment meet at a
   lock: only one gets in.
 
@@ -91,13 +92,13 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
 - **SIGN-26** Someone already signed in who opens the sign-in page goes to
   the start page.
 - **SIGN-27** After signing in, a person goes to the page they first asked
-  for, if it is on this site; otherwise to the start page.
+  for, if it is on this site; otherwise to the start page. The Sign out page
+  is never opened this way.
 - **SIGN-28** A visitor who is not signed in, or whose session has ended,
   goes to the sign-in page, and back to the page after signing in. If they
   were saving something, the sign-in page says it was not saved.
 - **SIGN-29** A request from inside a page whose session has ended sends
-  the whole page to the sign-in page, never just a part of it. Built with
-  the first page that uses htmx.
+  the whole page to the sign-in page, never just a part of it.
 
 ## Signing out and turning off
 

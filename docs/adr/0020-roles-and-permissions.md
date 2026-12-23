@@ -1,6 +1,6 @@
 # 0020: Roles: each app lists its permissions, and every page asks for one
 
-**Status:** Proposed (2026-11-29). Accepted when it is built.
+**Status:** Accepted (2026-12-23)
 
 ## Context
 

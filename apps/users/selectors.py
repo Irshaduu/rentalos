@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from django.db.models import Count, Max
 from django.db.models.functions import Lower
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
@@ -184,8 +185,13 @@ def on_this_site(request, address):
 
 def next_page(request, asked):
     """The page a person first asked for, to open after signing in: a path of this site, short
-    enough to keep. Empty for anything else, which then opens the start page (SIGN-27)."""
+    enough to keep. Empty for anything else, which then opens the start page (SIGN-27).
+
+    Never the Sign out page, which Back asks for after signing out: nobody signs in to be
+    asked whether to sign out."""
     if not asked.startswith("/") or len(asked) > NEXT_MAX_LENGTH:
+        return ""
+    if asked.startswith(reverse("users:sign_out")):
         return ""
     return asked if on_this_site(request, asked) else ""
 
