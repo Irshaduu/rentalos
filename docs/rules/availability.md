@@ -42,7 +42,8 @@ ADR-0021. Look: `docs/DESIGN.md`, Availability.
 - **AVAIL-10** Few left is under a fifth of the pieces owned; none left is
   0. Only these two have a colour, and both say it in words too.
 - **AVAIL-11** Past days cannot be picked: availability is about what can
-  still be promised.
+  still be promised. The last day is two years ahead. When the address of a
+  page names a day outside these, the page shows the nearest one.
 
 ## What a booking may take
 

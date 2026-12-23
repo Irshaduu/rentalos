@@ -31,6 +31,10 @@ from apps.stock.models import Category, CountChange, Item, Price, PriceChange
 #: How many days the item box shows: whole weeks, from a Monday.
 DAYS_SHOWN = 21
 
+#: The last day the item box shows, counted from today. A day typed into an address can be any
+#: day, up to the last one Python knows.
+DAYS_AHEAD = 730
+
 #: How many items with nearly the same name show while a name is typed.
 SIMILAR_SHOWN = 3
 
@@ -220,11 +224,12 @@ def find_item(business, key, *, with_prices=False):
 
 def item_box(business, branch, key, *, now, day=None, with_prices=False):
     """One item on a day, today when none is given. A past day shows today, because
-    availability is about what can still be promised (AVAIL-11)."""
+    availability is about what can still be promised, and a day too far ahead shows the last
+    one (AVAIL-11)."""
     item = find_item(business, key, with_prices=with_prices)
     owned, holds = _owned_and_holds(business, branch, item)
     today = timezone.localdate(now)
-    day = max(day or today, today)
+    day = min(max(day or today, today), today + timedelta(days=DAYS_AHEAD))
     standing = standing_on(owned, holds, day, now)
     monday = day - timedelta(days=day.weekday())
     return ItemBox(
