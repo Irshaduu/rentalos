@@ -292,11 +292,6 @@ def _owned_and_holds(business, branch, item):
     return owned, holds_of(business, branch, [item])[item.pk]
 
 
-def standing_now(business, branch, item, now):
-    """Where the item's pieces are at this moment."""
-    return standing_at(*_owned_and_holds(business, branch, item), now)
-
-
 def count_changes(business, branch, item):
     """Every change to the item's count, newest first, with the pieces in stock after each
     (STOCK-11)."""

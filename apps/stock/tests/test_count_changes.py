@@ -1,5 +1,6 @@
 """How a count changes (docs/rules/stock.md, The count)."""
 
+import threading
 import uuid
 from datetime import timedelta
 
@@ -11,12 +12,12 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.businesses.tests.factories import BranchFactory, GodownFactory
-from apps.core.tests.at_once import at_once
+from apps.core.tests.at_once import at_once, wait_for_a_lock
 from apps.stock.availability import ShortDay
 from apps.stock.holds import HoldKind
 from apps.stock.models import PICKED_IN, PICKED_OUT, WHY_IN, WHY_OUT, Why
 from apps.stock.selectors import count_changes, look_at_count, pieces_owned
-from apps.stock.services import change_count, lock_items
+from apps.stock.services import LeavesShort, change_count, lock_items
 from apps.stock.tests.factories import (
     CountChangeFactory,
     ItemFactory,
@@ -178,6 +179,13 @@ def test_stock_9_pieces_that_are_not_in_the_godown_cannot_be_taken_out(
     assert owned() == 40
 
 
+def test_stock_9_the_refusal_writes_its_count_like_every_other(change, branch):
+    with pytest.raises(ValidationError) as refused:
+        change(1501, Why.LOST, item=item_with(1500, branch))
+
+    assert refused.value.messages == ["In the godown now: 1,500. You cannot take out more."]
+
+
 def test_stock_9_pieces_can_be_added_while_others_are_out(change, owned, item, hold_pieces):
     hold_pieces(item, 48)
 
@@ -186,11 +194,17 @@ def test_stock_9_pieces_can_be_added_while_others_are_out(change, owned, item, h
     assert owned() == 53
 
 
-def test_stock_10_booked_pieces_can_be_taken_out(change, owned, item, hold_pieces):
+def test_stock_10_booked_pieces_can_be_taken_out_once_the_person_was_warned(
+    change, owned, item, hold_pieces
+):
     hold_pieces(item, 48, HoldKind.BOOKED)
 
-    change(3, Why.BROKEN)
+    with pytest.raises(LeavesShort) as stopped:
+        change(3, Why.BROKEN)
+    assert stopped.value.look.short == ShortDay(timezone.localdate(), 3)
+    assert owned() == 48
 
+    change(3, Why.BROKEN, warned=True)
     assert owned() == 45
 
 
@@ -297,6 +311,30 @@ def test_stock_12_two_changes_that_both_fit_both_count(two_people):
     branch, send = two_people
 
     assert send(item_with(5, branch), 3, Why.BOUGHT) == ([], 11)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_stock_10_a_save_that_waited_for_another_one_still_warns(change, owned, item, hold_pieces):
+    hold_pieces(item, 40, HoldKind.BOOKED)
+    taken = threading.Event()
+
+    def take_slowly():
+        with transaction.atomic():
+            change(5, Why.LOST)
+            taken.set()
+            wait_for_a_lock()
+
+    def take_meanwhile():
+        taken.wait(timeout=10)
+        return change(5, Why.LOST)
+
+    first, second = at_once(take_slowly, take_meanwhile)
+
+    # Each alone leaves enough. The second one sees the first, and is stopped.
+    assert first is None
+    assert isinstance(second, LeavesShort)
+    assert second.look.short.pieces == 2
+    assert owned() == 43
 
 
 def test_avail_16_items_are_locked_in_one_order(business):
