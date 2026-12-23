@@ -68,7 +68,8 @@ the code (models, functions, files, addresses) and in the docs.
 | Delivery and setup | | | Items leaving the godown, and the team arranging them at the venue |
 | Loading Sheet | `loading_sheet` | printout, challan | The printed list for one booking: ticked while loading, carried to the site, checked on return |
 | Out | | dispatched | A booking whose items have left the godown. The Godown Manager marks it in one step |
-| Late | | overdue | A load from the day after it was due: not marked Out, or not counted. One that is late coming back shows Not back yet |
+| Late | | overdue | A load from the day after it was due: not marked Out, or not counted. One that is Out shows Not back yet; one still Booked shows Not marked Out |
+| Not marked Out | | | A booking still Booked from the day after its loading. Shown in red |
 | Not back yet | | overdue | A booking still Out from the day after it was expected back. Its pieces stay held until the return check. Shown in red, with how many days late |
 | Back | | returned | A booking whose pieces came back and were counted. The final bill is next |
 | Site manager | | | Leads the team at the venue. Works only from the Loading Sheet and does not sign in (Release 1) |

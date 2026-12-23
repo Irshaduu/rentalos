@@ -69,16 +69,19 @@ ADR-0021. Look: `docs/DESIGN.md`, Availability.
 - **AVAIL-17** A shortage can still come later, when a load is late or
   pieces are taken out of the stock. It never changes a booking by itself.
   It shows in red on that booking, on its event card, on Availability and
-  on the Owner's Overview.
+  on the Owner's Overview. Every page counts it in the same way, over the
+  booking's own trip, as when it is booked (AVAIL-12).
 
 ## Hand-overs
 
 - **AVAIL-18** A hand-over is worked out, never typed: a booking waits for
   pieces that come back from another one before its loading. It shows only
   when that return is at most 2 days before the loading.
-- **AVAIL-19** A booking that waits for pieces of a load that is late shows
-  it in red, with how many days late. When even every return is not
-  enough, it says how many are short.
+- **AVAIL-19** A shortage says where its pieces are. The ones a late load
+  holds show in red as waited for, with that load and how many days late it
+  is. The ones held by a load that was due back earlier today, and is not
+  counted yet, show as a plain hand-over. The rest is short even when
+  everything comes back, and shows in red with how many.
 - **AVAIL-20** Once the first booking is counted, the hand-over is gone:
   its pieces are simply in the godown.
 

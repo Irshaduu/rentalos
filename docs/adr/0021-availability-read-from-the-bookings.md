@@ -32,9 +32,10 @@
   booking's own lines, status and times, or from a missing row.
 - **`stock` owns the question, the apps above own the answers.**
   `apps/stock/holds.py` has the `Hold` (which item, how many pieces, from
-  when, until when, why, and the booking's key, number, customer and event in
-  words, because `stock` cannot read a booking) and a list of sources
-  (`Sources`, `apps/core/sources.py`).
+  when, until when, why, and the booking's key, number, customer, event and
+  expected back time, because `stock` cannot read a booking) and a list of
+  sources (`Sources`, `apps/core/sources.py`). The expected back time stands
+  beside the end of the hold, because the hold of a late load has no end.
   `bookings` and `godown` each add one function from their `ready()`. It
   takes the business, the branch and the items, and gives back holds with one
   query.

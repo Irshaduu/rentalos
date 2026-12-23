@@ -128,8 +128,8 @@ request.
   load not back, missing pieces) is read from these records (ADR-0021).
 - **An estimate and its booking are one record,** so one number runs from the
   estimate to the final bill (BOOK-1).
-- **Money kept from a cancelled booking is a cancellation charge,** one more
-  kind of extra charge, so that booking's money adds up to 0 like any other
+- **Money kept from a cancelled booking is a row beside its payments,** shown
+  as a cancellation charge, so that booking's money adds up to 0 like any other
   (BILL-23).
 - **Left out of the picture, so it stays readable:** the lines of an Out, of a
   return check and of a final bill, the two number counters, and the user on
@@ -248,9 +248,9 @@ flowchart LR
 | Out | `godown` | Yes | A load leaving the godown: who, when, and the pieces loaded on each line. A second trip is a second Out (`docs/MODULES.md`, point 11) |
 | Return check | `godown` | Yes | The count of what came back: on each line, the pieces back and broken |
 | Gone pieces | `godown` | Yes | Pieces of one line from a return check, of an item or of a borrowed item, missing or broken, with the price of one that day: open, then recovered or charged |
-| Extra charge | `bills` | Yes | One typed total for a booking: transport, loading and unloading, washing, setup, or service staff; or a cancellation charge |
+| Extra charge | `bills` | Yes | One typed total for a booking: transport, loading and unloading, washing, setup, or service staff |
 | Final bill | `bills` | Yes | Its number, per branch and financial year, ready for GST bills later; its lines as they were printed; the discount, the round-off, who made it and when; and its cancel, if any (ADR-0024) |
-| Payment | `bills` | Yes | Money received for a booking, given back, or moved to another booking of the same customer: the amount, the date, how it was paid, and who recorded it. A mixed payment is one row per way. A wrong one is marked, never changed |
+| Payment | `bills` | Yes | Money received for a booking, given back, kept after a cancel, or moved to another booking of the same customer: the amount, the date, how it was paid, and who recorded it. A mixed payment is one row per way. A wrong one is marked, never changed |
 
 **Where Release 2 joins.** The `staff` app links down to Release 1 and
 changes nothing in it:

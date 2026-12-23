@@ -53,10 +53,11 @@ Out, the return check, the missing and broken pieces. Built in stage 3
 ## A second trip
 
 - **GODOWN-11** Pieces added to a booking that is Out are a second load. It
-  shows on the timetable, with a Loading Sheet of only those pieces and its
-  own Mark Out. Until then the office can lower it or take it off. The return
-  check counts everything that was marked Out, together; while a second load
-  still waits, it asks first to mark it Out or take it off.
+  has no loading time of its own, so it stands first under today on the
+  timetable, and is never late. It has a Loading Sheet of only those pieces
+  and its own Mark Out. Until then the office can lower it or take it off. The
+  return check counts everything that was marked Out, together; while a second
+  load still waits, it asks first to mark it Out or take it off.
 
 ## The return check
 
@@ -92,7 +93,8 @@ Out, the return check, the missing and broken pieces. Built in stage 3
 - **GODOWN-21** After the final bill, a charged piece that comes back is put
   right in one of two ways: cancel the bill and make it again; or keep the
   charge and mark the piece Found on the booking, which adds it to the stock
-  with a count change.
+  with a count change. A borrowed piece marked Found changes no count, because
+  it was never our stock.
 - **GODOWN-22** The office sends the Missing & Damage bill. It cannot be
   sent while an item on it has no purchase price; it names the item.
 - **GODOWN-23** A borrowed piece that is missing or broken has no purchase
