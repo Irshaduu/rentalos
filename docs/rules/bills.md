@@ -82,9 +82,10 @@ Why nothing about money is ever changed in place: ADR-0024. Who may do what:
   of it is given back, kept, or moved to another booking of the same
   customer. Each time, the Owner or the Accountant chooses, for all of it or
   a part.
-- **BILL-23** Money kept is a cancellation charge on that booking, so its
-  money adds up to 0 like any other. Money moved is two rows, out of one
-  booking and into the other, saved together.
+- **BILL-23** Money kept is a row of its own kind beside the payments. It
+  shows as a cancellation charge on that booking, so its money adds up to 0
+  like any other, and it is in no sum of money received. Money moved is two
+  rows, out of one booking and into the other, saved together.
 - **BILL-26** Money given back, kept or moved can be corrected like a payment:
   marked, with who, when and why. Both rows of a move are marked together.
   The money then waits in Accounts again.

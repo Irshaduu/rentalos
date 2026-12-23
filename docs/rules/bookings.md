@@ -28,9 +28,11 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
 - **CUST-8** When a customer was typed twice, the office picks the right one
   on the wrong one's page. All its bookings and homes go to the right one,
   whatever their status, kept with who and when. So does its phone number,
-  when the right one has none. The wrong one is marked, holds no number any
-  more, leaves every list, and takes no new booking. A bill already made
-  keeps the name it was printed with.
+  when the right one has none. When both have a home with the same name and
+  town, the bookings take the right one's home, which takes the other's map
+  link when it has none. The wrong one is marked, holds no number any more,
+  leaves every list, and takes no new booking. A bill already made keeps the
+  name it was printed with.
 
 ## Venues
 
@@ -55,7 +57,8 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
 
 - **BOOK-3** An estimate needs a customer, the event's name, its date, and
   at least one item or borrowed item. The date of a new one is never in the
-  past. The venue can wait until it is booked.
+  past, and no date is more than two years ahead. The venue can wait until it
+  is booked.
 - **BOOK-4** The times are filled in from the event: the setup at 4:00 PM the
   day before, the loading 2 hours before the setup, back at 11:00 AM the day
   after the last day. The office can change each. When the event moves to
@@ -79,7 +82,9 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
 - **BOOK-10** An estimate can be made as a copy of any earlier one, with
   that customer and those items, at today's rents.
 - **BOOK-11** The estimate goes to the customer as a paper
-  (`docs/rules/papers.md`). The day it was first sent is kept.
+  (`docs/rules/papers.md`). The day of the first tap on Share, Print or Open
+  is kept as the day it was sent. Opening the page, or making the file ready,
+  does not count.
 
 ## Follow-ups
 
@@ -110,9 +115,10 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
   everything. Once it is Out, only the event's name, the site manager, the
   service staff, the contact, the note and the time back can change, and
   pieces can be added for a second trip (GODOWN-11). Once it is Back, its
-  pieces never change. Once it is Billed, nothing does, except its customer
-  when two are put together (CUST-8), and two things about a borrowed item
-  that are on no bill: that it was given back (BORROW-4), and its cost to us.
+  pieces never change. Once it is Billed, nothing does, except its customer,
+  with that customer's home, when two are put together (CUST-8), and two
+  things about a borrowed item that are on no bill: that it was given back
+  (BORROW-4), and its cost to us.
 - **BOOK-16** A save changes only what this person changed, so two people on
   one booking never undo each other's work. When both changed the same
   line, the page says what was already there and saves neither by guess.
@@ -154,7 +160,9 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
   are given back. Pieces missing or broken in the return check are not waited
   for.
 - **BORROW-5** From a short line, one tap makes a borrowed line with just
-  the pieces that are missing, at the item's rent.
+  the pieces that are missing, at the item's rent. The item's own line goes
+  down by the same number, so each piece is charged once and the line is no
+  longer short.
 - **BORROW-6** Its cost to us is on no paper and on no bill. It shows only on
   the booking's page, to a role that sees money (ROLE-18), with what is left:
   the rent and the charges, less the cost of what was borrowed.
@@ -168,8 +176,8 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
   more there are, and loads the next part.
 - **HOME-3** On the calendar a day counts each event that is on that day, so
   an event over several days counts on each of them. Estimates and cancelled
-  ones never count. For the Godown Manager a day counts the loads that go out
-  or come back.
+  ones never count. For the Godown Manager a day on Home counts the loads that
+  go out or come back.
 - **HOME-4** A past day is plain, unless something is still open for this
   role: a load not back yet, on the day it was due (the Owner and the Godown
   Manager), or a bill to make or a balance, on the event's day (the roles that
@@ -181,4 +189,6 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
   that was due back then. Each row opens its booking.
 - **HOME-7** The calendar starts on Monday and goes 6 months each way, with a
   way back to today, which has a ring. A busier day is a darker gold, and its
-  count stands in the corner.
+  count stands in the corner. On Availability it counts the events for every
+  role, starts at this month and goes on to the last day that can be picked
+  (AVAIL-11), and a past day is plain, with no link.

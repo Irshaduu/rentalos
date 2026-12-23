@@ -143,7 +143,7 @@ them in one list; points 8 and 9 wait for Release 2 and later.
 | # | Point | Default, or the answer |
 |---|---|---|
 | 1 | Are missing pieces charged at the purchase price, the same as broken ones? | Yes, the same rule |
-| 2 | Can Office Staff and the Godown Manager see purchase prices? | Only the Owner and the Accountant see them. Office Staff see a charge only on the Missing & Damage bill they send; the Godown Manager sees none |
+| 2 | Can Office Staff and the Godown Manager see purchase prices? | Only the Owner and the Accountant see them. Office Staff see a charge only on the booking it belongs to, and on the Missing & Damage bill they send; the Godown Manager sees none |
 | 3 | Does an event over several days still pay rent once? | Yes, once per booking |
 | 4 | Is a printed or shared delivery note needed when items go out? | A simple delivery list, printable and shareable |
 | 5 | Will the field marketing team use phones for customers and estimates? | Yes: the sales screens work well on phones |

@@ -23,8 +23,8 @@
     why. The right one is a new row that knows which save corrected it.
   - A **final bill** that is wrong is cancelled, with a reason, and keeps its
     number. A new bill takes the next one.
-  - Money **given back** or **moved** to another booking is a row of its own
-    kind.
+  - Money **given back**, **kept** after a cancel, or **moved** to another
+    booking is a row of its own kind.
 - **The final bill keeps its own lines:** the words, the pieces, the price of
   one and the amount, as they were printed. Its total is their sum, less the
   discount, plus or minus the round-off, worked out when it is read.
