@@ -349,6 +349,24 @@ def test_stock_14_every_change_of_a_price_is_kept(business, person, price):
     assert getattr(item, price) == Decimal("150.50")
 
 
+@pytest.mark.django_db(transaction=True)
+def test_stock_14_two_changes_of_a_rent_at_the_same_moment_follow_each_other():
+    business, person = BusinessFactory(), a_person()
+
+    def change(item, rent):
+        return lambda: edit_item(business, item.pk, person, changes={"rent": Decimal(rent)})
+
+    # Which one comes first is left to chance, so a few pairs run.
+    for _ in range(3):
+        item = ItemFactory(business=business, rent=Decimal("100"))
+        answers = at_once(change(item, "120"), change(item, "150"))
+
+        assert not [answer for answer in answers if isinstance(answer, Exception)]
+        newest, first = price_changes(business, item)
+        assert first.old_amount == Decimal("100")
+        assert newest.old_amount == first.new_amount
+
+
 def test_stock_14_the_same_price_sent_again_is_no_change(business, person):
     item = ItemFactory(business=business, rent=Decimal("180.00"))
 
