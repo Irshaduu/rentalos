@@ -68,6 +68,11 @@ def wrong_digits():
     return "000000" if digits_sent() != "000000" else "111111"
 
 
+def key_on(response):
+    """The key the sign-in page made for its form."""
+    return re.search(r'name="key" value="([^"]+)"', response.text).group(1)
+
+
 def page_of(response):
     return response.redirect_chain[-1][0] if response.redirect_chain else None
 
@@ -118,6 +123,19 @@ def test_an_empty_box_says_what_to_type(client):
 
     assert response.status_code == 422
     assert "Type your code, or your email." in response.text
+
+
+@pytest.mark.parametrize("slip", ["anjali@", "@example.com", "anjali@example", "a b@example.com"])
+def test_sign_36_a_slip_in_an_email_is_said_and_counts_nothing(client, owner, slip):
+    response = types(client, slip)
+
+    assert response.status_code == 422
+    assert "Type the whole email, like name@example.com." in response.text
+    assert f'value="{slip}"' in response.text
+
+    # The right email goes on at once.
+    assert page_of(types(client, EMAIL)) == CODE
+    assert len(mail.outbox) == 1
 
 
 @pytest.mark.parametrize("address", [SIGN_IN, CODE])
@@ -239,6 +257,21 @@ def test_sign_11_each_wrong_code_says_how_many_tries_are_left_for_any_email(clie
 
 
 @pytest.mark.parametrize("email", [EMAIL, NOBODY])
+def test_sign_11_a_newer_ask_in_another_browser_never_tells_who_is_an_owner(
+    client, owner, clock, email
+):
+    types(client, email)
+    clock.moves(minutes=2)
+    # For an Owner, this ends the code of the first browser (SIGN-8).
+    types(type(client)(), email)
+
+    response = types_digits(client, "000000")
+
+    assert response.status_code == 422
+    assert "Wrong code. 4 tries left." in response.text
+
+
+@pytest.mark.parametrize("email", [EMAIL, NOBODY])
 def test_sign_11_a_code_that_is_too_old_is_answered_the_same_for_any_email(
     client, owner, clock, email
 ):
@@ -275,6 +308,60 @@ def test_sign_12_an_email_that_did_not_go_out_says_so_and_counts_nothing(client,
     settings.MAILERS = works
     assert page_of(types(client, EMAIL)) == CODE
     assert len(mail.outbox) == 1
+
+
+def test_sign_12_a_second_email_that_did_not_go_out_leaves_the_first_code_working(
+    client, owner, clock, settings
+):
+    types(client, EMAIL)
+    clock.moves(minutes=2)
+    settings.MAILERS = {
+        "default": {"BACKEND": "apps.users.tests.test_email_codes.BrokenMailer"},
+    }
+
+    response = types(client, EMAIL)
+
+    assert page_of(response) == CODE
+    assert "The new email did not go out." in response.text
+    types_digits(client, digits_sent())
+    assert signed_in_user(client) == str(owner.user.pk)
+
+
+def test_sign_12_a_code_too_old_is_not_said_to_work_when_the_new_email_fails(
+    client, owner, clock, settings
+):
+    types(client, EMAIL)
+    clock.moves(minutes=10)
+    settings.MAILERS = {
+        "default": {"BACKEND": "apps.users.tests.test_email_codes.BrokenMailer"},
+    }
+
+    response = types(client, EMAIL)
+
+    assert page_of(response) == SIGN_IN
+    assert "The email did not go out, so there is no code." in response.text
+
+
+def test_sign_24_a_form_sent_again_after_a_lost_answer_goes_on_with_its_code(client, owner):
+    key = key_on(client.get(SIGN_IN))
+    types(client, EMAIL, key=key)
+    # The answer never came, and the browser's new cookie with it.
+    del client.cookies[settings.SESSION_COOKIE_NAME]
+
+    response = types(client, EMAIL, key=key)
+
+    assert "a 6-digit code is on its way." in response.text
+    assert len(mail.outbox) == 1
+    types_digits(client, digits_sent())
+    assert signed_in_user(client) == str(owner.user.pk)
+
+
+@pytest.mark.parametrize("key", ["", "x", "00000000-0000-4000-8000-000000000000"])
+def test_a_key_that_no_page_made_still_gets_a_code(client, owner, key):
+    types(client, EMAIL, key=key)
+    types_digits(client, digits_sent())
+
+    assert signed_in_user(client) == str(owner.user.pk)
 
 
 def test_sign_13_the_code_step_never_opens_without_the_email_step(client):
@@ -421,24 +508,6 @@ def test_a_code_of_letters_is_never_kept_in_the_session(client):
 
 
 # ---------------------------------------------------------------------------
-# When a wait ends
-
-
-def test_a_wait_ends_when_the_oldest_try_no_longer_counts(clock):
-    minutes_ago = [clock.now - timedelta(minutes=minutes) for minutes in [14, 9, 3, 1]]
-
-    assert wait_ends_at(minutes_ago, 5, timedelta(minutes=15)) is None
-    assert wait_ends_at(minutes_ago, 4, timedelta(minutes=15)) == clock.now + timedelta(minutes=1)
-    # Two must leave before fewer than three are left.
-    assert wait_ends_at(minutes_ago, 3, timedelta(minutes=15)) == clock.now + timedelta(minutes=6)
-
-
-def test_a_wait_is_said_in_whole_minutes_that_always_work(clock):
-    assert shown_until(clock.now).strftime("%H:%M:%S") == "14:44:00"
-    assert shown_until(clock.now.replace(second=0)).strftime("%H:%M:%S") == "14:43:00"
-
-
-# ---------------------------------------------------------------------------
 # An error report never shows a code (SIGN-23)
 
 
@@ -502,6 +571,24 @@ def test_sign_23_an_error_while_a_made_code_is_shown_never_shows_it(client, repo
 
     assert "make_code" in report
     assert "BBBB" not in report
+
+
+# ---------------------------------------------------------------------------
+# When a wait ends
+
+
+def test_a_wait_ends_when_the_oldest_try_no_longer_counts(clock):
+    minutes_ago = [clock.now - timedelta(minutes=minutes) for minutes in [14, 9, 3, 1]]
+
+    assert wait_ends_at(minutes_ago, 5, timedelta(minutes=15)) is None
+    assert wait_ends_at(minutes_ago, 4, timedelta(minutes=15)) == clock.now + timedelta(minutes=1)
+    # Two must leave before fewer than three are left.
+    assert wait_ends_at(minutes_ago, 3, timedelta(minutes=15)) == clock.now + timedelta(minutes=6)
+
+
+def test_a_wait_is_said_in_whole_minutes_that_always_work(clock):
+    assert shown_until(clock.now).strftime("%H:%M:%S") == "14:44:00"
+    assert shown_until(clock.now.replace(second=0)).strftime("%H:%M:%S") == "14:43:00"
 
 
 # ---------------------------------------------------------------------------

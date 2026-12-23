@@ -5,6 +5,7 @@ The words of the pages, and what a browser is told, are tested with the sign-in 
 
 import hashlib
 import re
+import uuid
 from datetime import timedelta
 
 import pytest
@@ -134,6 +135,48 @@ def test_sign_7_the_email_names_the_business_and_says_never_to_share_the_code(ow
     body = mail.outbox[-1].body
     assert f"sign in to Sample & Sons is {code_in_last_email()}." in body
     assert "Never share this code. Nobody will ever ask you for it" in body
+
+
+def test_sign_24_the_same_form_sent_twice_emails_one_code(owner):
+    key = uuid.uuid7()
+    first = send_sign_in_code(EMAIL, key)
+
+    # Neither limit of SIGN-9 counts: nothing new goes out.
+    assert send_sign_in_code(EMAIL, key) == first
+    assert len(mail.outbox) == 1
+    assert check_email_code(first.pk, code_in_last_email()) == first
+
+
+@pytest.mark.django_db(transaction=True)
+def test_sign_24_the_same_form_sent_twice_at_one_moment_emails_one_code():
+    MembershipFactory(owner=True, user__email=EMAIL)
+    key = uuid.uuid7()
+
+    first, second = at_once(*[lambda: send_sign_in_code(EMAIL, key)] * 2)
+
+    assert first == second == SignInCode.objects.get()
+    assert len(mail.outbox) == 1
+
+
+def test_a_form_whose_code_ended_gets_a_new_one(owner):
+    key = uuid.uuid7()
+    first = send_sign_in_code(EMAIL, key)
+    made_minutes_ago(first, 11)
+
+    second = send_sign_in_code(EMAIL, key)
+
+    assert second.pk != first.pk
+    assert check_email_code(second.pk, code_in_last_email()) == second
+
+
+def test_a_key_never_gives_the_code_of_another_owner(owner):
+    key = uuid.uuid7()
+    theirs = send_sign_in_code(MembershipFactory(owner=True).user.email, key)
+
+    mine = send_sign_in_code(EMAIL, key)
+
+    assert (mine.user, mine.pk != theirs.pk) == (owner.user, True)
+    assert SignInCode.objects.count() == 2
 
 
 def test_sign_8_a_new_code_ends_the_one_before(owner):

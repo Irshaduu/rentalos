@@ -4,11 +4,16 @@ import re
 
 from django import forms
 from django.core.exceptions import ValidationError
+from django.core.validators import EmailValidator
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.forms import text_box
 from apps.users.models import Role, User
 from apps.users.selectors import signs_in_by_email
+
+WHOLE_EMAIL = _("Type the whole email, like name@example.com.")
+
+validate_email = EmailValidator(message=WHOLE_EMAIL)
 
 
 class WhoForm(forms.Form):
@@ -28,6 +33,14 @@ class WhoForm(forms.Form):
         ),
         error_messages={"required": _("Type your code, or your email.")},
     )
+
+    def clean_who(self):
+        """A slip in an email is said at once, so it never spends this browser's ask for a code
+        (SIGN-10). It tells nothing about who is an Owner."""
+        who = self.cleaned_data["who"]
+        if "@" in who:
+            validate_email(who)
+        return who
 
     def is_email(self):
         """What has an @ in it is an email; anything else is a code (SIGN-36)."""
@@ -97,7 +110,7 @@ class NewUserForm(PersonForm):
         # Never type="email": the browser would check it while it is hidden for another role.
         widget=text_box(inputmode="email", autocapitalize="none", spellcheck="false"),
         help_text=_("Their sign-in codes go there, so nobody else may read it."),
-        error_messages={"invalid": _("Type the whole email, like name@example.com.")},
+        error_messages={"invalid": WHOLE_EMAIL},
     )
 
     def clean(self):
