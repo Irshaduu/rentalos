@@ -27,8 +27,8 @@ piece that comes back broken or never comes back.
    borrowed item are handled simply, without extra parts.
 
 **When:**
-- **Release 1:** built now; each part goes live as soon as it is built and
-  checked
+- **Release 1:** built now, in four stages (`docs/PLAN.md`); then its parts
+  go live one by one, the most painful first
 - **Release 2:** after Release 1 is stable
 - **Later:** ready in the structure, switched on when needed
 
@@ -41,13 +41,15 @@ piece that comes back broken or never comes back.
 | Users and roles | Four roles sign in: Owner (sees and does everything), Accountant (final bills, extra charges, discounts, round-off, payments, balances), Office Staff (customers, estimates, follow-ups, bookings, sending the Missing & Damage bill), Godown Manager (stock, without purchase prices (point 2 below), delivery, the return check, the Missing & Damage list). Users are not staff. How they sign in: `docs/rules/sign-in.md`. Who may do what: `docs/rules/roles.md` | `users` |
 | Business, branch and godown | One business, one branch, one godown today. Nobody sees them until a second godown or branch exists. Rules: `docs/rules/businesses.md` | `businesses` |
 | Stock | Items with a photo, name, category, stock, purchase price and rent. Four categories: Counters, Serving Vessels, Cloths, Premium | `stock` |
-| Availability | How many pieces of each item are available at any time: not held by a booking, not out, not missing. A day shows its lowest count (ADR-0013). A missing piece is not available; once recovered it is available again; once charged it leaves the stock | to decide (`docs/ARCHITECTURE.md`) |
+| Availability | How many pieces of each item are available at any time: not held by a booking, not out, not missing. A day shows its lowest count (ADR-0013). A missing piece is not available; once recovered it is available again; once charged it leaves the stock. Rules: `docs/rules/availability.md` | `stock` (ADR-0021) |
 | Customers | Event companies and direct parties, added once and picked after | `customers` |
 | Estimates and follow-ups | The price offer, with the rent from the stock list and what is available over the booking's trip; reminders to call the customer back. Estimates go out at the normal rent | `bookings` |
 | Bookings | An estimate becomes a booking, edited if anything changed. The booking holds its pieces from its loading time to its expected back time (ADR-0013), and keeps the event details: event date, venue, setup date and time, loading time, expected back, site manager, service staff needed | `bookings` |
 | Godown out and return | The Loading Sheet, printed in clear black and white; Out in one step; the return check in the sheet's order; the Missing & Damage list and its bill; Recovered | `godown` |
 | Accounts and bills | Extra charges (one typed total each), the discount (only the Accountant or the Owner), the round-off, the final bill, payments in any pattern, the balance | `bills` |
-| Borrowed items | Lines on a booking for an item taken from another event group: not stock and no effect on availability, but on the delivery and return lists, and on the bill with their cost to us | `bookings` |
+| Borrowed items | Lines on a booking for an item taken from another event group: not stock and no effect on availability, but on the delivery and return lists, and on the bill at their rent. Their cost to us stays inside the system, on no paper | `bookings` |
+| Papers | The estimate, the Loading Sheet, the delivery list, the Missing & Damage bill and the final bill, each as one file to print or to share on WhatsApp. Rules: `docs/rules/papers.md` | the app of each paper |
+| Home and Overview | Home for every role: the month and the coming events, with no money. The Overview for the Owner: what needs them, the month in money, and the items that earn most (`docs/rules/overview.md`) | `home` |
 
 ## One booking, start to finish
 
@@ -78,19 +80,25 @@ The Owner may do every step. Screens: `docs/SCREENS.md`. Who may do what:
 ```mermaid
 stateDiagram-v2
     [*] --> Estimate
+    [*] --> Booked: Booked on the first call
     Estimate --> Booked: Make it a booking
     Estimate --> Cancelled: Cancel, with a reason
     Booked --> Cancelled: Cancel, with a reason
     Booked --> Out: Mark Out
+    Out --> Booked: Undo a wrong Mark Out
     Out --> Back: Save the count
     Back --> Billed: Make the final bill
+    Billed --> Back: Cancel the final bill, with a reason
 ```
 
-- **Not back yet** is a booking still Out after its expected back time. It
-  is worked out, never saved, and shows in red until the return check.
+- **Not back yet** is a booking still Out from the day after it was expected
+  back. It is worked out, never saved, and shows in red until the return
+  check.
 - **Balance due** and **Paid** are a billed booking with a balance above 0,
-  or of 0. Worked out from the payments, never saved.
-- A payment can come at any status, before or after the final bill.
+  or of 0 or below. Below 0 it also says how much there is to give back.
+  Worked out from the payments, never saved.
+- A payment can come at any status except Cancelled, before or after the
+  final bill.
 - A cancelled estimate or booking is kept, with its reason; its pieces are
   free again. An advance paid on it: point 20.
 - Each change of status keeps its time and who made it
@@ -127,9 +135,9 @@ again:
 
 ## Points to settle, with the default we use
 
-None of these blocks the work. Each has a default, used until the client
-answers, and is confirmed in its part's rules. A point marked Answered
-holds the answer; every other point is still to confirm. The client gets
+None of these blocks the work. Each has a default, and the system is built
+with it. A point marked Answered holds the answer; every other point is still
+to confirm, and a different answer changes only its own rule. The client gets
 them in one list; points 8 and 9 wait for Release 2 and later.
 
 | # | Point | Default, or the answer |
@@ -140,12 +148,12 @@ them in one list; points 8 and 9 wait for Release 2 and later.
 | 4 | Is a printed or shared delivery note needed when items go out? | A simple delivery list, printable and shareable |
 | 5 | Will the field marketing team use phones for customers and estimates? | Yes: the sales screens work well on phones |
 | 6 | Are premium items counted, or followed piece by piece? | Counted, like other items |
-| 7 | The owner dashboard, and WhatsApp sharing of estimates and bills, in Release 1? | Decided in the plan; both are cheap to add |
+| 7 | The owner dashboard, and WhatsApp sharing of estimates and bills, in Release 1? | Both. The dashboard is one page, the Overview. Every paper is shared as a file from the phone's own share menu |
 | 8 | Monthly-salary and fixed staff: one group or two? | Release 2 only |
 | 9 | A future separate branch: shared customers? Does the owner see all branches together? | Future only |
 | 10 | Are setup and service staff charged apart on the bill, or included in the rent? | Separate optional lines, left empty if included |
-| 11 | If more items are sent later on a second trip? | A small extra Loading Sheet for just those items |
-| 12 | When does a load usually leave the godown, and when are the pieces back? (ADR-0013) | It leaves 2 hours before the setup time, and is back at 11:00 AM the day after the last event day. The office can change both on a booking |
+| 11 | If more items are sent later on a second trip? | They are added to the booking that is Out, with a small extra Loading Sheet for just those items (GODOWN-11) |
+| 12 | When does a load usually leave the godown, and when are the pieces back? (ADR-0013) | The setup is at 4:00 PM the day before the event. The load leaves 2 hours before the setup time, and is back at 11:00 AM the day after the last event day. The office can change each on a booking |
 | 13 | Can pieces go out again as soon as they are back, or do some need time first, like cloths for washing? | Ready again as soon as they are back and counted |
 | 14 | A load not back yet keeps its pieces held until they are counted, so nobody promises pieces that are not in the godown | Yes |
 | 15 | Does an unpaid bill show on its event day in the calendar, with a rupee sign? | Yes, for each role that sees money |
@@ -154,6 +162,9 @@ them in one list; points 8 and 9 wait for Release 2 and later.
 | 18 | Who records payments? | The Accountant and the Owner |
 | 19 | How do customers pay? | Answered: all four ways happen: cash, UPI, bank transfer and cheque. One payment is sometimes mixed, part cash and part UPI or bank transfer. Each way is saved as its own payment, on the same date, so the cash and the bank money each add up on their own |
 | 20 | A booking with an advance is cancelled: is the advance given back? | Answered: a choice each time, on the cancelled booking: give it back (all or part), keep it, or move it to another booking of the same customer. Office Staff may cancel; the Owner or the Accountant makes the choice (ROLE-40). Until all of it is given back, kept or moved, it waits in Accounts |
-| 21 | Do the pieces of one booking come back in one trip, or in parts? | In one trip: counted once, when everything is back |
+| 21 | Do the pieces of one booking come back in one trip, or in parts? | Counted once. What comes back later is marked Recovered (GODOWN-18) |
 | 22 | Where is the printer for the Loading Sheet: in the godown or in the office? | In the godown; the Godown Manager prints it |
 | 23 | Is the stock list in an Excel sheet today? | If so, it is loaded once, through the same checks as Add an item. If not, the client's team types it in the app. The team adds the photos either way |
+| 24 | Can a broken piece be repaired and used again? | It is charged and leaves the stock, like any broken piece. If it is repaired, it is added back as found in a count |
+| 25 | Does an event company sometimes pay one sum for several bookings? | It is typed on each booking, with the same date. The customer's page shows what they owe over all of them |
+| 26 | What must an estimate say at its foot, and a bill about how to pay? | One line each, typed by the Owner in Business details |

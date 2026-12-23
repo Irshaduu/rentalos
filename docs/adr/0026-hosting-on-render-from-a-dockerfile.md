@@ -1,0 +1,57 @@
+# 0026: Hosting: Render in Singapore, from a Dockerfile in the repo
+
+**Status:** Proposed (2026-12-23). Accepted when the client agrees to the
+host and its cost, and staging runs there.
+
+## Context
+
+- One small app, one PostgreSQL 18 database, a few people in Kerala, and one
+  developer with no time to care for a server
+  (`docs/ARCHITECTURE.md`, open decision 3).
+- A lesson of an earlier project: deploy settings lived only in the host's
+  dashboard. Everything about deploying lives in the repo.
+- The papers need Pango on the server (ADR-0023), so the host must run our own
+  image.
+- Compared on 2026-12-23, by price, region, backups and PostgreSQL 18: Render
+  (Singapore), DigitalOcean App Platform (Bangalore), Railway, Fly.io, and a
+  small server of our own. Render was the cheapest found with a database that
+  can go back to any moment of the last days, runs migrations before traffic
+  moves, and is described by one file in the repo.
+- The cost on that day: about 16.50 US dollars a month for production, and
+  about 13.30 more while staging is on.
+
+## Decision
+
+- **Render, in Singapore,** described by `render.yaml`. The second choice is
+  DigitalOcean in Bangalore, if memory runs short or the client wants the
+  data in India.
+- **Our own `Dockerfile`,** with the same Python and the same locked packages
+  as the laptop and CI. So any host that runs an image can take over. CI
+  builds it and asks its health check, because the laptop has no Docker
+  (ADR-0004).
+- **gunicorn** serves the app: one process with a few threads, sized for the
+  smallest plan. Its log keeps a page's path, never what was searched for.
+- **WhiteNoise serves the static files** from the app itself, compressed and
+  with hashed names, so a browser keeps each one until it changes.
+- **Staging gets every merge to `main`** once CI is green, with made-up data
+  only. **Production gets a release tag,** through a small job that calls the
+  host.
+- **Migrations run before traffic moves.** Each one works with the version
+  before it too: add first, remove one release later. So a rollback is safe.
+- **`config/settings/production.py`** holds the security settings, and CI
+  runs `check --deploy` on it.
+- **The Django admin is off on the server** unless one setting turns it on
+  for an emergency. So the developer's password page is not there to be
+  tried, and no second sign-in library is needed.
+- **Backups:** the host keeps every moment of the last days. A nightly job
+  makes one more copy outside it, encrypted before it leaves, that nobody can
+  delete for 30 days. A restore is tried before go-live, and each month.
+
+## Consequences
+
+- Moving to another host is a new description file, not a new app.
+- Prices, plans and rules of a host change. They are read again before
+  go-live.
+- The accounts, the domain, the card and the secrets are the developer's and
+  the client's to make. No file in the repo holds one.
+- Two new packages on the server: gunicorn and WhiteNoise.

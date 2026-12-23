@@ -1,0 +1,184 @@
+# Rules: customers, estimates and bookings
+
+The rules of Customers, Estimates and follow-ups, Bookings and Borrowed items
+(`docs/MODULES.md`). Built in stage 2 (`docs/PLAN.md`); what needs the godown
+or the bills is finished in stage 3: CUST-6's money, BOOK-21, BORROW-3,
+BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
+`docs/rules/availability.md`. Who may do what: `docs/rules/roles.md`. Look:
+`docs/DESIGN.md`.
+
+- Each rule has an ID. A test names the ID of the rule it protects.
+- An ID never changes. A new rule takes the next free number.
+
+## Customers
+
+- **CUST-1** A customer has a name, a kind (event company or direct party),
+  a phone number and a place. Only the name is needed.
+- **CUST-2** A phone number belongs to one customer of the business. When it
+  is typed again, the page names who has it, with a way to pick them.
+- **CUST-3** Two customers may have the same name. Every list shows the
+  place beside it.
+- **CUST-4** A customer is found by name, place or phone number, however the
+  number was typed.
+- **CUST-5** A customer can be added in the middle of an estimate, without
+  losing what was typed there.
+- **CUST-6** A customer's page shows every booking of theirs, newest first,
+  and what they still owe over all of them, to a role that sees money.
+- **CUST-7** A customer is never deleted.
+- **CUST-8** When a customer was typed twice, the office picks the right one
+  on the wrong one's page. All its bookings and homes go to the right one,
+  whatever their status, kept with who and when. So does its phone number,
+  when the right one has none. The wrong one is marked, holds no number any
+  more, leaves every list, and takes no new booking. A bill already made
+  keeps the name it was printed with.
+
+## Venues
+
+- **VENUE-1** A hall or a place is saved once, with its name and its town,
+  and picked after. The same name in the same town is the same venue.
+- **VENUE-2** A customer's own home is a venue of that customer only. It is
+  offered on their bookings, never on another customer's.
+- **VENUE-3** The map link is saved on the venue, so every booking there has
+  it. Only a Google Maps link is taken.
+
+## One record, one number
+
+- **BOOK-1** An estimate and its booking are one record, with one number
+  from the first estimate to the final bill. Numbers start at 1001 in each
+  branch and go up by one. A number is never used twice, and a save that
+  fails uses none.
+- **BOOK-2** A record is Estimate, Booked, Out, Back, Billed or Cancelled.
+  Each change of status is kept as a row: what, who and when. Not back yet,
+  Balance due and Paid are worked out, never saved.
+
+## Making an estimate
+
+- **BOOK-3** An estimate needs a customer, the event's name, its date, and
+  at least one item or borrowed item. The date of a new one is never in the
+  past. The venue can wait until it is booked.
+- **BOOK-4** The times are filled in from the event: the setup at 4:00 PM the
+  day before, the loading 2 hours before the setup, back at 11:00 AM the day
+  after the last day. The office can change each. When the event moves to
+  another date, every time moves with it by the same number of days.
+- **BOOK-24** When a filled-in loading time has already passed, as for an
+  event tonight, the loading becomes the next full hour and the setup 2 hours
+  after it, and the times stand open so the office sees them. A new record is
+  never saved with a loading time in the past.
+- **BOOK-5** The times are in order: loading, then setup, then back; and the
+  event's days are between loading and back.
+- **BOOK-6** An event over several days has a first and a last day, and pays
+  its rent once.
+- **BOOK-7** Each item is on a booking once, with its pieces. Its rent is
+  copied from the stock when it is added, and is never typed or changed
+  there, so nobody can give a hidden discount.
+- **BOOK-8** The form shows, for each item, how many are free over this
+  booking's own trip, as soon as the pieces or the times change.
+- **BOOK-9** An estimate can be saved while an item is short. It says so,
+  and it cannot be booked until the shortage is gone: fewer pieces, other
+  times, or borrowed pieces.
+- **BOOK-10** An estimate can be made as a copy of any earlier one, with
+  that customer and those items, at today's rents.
+- **BOOK-11** The estimate goes to the customer as a paper
+  (`docs/rules/papers.md`). The day it was first sent is kept.
+
+## Follow-ups
+
+- **FOLLOW-1** A new estimate gets a follow-up by itself: in 2 days, or
+  tomorrow when the event is less than 7 days away. An estimate has at most
+  one open follow-up.
+- **FOLLOW-2** After a call, the person says what the customer said, and
+  when to call again. That closes this follow-up and opens the next.
+- **FOLLOW-3** The calls due today or earlier stand first on Bookings,
+  oldest first, for the roles that make estimates.
+- **FOLLOW-4** Making it a booking, or cancelling it, closes its follow-up.
+- **FOLLOW-5** An estimate whose event date has passed leaves the calls and
+  the open list. It stays under Estimates, marked Date passed.
+
+## Making a booking
+
+- **BOOK-12** An estimate becomes a booking in one step. Availability is
+  checked again under a lock (AVAIL-13, AVAIL-16). It needs a venue, and an
+  event date that has not passed.
+- **BOOK-13** When the customer says yes on the first call, the form saves
+  it as a booking at once, with the same checks.
+- **BOOK-14** A double tap, or a save sent again on a weak signal, never
+  makes two records.
+
+## Changing one
+
+- **BOOK-15** An estimate, and a booking that is Booked, can be changed in
+  everything. Once it is Out, only the event's name, the site manager, the
+  service staff, the contact, the note and the time back can change, and
+  pieces can be added for a second trip (GODOWN-11). Once it is Back, its
+  pieces never change. Once it is Billed, nothing does, except its customer
+  when two are put together (CUST-8), and two things about a borrowed item
+  that are on no bill: that it was given back (BORROW-4), and its cost to us.
+- **BOOK-16** A save changes only what this person changed, so two people on
+  one booking never undo each other's work. When both changed the same
+  line, the page says what was already there and saves neither by guess.
+- **BOOK-17** Every change to a saved booking is kept: who, when, what it
+  was and what it is now. The booking page shows them, behind one tap.
+- **BOOK-18** An item taken off stays on the record with 0 pieces, and shows
+  on no list, paper or sum.
+- **BOOK-19** The event details also hold the site manager, how many service
+  staff are needed, a contact at the venue with a phone number, and a note.
+  None is needed to save.
+
+## Cancelling
+
+- **BOOK-20** An estimate, or a booking that has not gone Out, can be
+  cancelled, always with a reason from a list, and a note if wanted. It is
+  kept and marked, and its pieces are free at once.
+- **BOOK-21** Money already paid on it waits in Accounts for the Owner or
+  the Accountant (BILL-22). The person who cancels is told so.
+- **BOOK-22** A cancelled one is never opened again. A copy makes a new one
+  (BOOK-10).
+
+## The first day
+
+- **BOOK-23** The office starts to rely on availability on a day when no load
+  is out, with every booking already promised typed in first. If a load is
+  still out, its booking is made with today as its last day, and the godown
+  marks it Out at once. A rent promised before then that is lower than the
+  list is written in the note, and taken off as a discount on the final bill.
+
+## Borrowed items
+
+- **BORROW-1** A borrowed item is a line on one booking: its name, whose it
+  is, its pieces, its rent to the customer, and its cost to us if known.
+- **BORROW-2** It is never stock, and never changes availability.
+- **BORROW-3** It shows on the Loading Sheet and the return check in its own
+  group, last, with whose it is, so it is not forgotten.
+- **BORROW-4** The godown marks how many pieces were given back to their
+  owner, with who and when. The Godown page shows the line until the rest
+  are given back. Pieces missing or broken in the return check are not waited
+  for.
+- **BORROW-5** From a short line, one tap makes a borrowed line with just
+  the pieces that are missing, at the item's rent.
+- **BORROW-6** Its cost to us is on no paper and on no bill. It shows only on
+  the booking's page, to a role that sees money (ROLE-18), with what is left:
+  the rent and the charges, less the cost of what was borrowed.
+
+## Home
+
+- **HOME-1** Home shows the same to every role: the month calendar, then
+  every event that is Booked or Out and whose last day is today or later, by
+  its first day. One that has already begun stands under today. No money.
+- **HOME-2** The events come in parts of 2 weeks. A button says how many
+  more there are, and loads the next part.
+- **HOME-3** On the calendar a day counts each event that is on that day, so
+  an event over several days counts on each of them. Estimates and cancelled
+  ones never count. For the Godown Manager a day counts the loads that go out
+  or come back.
+- **HOME-4** A past day is plain, unless something is still open for this
+  role: a load not back yet, on the day it was due (the Owner and the Godown
+  Manager), or a bill to make or a balance, on the event's day (the roles that
+  see money). When both are true, the load's sign shows.
+- **HOME-5** The next step in the details box shows only to the roles that
+  do it, on the day it is due or after.
+- **HOME-6** A tap on a day opens a box with that day: the loads for the
+  Godown Manager, the events for the others, and for the Owner also a load
+  that was due back then. Each row opens its booking.
+- **HOME-7** The calendar starts on Monday and goes 6 months each way, with a
+  way back to today, which has a ring. A busier day is a darker gold, and its
+  count stands in the corner.

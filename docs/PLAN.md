@@ -4,8 +4,9 @@ What we build, in what order, and where we are.
 How we work: `CONTRIBUTING.md`. Structure: `docs/ARCHITECTURE.md`.
 Parts: `docs/MODULES.md`. Design: `docs/DESIGN.md`. Why: `docs/adr/`.
 
-**Now:** step 1, the core base. The whole map is drawn, and the business
-base and the page base are built; users and roles are next.
+**Now:** stage 1 of the four stages below. The whole map is drawn, every
+part's rules and every screen's design are written, and the business base
+and the page base are built; users and roles are next.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -15,8 +16,8 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` to do
 
 ## Goal
 
-- A rental system for one business: stock, what is available on every
-  date, estimates and bookings, the godown's loading and return, final bills and
+- A rental system for one business: stock, what is available on every date,
+  estimates and bookings, the godown's loading and return, final bills and
   payments (`docs/MODULES.md`, Release 1).
 - Live for the client's busy season, December and January, one part at a
   time, the most painful first.
@@ -30,22 +31,24 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` to do
   features wait until a second business wants the system.
 - **Release 1 now, Release 2 (staff and salary) after Release 1 is stable.**
   Release 1 is already ready for Release 2 (`docs/MODULES.md`).
-- **Each part goes live as soon as it is built and checked**, not all at the
-  end. The client's notebook runs alongside for the first weeks.
+- **Parts go live one by one after stage 4,** the most painful first. No
+  stage waits for a server; each ends with a running app. The client's
+  notebook runs alongside for the first weeks.
 - **The whole map first, in low detail:** every screen
   (`docs/SCREENS.md`), the booking's journey (`docs/MODULES.md`), who may
   do what (`docs/rules/roles.md`) and the data map
   (`docs/ARCHITECTURE.md`). So the base is built for all of it, and each
   part adds its own detail in its loop.
-- **Each part's screens are designed one part ahead of their code:** while
-  steps 1 to 3 are built, step 4's screens. The developer approves each
-  design. The people who will use a part try it on staging before it goes
+- **Every screen is designed before its code** (`docs/DESIGN.md`): Home and
+  Stock with the developer over many rounds, the others from what those two
+  share. The people who will use a part try it on staging before it goes
   live, which is also their training.
 - **Dates come from measured time.** Each step's hours are recorded
   (privately, per branch) and size the next steps. No date is given from a
   guess.
-- **Go live early.** The hosting, backups and error tracking come right
-  after the core base, so every later part goes live the day it is ready.
+- **Release 1 is built in four stages, one after the other** (decided
+  2026-12-23). The hosting comes last, because its accounts need the client;
+  everything about deploying is in the repo by then.
 - **The most-used items are entered first.** The rest of the stock follows.
 - **Quality never waits for the deadline.** Scope can wait; correctness,
   edge cases and tests never do.
@@ -61,7 +64,7 @@ From the developer's earlier projects:
 | What went wrong before | Rule now |
 |---|---|
 | Building began with no plan, part list or screen design | Plan, part list and the main screens designed before code |
-| Everything was built before anything went live | Each part goes live when it is built and checked |
+| Everything was built before anything went live | Each stage ends with a running app, checked by use, and parts go live one by one |
 | Work began before a written agreement | The agreement before go-live |
 | Changes merged with no review step | Every change reviewed before merge |
 | Tests run by hand, sometimes only part of them | CI runs every check on every pull request |
@@ -78,25 +81,44 @@ From the developer's earlier projects:
 
 ---
 
+## The four stages
+
+Each stage is one run of work with its own pull requests, and ends with
+`main` green, the app running with made-up data, and this plan up to date.
+The steps below hold each stage's tasks.
+
+| Stage | Builds | Steps | At its end |
+|---|---|---|---|
+| 1. Base and stock | Sign-in, users and roles, the app's frame, money and formats, saving once, browser tests, business details, and all of Stock | 1, 3 | Each role signs in, and the stock list can be filled |
+| 2. Bookings | Availability, customers, venues, estimates with their paper, follow-ups, bookings, borrowed items, and Home | 4, 7 | The office can promise pieces, and nobody can promise them twice |
+| 3. Godown and money | The Loading Sheet, Out, the return check, missing and broken pieces; extra charges, the final bill, payments, Accounts, every other paper | 5, 6, 7 | One booking runs from the first call to a balance of 0 |
+| 4. Ready to ship | The Overview, loading the first stock list, everything about deploying, backups, errors, a security pass, speed, the key flows in a browser, and the guides | 2, 8 | A server can be set up from the repo alone |
+
+What stays for people after stage 4: the host's, the mail's and the backup's
+accounts, the address, the client's answers and details, and the try on the
+client's own phones and printer (`docs/RUNBOOK.md`, from stage 4).
+
+---
+
 ## Steps
 
 Each step goes through the loop in `CONTRIBUTING.md`, in one or more pull
 requests. Base work gets its own pull request, just before the page that
 first uses it.
 
-| # | Step | Status |
-|---|---|---|
-| 0 | Setup | `[x]` |
-| 1 | Core base | `[~]` |
-| 2 | Live early | `[ ]` |
-| 3 | Stock | `[ ]` |
-| 4 | Availability and bookings | `[ ]` |
-| 5 | Godown out and return | `[ ]` |
-| 6 | Accounts and bills | `[ ]` |
-| 7 | Borrowed items | `[ ]` |
-| 8 | Close Release 1 | `[ ]` |
-| 9 | Release 2: staff and salary | `[ ]` |
-| Later | SaaS business features | `[ ]` |
+| # | Step | Stage | Status |
+|---|---|---|---|
+| 0 | Setup | | `[x]` |
+| 1 | Core base | 1 | `[~]` |
+| 2 | Going live | 4 | `[ ]` |
+| 3 | Stock | 1 | `[ ]` |
+| 4 | Availability and bookings | 2 | `[ ]` |
+| 5 | Godown out and return | 3 | `[ ]` |
+| 6 | Accounts and bills | 3 | `[ ]` |
+| 7 | Borrowed items | 2, 3 | `[ ]` |
+| 8 | Close Release 1 | 4 | `[ ]` |
+| 9 | Release 2: staff and salary | | `[ ]` |
+| Later | SaaS business features | | `[ ]` |
 
 ### Alongside: the client
 
@@ -159,6 +181,8 @@ tests in the same pull request.
       and the design system with its lab in `design/lab/system/`: tokens,
       components, the look of the app's frame, icons (ADR-0016) and the
       font (ADR-0017)
+- [ ] The packages brought up to date first, as their own pull request:
+      Django 6.1.4 is a security release
 - [ ] Users and roles (ADR-0019 for sign-in, ADR-0020 for roles), from
       `docs/rules/sign-in.md` and `docs/rules/roles.md`: the
       four roles, the sign-in page, the app's frame with each role's menu,
@@ -180,11 +204,17 @@ tests in the same pull request.
       shows rows
 - [x] JavaScript unit tests with Node's own test runner, with the first JS
       module, the busy button (ADR-0018, and a step in CI)
+- [ ] Browser tests, with the app's frame: every page measured for every
+      role, and signing in (ADR-0025)
+- [ ] Business details, for the top of every paper
+      (`docs/rules/papers.md`)
+- [ ] One command that fills an empty database with a made-up business, for
+      the developer's laptop, staging and the pictures in the README
 
-### Step 2: Live early
+### Step 2: Going live
 
-- [ ] Hosting decided with the client: which host, whose account, the
-      address
+- [ ] The host agreed with the client: ADR-0026 recommends Render; whose
+      account, and the address
 - [ ] Production settings, and everything about deploying, in the repo;
       migrations run before traffic moves
 - [ ] Staging (fake data) and production; `main` goes to staging, a release
@@ -196,52 +226,67 @@ tests in the same pull request.
 - [ ] Static files with hashed names and compressed pages, served by the app
       (an ADR)
 - [ ] Safe-migration rules written down, before the first real data
-- [ ] A security pass: `manage.py check --deploy` clean in CI, the admin
-      locked down, two-factor sign-in for the superuser, a review against the
-      OWASP Top 10
-- [ ] `RUNBOOK.md`: deploy, roll back, restore a backup; a rollback tried on
-      staging
+- [ ] A security pass: `manage.py check --deploy` clean in CI, the admin off
+      on the server (ADR-0026), a review against the OWASP Top 10
+- [ ] A limit on sign-in tries for each internet address, read safely behind
+      the host's proxy (SIGN-21), and a daily clean-up of ended sessions and
+      old codes (ADR-0019)
+- [ ] `RUNBOOK.md`: deploy, roll back, restore a backup, a new secret key only
+      with a fallback (ADR-0019); a rollback tried on staging
+- [ ] The go-live position, before the client relies on availability: the
+      stock owned, and every booking already promised for a future date, on a
+      day when nothing is out (BOOK-23)
 - [ ] `CHANGELOG.md`, with release notes in plain words, from the first
       release tag
 
 ### Step 3: Stock
 
-- [ ] Items and categories, with photos (the photo storage decided in an
-      ADR first)
+- [ ] Items and categories, with photos (`docs/rules/stock.md`, ADR-0022):
+      the list, the item box, adding and changing an item, and every change
+      to a count or a price kept
 
 ### Step 4: Availability and bookings
 
-- [ ] Availability, with an ADR first (`docs/ARCHITECTURE.md`, open
-      decisions)
-- [ ] Customers, estimates and follow-ups
+- [ ] Availability (`docs/rules/availability.md`, ADR-0013, ADR-0021)
+- [ ] Customers, venues, estimates and follow-ups
+      (`docs/rules/bookings.md`), and the estimate's paper (ADR-0023)
 - [ ] Bookings: an estimate becomes a booking, which holds its pieces
-- [ ] The go-live position, before the client relies on availability: the
-      stock he owns, the pieces out now, and every booking already promised
-      for a future date
+- [ ] Home, with the calendar, the event cards and the details box
+- [ ] Stock finished with real bookings: STOCK-9, STOCK-10, and who has the
+      pieces on the item box
 
 ### Step 5: Godown out and return
 
 - [ ] The Loading Sheet, Out, the return check, the Missing & Damage list
-      and bill, Recovered
+      and bill, Recovered (`docs/rules/godown.md`)
+- [ ] The Godown timetable, and the delivery list
+- [ ] Home finished: a load not back yet, and the godown's next steps (HOME-4,
+      HOME-5)
 
 ### Step 6: Accounts and bills
 
 - [ ] Extra charges, the discount, the round-off, the final bill, payments,
-      the balance
+      the balance (`docs/rules/bills.md`, ADR-0024)
+- [ ] Accounts, all payments, and money to give back, keep or move
+- [ ] The money on earlier pages: a bill to make and a balance on Home's
+      calendar (HOME-4), what a customer owes (CUST-6), an advance on a cancel
+      (BOOK-21)
 
 ### Step 7: Borrowed items
 
-- [ ] Borrowed item lines on a booking, on the lists and the bill
+- [ ] Borrowed item lines on a booking, on the lists and the bill, and given
+      back to their owner (`docs/rules/bookings.md`)
 
 ### Step 8: Close Release 1
 
-- [ ] Browser tests for the key flows (with their ADR): sign in, make a
-      booking, return it, settle its bill
+- [ ] One browser test of the whole journey: sign in, make a booking, load
+      it, return it, make its bill, take its payment
 - [ ] The full test suite timed, with a time limit in CI
-- [ ] The owner dashboard and WhatsApp sharing, if the client wants them in
-      Release 1 (`docs/MODULES.md`, point 7)
+- [ ] The Overview (`docs/rules/overview.md`)
+- [ ] Loading the first stock list from a file (STOCK-22)
 - [ ] A page size limit, measured with a browser set to act like a slow
       phone, checked in CI
+- [ ] A short guide for each role, in plain words
 - [ ] Each part signed off by the client
 
 ### Step 9: Release 2: staff and salary
