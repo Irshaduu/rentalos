@@ -44,7 +44,7 @@ rentalos/
 ├── tests/             project-wide tests (settings, safe defaults, layers, keys,
 │                      the page base, every page for every role, query counts);
 │                      tests/js/ for the JavaScript modules;
-│                      later tests/e2e/ for the browser tests (ADR-0025)
+│                      tests/e2e/ for the browser tests (ADR-0025)
 ├── docs/
 ├── .github/           CI and the pull request template
 ├── pyproject.toml     dependencies, ruff, import-linter and pytest settings

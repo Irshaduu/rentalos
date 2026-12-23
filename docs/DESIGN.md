@@ -254,5 +254,6 @@ The target is WCAG 2.2, level AA.
   header.
 - Reflow: no sideways page scroll at 320 pixels wide. A wide table scrolls
   inside its own box.
-- Checked: every lab page and every built screen at 320, 375, 768 and 1280
-  pixels wide, by measurement and with the keyboard.
+- Checked: every built page at 320, 375, 768, 900 and 1280 pixels wide, light
+  and dark, by a test (`tests/e2e/test_every_page.py`), and by hand with the
+  keyboard. A lab page is measured by hand.
