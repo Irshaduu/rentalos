@@ -1,4 +1,5 @@
-"""A link from one business record to another stays inside its business (BUS-4, ADR-0014)."""
+"""A link from one business record to another stays inside its business, and a link between two
+records of a branch inside that branch (BUS-4, ADR-0014)."""
 
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -20,6 +21,8 @@ class SameBusiness(models.BaseConstraint):
     for_business(). An empty link passes: PostgreSQL skips a key with an empty side.
     """
 
+    #: What the two records must share.
+    shared = "business"
     default_violation_error_message = _("This belongs to another business.")
 
     def __init__(self, link, *, name):
@@ -29,15 +32,15 @@ class SameBusiness(models.BaseConstraint):
     def constraint_sql(self, model, schema_editor):
         quote = schema_editor.quote_name
 
-        def business_and(field):
-            business = field.model._meta.get_field("business")
-            return f"{quote(business.column)}, {quote(field.column)}"
+        def shared_and(field):
+            shared = field.model._meta.get_field(self.shared)
+            return f"{quote(shared.column)}, {quote(field.column)}"
 
         link = model._meta.get_field(self.link)
         target = link.related_model
         return (
-            f"CONSTRAINT {quote(self.name)} FOREIGN KEY ({business_and(link)}) "
-            f"REFERENCES {quote(target._meta.db_table)} ({business_and(target._meta.pk)}) "
+            f"CONSTRAINT {quote(self.name)} FOREIGN KEY ({shared_and(link)}) "
+            f"REFERENCES {quote(target._meta.db_table)} ({shared_and(target._meta.pk)}) "
             "DEFERRABLE INITIALLY DEFERRED"
         )
 
@@ -50,11 +53,12 @@ class SameBusiness(models.BaseConstraint):
         return f"ALTER TABLE {table} DROP CONSTRAINT {schema_editor.quote_name(self.name)}"
 
     def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS):
-        if exclude and {"business", self.link} & set(exclude):
+        if exclude and {self.shared, self.link} & set(exclude):
             return
         if getattr(instance, model._meta.get_field(self.link).attname) is None:
             return
-        if getattr(instance, self.link).business_id != instance.business_id:
+        shared = instance._meta.get_field(self.shared).attname
+        if getattr(getattr(instance, self.link), shared) != getattr(instance, shared):
             raise ValidationError({self.link: self.get_violation_error_message()})
 
     def deconstruct(self):
@@ -64,3 +68,14 @@ class SameBusiness(models.BaseConstraint):
 
     def __eq__(self, other):
         return type(other) is type(self) and self.deconstruct() == other.deconstruct()
+
+
+class SameBranch(SameBusiness):
+    """The same for two records of a branch: (branch, link) to the target's (branch, id). So a
+    count change can never sit in another branch than its godown.
+
+    The target needs a unique (branch, id) pair of its own.
+    """
+
+    shared = "branch"
+    default_violation_error_message = _("This belongs to another branch.")

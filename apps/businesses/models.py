@@ -187,6 +187,8 @@ class Godown(BranchModel):
         verbose_name_plural = _("godowns")
         constraints = [
             *BranchModel.Meta.constraints,
+            # So a record of this branch can be held to its own godowns (SameBranch).
+            models.UniqueConstraint(fields=["branch", "id"], name="businesses_godown_branch_id"),
             # One name whatever the case of its letters, or spaces at its ends (BUS-7).
             models.UniqueConstraint(
                 Lower(Trim("name")),
