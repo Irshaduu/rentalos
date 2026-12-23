@@ -1,0 +1,441 @@
+/*
+ * Stock, the item's box and their forms (approved 2026-11-22; docs/DESIGN.md, The screens).
+ * The rows are the shared ledger. Needs tokens.css, base.css and components.css first.
+ */
+
+@layer page {
+  .stock-tools {
+    display: grid;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+
+  .stock-tools > * {
+    min-width: 0;
+  }
+
+  .stock-found {
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+  }
+
+  .stock-found:empty {
+    display: none;
+  }
+
+  /* The columns of a wide screen: the tile, the name, the rent, the purchase
+     price for a role that sees it, and the pieces */
+  .stock-shelf {
+    --ledger-columns: var(--ledger-lead) minmax(0, 1fr) var(--ledger-number) var(--ledger-number);
+  }
+
+  .stock-shelf--prices {
+    --ledger-columns: var(--ledger-lead) minmax(0, 1fr) var(--ledger-number) var(--ledger-status)
+      var(--ledger-number);
+  }
+
+  .stock-row__main {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .stock-row__facts {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+  }
+
+  .stock-row__bought:not(.is-low) {
+    color: var(--color-text-faint);
+  }
+
+  .stock-row__wide {
+    display: none;
+  }
+
+  /* Between a phone and a wide screen there is room for a bigger tile */
+  @container ledger (min-width: 421px) and (max-width: 679px) {
+    .stock-row {
+      min-height: var(--ledger-row-tall);
+    }
+
+    .stock-row > .tile {
+      width: var(--tile-row-wide);
+      height: var(--tile-row-wide);
+    }
+  }
+
+  /* On a wide screen the facts leave their line and stand in their columns. A
+     problem stays under the name. */
+  @container ledger (min-width: 680px) {
+    .stock-row {
+      grid-template-rows: auto auto;
+    }
+
+    .stock-row__main,
+    .stock-row__facts {
+      display: contents;
+    }
+
+    .stock-row > .tile,
+    .stock-row .ledger__fact,
+    .stock-row__pieces,
+    .stock-row:not(:has(.ledger__flag)) .ledger__name {
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+
+    .stock-row .ledger__name {
+      grid-column: 2;
+    }
+
+    .stock-row:has(.ledger__flag) .ledger__name {
+      grid-row: 1;
+      align-self: end;
+    }
+
+    .stock-row .ledger__flag {
+      grid-row: 2;
+      grid-column: 2;
+      align-self: start;
+    }
+
+    .stock-row__rent {
+      grid-column: 3;
+    }
+
+    .stock-row__bought {
+      grid-column: 4;
+    }
+
+    .stock-row__pieces {
+      grid-column: -2;
+    }
+
+    .stock-row__wide {
+      display: inline;
+    }
+  }
+
+  /* The row that was just added: a short, soft mark, so the eye finds it. The
+     page opens at it (its id in the address). */
+  .stock-row.is-new {
+    animation: just-saved 2.4s ease-out;
+  }
+
+  @keyframes just-saved {
+    0%,
+    50% {
+      background: var(--color-brand-soft);
+    }
+  }
+
+  /* The item's box: where the pieces are. The lines add up to the pieces owned. */
+  .no-photo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-sunken);
+  }
+
+  .section-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    color: var(--color-text-faint);
+    font-size: var(--text-13);
+  }
+
+  .bar {
+    width: 100%;
+    height: var(--bar-height);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-sunken);
+  }
+
+  .bar__free { fill: var(--color-success); }
+  .bar__free--low { fill: var(--color-warning); }
+  .bar__free--none { fill: var(--color-danger); }
+  .bar__held { fill: var(--color-held); }
+  .bar__out { fill: var(--color-out); }
+  .bar__gone { fill: var(--color-danger); }
+
+  .where__one {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--bar-line);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .where__one dt {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    color: var(--color-text-muted);
+  }
+
+  /* The colour of the line's part of the bar */
+  .where__one svg {
+    flex: none;
+    width: var(--bar-key);
+    height: var(--bar-height);
+    border-radius: 2px;
+  }
+
+  .where__one dd {
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .where__one--free {
+    min-height: var(--choice-height);
+    border-top: 0;
+  }
+
+  .where__one--free dt {
+    color: var(--color-text);
+    font-weight: var(--weight-heading);
+  }
+
+  .where__one--free dd {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .where__one--free b {
+    font-family: var(--font-display);
+    font-size: var(--text-30);
+    font-weight: var(--weight-bold);
+    line-height: 1;
+  }
+
+  .where__one--free span {
+    font-size: var(--text-13);
+    font-weight: var(--weight-heading);
+  }
+
+  .where__one--total {
+    border-top: 2px solid var(--color-border-strong);
+  }
+
+  .where__one--total dt,
+  .where__one--total dd {
+    color: var(--color-text);
+    font-weight: var(--weight-bold);
+  }
+
+  .where__one--total dt {
+    padding-left: calc(var(--bar-key) + var(--space-3));
+  }
+
+  /* Side by side only where both have room for their words */
+  .item-actions > .btn {
+    flex-basis: var(--action-min-width);
+  }
+
+  /* The next three weeks, Monday first. Only few left or none left gets a colour. */
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-1);
+  }
+
+  .days__word {
+    color: var(--color-text-faint);
+    font-size: var(--text-12);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-wide);
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .days__one {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    min-height: var(--day-cell);
+    padding: var(--space-1) var(--field-gap);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-sunken);
+    color: var(--color-text-faint);
+    font-size: var(--text-12);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .days__one b {
+    align-self: flex-end;
+    color: var(--color-text);
+    font-size: var(--text-14);
+  }
+
+  .days__one--today {
+    color: var(--color-text);
+    font-weight: var(--weight-bold);
+  }
+
+  .days__one--past {
+    background: transparent;
+    color: var(--color-day-outside);
+  }
+
+  .days__one--low { background: var(--color-warning-soft); }
+  .days__one--low b { color: var(--color-warning-text); }
+  .days__one--none { background: var(--color-danger-soft); }
+  .days__one--none b { color: var(--color-danger-text); }
+  .days__one--picked { box-shadow: inset 0 0 0 2px var(--color-primary); }
+
+  /* A count like 1,500 on a narrow phone */
+  @media (max-width: 400px) {
+    .days__one {
+      padding: var(--space-1) 2px;
+    }
+
+    .days__one b {
+      font-size: var(--text-12);
+    }
+  }
+
+  /* Every change: what, why, who and when, and how it stands after it */
+  .changes__one {
+    display: grid;
+    grid-template-columns: var(--tile-row-wide) minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--color-border);
+    font-size: var(--text-14);
+  }
+
+  .changes__one--price {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .changes__one:first-child {
+    border-top: 0;
+  }
+
+  .changes__pieces {
+    font-weight: var(--weight-bold);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .changes__what {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .changes__who,
+  .changes__after span {
+    color: var(--color-text-faint);
+    font-size: var(--text-13);
+  }
+
+  .changes__note {
+    color: var(--color-text-muted);
+  }
+
+  .changes__after {
+    display: grid;
+    justify-items: end;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The items with nearly the same name, while a name is typed */
+  .similar {
+    display: grid;
+    gap: var(--field-gap);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+  }
+
+  .similar:empty {
+    display: none;
+  }
+
+  .similar__list {
+    display: grid;
+    gap: var(--field-gap);
+  }
+
+  .similar__list li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    color: var(--color-text);
+    font-weight: var(--weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  .save-choices {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  /* Change the count: only what belongs to the picked way shows. A browser that
+     cannot tell (no :has) always shows both. */
+  .choices--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .count-form:has([name="way"][value="in"]:checked) .count-form__out,
+  .count-form:has([name="way"][value="out"]:checked) .count-form__in {
+    display: none;
+  }
+
+  .count-look {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .now-after {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .now-after > div {
+    display: grid;
+    gap: 2px;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
+  }
+
+  .now-after > div:last-child {
+    background: var(--color-brand-soft);
+  }
+
+  .now-after dt {
+    color: var(--color-text-muted);
+    font-size: var(--text-13);
+  }
+
+  .now-after dd {
+    font-family: var(--font-display);
+    font-size: var(--text-30);
+    font-weight: var(--weight-bold);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+}

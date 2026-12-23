@@ -15,6 +15,7 @@ from django.http import HttpResponse
 from django.urls import URLPattern, URLResolver, get_resolver, include, path, reverse
 
 from apps.businesses.tests.factories import BusinessFactory
+from apps.stock.tests.factories import ItemFactory
 from apps.users.decorators import page
 from apps.users.models import Role
 from apps.users.roles import PERMISSIONS
@@ -53,13 +54,14 @@ def row(*, owner, accountant, office, godown):
     }
 
 
-START, USERS = "/", "/users/"
+START, USERS, STOCK = "/", "/users/", "/stock/"
 
 #: Each page's row, by its address name, like "users:users". Typed by hand. A public page
 #: writes its whole row, without row(). An address that only saves sends a GET to a page that
 #: shows something, because a person whose session ended while they saved comes back with a GET.
 MATRIX: dict[str, dict] = {
-    "users:start": row(owner=200, accountant=200, office=200, godown=200),
+    # The first section of each role's menu, until Home is built.
+    "users:start": row(owner=STOCK, accountant=STOCK, office=STOCK, godown=STOCK),
     # Someone already signed in goes to the start page (SIGN-26), which then refuses the
     # developer.
     "users:sign_in": dict.fromkeys(VISITORS, START) | {SIGNED_OUT: 200, TURNED_OFF: 200},
@@ -75,16 +77,22 @@ MATRIX: dict[str, dict] = {
     "users:code": row(owner=USERS, accountant=403, office=403, godown=403),
     "users:turn_off": row(owner=200, accountant=403, office=403, godown=403),
     "users:turn_on": row(owner=USERS, accountant=403, office=403, godown=403),
+    "stock:stock": row(owner=200, accountant=200, office=200, godown=200),
+    "stock:item": row(owner=200, accountant=200, office=200, godown=200),
+    "stock:new_item": row(owner=200, accountant=403, office=200, godown=200),
+    # Each role gets its own boxes (ROLE-14 to ROLE-16; apps/stock/tests/test_stock_pages.py).
+    "stock:edit_item": row(owner=200, accountant=200, office=200, godown=200),
+    "stock:count": row(owner=200, accountant=403, office=403, godown=200),
 }
 
 #: Each page whose address holds a record's key: how to make such a record for a business.
 RECORD_PAGES = dict.fromkeys(
     ["users:user", "users:edit", "users:code", "users:turn_off", "users:turn_on"],
     MembershipFactory,
-)
+) | dict.fromkeys(["stock:item", "stock:edit_item", "stock:count"], ItemFactory)
 
 #: Pages whose one key is a new one, made by the page before.
-NEW_KEY_PAGES = {"users:new"}
+NEW_KEY_PAGES = {"users:new", "stock:new_item"}
 
 
 def found_pages(resolver, prefix=""):

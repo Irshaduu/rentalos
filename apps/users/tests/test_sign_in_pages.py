@@ -638,9 +638,3 @@ def test_sign_34_the_developer_gets_no_page_of_a_business(client):
     client.force_login(DeveloperFactory())
 
     assert client.get("/").status_code == 403
-
-
-def test_a_person_with_no_section_yet_is_told_so(client):
-    client.force_login(MembershipFactory().user)
-
-    assert "Nothing here yet" in client.get("/").text

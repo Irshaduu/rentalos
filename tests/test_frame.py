@@ -7,7 +7,6 @@ import re
 import pytest
 from test_permissions import ACCOUNTANT, GODOWN, MATRIX, OFFICE, OWNER, PAGES, address_of
 
-from apps.users.menu import SECTIONS
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
 
@@ -54,18 +53,16 @@ def test_role_8_every_page_stands_in_the_frame_and_lights_its_own_row(client, na
     assert html.count('<main class="main"') == 1
     assert html.count('id="not-sent"') == 1
     assert member.user.shown_name() in part(html, "aside", "sidebar")
-    # The start page has a row only when it is Home.
-    if name != "users:start":
-        assert lit(part(html, "aside", "sidebar")) == 1
-    if SECTIONS[role]:
-        assert lit(part(html, "nav", "tabbar")) <= 1
+    assert lit(part(html, "aside", "sidebar")) == 1
+    # The account's own pages have no tab.
+    assert lit(part(html, "nav", "tabbar")) == (0 if name.startswith("users:") else 1)
 
 
 @pytest.mark.django_db
 def test_a_page_of_the_app_says_not_saved_when_a_send_did_not_go(client):
     client.force_login(MembershipFactory().user)
 
-    html = client.get("/").text
+    html = client.get("/stock/").text
     notice = html[html.index('id="not-sent"') :]
 
     assert re.search(r'data-silent-saving="Not saved: no internet', notice)

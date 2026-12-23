@@ -285,8 +285,7 @@ def _keep_times(request, key, times):
 def start(request):
     """Where a person lands: the first section of their menu, until Home is built
     (docs/SCREENS.md)."""
-    sections = menu_of(request).rows
-    return redirect(sections[0].address) if sections else render(request, "users/start.html")
+    return redirect(menu_of(request).rows[0].address)
 
 
 @page(every_member=True)

@@ -8,3 +8,9 @@ class StockConfig(AppConfig):
 
     name = "apps.stock"
     verbose_name = _("Stock")
+
+    def ready(self):
+        from apps.stock.permissions import PERMISSIONS
+        from apps.users.roles import add_permissions
+
+        add_permissions(self.label, PERMISSIONS)
