@@ -36,6 +36,13 @@ You need [uv](https://docs.astral.sh/uv/) and PostgreSQL 18
 - `uv run pytest` runs the tests.
 - `node --test "tests/js/*.test.js"` runs the JavaScript tests, with Node 24
   and nothing to install ([ADR-0018](docs/adr/0018-javascript-unit-tests-with-node.md)).
+- `uv run playwright install chromium webkit` once, then
+  `uv run pytest tests/e2e --browser chromium --browser webkit` runs the browser
+  tests, in Chrome's and Safari's engines
+  ([ADR-0025](docs/adr/0025-browser-tests-with-playwright.md)). One of them
+  measures every page for every role: contrast, tap size and width, light and
+  dark ([test_every_page.py](tests/e2e/test_every_page.py)). To watch one, add
+  `--headed --slowmo 500`.
 - `uv run ruff check .` and `uv run ruff format .` check and format by hand.
 - `uv run lint-imports` checks by hand that each app imports only from the
   floors below its own; the tests run it too

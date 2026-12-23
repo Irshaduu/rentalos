@@ -255,8 +255,15 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   per model in its app's `tests/factories.py` (ADR-0015). Every business
   model needs one, for the leak test; a record with a branch builds its
   factory on `BranchRecordFactory` (`apps/businesses/tests/factories.py`).
-- **Browser tests** from the first page with the app's frame: each stage adds
-  the flows it builds, and one test measures every page (ADR-0025).
+- **Browser tests** (`tests/e2e/`, ADR-0025) run on their own, and only for
+  what a browser shows: a box, a second tap, no internet. Each stage adds the
+  flows it builds. A rule is still tested at its service. How to run them:
+  `README.md`.
+- **Every page is measured for every role** (`tests/e2e/test_every_page.py`),
+  light and dark: contrast, 44 pixel taps, sideways scroll, figures and
+  buttons on one line, ids used twice. It finds a new page, and the boxes that
+  open over it, by itself. What shows only after a form is sent, like a
+  refused form of a new kind, gets a line there.
 - **A failing test means the code regressed.** Fix the code, not the test.
 
 ## Docs

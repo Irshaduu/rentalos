@@ -207,7 +207,7 @@ tests in the same pull request.
       shows rows
 - [x] JavaScript unit tests with Node's own test runner, with the first JS
       module, the busy button (ADR-0018, and a step in CI)
-- [ ] Browser tests, with the app's frame: every page measured for every
+- [x] Browser tests, with the app's frame: every page measured for every
       role, and signing in (ADR-0025)
 - [ ] Business details, for the top of every paper
       (`docs/rules/papers.md`)
