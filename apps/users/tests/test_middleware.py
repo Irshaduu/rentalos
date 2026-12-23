@@ -126,6 +126,12 @@ def test_a_public_page_and_the_admin_need_no_business(client):
     assert client.get("/admin/").status_code == 200
 
 
+@pytest.mark.parametrize("address", ["/admin/", "/admin/users/user/"])
+def test_sign_34_a_visitor_to_the_admin_goes_to_its_own_sign_in_page(client, address):
+    # The business's sign-in page never takes a password.
+    assert client.get(address).url == f"/admin/login/?next={address}"
+
+
 def test_a_refused_page_is_never_kept_by_the_browser(client):
     client.force_login(MembershipFactory().user)
 

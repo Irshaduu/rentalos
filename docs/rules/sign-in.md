@@ -109,7 +109,8 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
 
 - **SIGN-34** The developer signs in only at the Django admin's own page,
   with a username and a password, and is never a member of a business. The
-  business's sign-in page never takes a password.
+  business's sign-in page never takes a password, so a visitor to the admin
+  goes to the admin's own page.
 - **SIGN-35** Five wrong passwords in a row lock that account for 15
   minutes from the last one. A wrong password more than 15 minutes after the
   one before starts the count again. A locked account is refused even with
