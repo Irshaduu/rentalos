@@ -27,12 +27,14 @@ class Row:
     icon: str
 
 
-#: The sections of each role, in their order. Empty until the first section is built: Stock.
+STOCK = Row("stock:stock", _("Stock"), "package")
+
+#: The sections of each role, in their order.
 SECTIONS: dict[str, list[Row]] = {
-    Role.OWNER: [],
-    Role.ACCOUNTANT: [],
-    Role.OFFICE_STAFF: [],
-    Role.GODOWN_MANAGER: [],
+    Role.OWNER: [STOCK],
+    Role.ACCOUNTANT: [STOCK],
+    Role.OFFICE_STAFF: [STOCK],
+    Role.GODOWN_MANAGER: [STOCK],
 }
 
 #: What a tap on the person's name opens, the same list for every role.

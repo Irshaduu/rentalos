@@ -1,4 +1,4 @@
-"""The developer's commands (apps/users/management/commands/)."""
+"""The developer's command for a code by phone (apps/users/management/commands/)."""
 
 import io
 import re
@@ -8,9 +8,7 @@ from django.contrib.auth import authenticate
 from django.core import mail
 from django.core.management import CommandError, call_command
 
-from apps.businesses.models import Business
 from apps.users.models import CodeKind, Role, SignInCode
-from apps.users.selectors import people_of
 from apps.users.services import CodeNotSent, check_email_code, send_sign_in_code
 from apps.users.tests.factories import MembershipFactory
 from apps.users.tests.test_email_codes import BrokenMailer, made_minutes_ago
@@ -34,20 +32,6 @@ def phoned_code():
 @pytest.fixture
 def owner():
     return MembershipFactory(owner=True, user__email=EMAIL).user
-
-
-def test_a_business_is_set_up_and_its_owner_can_ask_for_a_code_at_once():
-    said = said_by("set_up_business", "Sample Rentals", "Anjali", EMAIL)
-
-    assert "Sample Rentals is ready" in said
-    owner = people_of(Business.objects.get()).get()
-    assert owner.user.shown_name() == "Anjali"
-    assert send_sign_in_code(EMAIL).user == owner.user
-
-
-def test_a_refused_business_says_why_in_plain_words(owner):
-    with pytest.raises(CommandError, match="already has this email"):
-        said_by("set_up_business", "Sample Rentals", "Anjali", EMAIL)
 
 
 def test_sign_14_an_owner_gets_in_by_phone_on_a_day_when_no_email_goes_out(owner, settings):

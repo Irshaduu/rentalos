@@ -1,0 +1,9 @@
+{% load icons %}
+{% comment %}The categories as big choices, each with its sign, for the two forms of an item.{% endcomment %}
+<fieldset class="choice-field"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+  <legend class="field__label">{{ field.label }}</legend>
+  <div class="choice-cards">
+    {% for radio in field %}<label class="choice-card">{{ radio.tag }}<span class="tile tile--small">{% icon radio.data.value.instance.sign %}</span><span class="choice-card__name">{{ radio.choice_label }}</span><span class="choice-card__tick">{% icon "check" %}</span></label>{% endfor %}
+  </div>
+  {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}
+</fieldset>

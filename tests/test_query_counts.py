@@ -18,6 +18,7 @@ from test_permissions import PAGES
 
 from apps.businesses.models import Branch
 from apps.businesses.tests.factories import BranchFactory
+from apps.stock.tests.factories import CountChangeFactory, ItemFactory, PriceChangeFactory
 from apps.users.tests.factories import MembershipFactory
 
 FEW, MANY = 2, 12
@@ -34,6 +35,10 @@ NO_ROWS = {
     "users:code",
     "users:turn_off",
     "users:turn_on",
+    # The categories of a form are fixed (STOCK-4).
+    "stock:new_item",
+    "stock:edit_item",
+    "stock:count",
 }
 
 
@@ -47,11 +52,33 @@ def people_rows(member):
     return reverse("users:users"), add_row
 
 
+def items(member):
+    """The Stock list: one more category, with an item and its count."""
+
+    def add_row():
+        CountChangeFactory(branch=member.branch)
+
+    return reverse("stock:stock"), add_row
+
+
+def changes_of_an_item(member):
+    """An item's box: one more change of its count and of its price, each by another person."""
+    item = ItemFactory(business=member.business)
+
+    def add_row():
+        CountChangeFactory(branch=member.branch, item=item)
+        PriceChangeFactory(business=member.business, item=item)
+
+    return reverse("stock:item", args=[item.pk]), add_row
+
+
 #: Pages that show rows: from a signed-in Owner, who sees the most, to the page's address and a
 #: function that adds one row. Each row brings links of its own, or a missing select_related()
 #: would stay hidden.
 WITH_ROWS = {
     "users:users": people_rows,
+    "stock:stock": items,
+    "stock:item": changes_of_an_item,
 }
 
 

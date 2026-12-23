@@ -72,6 +72,8 @@ def lit(rows):
 
 def test_role_1_every_role_has_a_menu():
     assert menu.SECTIONS.keys() == set(Role)
+    # The start page opens the first section, so nobody's menu is empty.
+    assert all(menu.SECTIONS.values())
 
 
 def test_role_8_a_row_shows_only_to_the_roles_its_page_lets_in(menu_at):
@@ -109,7 +111,8 @@ def test_the_open_page_lights_its_section_and_a_page_under_it_does_too(menu_at):
     assert lit(menu_at(Role.OWNER, rows, "/users/").account) == ["Users"]
 
 
-def test_the_menu_costs_no_query(menu_at, django_assert_num_queries):
+def test_the_menu_costs_no_query(monkeypatch, django_assert_num_queries):
+    monkeypatch.setitem(menu.SECTIONS, Role.OWNER, SEVEN)
     request = RequestFactory().get("/")
     request.membership = MembershipFactory(owner=True)
     request.user = request.membership.user

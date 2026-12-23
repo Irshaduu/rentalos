@@ -1,0 +1,95 @@
+{% extends "box_page.html" %}
+{% load i18n static icons pieces %}
+{% comment %}
+The item's box (approved 2026-11-22), the same from every page that opens it: its rent, where the
+pieces are on the day (the lines add up to the pieces owned), this role's next steps, who has the
+pieces, the next three weeks, and every change to its count and its prices, with who and when.
+{% endcomment %}
+{% block title %}{{ box.item.name }}{% endblock %}
+{% block page_name %}{% translate "Item" %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'stock/stock.css' %}">{% endblock %}
+{% block page_js %}<script src="{% static 'js/stepper.js' %}" type="module"></script>{% endblock %}
+{% block box %}
+{% partialdef count_row %}
+<li class="changes__one"><span class="changes__pieces{% if row.change.why != 'first' %}{% if row.change.pieces > 0 %} is-good{% else %} is-none{% endif %}{% endif %}">{{ row.change|with_its_way }}</span><span class="changes__what"><b>{{ row.change.get_why_display }}</b><span class="changes__who">{{ row.change.made_by.shown_name }}, {{ row.change.made_at|date }}</span>{% if row.change.note %}<span class="changes__note">{{ row.change.note }}</span>{% endif %}</span><span class="changes__after"><b>{{ row.after|floatformat:"0g" }}</b><span>{% translate "in stock" %}</span></span></li>
+{% endpartialdef %}
+{% partialdef price_row %}
+<li class="changes__one changes__one--price"><span class="changes__what"><b>{{ change.get_price_display }}</b><span class="changes__who">{{ change.made_by.shown_name }}, {{ change.made_at|date }}</span></span><span class="changes__after"><b>{% if change.new_amount %}&#8377;{{ change.new_amount|floatformat:"-2g" }}{% else %}{% translate "Not set" %}{% endif %}</b><span>{% if change.old_amount %}{% translate "was" %} &#8377;{{ change.old_amount|floatformat:"-2g" }}{% else %}{% translate "was not set" %}{% endif %}</span></span></li>
+{% endpartialdef %}
+{% partialdef box inline %}
+{% url "stock:stock" as back %}
+{% with item=box.item standing=box.standing %}
+{% include "components/box_head.html" with title=item.name under=item.category.name %}
+<div class="sections">
+  <div class="no-photo">{% include "components/tile.html" with size="large" %}<b>{% translate "No photo yet" %}</b></div>
+  <dl class="pairs">
+    <div><dt>{% translate "Rent" %}</dt><dd class="num">&#8377;{{ item.rent|floatformat:"-2g" }} {% translate "a piece" %}</dd></div>
+    {% if perms.stock.see_purchase_price %}<div><dt>{% translate "Purchase price" %}</dt><dd class="num">{% if item.purchase_price %}&#8377;{{ item.purchase_price|floatformat:"-2g" }} {% translate "a piece" %}{% else %}<span class="is-low">{% translate "Not set yet" %}</span>{% endif %}</dd></div>{% endif %}
+  </dl>
+
+  <section class="stack" aria-labelledby="where-title">
+    <div class="section-line"><h3 class="label-heading" id="where-title">{% translate "Where the pieces are" %}</h3><span>{% if box.day == today %}{% translate "Today" %}, {% endif %}{% if box.day.year == today.year %}{{ box.day|date:"D j M" }}{% else %}{{ box.day|date:"D j M Y" }}{% endif %}</span></div>
+    <svg class="bar" aria-hidden="true">
+      <pattern id="stripes-held" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="bar__held" width="4" height="7"></rect></pattern>
+      <pattern id="stripes-gone" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="bar__gone" width="3" height="6"></rect></pattern>
+      {% for part in standing|bar_parts %}<rect x="{{ part.x }}" width="{{ part.width }}" height="100%"{% if part.name == "held" or part.name == "gone" %} fill="url(#stripes-{{ part.name }})"{% elif part.name == "out" %} class="bar__out"{% else %} class="bar__free bar__free--{{ standing.level }}"{% endif %}></rect>{% endfor %}
+    </svg>
+    <dl class="where">
+      <div class="where__one where__one--free"><dt><svg aria-hidden="true"><rect class="bar__free bar__free--{{ standing.level }}" width="100%" height="100%"></rect></svg>{% translate "Available" %}</dt><dd class="{% if standing.level == 'enough' %}is-good{% else %}is-{{ standing.level }}{% endif %}"><b>{{ standing.available|floatformat:"0g" }}</b>{% if standing.level == "low" %}<span>{% translate "few left" %}</span>{% elif standing.level == "none" %}<span>{% translate "none left" %}</span>{% endif %}</dd></div>
+      {% if standing.booked %}<div class="where__one"><dt><svg aria-hidden="true"><rect fill="url(#stripes-held)" width="100%" height="100%"></rect></svg>{% translate "Held for bookings" %}</dt><dd>{{ standing.booked|floatformat:"0g" }}</dd></div>{% endif %}
+      {% if standing.out %}<div class="where__one"><dt><svg aria-hidden="true"><rect class="bar__out" width="100%" height="100%"></rect></svg>{% translate "Out at events" %}</dt><dd>{{ standing.out|floatformat:"0g" }}</dd></div>{% endif %}
+      {% if standing.gone %}<div class="where__one"><dt><svg aria-hidden="true"><rect fill="url(#stripes-gone)" width="100%" height="100%"></rect></svg>{% translate "Missing or broken" %}</dt><dd>{{ standing.gone|floatformat:"0g" }}</dd></div>{% endif %}
+      <div class="where__one where__one--total"><dt>{% translate "Owned" %}</dt><dd>{{ standing.owned|floatformat:"0g" }}</dd></div>
+    </dl>
+    {% if standing.short %}<div class="notice notice--danger">{% icon "triangle-alert" %}<p class="notice__text"><b>{% blocktranslate with n=standing.short|floatformat:"0g" %}{{ n }} short.{% endblocktranslate %}</b> {% translate "Bookings hold more pieces than you own on this day. Borrow pieces, or lower a booking." %}</p></div>{% endif %}
+  </section>
+
+  {% if perms.stock.count_pieces or perms.stock.edit_item or perms.stock.set_rent or perms.stock.set_purchase_price %}
+    {% url "stock:count" item.pk count_key as count_address %}{% url "stock:edit_item" item.pk as edit_address %}
+    <div class="button-row item-actions">
+      {% if perms.stock.count_pieces %}<a class="btn btn--primary" href="{{ count_address }}" hx-get="{{ count_address }}" hx-target="#box">{% icon "arrow-down-up" %}{% translate "Change the count" %}</a>{% endif %}
+      {% if perms.stock.edit_item or perms.stock.set_rent or perms.stock.set_purchase_price %}<a class="btn" href="{{ edit_address }}" hx-get="{{ edit_address }}" hx-target="#box">{% icon "pencil" %}{% translate "Edit the item" %}</a>{% endif %}
+    </div>
+  {% endif %}
+
+  {% if box.held_by %}
+    <section aria-labelledby="held-title">
+      <h3 class="label-heading" id="held-title">{% translate "Who has them" %}</h3>
+      <ul class="list" role="list">
+        {% for hold in box.held_by %}
+          <li class="list__row"><span class="list__main"><span class="list__title">{{ hold.customer }}</span><span class="list__meta"><span>{% translate "Booking" %} {{ hold.number }}</span><span>{% if hold.kind == "missing" %}{% translate "Did not come back" %}{% elif hold.kind == "broken" %}{% translate "Came back broken" %}{% else %}{{ hold.starts|date:"D j M" }}{% if hold.ends %} {% translate "to" %} {{ hold.ends|date:"D j M" }}{% endif %}{% endif %}</span></span></span><span class="list__end"><b class="num">{{ hold.pieces|floatformat:"0g" }}</b><span class="badge{% if hold.kind == 'missing' or hold.kind == 'broken' %} badge--danger{% endif %}">{% if hold.kind == "missing" %}{% translate "Missing" %}{% elif hold.kind == "broken" %}{% translate "Broken" %}{% elif hold.kind == "out" %}{% translate "Out" %}{% else %}{% translate "Booked" %}{% endif %}</span></span></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <section class="stack" aria-labelledby="days-title">
+    <h3 class="label-heading" id="days-title">{% translate "Available, day by day" %}</h3>
+    <div class="days">
+      {% for day in box.days|slice:":7" %}<span class="days__word" aria-hidden="true">{{ day.date|date:"D" }}</span>{% endfor %}
+      {% for day in box.days %}{% if day.standing %}<span class="days__one days__one--{{ day.standing.level }}{% if day.date == box.day %} days__one--picked{% endif %}{% if day.date == today %} days__one--today{% endif %}"><span>{{ day.date|date:"j" }}<span class="sr-only"> {{ day.date|date:"M" }}:</span></span><b>{{ day.standing.available|floatformat:"0g" }}</b><span class="sr-only"> {% if day.standing.level == "low" %}{% translate "few left" %}{% elif day.standing.level == "none" %}{% translate "none left" %}{% else %}{% translate "available" %}{% endif %}</span></span>{% else %}<span class="days__one days__one--past" aria-hidden="true">{{ day.date|date:"j" }}</span>{% endif %}{% endfor %}
+    </div>
+  </section>
+
+  {% if box.count_changes %}
+    <section aria-labelledby="counts-title">
+      <h3 class="label-heading" id="counts-title">{% translate "Count changes" %}</h3>
+      <ol class="changes" role="list">{% for row in box.count_changes|slice:":4" %}{% partial count_row %}{% endfor %}</ol>
+      {% if box.count_changes|length > 4 %}
+        <details class="fold"><summary class="fold__toggle"><span class="fold__show">{% blocktranslate with n=box.count_changes|length %}Show all {{ n }} changes{% endblocktranslate %}</span><span class="fold__hide">{% translate "Show fewer" %}</span>{% icon "chevron-down" %}</summary><ol class="changes" role="list">{% for row in box.count_changes|slice:"4:" %}{% partial count_row %}{% endfor %}</ol></details>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if box.price_changes %}
+    <section aria-labelledby="prices-title">
+      <h3 class="label-heading" id="prices-title">{% translate "Price changes" %}</h3>
+      <ol class="changes" role="list">{% for change in box.price_changes|slice:":4" %}{% partial price_row %}{% endfor %}</ol>
+      {% if box.price_changes|length > 4 %}
+        <details class="fold"><summary class="fold__toggle"><span class="fold__show">{% blocktranslate with n=box.price_changes|length %}Show all {{ n }} changes{% endblocktranslate %}</span><span class="fold__hide">{% translate "Show fewer" %}</span>{% icon "chevron-down" %}</summary><ol class="changes" role="list">{% for change in box.price_changes|slice:"4:" %}{% partial price_row %}{% endfor %}</ol></details>
+      {% endif %}
+    </section>
+  {% endif %}
+</div>
+{% endwith %}
+{% endpartialdef %}{% endblock %}

@@ -26,7 +26,7 @@ from apps.stock.availability import (
     standing_on,
 )
 from apps.stock.holds import HoldKind, holds_of
-from apps.stock.models import Category, CountChange, Item, Price, PriceChange
+from apps.stock.models import Category, CountChange, Item, Price, PriceChange, Why
 
 #: How many days the item box shows: whole weeks, from a Monday.
 DAYS_SHOWN = 21
@@ -34,6 +34,9 @@ DAYS_SHOWN = 21
 #: The last day the item box shows, counted from today. A day typed into an address can be any
 #: day, up to the last one Python knows.
 DAYS_AHEAD = 730
+
+#: Who has an item's pieces: those out first, then the bookings, then what did not come back whole.
+HELD_ORDER = (HoldKind.OUT, HoldKind.BOOKED, HoldKind.MISSING, HoldKind.BROKEN)
 
 #: How many items with nearly the same name show while a name is typed.
 SIMILAR_SHOWN = 3
@@ -91,6 +94,15 @@ class StockList:
     shelves: list
     #: How many items match in other categories, when none does in the chosen one (STOCK-21).
     found_elsewhere: int
+
+    @property
+    def picked(self):
+        """The chosen category, or None for all of them."""
+        return next(chip.category for chip in self.chips if chip.lit)
+
+    @property
+    def shown_count(self):
+        return sum(len(shelf.rows) for shelf in self.shelves)
 
 
 def stock_list(business, branch, *, search="", category="", with_prices=False):
@@ -210,7 +222,7 @@ class ItemBox:
     item: Item
     day: date
     standing: Standing
-    #: What holds pieces at the day's busiest moment, those out first.
+    #: What holds pieces at the day's busiest moment, in HELD_ORDER.
     held_by: list
     days: list
     count_changes: list
@@ -220,6 +232,25 @@ class ItemBox:
 def find_item(business, key, *, with_prices=False):
     """This business's item, or not found."""
     return get_object_or_404(_items(business, with_prices), pk=key)
+
+
+def saved_item(business, key):
+    """The item this form already added, or None. A page looks before it checks a form that comes
+    again, because its name would be refused as taken (docs/ARCHITECTURE.md, Saving once)."""
+    return _items(business, with_prices=True).filter(pk=key).first()
+
+
+def first_count(business, branch, item):
+    """How many pieces the item was added with."""
+    changes = CountChange.objects.for_business(business).for_branch(branch)
+    first = changes.filter(item=item, why=Why.FIRST).first()
+    return first.pieces if first else 0
+
+
+def saved_count_change(business, branch, item, key):
+    """The change of this item's count that this form already saved, or None."""
+    changes = CountChange.objects.for_business(business).for_branch(branch)
+    return changes.filter(item=item, pk=key).first()
 
 
 def item_box(business, branch, key, *, now, day=None, with_prices=False):
@@ -236,7 +267,7 @@ def item_box(business, branch, key, *, now, day=None, with_prices=False):
         item=item,
         day=day,
         standing=standing,
-        held_by=sorted(standing.held_by, key=lambda h: (h.kind != HoldKind.OUT, h.starts)),
+        held_by=sorted(standing.held_by, key=lambda h: (HELD_ORDER.index(h.kind), h.starts)),
         days=days_from(owned, holds, monday, DAYS_SHOWN, now),
         count_changes=count_changes(business, branch, item),
         price_changes=price_changes(business, item, with_prices=with_prices),
@@ -295,6 +326,8 @@ class CountLook:
 
     #: Where the pieces are now.
     standing: Standing
+    #: The broken ones among them. They leave the stock with their final bill, never here.
+    broken: int
     after: int
     #: More than is in the godown now, so it cannot be saved (STOCK-9).
     too_many: bool
@@ -311,6 +344,7 @@ def look_at_count(business, branch, item, *, pieces, taking, now):
     warn = taking and pieces and not too_many
     return CountLook(
         standing=standing,
+        broken=_held(standing.held_by, HoldKind.BROKEN),
         after=max(after, 0),
         too_many=too_many,
         short=first_short_day(after, holds, now) if warn else None,
