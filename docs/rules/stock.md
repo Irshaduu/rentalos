@@ -21,7 +21,9 @@ loads, and who has the pieces on the item box. What is free on a day:
   per godown. With one godown, nobody sees the word (BUS-9).
 - **STOCK-3** A name is used once in the business, whatever the case of its
   letters and the spaces at its ends or between its words. While a name is
-  typed, items with nearly the same name show, so nothing is added twice.
+  typed, items with nearly the same name show, so nothing is added twice: the
+  ones that share two of its words, or its only word. One shared word of many,
+  like steel, is not nearly the same.
 - **STOCK-4** The categories are made with the business, in a fixed order:
   Counters, Serving Vessels, Cloths, Premium. Each has a sign, which stands
   for an item with no photo. The order is the order of every list and of

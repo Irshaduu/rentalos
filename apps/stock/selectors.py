@@ -38,8 +38,10 @@ DAYS_AHEAD = 730
 #: Who has an item's pieces: those out first, then the bookings, then what did not come back whole.
 HELD_ORDER = (HoldKind.OUT, HoldKind.BOOKED, HoldKind.MISSING, HoldKind.BROKEN)
 
-#: How many items with nearly the same name show while a name is typed.
+#: How many items with nearly the same name show while a name is typed, and the words that say
+#: nothing about an item.
 SIMILAR_SHOWN = 3
+SMALL_WORDS = {"and", "with", "the", "for"}
 
 
 # ---------------------------------------------------------------------------
@@ -116,7 +118,7 @@ def stock_list(business, branch, *, search="", category="", with_prices=False):
     holds = holds_of(business, branch, items)
     categories = list(Category.objects.for_business(business).order_by("place"))
 
-    words = _words_of(search)
+    words = words_of(search)
     found = [item for item in items if _is_found(item, words)]
     picked = category if category in {str(one.pk) for one in categories} else ""
     shown = [item for item in found if picked in ("", str(item.category_id))]
@@ -169,9 +171,9 @@ def _chips(categories, found, picked):
     ]
 
 
-def _words_of(typed):
+def words_of(typed):
     """The words of a search or a name, in small letters, with no comma or bracket at their
-    ends."""
+    ends. The page marks the same words that find an item."""
     words = (word.strip(string.punctuation) for word in tidy(typed).casefold().split())
     return [word for word in words if word]
 
@@ -186,11 +188,14 @@ def _is_found(item, words):
 def similar_items(business, name):
     """The items with nearly the same name as the one being typed, the nearest first
     (STOCK-3). A word counts when it is part of the item's name, or a slip away from a word
-    of it. Words of one or two letters, like the 6 and the ft of a size, say nothing alone."""
-    words = [word for word in _words_of(name) if len(word) > 2]
+    of it. Two of the typed words must count, or the only one: half the stock is steel. Words of
+    one or two letters, like the 6 and the ft of a size, say nothing alone."""
+    words = [word for word in words_of(name) if len(word) > 2 and word not in SMALL_WORDS]
+    if not words:
+        return []
 
     def alike(item):
-        theirs = _words_of(item.name)
+        theirs = words_of(item.name)
         return sum(
             word in item.name.casefold() or bool(get_close_matches(word, theirs, cutoff=0.8))
             for word in words
@@ -199,7 +204,8 @@ def similar_items(business, name):
     items = _items(business, with_prices=False).order_by(Lower("name"), "pk")
     scores = [(alike(item), item) for item in items]
     # Sorting keeps items with the same score by name.
-    near = sorted((pair for pair in scores if pair[0]), key=lambda pair: -pair[0])
+    enough = min(2, len(words))
+    near = sorted((pair for pair in scores if pair[0] >= enough), key=lambda pair: -pair[0])
     return [item for _score, item in near[:SIMILAR_SHOWN]]
 
 

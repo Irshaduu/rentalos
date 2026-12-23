@@ -238,6 +238,16 @@ def test_stock_3_items_with_nearly_the_same_name_show(business, typed, found):
     assert names(similar_items(business, typed)) == found
 
 
+@pytest.mark.parametrize(
+    "typed", ["Water jug, steel", "Table fan with stand, large", "Stand for the lamp"]
+)
+def test_stock_3_one_shared_word_of_many_is_not_nearly_the_same(business, typed):
+    for name in ("Chafing dish, steel", "Uruli, brass, large", "Tray with the lid for the oven"):
+        ItemFactory(business=business, name=name)
+
+    assert similar_items(business, typed) == []
+
+
 def test_stock_3_only_the_nearest_few_show(business):
     for size in range(5):
         ItemFactory(business=business, name=f"Brass uruli, {size} inch")

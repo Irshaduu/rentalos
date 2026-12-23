@@ -5,8 +5,8 @@ from django.template.defaultfilters import floatformat
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
-from apps.core.text import tidy
 from apps.stock.models import Why
+from apps.stock.selectors import words_of
 
 register = template.Library()
 
@@ -54,8 +54,8 @@ def with_its_way(change):
 def marked(name, search):
     """A name with the typed words of a search marked in it. Every part of the name is escaped on
     its own."""
-    lower = name.lower()
-    words = tidy(search).lower().split()
+    lower = name.casefold()
+    words = words_of(search)
     # A few letters of other languages change their length in small letters: then nothing is
     # marked, and the item is found all the same.
     if not words or len(lower) != len(name):
