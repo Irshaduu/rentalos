@@ -27,13 +27,16 @@ the code (models, functions, files, addresses) and in the docs.
 | Say | In code | Never say | Means |
 |---|---|---|---|
 | Item | `Item` | product, SKU | One type of thing the business rents out |
-| Category | `Category` | | A group of items: Counters, Serving Vessels, Cloths, Premium (showpieces and premium vessels) |
+| Category | `Category` | | A group of items: Counters, Serving Vessels, Cloths, Premium (showpieces and premium vessels). Its sign is the icon that stands for an item with no photo |
 | Piece | | unit | One single thing of an item. Every count is in pieces |
 | Stock | | inventory, quantity on hand | How many pieces of an item the business owns |
 | Count change | `CountChange` | adjustment, movement | One change to the pieces an item has: how many in or out, why (picked from a list), who and when. The pieces owned are the sum of these changes |
 | Available | | free stock | Pieces of an item that are free over a stretch of time: not held by a booking, not out, not missing (ADR-0013) |
 | Availability | | | How many pieces of each item are available at each moment. A day shows its lowest count. Always right: the client's first rule |
 | Price change | `PriceChange` | | One change of an item's rent or purchase price: what it was, what it is, who and when |
+| Why | `Why` | cause, type | The reason of a count change, picked from a list. Each one goes one way: in or out |
+| In the godown now | `in_godown` | on hand | The pieces that are really there: the pieces owned, less those out and those missing or broken. Only these can be taken out of the stock |
+| Standing | `Standing` | | How an item's pieces stand at one moment: owned, booked, out, missing or broken, and what is left. Worked out, never saved. Not shown on screen |
 | Hold | `Hold` | reservation, block | Pieces of one item that nobody else can have over a stretch of time. Worked out from a booking or a missing piece, never saved (ADR-0021). Not shown on screen |
 | Short | | overbooked | Fewer pieces than bookings need, and by how many: 2 short. Always in red |
 | Few left, None left | | low stock | Under a fifth of the pieces owned are available; or 0 are |
