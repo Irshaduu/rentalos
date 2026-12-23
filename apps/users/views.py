@@ -311,7 +311,7 @@ def new_user(request, key):
     if request.method == "POST" and form.is_valid():
         try:
             person, added_now = services.add_user(
-                request.business, request.branch, key, **form.cleaned_data
+                request.business, request.branch, key, by=request.user, **form.cleaned_data
             )
         except ValidationError as refused:
             refuse(form, refused)
@@ -346,10 +346,8 @@ def edit_user(request, key):
         return whole_page_to(request, _list_address())
     form = EditUserForm(request.POST, role=person.role)
     if form.is_valid():
-        # Left out of the form for a person who signs in by email: their role stays.
-        typed = {"role": person.role, **form.cleaned_data}
         try:
-            person = services.edit_user(request.business, key, **typed)
+            person = services.edit_user(request.business, key, by=request.user, **form.changes())
         except ValidationError as refused:
             refuse(form, refused)
         else:
@@ -421,7 +419,7 @@ def turn_on(request, key):
     person = _person(request, key)
     if request.method == "GET":
         return whole_page_to(request, _list_address())
-    services.turn_on(request.business, key)
+    services.turn_on(request.business, key, by=request.user)
     messages.success(request, _("%(name)s is turned on.") % {"name": person.user.shown_name()})
     return whole_page_to(request, _address_of(person))
 

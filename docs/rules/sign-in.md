@@ -109,7 +109,9 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
 - **SIGN-32** After signing out, the sign-in page shows.
 - **SIGN-33** A person who is turned off is signed out on every device at
   their next request, and no code works for them. The codes they made for
-  others end too, and they make no new one.
+  others end too, and they make no new one. A change of the people that was
+  on its way when an Owner was turned off is refused, so they never turn
+  themselves on again or add themselves as someone new.
 
 ## The developer's own sign-in
 
@@ -142,7 +144,8 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
   between the roles that sign in with a code from an Owner. The new role
   counts from their next page. Nobody becomes an Owner or stops being one
   this way, because an Owner signs in another way: they are added as a new
-  user, and the old one is turned off.
+  user, and the old one is turned off. Only what an Owner changed in the box
+  is saved, so two Owners with one person open never undo each other's work.
 
 ## Not built now
 

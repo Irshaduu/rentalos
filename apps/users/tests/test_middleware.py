@@ -238,7 +238,7 @@ def test_sign_38_a_person_turned_on_again_needs_a_new_code_on_every_device(owner
     phone = signed_in(person.user)
 
     turn_off(owner.business, person.pk, by=owner.user)
-    turn_on(owner.business, person.pk)
+    turn_on(owner.business, person.pk, by=owner.user)
 
     assert phone.get("/everyone/").url.startswith(settings.LOGIN_URL)
 

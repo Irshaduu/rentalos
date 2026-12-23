@@ -91,7 +91,7 @@ def test_sign_4_an_owner_turned_off_a_moment_ago_gets_no_code(owner, monkeypatch
 
     assert make(EMAIL) is None
     assert mail.outbox == []
-    turn_on(owner.business, owner.pk)
+    turn_on(owner.business, owner.pk, by=other.user)
     assert not SignInCode.objects.exists()
 
 

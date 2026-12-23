@@ -273,7 +273,7 @@ def test_sign_33_turning_a_person_off_ends_their_code_for_good(person, owner):
     turn_off(owner.business, person.pk, by=owner.user)
     assert check_letter_code(code) is None
 
-    turn_on(owner.business, person.pk)
+    turn_on(owner.business, person.pk, by=owner.user)
     assert check_letter_code(code) is None
 
 

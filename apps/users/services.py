@@ -61,20 +61,25 @@ def set_up_business(*, name, branch_name, godown_name, owner_name, owner_email):
     for record in (business, branch, godown):
         record.full_clean()
         record.save()
-    add_user(business, branch, uuid.uuid7(), name=owner_name, role=Role.OWNER, email=owner_email)
+    # by=None: a business with nobody in it yet, set up by the developer.
+    first = {"name": owner_name, "role": Role.OWNER, "email": owner_email}
+    add_user(business, branch, uuid.uuid7(), by=None, **first)
     return business
 
 
 @transaction.atomic
-def add_user(business, branch, key, *, name, role, email=""):
+def add_user(business, branch, key, *, by, name, role, email=""):
     """Adds a person with their role, under the key their form was opened with (SIGN-37).
 
     Answers with the membership and whether this call saved it: the same form sent twice
     adds one person (save_once()). An email is kept only for a role that signs in with
-    one, and there it is needed (SIGN-3).
+    one, and there it is needed (SIGN-3). `by` is the user who adds them, and None only for
+    the first person of a new business.
     """
     # One change of a business's people at a time, so a second send finds the first.
     _lock_people(business)
+    if by is not None:
+        _refuse_if_turned_off(business, by)
     saved = people_of(business).filter(pk=key).first()
     if saved is not None:
         return saved, False
@@ -92,22 +97,29 @@ def add_user(business, branch, key, *, name, role, email=""):
 
 
 @transaction.atomic
-def edit_user(business, key, *, name, role):
+def edit_user(business, key, *, by, name=None, role=None):
     """Changes a person's name, and their role when neither the old nor the new one signs
-    in by email (SIGN-40). The new role counts from their next page."""
+    in by email (SIGN-40). The new role counts from their next page.
+
+    `by` is the user who does it. Only what they changed is given, and None stays as it is
+    in the database, so two Owners never undo each other's work.
+    """
     _lock_people(business)
+    _refuse_if_turned_off(business, by)
     membership = get_object_or_404(people_of(business), pk=key)
-    if role != membership.role and (signs_in_by_email(role) or signs_in_by_email(membership.role)):
-        raise ValidationError(
-            {"role": _("An Owner signs in another way. Add them as a new user instead.")}
-        )
-    user = membership.user
-    user.first_name = _person_name(name)
-    user.full_clean()
-    user.save(update_fields=["first_name"])
-    membership.role = role
-    membership.full_clean()
-    membership.save(update_fields=["role"])
+    if name is not None:
+        user = membership.user
+        user.first_name = _person_name(name)
+        user.full_clean()
+        user.save(update_fields=["first_name"])
+    if role is not None and role != membership.role:
+        if signs_in_by_email(role) or signs_in_by_email(membership.role):
+            raise ValidationError(
+                {"role": _("An Owner signs in another way. Add them as a new user instead.")}
+            )
+        membership.role = role
+        membership.full_clean()
+        membership.save(update_fields=["role"])
     return membership
 
 
@@ -140,10 +152,12 @@ def turn_off(business, key, *, by):
 
 
 @transaction.atomic
-def turn_on(business, key):
+def turn_on(business, key, *, by):
     """Lets a person who was turned off use the system again. Every device of theirs
-    then needs a new code (SIGN-38)."""
+    then needs a new code (SIGN-38). `by` is the user who does it, never someone who was
+    just turned off: they would let themselves in again."""
     _lock_people(business)
+    _refuse_if_turned_off(business, by)
     membership = get_object_or_404(people_of(business), pk=key)
     membership.is_active = True
     membership.save(update_fields=["is_active"])
