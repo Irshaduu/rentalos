@@ -13,13 +13,14 @@ in with a code, the Owner has the Users screen, and Stock is the first section
 of the menu. Every part's rules, every screen's design and every open decision
 are written. The Django project exists (`manage.py`, `config/`) with
 code checks, tests and CI. The apps so far: `core` (the base model, the icon
-tag, money and pieces, Indian formats, tidying typed text, the answers to
+tag, money and pieces, phone numbers, Indian formats, typed text, the answers to
 htmx, and the list of sources), `businesses` (the business, its branches and
 godowns, the base of every business record, the base of a row written once,
 and saving once), `users` (the user, the roles and their permissions, the
 menu, the sign-in codes and pages, the guard of every page, and the Users
-screen) and `stock` (items, their
-counts and prices, what is available, and the Stock pages).
+screen), `stock` (items, their
+counts and prices, what is available, and the Stock pages), `customers`
+(the customers) and `bookings` (so far the venues, and the customers' pages).
 The design system is in `static/`, with its lab in `design/lab/system/`; the
 base page, the app's frame, its shared components and the state pages are in
 `templates/`. Run every command through `uv run` (see `README.md`). Every new

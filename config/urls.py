@@ -10,4 +10,5 @@ urlpatterns = [
     path("health/", health, name="health"),
     path("", include("apps.users.urls")),
     path("", include("apps.stock.urls")),
+    path("", include("apps.bookings.urls")),
 ]

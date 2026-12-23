@@ -40,7 +40,8 @@ role's menu comes from this list. Who may do what on a screen:
 - A new section joins the end of its role's list, so on a phone it lands
   in More once a role has more than five.
 - Customers are reached from Bookings and from a booking, not from the
-  menu.
+  menu. Until Bookings is built (step 4), they have a row at the end of the
+  menu of the roles that see them.
 - Until Home is built (step 4), signing in opens the first part that is
   live.
 

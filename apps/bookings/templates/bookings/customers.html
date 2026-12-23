@@ -1,0 +1,66 @@
+{% extends "app.html" %}
+{% load i18n static icons searches %}
+{% comment %}
+Every customer, in one card, by name, with their place: two may have the same name (CUST-3). A tap
+opens the customer's page. The search as it is typed changes the list, and by hx-swap-oob the line
+that says how many are shown.
+{% endcomment %}
+{% block title %}{% translate "Customers" %}{% endblock %}
+{% block page_name %}{% translate "Customers" %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'bookings/customers.css' %}">{% endblock %}
+{% block page_js %}<script src="{% static 'js/search.js' %}" type="module"></script>{% endblock %}
+
+{% block content %}
+{% partialdef found %}{% if listed.search %}{% if listed.customers %}{% blocktranslate count total=listed.customer_count with n=listed.customers|length %}Showing {{ n }} of {{ total }} customer.{% plural %}Showing {{ n }} of {{ total }} customers.{% endblocktranslate %}{% else %}<span class="sr-only">{% translate "Nothing matched" %}</span>{% endif %}{% endif %}{% endpartialdef %}
+{% partialdef list_answer %}{% partial customer_list %}
+<p id="customers-found" hx-swap-oob="innerHTML">{% partial found %}</p>{% endpartialdef %}
+
+{% url "bookings:customers" as address %}
+<div class="page-head">
+  <div class="page-head__titles">
+    <h1>{% translate "Customers" %}</h1>
+    {% if listed.customer_count %}<p class="page-head__sub num">{% blocktranslate count n=listed.customer_count %}{{ n }} customer.{% plural %}{{ n }} customers.{% endblocktranslate %}</p>{% endif %}
+  </div>
+  {% if perms.customers.save_customer %}
+    {% url "bookings:new_customer" new_key as new_address %}
+    <div class="page-head__actions"><a class="btn btn--primary" href="{{ new_address }}" hx-get="{{ new_address }}" hx-target="#box">{% icon "plus" %}{% translate "Add customer" %}</a></div>
+  {% endif %}
+</div>
+{% if listed.customer_count %}
+  <div class="customers-tools">
+    {% translate "Find a customer" as find %}{% include "components/search.html" with label=find asked=listed.search cleared=address part="customer-list" %}
+    <p class="customers-found num" id="customers-found" role="status">{% partial found %}</p>
+  </div>
+{% endif %}
+<div class="ledgers" id="customer-list">{% partialdef customer_list inline %}
+  {% if listed.customers %}
+    <section class="card ledger ledger--customers" aria-labelledby="customers-name">
+      <div class="ledger__head"><span class="tile tile--small">{% icon "users" %}</span><div class="ledger__titles"><h2 class="ledger__title" id="customers-name">{% translate "Name" %}</h2></div></div>
+      <ul class="ledger__rows" role="list">
+        {% for customer in listed.customers %}
+          <li><a class="ledger__row" href="{% url 'bookings:customer' customer.pk %}">
+            <span class="tile tile--small letter" aria-hidden="true">{{ customer.name|first|upper }}</span>
+            <span class="ledger__main">
+              <span class="ledger__name">{{ customer.name|marked:listed.search }}</span>
+              {% if customer.place or customer.kind == "party" %}<span class="ledger__under">{% if customer.place %}<span>{{ customer.place }}</span>{% endif %}{% if customer.kind == "party" %} <span>{{ customer.get_kind_display }}</span>{% endif %}</span>{% endif %}
+            </span>
+          </a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% elif listed.customer_count %}
+    <div class="state">
+      <span class="state__sign">{% icon "search-x" %}</span>
+      <h2 class="state__title">{% translate "Nothing matched" %}</h2>
+      <p class="state__text">{% blocktranslate with search=listed.search %}No customer matches "{{ search }}".{% endblocktranslate %}</p>
+      <div class="state__actions"><a class="btn" href="{{ address }}">{% translate "Clear the search" %}</a></div>
+    </div>
+  {% else %}
+    <div class="state">
+      <span class="state__sign">{% icon "users" %}</span>
+      <h2 class="state__title">{% translate "No customers yet" %}</h2>
+      <p class="state__text">{% translate "A customer is added once, and picked for every booking after that." %}</p>
+    </div>
+  {% endif %}
+{% endpartialdef %}</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "app.html" %}
+{% load i18n icons phones %}
+{% comment %}One customer: who they are and how to reach them. Their bookings come with the bookings.{% endcomment %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block page_name %}{{ customer.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__titles">
+    <h1>{{ customer.name }}</h1>
+    <p class="page-head__sub">{{ customer.get_kind_display }}{% if customer.place %}, {{ customer.place }}{% endif %}{% if customer.phone %}. <span class="nowrap num">{{ customer.phone|phone }}</span>{% endif %}</p>
+  </div>
+  <div class="page-head__actions">
+    {% if customer.phone %}<a class="btn" href="tel:{{ customer.phone }}">{% icon "phone" %}{% translate "Call" %}</a>{% endif %}
+    {% if perms.customers.save_customer %}{% url "bookings:edit_customer" customer.pk as edit %}<a class="btn" href="{{ edit }}" hx-get="{{ edit }}" hx-target="#box">{% icon "pencil" %}{% translate "Edit" %}</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "box_page.html" %}
+{% load i18n icons %}
+{% comment %}
+Add a customer, or edit one: `customer` is the saved one. A phone number that somebody has already
+says who, with the way to them (CUST-2).
+{% endcomment %}
+{% block title %}{% if customer %}{% translate "Edit the customer" %}{% else %}{% translate "Add a customer" %}{% endif %}{% endblock %}
+{% block page_name %}{% translate "Customer" %}{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% if customer %}
+  {% translate "Edit the customer" as title %}{% url "bookings:customer" customer.pk as back %}{% url "bookings:edit_customer" customer.pk as address %}
+{% else %}
+  {% translate "Add a customer" as title %}{% url "bookings:customers" as back %}{% url "bookings:new_customer" key as address %}
+{% endif %}
+{% include "components/box_head.html" with under=customer.name %}
+<form class="stack" id="customer" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+  {% csrf_token %}
+  {% include "components/form_problem.html" %}
+  {% include "components/field.html" with field=form.name %}
+  {% include "components/field.html" with field=form.phone %}
+  {% if who_has_it %}<a class="btn btn--block" href="{% url 'bookings:customer' who_has_it.pk %}">{% icon "users" %}<span>{% blocktranslate with name=who_has_it.name %}Open {{ name }}{% endblocktranslate %}</span></a>{% endif %}
+  {% if customer %}{{ form.kind_as_opened }}{% endif %}{% include "components/choices.html" with field=form.kind %}
+  {% include "components/field.html" with field=form.place %}
+  <button class="btn btn--primary btn--large btn--block" type="submit">{% if customer %}{% translate "Save the changes" %}{% else %}{% translate "Save customer" %}{% endif %}</button>
+</form>
+{% endpartialdef %}{% endblock %}

@@ -18,6 +18,7 @@ from test_permissions import PAGES
 
 from apps.businesses.models import Branch
 from apps.businesses.tests.factories import BranchFactory
+from apps.customers.tests.factories import CustomerFactory
 from apps.stock.tests.factories import CountChangeFactory, ItemFactory, PriceChangeFactory
 from apps.users.tests.factories import MembershipFactory
 
@@ -39,6 +40,10 @@ NO_ROWS = {
     "stock:new_item",
     "stock:edit_item",
     "stock:count",
+    # Their bookings come with the bookings.
+    "bookings:customer",
+    "bookings:new_customer",
+    "bookings:edit_customer",
 }
 
 
@@ -72,6 +77,15 @@ def changes_of_an_item(member):
     return reverse("stock:item", args=[item.pk]), add_row
 
 
+def customers(member):
+    """The customers: one more."""
+
+    def add_row():
+        CustomerFactory(business=member.business)
+
+    return reverse("bookings:customers"), add_row
+
+
 #: Pages that show rows: from a signed-in Owner, who sees the most, to the page's address and a
 #: function that adds one row. Each row brings links of its own, or a missing select_related()
 #: would stay hidden.
@@ -79,6 +93,7 @@ WITH_ROWS = {
     "users:users": people_rows,
     "stock:stock": items,
     "stock:item": changes_of_an_item,
+    "bookings:customers": customers,
 }
 
 

@@ -24,6 +24,7 @@ from test_permissions import (
 )
 from test_query_counts import FEW, WITH_ROWS
 
+from apps.customers.tests.factories import CustomerFactory
 from apps.stock.tests.factories import item_with
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
@@ -246,6 +247,19 @@ def test_what_a_page_shows_only_after_a_form_is_sent(page, sign_in, owner, busin
     send("Take out 21 pieces")
     expect(box.locator(".field__error").first).to_be_visible()
     measured("too many pieces to take out")
+
+    customer = CustomerFactory(business=business)
+    page.goto(reverse("bookings:customers"))
+    page.get_by_role("link", name="Add customer").click()
+    box = page.get_by_role("dialog")
+    box.get_by_label("Name").fill("Grand Weddings")
+    box.get_by_label("Phone").fill(customer.phone)
+    send("Save customer")
+    expect(box.get_by_role("link", name=f"Open {customer.name}")).to_be_visible()
+    measured("a phone number that another customer has")
+    page.goto(reverse("bookings:customers") + "?q=nobody")
+    expect(page.get_by_role("heading", name="Nothing matched")).to_be_visible()
+    measured("a search that finds nobody")
 
     none_of(measured.problems)
 

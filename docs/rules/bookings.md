@@ -41,7 +41,8 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
 - **VENUE-2** A customer's own home is a venue of that customer only. It is
   offered on their bookings, never on another customer's.
 - **VENUE-3** The map link is saved on the venue, so every booking there has
-  it. Only a Google Maps link is taken.
+  it. Only a Google Maps link is taken: what Share gives on a phone, or the
+  address of a place in a browser.
 
 ## One record, one number
 

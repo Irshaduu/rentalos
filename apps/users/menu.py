@@ -28,12 +28,14 @@ class Row:
 
 
 STOCK = Row("stock:stock", _("Stock"), "package")
+# Until Bookings is built, which then leads here (docs/SCREENS.md).
+CUSTOMERS = Row("bookings:customers", _("Customers"), "users")
 
 #: The sections of each role, in their order.
 SECTIONS: dict[str, list[Row]] = {
-    Role.OWNER: [STOCK],
-    Role.ACCOUNTANT: [STOCK],
-    Role.OFFICE_STAFF: [STOCK],
+    Role.OWNER: [STOCK, CUSTOMERS],
+    Role.ACCOUNTANT: [STOCK, CUSTOMERS],
+    Role.OFFICE_STAFF: [STOCK, CUSTOMERS],
     Role.GODOWN_MANAGER: [STOCK],
 }
 
