@@ -6,7 +6,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import ExifTags, Image, ImageCms, ImageFile
 
 from apps.core import pictures
-from apps.core.pictures import NOT_A_PICTURE, TURNS, PictureFormField, read_picture
+from apps.core.pictures import NOT_A_PICTURE, PictureFormField, read_picture
 from apps.core.tests.photos import BLUE, YELLOW, file_of, is_near, photo_file, two_colours
 
 
@@ -49,14 +49,36 @@ def test_stock_17_a_photo_is_turned_the_right_way_up(kind):
     assert is_near(picture.getpixel((10, 200)), YELLOW)
 
 
-def test_stock_17_every_way_to_turn_a_photo_is_known():
-    assert TURNS.keys() == set(range(2, 9))
-    assert [read_picture(turned_file(way)).size for way in (1, 3, 8, 99)] == [
-        (400, 300),
-        (400, 300),
-        (300, 400),
-        (400, 300),
-    ]
+@pytest.mark.parametrize(
+    ("way", "corners"),
+    [
+        (1, "RG BW"),  # As it is
+        (2, "GR WB"),  # Seen in a mirror
+        (3, "WB GR"),  # Upside down
+        (4, "BW RG"),  # Upside down, in a mirror
+        (5, "RB GW"),  # On its side, in a mirror
+        (6, "BR WG"),  # A quarter to the right
+        (7, "WG BR"),  # On its other side, in a mirror
+        (8, "GW RB"),  # A quarter to the left
+        (99, "RG BW"),  # No such way
+    ],
+)
+def test_stock_17_every_way_to_turn_a_photo_puts_each_corner_in_its_place(way, corners):
+    # Red and green on top, blue and white under them. `corners` says where each one ends.
+    colours = {"R": (220, 30, 30), "G": (30, 160, 30), "B": BLUE, "W": (255, 255, 255)}
+    scene = Image.new("RGB", (400, 300))
+    for letter, place in zip("RGBW", [(0, 0), (200, 0), (0, 150), (200, 150)], strict=True):
+        scene.paste(colours[letter], (*place, place[0] + 200, place[1] + 150))
+    details = Image.Exif()
+    details[ExifTags.Base.Orientation] = way
+
+    picture = read_picture(file_of(scene, exif=details))
+
+    assert picture.size == ((300, 400) if way in (5, 6, 7, 8) else (400, 300))
+    right, bottom = picture.width - 20, picture.height - 20
+    places = [(20, 20), (right, 20), (20, bottom), (right, bottom)]
+    for letter, place in zip(corners.replace(" ", ""), places, strict=True):
+        assert is_near(picture.getpixel(place), colours[letter]), (letter, place)
 
 
 def test_a_photo_with_broken_details_is_still_read():
@@ -67,7 +89,19 @@ def test_a_photo_with_broken_details_is_still_read():
 
 
 def test_a_photo_in_other_colours_is_turned_into_the_colours_of_a_screen():
-    # A profile that swaps nothing keeps the colours; one that nobody can read is left out.
+    # A profile that is far from a screen's: its red and its blue have changed their names.
+    srgb = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    swapped = srgb.replace(b"rXYZ", b"?", 1).replace(b"bXYZ", b"rXYZ", 1).replace(b"?", b"bXYZ", 1)
+    assert len(swapped) == len(srgb)
+
+    picture = read_picture(file_of(two_colours(), icc_profile=swapped))
+
+    red, green, blue = BLUE
+    assert is_near(picture.getpixel((200, 10)), (blue, green, red))
+
+
+def test_a_photo_keeps_its_colours_when_its_profile_changes_or_says_nothing():
+    # A screen's own profile; one of a kind no photo has; and one that nobody can read.
     srgb = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
     lab = ImageCms.ImageCmsProfile(ImageCms.createProfile("LAB")).tobytes()
 
