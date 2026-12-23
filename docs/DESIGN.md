@@ -252,7 +252,8 @@ person knows the screen, it only gets in the way, so:
 The target is WCAG 2.2, level AA.
 
 - Contrast: at least 4.5 to 1 for normal text, 3 to 1 for large text and
-  for controls.
+  for controls. One exception: the past days on an item's box are faded, as
+  approved. They say nothing to act on, and a screen reader skips them.
 - Touch targets: at least 44 by 44 pixels. This is stricter than AA, which
   asks for 24.
 - Labels: every field has a visible label. A screen reader hears a label on

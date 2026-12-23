@@ -24,6 +24,7 @@ from test_permissions import (
 )
 from test_query_counts import FEW, WITH_ROWS
 
+from apps.stock.tests.factories import item_with
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
 
@@ -224,6 +225,28 @@ def test_what_a_page_shows_only_after_a_form_is_sent(page, sign_in, owner, busin
     expect(page.locator("#code")).to_be_visible()
     measured("a new code")
 
+    item = item_with(20, owner.branch, name="Chafing dish, steel")
+    page.goto(reverse("stock:stock"))
+    page.get_by_role("link", name="Add item").click()
+    box = page.get_by_role("dialog")
+    box.get_by_label("Name").fill(item.name)
+    expect(box.get_by_text("Already in the stock:")).to_be_visible()
+    box.get_by_role("radio", name=item.category.name).check()
+    box.get_by_label("Pieces you own").fill("40")
+    box.get_by_label("Rent for one piece").fill("180")
+    send("Save item")
+    expect(box.locator(".field__error").first).to_be_visible()
+    measured("a new item, refused")
+    page.goto(reverse("stock:item", args=[item.pk]))
+    page.get_by_role("link", name="Change the count").click()
+    box = page.locator("#box")
+    box.get_by_text("Take out pieces", exact=True).click()
+    box.get_by_role("textbox", name="How many pieces").fill("21")
+    expect(box.get_by_text("Only 20 are in the godown now")).to_be_visible()
+    send("Take out 21 pieces")
+    expect(box.locator(".field__error").first).to_be_visible()
+    measured("too many pieces to take out")
+
     none_of(measured.problems)
 
 
@@ -237,6 +260,8 @@ def test_a_page_with_a_problem_is_caught(page, measured):
       </style>
       <p style="color: #999">Pale words</p>
       <p class="late">Pale in the dark</p>
+      <p style="color: #999"><span class="days__one--past" aria-hidden="true">Past day</span>
+        <span class="days__one--past">Past day read out</span></p>
       <p><input aria-label="No edge" style="border-color: #eee"></p>
       <p><input aria-label="No border" style="border: 0"></p>
       <p role="group" style="border: 1px solid #000">
@@ -267,6 +292,8 @@ def test_a_page_with_a_problem_is_caught(page, measured):
     assert found('text contrast: p "Pale words"')
     assert found('text contrast: p.late "Pale in the dark"', "dark")
     assert not found('text contrast: p.late "Pale in the dark"')
+    assert not found('text contrast: span.days__one--past "Past day"')
+    assert found('text contrast: span.days__one--past "Past day read out"')
     assert found('box edge: input "No edge"')
     assert found('box edge: input "No border"')
     assert not found('box edge: input "Edge of its group"')
