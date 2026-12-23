@@ -121,7 +121,16 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
 - **A business record is never deleted.** A cancelled or changed record is
   kept and marked, so past bookings and bills stay true, and staff and wages
   can be added to them later (`docs/MODULES.md`).
-- **Money is `Decimal`, never `float`.** Dates use `timezone.localdate()`;
+- **Every money column is a `MoneyField` with its check in `Meta`, and every
+  amount is typed in its box** (`apps/core/money.py`, ADR-0028). Money is
+  `Decimal`, never `float`. `tests/test_money.py` reads every column and
+  every form, and says what is missing.
+- **A typed count of pieces uses `PiecesFormField`** (`apps/core/pieces.py`).
+  Django's own box reads `4.0` as 4 and `1_000` as 1000. The same test reads
+  every form for it.
+- **Every amount, count and date on a screen takes a style from
+  `docs/DESIGN.md`** (Numbers and dates). No formatting code of our own.
+- **Dates** use `timezone.localdate()`;
   ruff stops `date.today()` and `datetime.now()`.
 - **A service that changes stock, the pieces a booking holds, or money runs
   in one transaction** and locks the rows it reads to decide

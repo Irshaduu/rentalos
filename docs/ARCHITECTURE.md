@@ -307,8 +307,10 @@ bookings/
 ## Shared rules
 
 - **Dates:** India time, `timezone.localdate()`, never `date.today()`.
-- **Money:** `Decimal` only, never `float`. One money column and one box for
-  every amount come with step 1.
+- **Money:** `Decimal` only, never `float`. One column and one box for every
+  amount (`apps/core/money.py`, ADR-0028).
+- **Counts:** pieces are whole numbers, typed in one box
+  (`apps/core/pieces.py`).
 - **Nothing is deleted:** a cancelled or changed record is kept and marked.
 - **History:** record when things happen. A status change that matters
   (booked, out, back, recovered, billed, cancelled) keeps its time, as rows,
@@ -355,6 +357,7 @@ once more then.
 | The Loading Sheet and every other paper | ADR-0023 |
 | Change history, for money and the rest | ADR-0024 |
 | Browser tests | ADR-0025 |
+| The money column and its box | ADR-0028 |
 | Hosting, static files, backups | ADR-0026 |
 | Errors and uptime | ADR-0027 |
 

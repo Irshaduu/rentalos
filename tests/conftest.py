@@ -1,7 +1,11 @@
 """Shared by the project-wide tests."""
 
+from importlib import import_module
+
 import pytest
 from django.apps import apps
+from django.forms import BaseForm
+from django.utils.module_loading import module_has_submodule
 
 
 @pytest.fixture
@@ -13,4 +17,26 @@ def our_models():
         if model.__module__.startswith("apps.") and not model._meta.auto_created
     ]
     assert found, "No model found in apps/."
+    return found
+
+
+@pytest.fixture
+def our_forms():
+    """Every form in the forms.py of our apps. A form written anywhere else is not read."""
+    modules = [
+        import_module(f"{config.name}.forms")
+        for config in apps.get_app_configs()
+        if config.name.startswith("apps.") and module_has_submodule(config.module, "forms")
+    ]
+    if not modules:
+        pytest.skip("No app has a forms.py yet.")
+    found = [
+        value
+        for module in modules
+        for value in vars(module).values()
+        if isinstance(value, type)
+        and issubclass(value, BaseForm)
+        and value.__module__ == module.__name__
+    ]
+    assert found, "No form found in the forms.py of our apps."
     return found
