@@ -121,6 +121,11 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
 - **A business record is never deleted.** A cancelled or changed record is
   kept and marked, so past bookings and bills stay true, and staff and wages
   can be added to them later (`docs/MODULES.md`).
+- **A row that says what happened** (a count change, a price change, a status
+  change, a line of a final bill) **is written once:** its model is
+  `WrittenOnce` (`apps/businesses/models.py`, ADR-0024), and each of its links
+  is `on_delete=PROTECT`. Nothing changes or deletes it; a wrong one is put
+  right by a new row.
 - **Every money column is a `MoneyField` with its check in `Meta`, and every
   amount is typed in its box** (`apps/core/money.py`, ADR-0028). Money is
   `Decimal`, never `float`. `tests/test_money.py` reads every column and
@@ -130,8 +135,8 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   every form for it.
 - **Every amount, count and date on a screen takes a style from
   `docs/DESIGN.md`** (Numbers and dates). No formatting code of our own.
-- **Dates** use `timezone.localdate()`;
-  ruff stops `date.today()` and `datetime.now()`.
+- **Dates use `timezone.localdate()`;** ruff stops `date.today()` and
+  `datetime.now()`.
 - **A service that changes stock, the pieces a booking holds, or money runs
   in one transaction** and locks the rows it reads to decide
   (`transaction.atomic`, `select_for_update(no_key=True)`, in the one order
