@@ -13,7 +13,8 @@
 Tick each item. If one does not apply, write "n/a" and why.
 
 - [ ] Rules listed with IDs; each rule has a test
-- [ ] CI green: code checks, tests, migrations, audit, secret scan
+- [ ] CI green: code checks, tests, migrations, audit, secret scan,
+      and the browser tests, which do not stop a merge by themselves yet
 - [ ] Checked by hand in a browser at phone, tablet and laptop widths
 - [ ] Behaviour matches the part's rules, or the difference is decided and
       recorded

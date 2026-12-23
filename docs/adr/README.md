@@ -32,7 +32,7 @@ project, then checked again for this system before they were written here.
 | [0022](0022-item-photos-in-postgresql.md) | Item photos: made small on the phone, kept in PostgreSQL | Proposed |
 | [0023](0023-papers-made-by-the-server.md) | Papers: one sheet for the screen and its PDF, made by the server | Proposed |
 | [0024](0024-money-is-only-added-to.md) | Money is only added to: corrected payments, a frozen final bill, and no general history | Proposed |
-| [0025](0025-browser-tests-with-playwright.md) | Browser tests with Playwright, in Chrome's and Safari's engines | Proposed |
+| [0025](0025-browser-tests-with-playwright.md) | Browser tests with Playwright, in Chrome's and Safari's engines | Accepted |
 | [0026](0026-hosting-on-render-from-a-dockerfile.md) | Hosting: Render in Singapore, from a Dockerfile in the repo | Proposed |
 | [0027](0027-error-tracking-without-customer-data.md) | Errors and uptime: told at once, with no customer data | Proposed |
 | [0028](0028-one-column-and-one-box-for-money.md) | Money: one column and one box for every amount | Accepted |

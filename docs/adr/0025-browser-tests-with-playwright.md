@@ -1,6 +1,6 @@
 # 0025: Browser tests with Playwright, in Chrome's and Safari's engines
 
-**Status:** Proposed (2026-12-23). Accepted when the first one runs in CI.
+**Status:** Accepted (2026-12-24)
 
 ## Context
 
