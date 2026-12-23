@@ -1,0 +1,426 @@
+"""Changes to users: rules that change data (docs/ARCHITECTURE.md).
+
+The rules: docs/rules/sign-in.md and docs/rules/roles.md.
+"""
+
+import logging
+import secrets
+import uuid
+from datetime import timedelta
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.mail import send_mail
+from django.db import transaction
+from django.db.models import F
+from django.shortcuts import get_object_or_404
+from django.template.loader import render_to_string
+from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
+from django.utils.translation import gettext_lazy as _
+from django.views.decorators.debug import sensitive_variables
+
+from apps.businesses.models import Branch, Business, Godown
+from apps.businesses.services import save_once
+from apps.core.text import tidy
+from apps.users.models import CodeKind, Membership, Role, SignInCode, User
+from apps.users.selectors import (
+    CODE_TIME,
+    LOCK_TIME,
+    OWNER_CODE_LENGTH,
+    OWNER_CODE_LETTERS,
+    WRONG_CODES,
+    is_locked,
+    may_ask_for_code,
+    membership_of,
+    owner_by_email,
+    people_of,
+    plain_code,
+    signs_in_by_email,
+    tries_left,
+)
+
+logger = logging.getLogger(__name__)
+
+#: How often a visit is written down while a person works (SIGN-39).
+VISIT_GAP = timedelta(minutes=5)
+
+
+# ---------------------------------------------------------------------------
+# A business and its people
+
+
+@transaction.atomic
+def set_up_business(*, name, branch_name, godown_name, owner_name, owner_email):
+    """A new business with its first branch, its godown and its first Owner (ADR-0020).
+
+    Everything is saved together, or nothing is. Answers with the business.
+    """
+    business = Business(name=tidy(name))
+    branch = Branch(business=business, name=tidy(branch_name))
+    godown = Godown(business=business, branch=branch, name=tidy(godown_name))
+    for record in (business, branch, godown):
+        record.full_clean()
+        record.save()
+    add_user(business, branch, uuid.uuid7(), name=owner_name, role=Role.OWNER, email=owner_email)
+    return business
+
+
+@transaction.atomic
+def add_user(business, branch, key, *, name, role, email=""):
+    """Adds a person with their role, under the key their form was opened with (SIGN-37).
+
+    Answers with the membership and whether this call saved it: the same form sent twice
+    adds one person (save_once()). An email is kept only for a role that signs in with
+    one, and there it is needed (SIGN-3).
+    """
+    # One change of a business's people at a time, so a second send finds the first.
+    _lock_people(business)
+    saved = people_of(business).filter(pk=key).first()
+    if saved is not None:
+        return saved, False
+    # Their key is their username: nobody types it, and Django needs one (SIGN-2).
+    user = User(first_name=_person_name(name))
+    user.username = user.pk.hex
+    if signs_in_by_email(role):
+        user.email = User.objects.normalize_email(email.strip())
+        if not user.email:
+            raise ValidationError({"email": _("An Owner needs an email: it is how they sign in.")})
+    user.set_unusable_password()
+    user.full_clean()
+    user.save()
+    return save_once(Membership(id=key, business=business, branch=branch, user=user, role=role))
+
+
+@transaction.atomic
+def edit_user(business, key, *, name, role):
+    """Changes a person's name, and their role when neither the old nor the new one signs
+    in by email (SIGN-40). The new role counts from their next page."""
+    _lock_people(business)
+    membership = get_object_or_404(people_of(business), pk=key)
+    if role != membership.role and (signs_in_by_email(role) or signs_in_by_email(membership.role)):
+        raise ValidationError(
+            {"role": _("An Owner signs in another way. Add them as a new user instead.")}
+        )
+    user = membership.user
+    user.first_name = _person_name(name)
+    user.full_clean()
+    user.save(update_fields=["first_name"])
+    membership.role = role
+    membership.full_clean()
+    membership.save(update_fields=["role"])
+    return membership
+
+
+@transaction.atomic
+def turn_off(business, key, *, by):
+    """Stops a person's use of the system: every device is signed out, and no code works
+    (SIGN-33). Their past work stays. Turning off twice changes nothing.
+
+    `by` is the user who does it. Nobody turns themselves off, and two Owners who turn
+    each other off at one moment meet at the lock: the second is refused, because the
+    first already turned them off. So someone who can let people in always stays (SIGN-38).
+    """
+    _lock_people(business)
+    membership = get_object_or_404(people_of(business), pk=key)
+    if membership.user_id == by.pk:
+        raise ValidationError(_("You cannot turn yourself off."))
+    if not people_of(business).filter(user=by, is_active=True).exists():
+        raise PermissionDenied
+    if not membership.is_active:
+        return membership
+    membership.is_active = False
+    membership.save(update_fields=["is_active"])
+    # Each session holds a hash made from this field, so a new value ends them all for
+    # good. Without it, a device not used while the person was off would come alive again
+    # when they are turned back on.
+    membership.user.set_unusable_password()
+    membership.user.save(update_fields=["password"])
+    _end_open_codes(membership.user)
+    return membership
+
+
+@transaction.atomic
+def turn_on(business, key):
+    """Lets a person who was turned off use the system again. Every device of theirs
+    then needs a new code (SIGN-38)."""
+    _lock_people(business)
+    membership = get_object_or_404(people_of(business), pk=key)
+    membership.is_active = True
+    membership.save(update_fields=["is_active"])
+    return membership
+
+
+def note_visit(membership):
+    """Keeps when this person was last here (SIGN-39). Written at most once in 5 minutes,
+    so it costs most pages nothing."""
+    now = timezone.now()
+    if membership.last_here_at is None or now - membership.last_here_at >= VISIT_GAP:
+        membership.last_here_at = now
+        membership.save(update_fields=["last_here_at"])
+
+
+def _lock_people(business):
+    """Two changes of one business's people at the same moment run one after the other."""
+    Business.objects.select_for_update(no_key=True).get(pk=business.pk)
+
+
+def _person_name(typed):
+    name = tidy(typed)
+    if not name:
+        raise ValidationError({"name": _("Type the person's name.")})
+    return name
+
+
+# ---------------------------------------------------------------------------
+# The developer's password
+
+
+@transaction.atomic
+def count_wrong_password(user):
+    """Counts one more wrong password in a row (SIGN-35).
+
+    The user's row is locked first, so two wrong tries at the same moment count as two.
+    One that comes 15 minutes or more after the one before starts the count again. While
+    the user is locked nothing is counted, so the lock never grows longer.
+    """
+    user = User.objects.select_for_update(no_key=True).get(pk=user.pk)
+    if is_locked(user):
+        return
+    now = timezone.now()
+    last = user.last_wrong_password_at
+    in_a_row = last is not None and now - last < LOCK_TIME
+    user.wrong_passwords = user.wrong_passwords + 1 if in_a_row else 1
+    user.last_wrong_password_at = now
+    user.save(update_fields=["wrong_passwords", "last_wrong_password_at"])
+
+
+def clear_wrong_passwords(user):
+    """The right password clears the count (SIGN-35). With no count, nothing is written."""
+    if user.wrong_passwords:
+        user.wrong_passwords, user.last_wrong_password_at = 0, None
+        user.save(update_fields=["wrong_passwords", "last_wrong_password_at"])
+
+
+# ---------------------------------------------------------------------------
+# Sign-in codes. Every function that holds a plain code hides it from error reports.
+
+
+class CodeNotSent(Exception):
+    """The email with a sign-in code did not go out (SIGN-12)."""
+
+
+@sensitive_variables()
+def code_hash(code):
+    """A code as it is kept: only a hash, made with the server's secret key (SIGN-23).
+
+    A plain hash of 6 digits is undone in seconds by trying every code. This one cannot
+    be, without the secret key.
+    """
+    return salted_hmac("users.SignInCode", code, algorithm="sha256").hexdigest()
+
+
+def _end_open_codes(user, *, but=None):
+    """Ends every code of this person that was not used yet, but not the new one just made.
+
+    A code ends when it was made: in the past for every clock, so a device that types it
+    at this very moment stays out.
+    """
+    open_codes = SignInCode.objects.filter(user=user, used_at=None, ends_at__gt=timezone.now())
+    if but is not None:
+        open_codes = open_codes.exclude(pk=but.pk)
+    open_codes.update(ends_at=F("created_at"))
+
+
+def _lets_in(record):
+    """Whether this code may let its person in now: they are turned on, and their role
+    signs in with this kind of code (SIGN-2, SIGN-33)."""
+    membership = membership_of(record.user)
+    if membership is None:
+        return False
+    return signs_in_by_email(membership.role) == (record.kind == CodeKind.EMAIL)
+
+
+@sensitive_variables()
+def send_sign_in_code(email):
+    """Emails a new code to the Owner with this email, if there is one (SIGN-4 to SIGN-9).
+
+    Answers with the code's record, or None when no code went out: no Owner has this
+    email, they are turned off, or they asked too often. It never says which, so the
+    page can give one answer.
+
+    The email goes out inside the transaction. When it cannot, all of it is undone: the
+    new code is gone, the one before still works, and nothing counts towards a limit
+    (SIGN-12). Then it raises CodeNotSent.
+    """
+    owner = owner_by_email(email)
+    if owner is None:
+        return None
+    with transaction.atomic():
+        # Two asks at the same moment meet the limits one after the other.
+        User.objects.select_for_update(no_key=True).get(pk=owner.pk)
+        if not may_ask_for_code(owner):
+            return None
+        code = _new_email_code()
+        now = timezone.now()
+        record = SignInCode.objects.create(
+            user=owner,
+            kind=CodeKind.EMAIL,
+            code_hash=code_hash(code),
+            created_at=now,
+            ends_at=now + CODE_TIME,
+        )
+        # A new code ends the one before (SIGN-8).
+        _end_open_codes(owner, but=record)
+        _email_code(owner, code)
+    return record
+
+
+@sensitive_variables()
+def remake_sign_in_code(email):
+    """A new value for the code an Owner's browser waits for, to give by phone (SIGN-14).
+
+    For a day when email does not work: the Owner typed their email on the sign-in page,
+    but no code came. Their open code gets a new value, fresh tries and 10 more minutes.
+    It still works only in that browser, and spends no limit. Answers with the code and
+    its record, or None when the Owner has no open code.
+    """
+    owner = owner_by_email(email)
+    if owner is None:
+        return None
+    with transaction.atomic():
+        now = timezone.now()
+        record = (
+            SignInCode.objects.select_for_update(no_key=True)
+            .filter(user=owner, kind=CodeKind.EMAIL, used_at=None, ends_at__gt=now)
+            .order_by("-created_at")
+            .first()
+        )
+        if record is None:
+            return None
+        code = _new_email_code()
+        record.code_hash = code_hash(code)
+        record.wrong_tries = 0
+        record.ends_at = now + CODE_TIME
+        record.save(update_fields=["code_hash", "wrong_tries", "ends_at"])
+    return code, record
+
+
+def _new_email_code():
+    """6 digits, from the operating system's secure random source."""
+    return f"{secrets.randbelow(1_000_000):06d}"
+
+
+@sensitive_variables()
+def _email_code(owner, code):
+    """The code stands in the subject, so the phone's banner shows it (SIGN-6). The email
+    names the business, and says never to share the code (SIGN-7)."""
+    context = {
+        "code": code,
+        "business": membership_of(owner).business.name,
+        "minutes": int(CODE_TIME.total_seconds() // 60),
+    }
+    subject = render_to_string("users/email/sign_in_code_subject.txt", context).strip()
+    body = render_to_string("users/email/sign_in_code.txt", context)
+    try:
+        sent = send_mail(subject, body, None, [owner.email])
+    except Exception as error:  # Any failure of any mail service.
+        # Only the kind of failure: an error's text can hold the Owner's email.
+        logger.error("A sign-in code email did not go out: %s", type(error).__name__)
+        raise CodeNotSent from error
+    if not sent:
+        raise CodeNotSent
+
+
+@sensitive_variables()
+@transaction.atomic
+def check_email_code(sign_in_code_id, code):
+    """The record of the code this browser asked for, when `code` is right; otherwise None.
+
+    A used, ended or unknown code is always wrong (SIGN-5). A wrong one counts one try,
+    and the fifth ends the code (SIGN-11). The right one is used up.
+    """
+    record = (
+        SignInCode.objects.select_for_update(no_key=True)
+        .filter(pk=sign_in_code_id, kind=CodeKind.EMAIL)
+        .first()
+    )
+    if not tries_left(record):
+        return None
+    now = timezone.now()
+    if not constant_time_compare(record.code_hash, code_hash(code)):
+        record.wrong_tries += 1
+        if record.wrong_tries >= WRONG_CODES:
+            record.ends_at = now
+        record.save(update_fields=["wrong_tries", "ends_at"])
+        return None
+    if not _lets_in(record):
+        return None
+    record.used_at = now
+    record.save(update_fields=["used_at"])
+    return record
+
+
+@sensitive_variables()
+@transaction.atomic
+def make_sign_in_code(business, key, new_key, *, by):
+    """A code from an Owner for one person, saved under the key the page made (SIGN-15).
+
+    `key` is the person's membership, and `by` the user who makes the code. Answers with
+    the plain code, to be shown once and never kept, and its record. None when this
+    new_key is saved already: the same tap sent twice. The code was shown in the first
+    answer only, so a repeat never ends it and never shows one (SIGN-18).
+    """
+    membership = get_object_or_404(people_of(business), pk=key)
+    # One new code at a time for a person, and never beside a Turn off: their row is
+    # locked, and their membership is read again after it.
+    person = User.objects.select_for_update(no_key=True).get(pk=membership.user_id)
+    current = membership_of(person)
+    if current is None:
+        raise ValidationError(_("This person is turned off. Turn them on first."))
+    if signs_in_by_email(current.role):
+        raise ValidationError(_("An Owner signs in with their own email, never with this code."))
+    code = "".join(secrets.choice(OWNER_CODE_LETTERS) for _place in range(OWNER_CODE_LENGTH))
+    now = timezone.now()
+    record, made = save_once(
+        SignInCode(
+            id=new_key,
+            user=person,
+            kind=CodeKind.FROM_OWNER,
+            made_by=by,
+            code_hash=code_hash(code),
+            created_at=now,
+            ends_at=now + CODE_TIME,
+        ),
+        parent="user",
+    )
+    if not made:
+        return None
+    # A new code ends the one before (SIGN-17).
+    _end_open_codes(person, but=record)
+    return code, record
+
+
+@sensitive_variables()
+@transaction.atomic
+def check_owner_code(typed):
+    """The record of this code from an Owner, when it lets a device in now; otherwise
+    None, whatever the reason (SIGN-20). The right code is used up.
+
+    It is found by its hash, under a lock: two devices that type one code at the same
+    moment meet there, and the second finds it used (SIGN-22).
+    """
+    code = plain_code(typed)
+    if code is None:
+        return None
+    now = timezone.now()
+    record = (
+        SignInCode.objects.select_for_update(no_key=True)
+        .filter(kind=CodeKind.FROM_OWNER, code_hash=code_hash(code), used_at=None, ends_at__gt=now)
+        .first()
+    )
+    # The person is read after the lock, so one turned off by now stays out.
+    if record is None or not _lets_in(record):
+        return None
+    record.used_at = now
+    record.save(update_fields=["used_at"])
+    return record

@@ -67,6 +67,15 @@ SECURE_CSP = {
 
 AUTH_USER_MODEL = "users.User"
 
+# The one way to sign in, and the one answer to what a person may do (ADR-0019, ADR-0020).
+AUTHENTICATION_BACKENDS = ["apps.users.backends.SignInBackend"]
+
+# A person stays signed in on a device until 30 days after their last visit there: each
+# visit starts the 30 days again, and closing the browser ends nothing (SIGN-25).
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+
 # The sign-in page, built with step 1 (docs/PLAN.md). An address, not a name,
 # so it also works in a test with its own addresses.
 LOGIN_URL = "/sign-in/"
