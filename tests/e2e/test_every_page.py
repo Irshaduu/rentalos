@@ -1,0 +1,255 @@
+"""Every page, measured for every role (ADR-0025; docs/DESIGN.md, Accessibility): enough contrast,
+every tap 44 pixels, no sideways scroll, no figure or button's words on two lines, no id used
+twice, and no script that fails. At five widths, light and dark. The measures: accessibility.js.
+
+It finds the pages by itself, from the permission matrix, with the boxes that open over each one,
+so a new page needs no new line. Chrome's engine only: sizes and contrast do not depend on it.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+from django.template.loader import render_to_string
+from django.urls import reverse
+from playwright.sync_api import expect
+from test_permissions import (
+    ACCOUNTANT,
+    GODOWN,
+    MATRIX,
+    OFFICE,
+    OWNER,
+    SIGNED_OUT,
+    address_of,
+)
+from test_query_counts import FEW, WITH_ROWS
+
+from apps.users.models import Role
+from apps.users.tests.factories import MembershipFactory
+
+pytestmark = pytest.mark.only_browser("chromium")
+
+MEASURES = Path(__file__).with_name("accessibility.js")
+#: Where a page loads the measures from. The test answers it, at the site's own address, so the
+#: strict rules for scripts (CSP) let it in.
+MEASURES_ADDRESS = "/accessibility.js"
+
+#: The narrowest phone, a usual phone, a tablet, the first width with the sidebar, and a laptop.
+WIDTHS = (320, 375, 768, 900, 1280)
+PHONE, LAPTOP = 375, 1280
+
+#: A link that opens a box over its page. In a box that is a page of its own, the same link only
+#: changes what the box shows, and that is a page of the matrix too.
+OPENER = 'body:has(dialog#box) a[hx-get][hx-target="#box"]:visible'
+KEY = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+
+
+def set_width(page, width):
+    page.set_viewport_size({"width": width, "height": 800})
+
+
+@pytest.fixture
+def measured(page):
+    """Measures what the page shows now, at every width, light and dark. Every problem so far is
+    in its `problems`."""
+    problems = []
+    page.route(
+        f"**{MEASURES_ADDRESS}",
+        lambda route: route.fulfill(path=MEASURES, content_type="text/javascript"),
+    )
+
+    def measure(place):
+        for look in ("light", "dark"):
+            # With no motion, so nothing is measured half-way.
+            page.emulate_media(color_scheme=look, reduced_motion="reduce")
+            for width in WIDTHS:
+                set_width(page, width)
+                found = page.evaluate(
+                    f"async () => (await import('{MEASURES_ADDRESS}')).findings()"
+                )
+                problems.extend(f"{place}, {width} {look}: {finding}" for finding in found)
+
+    measure.problems = problems
+    return measure
+
+
+def none_of(problems):
+    assert not problems, f"{len(problems)} found:\n" + "\n".join(problems)
+
+
+def pages_for(visitor, member):
+    """The address of each page that this visitor may open. A list has a few rows, made the way
+    the query count test makes them, because each row brings links of its own."""
+    business = member.business
+    for name in sorted(MATRIX):
+        if MATRIX[name][visitor] != 200:
+            continue
+        address = address_of(name, business)
+        if name in WITH_ROWS:
+            address, add_row = WITH_ROWS[name](member)
+            for _ in range(FEW):
+                add_row()
+        yield address
+
+
+def boxes_on(page, address):
+    """The place of one link for each kind of box that opens over this page: the first person's
+    box stands for every person's."""
+    kinds = {}
+    for width in (PHONE, LAPTOP):
+        set_width(page, width)
+        links = page.locator(OPENER)
+        for place, link in enumerate(links.all()):
+            kind = KEY.sub("key", link.get_attribute("hx-get"))
+            kinds.setdefault(kind, (width, place))
+    return kinds
+
+
+@pytest.mark.parametrize("visitor", [SIGNED_OUT, OWNER, ACCOUNTANT, OFFICE, GODOWN])
+def test_every_page_at_every_width_light_and_dark(page, sign_in, measured, visitor):
+    if visitor in (SIGNED_OUT, OWNER):
+        member = MembershipFactory(owner=True)
+    else:
+        member = MembershipFactory(role=Role(visitor))
+    if visitor != SIGNED_OUT:
+        sign_in(page.context, member.user)
+    failed = []
+    page.on("pageerror", lambda error: failed.append(f"{page.url}: {error}"))
+    page.on("console", lambda said: failed.append(said.text) if said.type == "error" else None)
+
+    for address in pages_for(visitor, member):
+        answer = page.goto(address)
+        assert answer.status == 200, f"{address} answered {answer.status}"
+        if not answer.headers["content-type"].startswith("text/html"):
+            continue  # A picture has nothing to measure.
+        measured(address)
+        for kind, (width, place) in boxes_on(page, address).items():
+            set_width(page, width)
+            page.goto(address)
+            page.locator(OPENER).nth(place).click()
+            expect(page.locator("dialog#box")).to_be_visible()
+            measured(f"{address} with {kind}")
+
+    none_of(measured.problems + failed)
+
+
+def test_the_menus_and_the_pages_that_say_no(page, sign_in, measured):
+    """Each role's menus, open; then the pages for what cannot be shown (docs/DESIGN.md, Screen
+    states). Two of those need a server in trouble or an old form, so the test hands them over."""
+    business = MembershipFactory(owner=True).business
+    for role in Role.values:
+        person = MembershipFactory(owner=role == OWNER, business=business, role=role)
+        sign_in(page.context, person.user)
+        for menu in (".account--phone", ".sidebar .account", ".more"):
+            set_width(page, LAPTOP if menu.startswith(".sidebar") else PHONE)
+            page.goto("/")
+            toggle = page.locator(f"{menu} > summary")
+            # More is there only for a role with more than five sections.
+            if menu == ".more" and not toggle.count():
+                continue
+            toggle.click()
+            measured(f"{role}, {menu} open")
+
+    refused = next(name for name in sorted(MATRIX) if MATRIX[name][GODOWN] == 403)
+    sign_in(page.context, MembershipFactory(business=business).user)
+    for address, status in ((address_of(refused, business), 403), ("/no-such-page/", 404)):
+        assert page.goto(address).status == status
+        measured(address)
+    for template in ("400.html", "403_csrf.html", "500.html"):
+        html = render_to_string(template)
+        page.route(f"**/{template}", lambda route, _, html=html: route.fulfill(body=html))
+        page.goto(f"/{template}")
+        expect(page.get_by_role("link", name="Go to the start page")).to_be_visible()
+        measured(template)
+
+    none_of(measured.problems)
+
+
+def test_what_a_page_shows_only_after_a_form_is_sent(page, sign_in, owner, business, measured):
+    """What the walk above cannot reach: no address opens it."""
+
+    def send(button):
+        page.get_by_role("button", name=button).click()
+
+    page.goto(reverse("users:sign_in"))
+    page.get_by_role("textbox").fill("BCDFGHJK")
+    send("Continue")
+    expect(page.locator(".field__error")).to_be_visible()
+    measured("a code that does not work")
+    page.get_by_role("textbox").fill(owner.user.email)
+    send("Continue")
+    expect(page.get_by_role("heading", name="Check your email")).to_be_visible()
+    measured("the 6 digits")
+    page.get_by_role("textbox").fill("12")
+    send("Sign in")
+    expect(page.locator(".field__error")).to_be_visible()
+    measured("the 6 digits, refused")
+
+    person = MembershipFactory(business=business)
+    MembershipFactory(business=business, is_active=False, user__first_name="Suresh")
+    sign_in(page.context, owner.user)
+    page.goto(reverse("users:users"))
+    page.get_by_role("link", name="Suresh").click()
+    expect(page.get_by_role("button", name="Turn on")).to_be_visible()
+    measured("a person who is turned off")
+    page.goto(reverse("users:users"))
+    page.get_by_role("link", name="Add a user").click()
+    # An Owner with no email.
+    page.get_by_label("Name").fill("Meera")
+    page.get_by_role("dialog").get_by_text("Owner", exact=True).click()
+    send("Add a user")
+    expect(page.locator("dialog .field__error").first).to_be_visible()
+    measured("a new person, refused")
+    page.context.set_offline(True)
+    send("Add a user")
+    expect(page.locator("#not-sent")).to_be_visible()
+    page.context.set_offline(False)
+    measured("not sent, in a box")
+    page.goto(reverse("users:users"))
+    page.get_by_role("link", name=person.user.first_name).click()
+    send("Make a sign-in code")
+    expect(page.locator("#code")).to_be_visible()
+    measured("a new code")
+
+    none_of(measured.problems)
+
+
+def test_a_page_with_a_problem_is_caught(page, measured):
+    """Proves that each measure finds what it must, on a page that has every problem."""
+    wrong = """<!doctype html><title>Wrong</title>
+      <style>
+        body { margin: 0; background: #fff; }
+        button, input { min-width: 60px; height: 48px; border: 1px solid #000; }
+        @media (prefers-color-scheme: dark) { .late { color: #eee; } }
+      </style>
+      <p style="color: #999">Pale words</p>
+      <p class="late">Pale in the dark</p>
+      <p><input aria-label="No edge" style="border-color: #eee"></p>
+      <p><input aria-label="Pale example" placeholder="Like this" class="pale">
+        <style>.pale::placeholder { color: #bbb; }</style></p>
+      <p><button style="min-width: 0; width: 30px; height: 30px">x</button></p>
+      <p><button class="btn" style="width: 80px">Two lines of words</button></p>
+      <p class="num" style="width: 40px">12 345</p>
+      <div class="stat" style="width: 50px"><p class="stat__value"
+        style="margin: 0; white-space: nowrap">12,34,56,789</p></div>
+      <p id="same">One</p><p id="same">Two</p>
+      <div style="width: 1000px">Too wide</div>"""
+    page.route("**/wrong/", lambda route: route.fulfill(body=wrong, content_type="text/html"))
+    page.goto("/wrong/")
+
+    measured("wrong")
+
+    def found(words, look="light"):
+        return any(f"320 {look}: {words}" in problem for problem in measured.problems)
+
+    assert found('text contrast: p "Pale words"')
+    assert found('text contrast: p.late "Pale in the dark"', "dark")
+    assert not found('text contrast: p.late "Pale in the dark"')
+    assert found('box edge: input "No edge"')
+    assert found('example text contrast: input.pale "Pale example"')
+    assert found('tap under 44 pixels: button "x" 30 by 30')
+    assert found('button\'s words on two lines: button.btn "Two lines of words"')
+    assert found('figure on two lines: p.num "12 345"')
+    assert found('figure past the edge of its tile: p.stat__value "12,34,56,789"')
+    assert found('id used 2 times: p#same "One"; p#same "Two"')
+    assert found("sideways scroll: 680 pixels")

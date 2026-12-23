@@ -1,0 +1,114 @@
+"""Shared by the browser tests (ADR-0025). They run on their own: uv run pytest tests/e2e.
+
+pytest-playwright gives each test a browser with nothing in it, and its page. pytest-django's
+live server is the real site, in a thread of this run. It needs real commits, so every table is
+emptied after each test, which is slow: a few tests, each with a whole story.
+"""
+
+import contextlib
+import os
+
+import pytest
+from django.conf import settings
+from django.test import Client
+from playwright.sync_api import Error as BrowserError
+
+from apps.businesses.tests.factories import BusinessFactory
+from apps.users.tests.factories import MembershipFactory
+
+# While a browser is open, Playwright keeps an event loop in this thread, and Django then refuses
+# every query here. Nothing async runs: the loop waits while a test's own code runs, and the site
+# answers in its own thread. Only the browser tests load this file, so every other test keeps
+# Django's guard.
+os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
+
+LAPTOP = {"viewport": {"width": 1280, "height": 720}}
+
+
+@pytest.fixture(scope="session")
+def browser_context_args(browser_context_args, browser_name, playwright, live_server):
+    """Safari's engine is an iPhone, and Chrome's a laptop (docs/DESIGN.md, Devices)."""
+    device = playwright.devices["iPhone 17"] if browser_name == "webkit" else LAPTOP
+    return {
+        **browser_context_args,
+        **device,
+        "base_url": live_server.url,
+        "locale": "en-IN",
+        "timezone_id": "Asia/Kolkata",
+    }
+
+
+@pytest.fixture
+def business():
+    return BusinessFactory()
+
+
+@pytest.fixture
+def owner(business):
+    """The membership of the business's Owner."""
+    return MembershipFactory(owner=True, business=business, user__first_name="Anjali")
+
+
+@pytest.fixture
+def sign_in(live_server):
+    """Signs a browser in as this person with a real session, and no sign-in page."""
+
+    def into(context, user):
+        client = Client()
+        client.force_login(user)
+        name = settings.SESSION_COOKIE_NAME
+        cookie = {"name": name, "value": client.cookies[name].value, "url": live_server.url}
+        context.add_cookies([cookie])
+
+    return into
+
+
+@pytest.fixture
+def owners_page(page, sign_in, owner):
+    """A page with the Owner signed in."""
+    sign_in(page.context, owner.user)
+    return page
+
+
+@pytest.fixture
+def send_twice():
+    """Sends a form with its button, and tries twice more while the first send is on its way, as
+    on a slow network. The busy button lets only the first one go (SIGN-24).
+
+    - Two taps at one moment prove nothing: the browser makes one send of them. So the first send
+      is held, until both tries are done.
+    - While a send is held, Playwright cannot ask the page anything. So the tries use only the
+      keyboard and the mouse.
+    - The first send is Enter: in Safari's engine a tap takes the keyboard off the button, and
+      the second Enter would miss it."""
+
+    def twice(page, button):
+        held = []
+
+        def hold(route):
+            if route.request.method == "POST":
+                held.append(route)
+            else:
+                route.fallback()
+
+        page.route("**/*", hold)
+        box = button.bounding_box()
+        button.focus()
+        with page.expect_request(lambda request: request.method == "POST"):
+            page.keyboard.press("Enter")
+        page.keyboard.press("Enter")
+        page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        # A second send would be here at once. A second of waiting makes sure that none came.
+        page.wait_for_timeout(1000)
+        sends = len(held)
+        if sends == 1:
+            held[0].continue_()
+        else:
+            # None reaches the site after the test. The browser may have dropped one itself.
+            for route in held:
+                with contextlib.suppress(BrowserError):
+                    route.abort()
+        page.unroute("**/*", hold)
+        assert sends == 1, f"{sends} sends went out."
+
+    return twice
