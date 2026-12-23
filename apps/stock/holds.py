@@ -1,9 +1,8 @@
 """What holds pieces, so nobody else can have them (ADR-0021).
 
 Stock owns the question; the apps above it own the answers. Each adds one function to
-hold_sources from the ready() of its apps.py. A function takes the business, the branch and
-the items, and gives back Holds, with one query. It only reads. No app adds one yet, so
-everything owned is available.
+hold_sources from the ready() of its apps.py. A function takes the business, the branch, the
+items and the moment to answer for, and gives back Holds, with one query. It only reads.
 """
 
 import uuid
@@ -45,15 +44,31 @@ class Hold:
     number: int
     customer: str
     event: str
+    #: When the booking's pieces are due back. A hold that goes on past it still says when.
+    back_at: datetime
+    #: How many days the booking's load is late, or 0 (Booking.days_late).
+    days_late: int = 0
+
+    @property
+    def is_past_its_day(self):
+        """Not counted on the day it was due back, so it holds with no end (AVAIL-4)."""
+        return self.kind not in GONE and self.ends is None
+
+    @property
+    def was_due_earlier_today(self):
+        """Its time back has passed and it is not counted yet, so it holds until the day ends
+        (AVAIL-4)."""
+        return self.ends is not None and self.back_at < self.ends
 
 
 hold_sources = Sources()
 
 
-def holds_of(business, branch, items):
-    """Everything that holds pieces of these items in this branch, by the key of the item."""
+def holds_of(business, branch, items, now):
+    """Everything that holds pieces of these items in this branch, by the key of the item, as it
+    stands at the moment `now`: a load that is late by then holds its pieces with no end."""
     by_item = defaultdict(list)
     for source in hold_sources:
-        for hold in source(business, branch, items):
+        for hold in source(business, branch, items, now):
             by_item[hold.item].append(hold)
     return by_item
