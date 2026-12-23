@@ -322,6 +322,15 @@ bookings/
   were typed; +91 is added when no country code is typed. So a search, a
   duplicate check and a WhatsApp link all work. How they look on screen:
   `docs/DESIGN.md`.
+- **Saving once:** a page that makes a new record makes its key too, and puts
+  it in the form's address. The service saves through `save_once`
+  (`apps/businesses/services.py`), so a double tap, or a second try on a
+  weak signal, gets the record saved first. The view looks for the key
+  before it checks the form, because a repeat would fail the checks as a
+  name already taken. A used key that comes with something else typed is an
+  old page brought back by Back: the page says that it was not saved. A
+  change of a saved record, like Mark Out, has no new key: its service
+  locks the record, looks at its state, and answers a repeat as done.
 - **Changes that decide a count or money** run in one transaction and lock
   the rows they read (`CONTRIBUTING.md`, Code rules).
 - **Safe defaults** (`config/settings/base.py`): every page needs sign-in,

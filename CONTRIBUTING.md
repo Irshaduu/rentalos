@@ -128,6 +128,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   (`transaction.atomic`, `select_for_update(no_key=True)`, in the one order
   of ADR-0021). Two bookings saved at the same moment must never take the
   same pieces.
+- **A form that makes a new record never saves it twice:** its service saves
+  through `save_once` (`apps/businesses/services.py`), and a record under
+  another one names it as `parent` (`docs/ARCHITECTURE.md`, Saving once).
 - **A locking query joins nothing:** no `select_for_update()` with
   `select_related()`. A save that waited for the lock would get the row as it
   is now beside the linked row as it was. Read the links after the lock. A
