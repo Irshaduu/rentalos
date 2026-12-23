@@ -11,7 +11,7 @@ from datetime import timedelta
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
 from django.utils import timezone
@@ -124,8 +124,7 @@ def turn_off(business, key, *, by):
     membership = get_object_or_404(people_of(business), pk=key)
     if membership.user_id == by.pk:
         raise ValidationError(_("You cannot turn yourself off."))
-    if not people_of(business).filter(user=by, is_active=True).exists():
-        raise PermissionDenied
+    _refuse_if_turned_off(business, by)
     if not membership.is_active:
         return membership
     membership.is_active = False
@@ -135,7 +134,8 @@ def turn_off(business, key, *, by):
     # when they are turned back on.
     membership.user.set_unusable_password()
     membership.user.save(update_fields=["password"])
-    _end_open_codes(SignInCode.objects.filter(user=membership.user))
+    # Also the codes they made for others: one of those would let them in as that person.
+    _end_open_codes(SignInCode.objects.filter(Q(user=membership.user) | Q(made_by=membership.user)))
     return membership
 
 
@@ -162,6 +162,13 @@ def note_visit(membership):
 def _lock_people(business):
     """Two changes of one business's people at the same moment run one after the other."""
     Business.objects.select_for_update(no_key=True).get(pk=business.pk)
+
+
+def _refuse_if_turned_off(business, by):
+    """Refuses a change by someone who was turned off a moment ago, after their page opened.
+    Asked after _lock_people(), so the answer stays true until the change is saved."""
+    if not people_of(business).filter(user=by, is_active=True).exists():
+        raise PermissionDenied
 
 
 def _person_name(typed):
@@ -277,8 +284,9 @@ def send_sign_in_code(email):
         return None
     with transaction.atomic():
         # Two asks at the same moment meet the limits one after the other.
-        User.objects.select_for_update(no_key=True).get(pk=owner.pk)
-        if not may_ask_for_code(owner):
+        owner = User.objects.select_for_update(no_key=True).get(pk=owner.pk)
+        # Read again after the lock: another Owner may have turned them off just now.
+        if membership_of(owner) is None or not may_ask_for_code(owner):
             return None
         code = _new_email_code()
         now = timezone.now()
@@ -388,14 +396,14 @@ def make_sign_in_code(business, key, new_key, *, by):
     new_key is saved already: the same tap sent twice. The code was shown in the first
     answer only, so a repeat never ends it and never shows one (SIGN-18).
     """
+    # One new code at a time for a person, and never beside a Turn off, of them or of `by`.
+    _lock_people(business)
     membership = get_object_or_404(people_of(business), pk=key)
-    # One new code at a time for a person, and never beside a Turn off: their row is
-    # locked, and their membership is read again after it.
-    person = User.objects.select_for_update(no_key=True).get(pk=membership.user_id)
-    current = membership_of(person)
-    if current is None:
+    _refuse_if_turned_off(business, by)
+    person = membership.user
+    if membership_of(person) is None:
         raise ValidationError(_("This person is turned off. Turn them on first."))
-    if signs_in_by_email(current.role):
+    if signs_in_by_email(membership.role):
         raise ValidationError(_("An Owner signs in with their own email, never with this code."))
     code = _new_letter_code()
     now = timezone.now()

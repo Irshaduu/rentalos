@@ -14,8 +14,16 @@ from django.core.mail.backends.base import BaseEmailBackend
 
 from apps.core.tests.at_once import at_once
 from apps.users.models import CodeKind, Role, SignInCode
-from apps.users.selectors import tries_left
-from apps.users.services import CodeNotSent, check_email_code, code_hash, send_sign_in_code
+from apps.users.selectors import owner_by_email, tries_left
+from apps.users.services import (
+    CodeNotSent,
+    check_email_code,
+    code_hash,
+    make_phone_code,
+    send_sign_in_code,
+    turn_off,
+    turn_on,
+)
 from apps.users.tests.factories import MembershipFactory
 
 EMAIL = "anjali@example.com"
@@ -67,6 +75,24 @@ def test_sign_4_only_an_owner_who_is_turned_on_gets_a_code(owner):
 
     assert send_sign_in_code(EMAIL).user == owner.user
     assert [sent.to for sent in mail.outbox] == [[EMAIL]]
+
+
+@pytest.mark.parametrize("make", [send_sign_in_code, make_phone_code])
+def test_sign_4_an_owner_turned_off_a_moment_ago_gets_no_code(owner, monkeypatch, make):
+    # Another Owner turns them off just after their email was found, before the lock.
+    other = MembershipFactory(owner=True, business=owner.business)
+
+    def found_then_turned_off(email):
+        user = owner_by_email(email)
+        turn_off(owner.business, owner.pk, by=other.user)
+        return user
+
+    monkeypatch.setattr("apps.users.services.owner_by_email", found_then_turned_off)
+
+    assert make(EMAIL) is None
+    assert mail.outbox == []
+    turn_on(owner.business, owner.pk)
+    assert not SignInCode.objects.exists()
 
 
 def test_sign_3_capitals_and_spaces_never_matter_in_a_typed_email(owner):
@@ -166,6 +192,32 @@ def test_sign_11_five_wrong_codes_end_the_code(owner):
         assert tries_left(record) == left
 
     assert check_email_code(record.pk, code) is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_sign_11_wrong_codes_typed_at_the_same_moment_each_count():
+    # It hangs on timing, so a few rounds run: with no lock, some tries are lost.
+    for _ in range(3):
+        email = MembershipFactory(owner=True).user.email
+        record = send_sign_in_code(email)
+        wrong = another(code_in_last_email())
+
+        at_once(*[lambda key=record.pk, code=wrong: check_email_code(key, code)] * 4)
+
+        record.refresh_from_db()
+        assert record.wrong_tries == 4
+
+
+@pytest.mark.django_db(transaction=True)
+def test_sign_5_the_right_code_sent_twice_at_the_same_moment_works_once():
+    for _ in range(3):
+        record = send_sign_in_code(MembershipFactory(owner=True).user.email)
+        code = code_in_last_email()
+
+        answers = at_once(*[lambda key=record.pk, code=code: check_email_code(key, code)] * 2)
+
+        assert record in answers
+        assert None in answers
 
 
 def test_sign_11_an_email_with_no_owner_leaves_no_code_to_try():
