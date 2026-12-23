@@ -107,7 +107,8 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
   address never signs anyone out.
 - **SIGN-32** After signing out, the sign-in page shows.
 - **SIGN-33** A person who is turned off is signed out on every device at
-  their next request, and no code works for them.
+  their next request, and no code works for them. The codes they made for
+  others end too, and they make no new one.
 
 ## The developer's own sign-in
 

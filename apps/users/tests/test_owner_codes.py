@@ -5,7 +5,7 @@ from datetime import timedelta
 
 import pytest
 from django.contrib.auth import authenticate, user_login_failed
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.http import Http404
 from django.utils import timezone
@@ -275,6 +275,28 @@ def test_sign_33_turning_a_person_off_ends_their_code_for_good(person, owner):
 
     turn_on(owner.business, person.pk)
     assert check_letter_code(code) is None
+
+
+def test_sign_33_turning_an_owner_off_ends_the_codes_they_made_for_others(person, owner):
+    # One of those would let them in as that person.
+    other = MembershipFactory(owner=True, business=owner.business)
+    code, _ = made(person, owner)
+    others, _ = made(MembershipFactory(business=owner.business), other)
+
+    turn_off(owner.business, owner.pk, by=other.user)
+
+    assert check_letter_code(code) is None
+    assert check_letter_code(others) is not None
+
+
+def test_sign_33_an_owner_who_was_just_turned_off_makes_no_code(person, owner):
+    # Their page opened before the Turn off, so its guard let them through.
+    other = MembershipFactory(owner=True, business=owner.business)
+    turn_off(owner.business, owner.pk, by=other.user)
+
+    with pytest.raises(PermissionDenied):
+        made(person, owner)
+    assert not SignInCode.objects.exists()
 
 
 def broken(*args, **kwargs):
