@@ -13,8 +13,8 @@ the line above:
 
 A record with a branch that truly spans branches says # not for_branch: and why.
 
-A form's link field queries by itself too, with no code of ours to read. Its check
-comes with the first form.
+A form's link field queries by itself too, with no code of ours to read. So it starts
+empty, and the form fills it for its business: the check stands at the end.
 """
 
 import ast
@@ -22,8 +22,13 @@ import re
 from pathlib import Path
 
 import pytest
+from django import forms
 from django.conf import settings
+from django.db import models
+from django.test.utils import isolate_apps
 from test_business_records import BUSINESS_WIDE_MODELS, NOT_BUSINESS_MODELS
+
+from apps.businesses.models import Branch, BusinessModel
 
 APPS = Path(settings.BASE_DIR) / "apps"
 
@@ -368,3 +373,49 @@ def test_a_line_that_says_why_passes(source):
 )
 def test_a_line_that_does_not_really_say_why_is_caught(source):
     assert planted_problems(source)
+
+
+# ---------------------------------------------------------------------------
+# Forms: a link field that Django makes by itself lists the records of every business.
+
+
+def links_that_start_full(form_class):
+    """Each link field to a business record that does not start empty."""
+    return [
+        name
+        for name, field in form_class.base_fields.items()
+        if isinstance(field, forms.ModelChoiceField)
+        and issubclass(field.queryset.model, BusinessModel)
+        and not field.queryset.query.is_empty()
+    ]
+
+
+def test_bus_5_every_link_field_on_a_form_starts_empty(our_forms):
+    found = {form: names for form in our_forms if (names := links_that_start_full(form))}
+
+    assert found == {}, "Use queryset=Model.objects.none(), and fill it in __init__."
+
+
+@isolate_apps("apps.businesses")
+def test_bus_5_a_link_field_django_makes_by_itself_is_caught():
+    class Planted(BusinessModel):
+        branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="+")
+
+        class Meta(BusinessModel.Meta):
+            app_label = "businesses"
+
+    class PlantedForm(forms.ModelForm):
+        class Meta:
+            model = Planted
+            fields = ["branch"]
+
+    assert links_that_start_full(PlantedForm) == ["branch"]
+
+
+def test_bus_5_a_link_field_with_every_row_is_caught_and_an_empty_one_passes():
+    class PlantedForm(forms.Form):
+        full = forms.ModelChoiceField(queryset=Branch.objects.all())
+        empty = forms.ModelChoiceField(queryset=Branch.objects.none())
+        many = forms.ModelMultipleChoiceField(queryset=Branch.objects.all())
+
+    assert links_that_start_full(PlantedForm) == ["full", "many"]

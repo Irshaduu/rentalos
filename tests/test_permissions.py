@@ -5,13 +5,16 @@ with no row fails here. Each answer is typed by hand, never read from the permis
 lists: this test is the second opinion on them.
 """
 
+import uuid
 from urllib.parse import urlsplit
 
 import pytest
+from django import forms
 from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponse
 from django.urls import URLPattern, URLResolver, get_resolver, include, path, reverse
 
+from apps.businesses.tests.factories import BusinessFactory
 from apps.users.decorators import page
 from apps.users.models import Role
 from apps.users.roles import PERMISSIONS
@@ -50,13 +53,42 @@ def row(*, owner, accountant, office, godown):
     }
 
 
-#: Each page's row, by its address name, like "users:list". Typed by hand. A public page
-#: writes its whole row, without row().
-MATRIX: dict[str, dict] = {}
+START, USERS = "/", "/users/"
+
+#: Each page's row, by its address name, like "users:users". Typed by hand. A public page
+#: writes its whole row, without row(). An address that only saves sends a GET to a page that
+#: shows something, because a person whose session ended while they saved comes back with a GET.
+MATRIX: dict[str, dict] = {
+    "users:start": row(owner=200, accountant=200, office=200, godown=200),
+    # Someone already signed in goes to the start page (SIGN-26), which then refuses the
+    # developer.
+    "users:sign_in": dict.fromkeys(VISITORS, START) | {SIGNED_OUT: 200, TURNED_OFF: 200},
+    # Never without the email step (SIGN-13).
+    "users:sign_in_code": (
+        dict.fromkeys(VISITORS, START) | {SIGNED_OUT: SIGN_IN, TURNED_OFF: SIGN_IN}
+    ),
+    "users:sign_out": row(owner=200, accountant=200, office=200, godown=200),
+    "users:users": row(owner=200, accountant=403, office=403, godown=403),
+    "users:new": row(owner=200, accountant=403, office=403, godown=403),
+    "users:user": row(owner=200, accountant=403, office=403, godown=403),
+    "users:edit": row(owner=USERS, accountant=403, office=403, godown=403),
+    "users:code": row(owner=USERS, accountant=403, office=403, godown=403),
+    "users:turn_off": row(owner=200, accountant=403, office=403, godown=403),
+    "users:turn_on": row(owner=USERS, accountant=403, office=403, godown=403),
+}
+
+#: Each page whose address holds a record's key: how to make such a record for a business.
+RECORD_PAGES = dict.fromkeys(
+    ["users:user", "users:edit", "users:code", "users:turn_off", "users:turn_on"],
+    MembershipFactory,
+)
+
+#: Pages whose one key is a new one, made by the page before.
+NEW_KEY_PAGES = {"users:new"}
 
 
 def found_pages(resolver, prefix=""):
-    """Every page under these addresses, by name, with its view."""
+    """Every page under these addresses, by name, with its address and its view."""
     found = {}
     for item in resolver.url_patterns:
         if isinstance(item, URLResolver):
@@ -66,8 +98,21 @@ def found_pages(resolver, prefix=""):
         elif isinstance(item, URLPattern):
             assert item.name, f"Give every page a name: {item.pattern} has none."
             if item.name not in NOT_PAGES:
-                found[f"{prefix}{item.name}"] = item.callback
+                found[f"{prefix}{item.name}"] = item
     return found
+
+
+def address_of(name, business):
+    """The page's address, with a key of this business's when the page has one."""
+    if name in RECORD_PAGES:
+        return address_with(name, RECORD_PAGES[name](business=business).pk)
+    return address_with(name, uuid.uuid7()) if name in NEW_KEY_PAGES else reverse(name)
+
+
+def address_with(name, key):
+    """The page's address with this key. A second key in it is a new one."""
+    keys = {"key": key, "new_key": uuid.uuid7()}
+    return reverse(name, kwargs={part: keys[part] for part in PAGES[name].pattern.converters})
 
 
 def mark_problem(view):
@@ -83,25 +128,28 @@ def mark_problem(view):
 
 
 def sign_in_as(client, visitor):
-    """Signs this browser in as this kind of visitor."""
+    """Signs this browser in as this kind of visitor. Answers with their business, or with some
+    business for a visitor who has none, so only the role decides what a page answers."""
     if visitor == SIGNED_OUT:
-        return
+        return BusinessFactory()
     if visitor in (DEVELOPER, SUPERUSER):
         client.force_login(DeveloperFactory(is_superuser=visitor == SUPERUSER))
-        return
+        return BusinessFactory()
     if visitor == TURNED_OFF:
         # As in life: they were signed in, then an Owner turned them off.
         owner = MembershipFactory(owner=True)
         person = MembershipFactory(business=owner.business)
         client.force_login(person.user)
         turn_off(owner.business, person.pk, by=owner.user)
-        return
-    client.force_login(MembershipFactory(role=Role(visitor)).user)
+        return owner.business
+    member = MembershipFactory(role=Role(visitor))
+    client.force_login(member.user)
+    return member.business
 
 
-def answer_of(client, name):
+def answer_of(client, address):
     """What the page answers: its status code, or the address it sends the visitor to."""
-    response = client.get(reverse(name))
+    response = client.get(address)
     return urlsplit(response.url).path if response.status_code == 302 else response.status_code
 
 
@@ -119,19 +167,71 @@ def test_every_row_answers_every_visitor():
 
 
 def test_every_page_carries_a_mark_with_a_known_permission():
-    problems = {name: mark_problem(view) for name, view in PAGES.items()}
+    problems = {name: mark_problem(found.callback) for name, found in PAGES.items()}
 
     assert {name: problem for name, problem in problems.items() if problem} == {}
 
 
-# Skipped until the first page is built: there is nothing to ask yet.
 @pytest.mark.django_db
 @pytest.mark.parametrize("visitor", VISITORS)
 @pytest.mark.parametrize("name", sorted(PAGES))
 def test_role_11_each_visitor_gets_in_or_is_refused(client, name, visitor):
-    sign_in_as(client, visitor)
+    business = sign_in_as(client, visitor)
 
-    assert answer_of(client, name) == MATRIX[name][visitor]
+    assert answer_of(client, address_of(name, business)) == MATRIX[name][visitor]
+
+
+def test_every_page_with_a_key_says_what_its_key_is():
+    with_a_key = {name for name, found in PAGES.items() if found.pattern.converters}
+
+    assert with_a_key == RECORD_PAGES.keys() | NEW_KEY_PAGES
+
+
+def as_saved(record):
+    """Every column of a record as saved."""
+    record.refresh_from_db()
+    return {field.attname: getattr(record, field.attname) for field in record._meta.concrete_fields}
+
+
+def answers_to(client, name, key):
+    """The answer to a GET and to a POST for this key."""
+    address = address_with(name, key)
+    return client.get(address).status_code, client.post(address).status_code
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("name", sorted(RECORD_PAGES))
+def test_bus_5_a_record_of_another_business_is_not_found_and_stays_as_it_was(client, name):
+    sign_in_as(client, OWNER)
+    theirs = RECORD_PAGES[name]()
+    before = as_saved(theirs)
+    # A page that only shows refuses every POST before it reads the key.
+    refused = {(404, 404), (404, 405)}
+
+    answers = answers_to(client, name, theirs.pk)
+
+    assert answers in refused
+    # A key that does not exist answers the same, so nobody learns which keys do.
+    assert answers_to(client, name, uuid.uuid7()) == answers
+    assert as_saved(theirs) == before
+
+
+def hidden_boxes(form_class):
+    return [name for name, field in form_class.base_fields.items() if field.widget.is_hidden]
+
+
+def test_role_9_no_form_hides_a_box(our_forms):
+    found = {form: names for form in our_forms if (names := hidden_boxes(form))}
+
+    assert found == {}, "Leave the box out of this role's form, never hide it."
+
+
+def test_role_9_a_hidden_box_is_caught():
+    class PlantedForm(forms.Form):
+        shown = forms.CharField()
+        rent = forms.CharField(widget=forms.HiddenInput)
+
+    assert hidden_boxes(PlantedForm) == ["rent"]
 
 
 # ---------------------------------------------------------------------------
@@ -189,7 +289,7 @@ def test_the_walk_finds_every_page_and_names_the_ones_with_a_wrong_mark():
     pages = found_pages(get_resolver(__name__))
 
     assert pages.keys() == PLANTED_MATRIX.keys()
-    assert {name for name, view in pages.items() if mark_problem(view)} == {
+    assert {name for name, found in pages.items() if mark_problem(found.callback)} == {
         "planted:wrong",
         "planted:unmarked",
     }
@@ -201,6 +301,6 @@ def test_the_walk_finds_every_page_and_names_the_ones_with_a_wrong_mark():
 def test_the_matrix_tells_every_kind_of_visitor_apart(client, visitor):
     sign_in_as(client, visitor)
 
-    answers = {name: answer_of(client, name) for name in PLANTED_MATRIX}
+    answers = {name: answer_of(client, reverse(name)) for name in PLANTED_MATRIX}
 
     assert answers == {name: answers_of[visitor] for name, answers_of in PLANTED_MATRIX.items()}

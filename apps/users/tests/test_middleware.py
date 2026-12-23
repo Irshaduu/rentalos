@@ -192,6 +192,34 @@ def test_sign_28_a_visitor_who_was_saving_is_told_it_was_not_saved(client, setti
     assert NOT_SAVED in client.get("/public/").text
 
 
+FROM_A_PAGE = {
+    "HX-Request": "true",
+    "HX-Current-URL": "http://testserver/users/?q=anjali",
+}
+
+
+def test_sign_29_an_ask_from_inside_a_page_sends_the_whole_page_to_sign_in(client):
+    response = client.get("/everyone/", headers=FROM_A_PAGE)
+
+    # Never a part of the page, and back to the page the person was on, not to the part.
+    assert response.status_code == 204
+    assert response["HX-Redirect"] == "/sign-in/?next=/users/%3Fq%3Danjali"
+    assert response.content == b""
+
+
+def test_sign_29_a_save_from_inside_a_page_is_told_it_was_not_saved(client):
+    client.post("/everyone/", headers=FROM_A_PAGE)
+
+    assert NOT_SAVED in client.get("/public/").text
+
+
+@pytest.mark.parametrize("page", ["https://elsewhere.example/users/", "", "javascript:alert(1)"])
+def test_sign_29_a_page_that_is_not_ours_leads_back_to_the_start_page(client, page):
+    headers = {"HX-Request": "true", "HX-Current-URL": page}
+
+    assert client.get("/everyone/", headers=headers)["HX-Redirect"] == "/sign-in/?next=/"
+
+
 def test_sign_33_a_person_who_is_turned_off_is_signed_out_on_every_device(owner, settings):
     person = MembershipFactory(business=owner.business)
     phone, tablet = signed_in(person.user), signed_in(person.user)

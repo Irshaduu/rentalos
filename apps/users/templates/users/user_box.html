@@ -1,0 +1,46 @@
+{% extends "box_page.html" %}
+{% load i18n static icons %}
+{% comment %}
+One person: a code for a new device first, because that is what an Owner comes for, then their name
+and role, then Turn off. A person who is turned off can only be turned on again.
+{% endcomment %}
+{% block title %}{{ person.user.shown_name }}{% endblock %}
+{% block page_name %}{% translate "User" %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'users/users.css' %}">{% endblock %}
+{% block page_js %}<script src="{% static 'js/share.js' %}" type="module"></script>{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% url "users:users" as back %}
+{% include "components/box_head.html" with title=person.user.shown_name under=person.get_role_display %}
+<div class="sections">
+  {% if not person.is_active %}
+    <div class="next-step">
+      <p>{% translate "Turned off: signed out everywhere, and no code works. Their past work stays." %}</p>
+      {% if perms.users.manage_users %}
+        {% url "users:turn_on" person.pk as address %}
+        <form class="button-row" id="turn-on" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">{% csrf_token %}<button class="btn btn--primary" type="submit">{% translate "Turn on" %}</button></form>
+      {% endif %}
+    </div>
+  {% elif by_email %}
+    <p class="next-step"><span>{% blocktranslate with email=person.user.email %}Signs in with <b>{{ email }}</b> and a code sent to it.{% endblocktranslate %}</span></p>
+  {% else %}
+    <div class="next-step">
+      <p>{% translate "A new phone or laptop needs a code. It works once, for 10 minutes." %}</p>
+      {% url "users:code" person.pk new_key as address %}
+      <form class="button-row" id="make-code" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">{% csrf_token %}<button class="btn btn--primary" type="submit">{% translate "Make a sign-in code" %}</button></form>
+    </div>
+  {% endif %}
+  {% if perms.users.manage_users %}
+    {% url "users:edit" person.pk as address %}
+    <form class="stack" id="edit-user" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+      {% csrf_token %}
+      {% include "components/form_problem.html" %}
+      {% include "components/field.html" with field=form.name %}
+      {% if form.role %}{% include "users/_role_choice.html" with field=form.role %}{% endif %}
+      <button class="btn btn--large btn--block" type="submit">{% translate "Save the changes" %}</button>
+    </form>
+    {% if person.is_active and not is_me %}
+      <a class="btn btn--text-danger" href="{% url 'users:turn_off' person.pk %}" hx-get="{% url 'users:turn_off' person.pk %}" hx-target="#box">{% translate "Turn off" %}</a>
+    {% endif %}
+  {% endif %}
+</div>
+{% endpartialdef %}{% endblock %}

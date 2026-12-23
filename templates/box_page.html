@@ -1,0 +1,7 @@
+{% extends "app.html" %}
+{% comment %}
+A box opened by its own address, with no script or from a link: the same box, as a page. A box's
+template fills `box` with one partial of that name, and its view answers with that partial alone
+when htmx asks (render_box() in apps/core/htmx.py).
+{% endcomment %}
+{% block content %}<div class="column"><section class="card" aria-labelledby="box-title">{% block box %}{% endblock %}</section></div>{% endblock %}

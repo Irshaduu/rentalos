@@ -1,0 +1,21 @@
+{% extends "box_page.html" %}
+{% load i18n static %}
+{% comment %}
+A new person (SIGN-37). The email's box shows only for a role that signs in with one (users.css).
+{% endcomment %}
+{% block title %}{% translate "Add a user" %}{% endblock %}
+{% block page_name %}{% translate "Add a user" %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'users/users.css' %}">{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% translate "Add a user" as title %}{% url "users:users" as back %}
+{% include "components/box_head.html" %}
+{% url "users:new" key as address %}
+<form class="stack user-form" id="new-user" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+  {% csrf_token %}
+  {% include "components/form_problem.html" %}
+  {% include "components/field.html" with field=form.name %}
+  {% include "users/_role_choice.html" with field=form.role %}
+  {% include "components/field.html" with field=form.email extra="user-form__email" %}
+  <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Add a user" %}</button>
+</form>
+{% endpartialdef %}{% endblock %}

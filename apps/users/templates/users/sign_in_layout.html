@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load static icons %}
+{% comment %}
+One card in the middle of the screen, for the pages with no menu: signing in and signing out. It
+names no role, and nothing on it says who signs in here (SIGN-1, SIGN-4).
+{% endcomment %}
+{% block css %}<link rel="stylesheet" href="{% static 'users/users.css' %}">{% endblock %}
+{% block body %}
+<main class="sign-in">
+  <div class="sign-in__card">
+    <span class="sign-in__mark" aria-hidden="true">{% icon "chafing-dish" %}</span>
+    <h1>{% block heading %}{% endblock %}</h1>
+    <div>{% include "components/notices.html" %}{% block card %}{% endblock %}</div>
+  </div>
+</main>
+{% endblock %}

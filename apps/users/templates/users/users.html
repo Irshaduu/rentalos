@@ -1,0 +1,40 @@
+{% extends "app.html" %}
+{% load i18n static icons people %}
+{% comment %}
+The people who sign in, for the Owner. A tap opens a person: a new code, their name and role, or
+Turn off. The turned-off people stand last, in a card of their own.
+{% endcomment %}
+{% block title %}{% translate "Users" %}{% endblock %}
+{% block page_name %}{% translate "Users" %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'users/users.css' %}">{% endblock %}
+{% block page_js %}<script src="{% static 'js/share.js' %}" type="module"></script>{% endblock %}
+{% block content %}
+{% partialdef row %}
+<li>
+  <a class="ledger__row" href="{% url 'users:user' person.pk %}" hx-get="{% url 'users:user' person.pk %}" hx-target="#box">
+    <span class="avatar avatar--large" aria-hidden="true">{{ person.user.shown_name|first|upper }}</span>
+    <span class="ledger__main"><span class="ledger__name">{{ person.user.shown_name }}</span><span class="ledger__under">{{ person.get_role_display }}</span></span>
+    {% if person.is_active %}<span class="ledger__unit">{{ person|last_here }}</span>{% else %}<span class="badge">{% translate "Off" %}</span>{% endif %}
+  </a>
+</li>
+{% endpartialdef %}
+<div class="column">
+  <div class="page-head">
+    <div class="page-head__titles"><h1>{% translate "Users" %}</h1></div>
+    {% if perms.users.manage_users %}
+      <div class="page-head__actions"><a class="btn btn--primary" href="{% url 'users:new' new_key %}" hx-get="{% url 'users:new' new_key %}" hx-target="#box">{% icon "plus" %}{% translate "Add a user" %}</a></div>
+    {% endif %}
+  </div>
+  <div class="ledgers">
+    <section class="card ledger" aria-label="{% translate 'Users' %}">
+      <ul class="ledger__rows" role="list">{% for person in turned_on %}{% partial row %}{% endfor %}</ul>
+    </section>
+    {% if turned_off %}
+      <section class="card ledger" aria-labelledby="turned-off">
+        <div class="ledger__head"><h2 class="ledger__title" id="turned-off">{% translate "Turned off" %}</h2></div>
+        <ul class="ledger__rows" role="list">{% for person in turned_off %}{% partial row %}{% endfor %}</ul>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

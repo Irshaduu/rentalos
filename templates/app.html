@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load i18n static icons menu %}
+{% comment %}
+The frame of every page of the app (docs/SCREENS.md, Each role's menu): on a phone, a top bar and
+at most five tabs; from 900 pixels wide, a sidebar. Its look is design/lab/system/frame.html, and
+its rows come from apps/users/menu.py. The box at the end is empty until a link asks for one
+(static/js/box.js). htmx never puts an error page into a part of a page (noSwap); a refused form,
+422, comes back in its place.
+{% endcomment %}
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block page_css %}{% endblock %}
+{% endblock %}
+{% block js %}
+  <meta name="htmx-config" content='{"noSwap":[204,304,"40x","41x",429,"5xx"]}'>
+  <script src="{% static 'vendor/htmx/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/box.js' %}" type="module"></script>
+  <script src="{% static 'js/menu.js' %}" type="module"></script>
+  {% block page_js %}{% endblock %}
+{% endblock %}
+
+{% block body %}
+{% app_menu as frame %}
+<a class="skip-link" href="#main">{% translate "Skip to the page" %}</a>
+<div class="app">
+  <aside class="sidebar">
+    {% include "components/account.html" with place="sidebar" menu=frame name=request.user.shown_name role=request.membership.get_role_display only %}
+    {% if frame.rows %}
+    <nav class="nav" aria-label="{% translate 'Menu' %}">
+      <ul class="nav__list" role="list">
+        {% for row in frame.rows %}
+          <li><a class="nav__link" href="{{ row.address }}"{% if row.lit %} aria-current="page"{% endif %}>{% icon row.icon %}{{ row.word }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+    {% endif %}
+  </aside>
+
+  <header class="topbar">
+    <span class="topbar__mark" aria-hidden="true">{% icon "chafing-dish" %}</span>
+    <p class="topbar__title" aria-hidden="true">{% block page_name %}{% endblock %}</p>
+    {% include "components/account.html" with place="phone" menu=frame name=request.user.shown_name role=request.membership.get_role_display only %}
+  </header>
+
+  <main class="main" id="main" tabindex="-1">
+    {% include "components/notices.html" %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% if frame.rows %}
+  <nav class="tabbar" aria-label="{% translate 'Menu' %}">
+    <ul class="tabbar__list" role="list">
+      {% for row in frame.tabs %}
+        <li><a class="tabbar__tab" href="{{ row.address }}"{% if row.lit %} aria-current="page"{% endif %}>{% icon row.icon %}<span class="tabbar__label">{{ row.word }}</span></a></li>
+      {% endfor %}
+      {% if frame.more %}
+        <li>
+          <details class="more">
+            <summary class="tabbar__tab more__toggle">{% icon "ellipsis" %}<span class="tabbar__label">{% translate "More" %}</span><span class="sr-only more__here">{% translate ", the open page is here" %}</span></summary>
+            <div class="more__menu menu-panel">
+              <ul class="menu__list" role="list">
+                {% for row in frame.more %}
+                  <li><a class="menu__link" href="{{ row.address }}"{% if row.lit %} aria-current="page"{% endif %}>{% icon row.icon %}{{ row.word }}</a></li>
+                {% endfor %}
+              </ul>
+            </div>
+          </details>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+
+<dialog class="box" id="box" aria-labelledby="box-title"></dialog>
+{% endblock %}
+{% block not_sent %}{% include "components/not_sent.html" with saves=True %}{% endblock %}
