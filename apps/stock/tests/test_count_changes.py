@@ -20,9 +20,9 @@ from apps.stock.services import change_count, lock_items
 from apps.stock.tests.factories import (
     CountChangeFactory,
     ItemFactory,
-    a_person,
     item_with,
 )
+from apps.users.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -265,7 +265,7 @@ def test_stock_11_a_longer_history_makes_no_more_queries(
 def two_people(transactional_db):
     """Sends the same change from two people at the same moment."""
     branch = GodownFactory().branch
-    people = [a_person(), a_person()]
+    people = [UserFactory(), UserFactory()]
 
     def send(item, pieces, why):
         def by(person):

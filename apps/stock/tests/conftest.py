@@ -9,7 +9,7 @@ from apps.businesses.tests.factories import GodownFactory
 from apps.core.sources import Sources
 from apps.stock import holds
 from apps.stock.holds import Hold, HoldKind
-from apps.stock.tests.factories import a_person
+from apps.users.tests.factories import UserFactory
 
 
 @pytest.fixture
@@ -25,7 +25,7 @@ def business(branch):
 
 @pytest.fixture
 def person(db):
-    return a_person()
+    return UserFactory()
 
 
 @pytest.fixture
