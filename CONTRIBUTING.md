@@ -126,6 +126,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   `WrittenOnce` (`apps/businesses/models.py`, ADR-0024), and each of its links
   is `on_delete=PROTECT`. Nothing changes or deletes it; a wrong one is put
   right by a new row.
+- **When a lower app needs an answer from the apps above it,** it keeps a
+  `Sources` list (`apps/core/sources.py`, ADR-0021), and each upper app adds
+  its function from its `ready()`. A source only reads.
 - **Every money column is a `MoneyField` with its check in `Meta`, and every
   amount is typed in its box** (`apps/core/money.py`, ADR-0028). Money is
   `Decimal`, never `float`. `tests/test_money.py` reads every column and

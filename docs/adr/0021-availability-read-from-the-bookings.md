@@ -33,7 +33,8 @@
 - **`stock` owns the question, the apps above own the answers.**
   `apps/stock/holds.py` has the `Hold` (which item, how many pieces, from
   when, until when, why, and the booking's key, number, customer and event in
-  words, because `stock` cannot read a booking) and a list of sources.
+  words, because `stock` cannot read a booking) and a list of sources
+  (`Sources`, `apps/core/sources.py`).
   `bookings` and `godown` each add one function from their `ready()`. It
   takes the business, the branch and the items, and gives back holds with one
   query.
