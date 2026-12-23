@@ -1,6 +1,8 @@
 """The user and the membership (apps/users/models.py), and the people of a business
 (services.py)."""
 
+import threading
+import time
 import uuid
 from datetime import timedelta
 
@@ -42,8 +44,25 @@ def owner(db):
 
 
 def add(owner, key=None, **more):
-    typed = {"name": "Biju", "role": Role.OFFICE_STAFF} | more
+    typed = {"by": owner.user, "name": "Biju", "role": Role.OFFICE_STAFF} | more
     return add_user(owner.business, owner.branch, key or uuid.uuid7(), **typed)
+
+
+def wait_for_a_lock():
+    """Waits until another connection to this database waits for a lock."""
+    waiting = """
+        SELECT count(*) FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'
+    """
+    with connection.cursor() as cursor:
+        for _look in range(500):
+            # Inside a transaction, PostgreSQL shows what it saw at the first look.
+            cursor.execute("SELECT pg_stat_clear_snapshot()")
+            cursor.execute(waiting)
+            if cursor.fetchone()[0]:
+                return
+            time.sleep(0.01)
+    raise AssertionError("Nobody came to wait for the lock.")
 
 
 def everything():
@@ -305,20 +324,33 @@ def test_a_key_of_another_businesss_person_adds_nobody(owner):
 def test_sign_40_an_owner_changes_a_persons_name_and_role(owner):
     person = MembershipFactory(business=owner.business)
 
-    edit_user(owner.business, person.pk, name=" Biju ", role=Role.ACCOUNTANT)
+    edit_user(owner.business, person.pk, by=owner.user, name=" Biju ", role=Role.ACCOUNTANT)
 
     saved = people_of(owner.business).get(pk=person.pk)
     assert (saved.user.shown_name(), saved.role) == ("Biju", Role.ACCOUNTANT)
 
 
+def test_sign_40_what_is_not_given_stays_as_it_is(owner):
+    person = MembershipFactory(
+        business=owner.business, role=Role.OFFICE_STAFF, user__first_name="Biju"
+    )
+
+    edit_user(owner.business, person.pk, by=owner.user, role=Role.ACCOUNTANT)
+    edit_user(owner.business, person.pk, by=owner.user, name="Biju K")
+    edit_user(owner.business, person.pk, by=owner.user)
+
+    saved = people_of(owner.business).get(pk=person.pk)
+    assert (saved.user.shown_name(), saved.role) == ("Biju K", Role.ACCOUNTANT)
+
+
 def test_sign_40_an_owners_name_changes_but_nobody_becomes_or_stops_being_one(owner):
     person = MembershipFactory(business=owner.business)
-    edit_user(owner.business, owner.pk, name="Anjali", role=Role.OWNER)
+    edit_user(owner.business, owner.pk, by=owner.user, name="Anjali", role=Role.OWNER)
 
     with pytest.raises(ValidationError, match="signs in another way"):
-        edit_user(owner.business, person.pk, name="Biju", role=Role.OWNER)
+        edit_user(owner.business, person.pk, by=owner.user, role=Role.OWNER)
     with pytest.raises(ValidationError, match="signs in another way"):
-        edit_user(owner.business, owner.pk, name="Anjali", role=Role.ACCOUNTANT)
+        edit_user(owner.business, owner.pk, by=owner.user, role=Role.ACCOUNTANT)
 
     owner.refresh_from_db()
     owner.user.refresh_from_db()
@@ -342,7 +374,7 @@ def test_sign_38_a_person_can_be_turned_on_again(owner):
     person = MembershipFactory(business=owner.business)
     turn_off(owner.business, person.pk, by=owner.user)
 
-    turn_on(owner.business, person.pk)
+    turn_on(owner.business, person.pk, by=owner.user)
 
     assert membership_of(User.objects.get(pk=person.user.pk)) == person
 
@@ -395,8 +427,8 @@ def test_a_person_of_another_business_is_not_found_and_stays_as_they_were(owner,
     theirs = MembershipFactory()
     calls = {
         "turn_off": lambda: turn_off(owner.business, theirs.pk, by=owner.user),
-        "turn_on": lambda: turn_on(owner.business, theirs.pk),
-        "edit_user": lambda: edit_user(owner.business, theirs.pk, name="X", role=theirs.role),
+        "turn_on": lambda: turn_on(owner.business, theirs.pk, by=owner.user),
+        "edit_user": lambda: edit_user(owner.business, theirs.pk, by=owner.user, name="X"),
     }
 
     with pytest.raises(Http404):
@@ -405,6 +437,64 @@ def test_a_person_of_another_business_is_not_found_and_stays_as_they_were(owner,
     before = (theirs.is_active, theirs.user.first_name)
     theirs.refresh_from_db()
     assert (theirs.is_active, User.objects.get(pk=theirs.user_id).first_name) == before
+
+
+def changes_by(who, business, themselves):
+    """What an Owner who is being turned off could do to come back in."""
+    return {
+        "turn_on": lambda: turn_on(business, themselves.pk, by=who),
+        "add_user": lambda: add_user(
+            business,
+            themselves.branch,
+            uuid.uuid7(),
+            by=who,
+            name="Door",
+            role=Role.OWNER,
+            email="door@example.com",
+        ),
+        "edit_user": lambda: edit_user(business, themselves.pk, by=who, name="Door"),
+    }
+
+
+@pytest.mark.parametrize("change", ["turn_on", "add_user", "edit_user"])
+def test_sign_33_an_owner_who_was_just_turned_off_changes_nobody(owner, change):
+    other = MembershipFactory(owner=True, business=owner.business)
+    turn_off(owner.business, other.pk, by=owner.user)
+    before = everything()
+
+    with pytest.raises(PermissionDenied):
+        changes_by(other.user, owner.business, other)[change]()
+
+    other.refresh_from_db()
+    assert (other.is_active, User.objects.get(pk=other.user_id).first_name) == (
+        False,
+        other.user.first_name,
+    )
+    assert everything() == before
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("change", ["turn_on", "add_user", "edit_user"])
+def test_sign_33_a_change_that_waits_while_its_owner_is_turned_off_is_refused(change):
+    owner = MembershipFactory(owner=True)
+    other = MembershipFactory(owner=True, business=owner.business)
+    turned_off = threading.Event()
+
+    def turn_off_slowly():
+        with transaction.atomic():
+            turn_off(owner.business, other.pk, by=owner.user)
+            turned_off.set()
+            # Until the change of the other Owner stands at the lock.
+            wait_for_a_lock()
+
+    def change_meanwhile():
+        turned_off.wait(timeout=10)
+        return changes_by(other.user, owner.business, other)[change]()
+
+    _off, answer = at_once(turn_off_slowly, change_meanwhile)
+
+    assert isinstance(answer, PermissionDenied)
+    assert people_of(owner.business).filter(is_active=True).get() == owner
 
 
 # ---------------------------------------------------------------------------

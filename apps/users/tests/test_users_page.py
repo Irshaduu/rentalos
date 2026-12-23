@@ -204,6 +204,43 @@ def test_sign_40_a_person_gets_a_new_name_and_a_new_role(client, owner, anjali):
     assert notices(response) == ["Saved: Anjali P, Accountant."]
 
 
+def boxes_of(response):
+    """What the form of a person's box would send back, untouched."""
+    form = re.search(r'<form[^>]*id="edit-user".*?</form>', response.text, re.S).group()
+    sent = {}
+    for box in re.findall(r"<input[^>]*>", form):
+        name = re.search(r'name="([^"]*)"', box).group(1)
+        value = re.search(r'value="([^"]*)"', box)
+        if 'type="radio"' not in box or "checked" in box:
+            sent[name] = value.group(1) if value else ""
+    return sent
+
+
+def test_sign_40_two_owners_with_one_box_open_never_undo_each_others_work(client, owner, anjali):
+    second = type(client)()
+    second.force_login(MembershipFactory(owner=True, business=owner.business).user)
+    opened = boxes_of(client.get(address("user", anjali)))
+
+    second.post(address("edit", anjali), {**opened, "role": "godown_manager"})
+    # The first Owner's page still holds the old role, and they fix only the name.
+    response = client.post(address("edit", anjali), {**opened, "name": "Anjali P"})
+
+    anjali.refresh_from_db()
+    assert (anjali.user.first_name, anjali.role) == ("Anjali P", Role.GODOWN_MANAGER)
+    assert notices(response) == ["Saved: Anjali P, Godown Manager."]
+
+
+def test_sign_40_a_refused_box_still_knows_what_it_was_opened_with(client, owner, anjali):
+    opened = boxes_of(client.get(address("user", anjali)))
+    assert opened.keys() == {"csrfmiddlewaretoken", "name", "initial-name", "role", "initial-role"}
+
+    typed = {**opened, "name": "", "role": "accountant"}
+    again = boxes_of(client.post(address("edit", anjali), typed))
+
+    assert (again["initial-name"], again["initial-role"]) == ("Anjali", "office_staff")
+    assert (again["name"], again["role"]) == ("", "accountant")
+
+
 def test_sign_40_nobody_becomes_an_owner_here(client, owner, anjali):
     assert 'value="owner"' not in client.get(address("user", anjali)).text
 

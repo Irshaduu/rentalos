@@ -35,7 +35,7 @@ and role, then Turn off. A person who is turned off can only be turned on again.
       {% csrf_token %}
       {% include "components/form_problem.html" %}
       {% include "components/field.html" with field=form.name %}
-      {% if form.role %}{% include "users/_role_choice.html" with field=form.role %}{% endif %}
+      {% if form.role %}{{ form.role_as_opened }}{% include "users/_role_choice.html" with field=form.role %}{% endif %}
       <button class="btn btn--large btn--block" type="submit">{% translate "Save the changes" %}</button>
     </form>
     {% if person.is_active and not is_me %}
