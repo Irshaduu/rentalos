@@ -85,7 +85,7 @@ def read_picture(file):
                     code="too_many_pixels",
                 )
             image.load()
-            return _in_srgb(_the_right_way_up(image))
+            return _in_srgb(_in_8_bits(_the_right_way_up(image)))
     except OSError, SyntaxError, ValueError, EOFError, Image.DecompressionBombError:
         # Not a JPEG or a PNG, or a broken one: Pillow says so in one of these.
         raise ValidationError(NOT_A_PICTURE, code="invalid") from None
@@ -96,6 +96,17 @@ def _the_right_way_up(picture):
     own exif_transpose() also writes the file's other details again, and fails on broken ones."""
     turn = TURNS.get(picture.getexif().get(ExifTags.Base.Orientation))
     return picture if turn is None else picture.transpose(turn)
+
+
+def _in_8_bits(picture):
+    """A grey PNG may keep 65,536 greys. Pillow would turn nearly all of them into white, so they
+    are made into the 256 greys of every other file first, and its clear grey with them."""
+    if picture.mode != "I;16":
+        return picture
+    grey = picture.point(lambda value: value / 256).convert("L")
+    if "transparency" in picture.info:
+        grey.info["transparency"] = picture.info["transparency"] // 256
+    return grey
 
 
 def _in_srgb(picture):

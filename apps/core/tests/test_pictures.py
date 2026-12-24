@@ -111,6 +111,19 @@ def test_a_photo_keeps_its_colours_when_its_profile_changes_or_says_nothing():
     assert read_picture(file_of(two_colours().convert("CMYK"))).mode == "RGB"
 
 
+def test_a_grey_png_of_16_bits_keeps_its_greys():
+    grey = Image.new("I;16", (40, 30), 128 * 256)
+    grey.paste(0, (0, 0, 20, 30))
+
+    picture = read_picture(file_of(grey, "PNG"))
+    with_a_clear_grey = read_picture(file_of(grey, "PNG", transparency=0))
+
+    assert picture.getpixel((5, 5)) == (0, 0, 0)
+    assert picture.getpixel((30, 5)) == (128, 128, 128)
+    assert with_a_clear_grey.getpixel((5, 5))[3] == 0
+    assert with_a_clear_grey.getpixel((30, 5)) == (128, 128, 128, 255)
+
+
 @pytest.mark.parametrize("mode", ["RGBA", "LA", "P"])
 def test_a_png_keeps_its_clear_parts_for_the_caller(mode):
     clear = Image.new("RGBA", (40, 30), (0, 0, 0, 0)).convert(mode)
