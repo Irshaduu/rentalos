@@ -19,7 +19,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.bookings import selectors, services
 from apps.bookings.models import Status
-from apps.bookings.typed_booking import USUAL_EVENTS, TypedBooking, key_of
+from apps.bookings.typed_booking import NEW_CUSTOMER, USUAL_EVENTS, TypedBooking, key_of
 from apps.bookings.views import SAVE_ESTIMATE, it_is_booked, may_edit, to_the_booking
 from apps.core.htmx import asks_for_a_part
 from apps.customers.selectors import customers_of
@@ -28,6 +28,7 @@ from apps.users.decorators import page
 
 FORM_PAGE = "bookings/estimate_form.html"
 MAKE_BOOKING = "bookings.make_booking"
+SAVE_CUSTOMER = "customers.save_customer"
 
 #: What saves the form: the plain send, and the button for a yes on the first call (BOOK-13).
 SAVE, BOOK = "", "book"
@@ -47,8 +48,7 @@ def new_estimate(request, key):
             return to_the_booking(request, saved)
         return _show(request, TypedBooking.new(*place, now=now, **_opens_with(request)), address)
 
-    typed = TypedBooking(*place, request.POST.dict(), now=now)
-    asked = request.POST.get("do", SAVE)
+    typed, asked = _as_sent(request, now=now)
     if asked not in (SAVE, BOOK):
         # Before the key: it only shows, and the last ask can come after the form is saved.
         typed.do(asked)
@@ -61,14 +61,28 @@ def new_estimate(request, key):
         return _made_before(request, typed, saved, booked)
     if typed.is_ready():
         try:
-            made, _now = services.make_estimate(
+            made, is_made_now = services.make_estimate(
                 *place, key, request.user, booked=booked, **typed.to_make()
             )
         except ValidationError as refused:
             typed.refused_by(refused, timezone.now())
         else:
-            return _made(request, made, booked)
+            if is_made_now:
+                return _made(request, made, booked)
+            # Two sends met, and the other one was first.
+            return _made_before(request, typed, made, booked)
     return _show_refused(request, typed, address)
+
+
+def _as_sent(request, **more):
+    """The form as it was sent, and what its button asks for. A customer is added in place only by
+    who may add one (ROLE-19)."""
+    typed = TypedBooking(request.business, request.branch, request.POST.dict(), **more)
+    asked = request.POST.get("do", SAVE)
+    adds_customer = typed.new_customer is not None or asked == NEW_CUSTOMER
+    if adds_customer and not request.user.has_perm(SAVE_CUSTOMER):
+        raise PermissionDenied
+    return typed, asked
 
 
 def _opens_with(request):
@@ -129,8 +143,8 @@ def edit(request, key):
             return to_the_booking(request, booking)
         return _show(request, TypedBooking.saved(*place, booking, now=now), address)
 
-    typed = TypedBooking(*place, request.POST.dict(), now=now, booking=booking)
-    if asked := request.POST.get("do", SAVE):
+    typed, asked = _as_sent(request, now=now, booking=booking)
+    if asked:
         typed.do(asked)
         return _show(request, typed, address)
     if not may_edit(request.user, booking):
