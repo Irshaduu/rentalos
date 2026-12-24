@@ -50,6 +50,23 @@ def add_item(page, name, pieces):
     expect(box).to_have_value(str(pieces))
 
 
+def an_ask_for(page, wanted):
+    """The next ask of the form for this, like one more item."""
+    return page.expect_request(lambda request: wanted in (request.post_data or ""))
+
+
+def hold(page, wanted):
+    """Holds back every ask for this, as a slow connection does, until a test lets it go."""
+    held = []
+    page.route(
+        "**/bookings/new/**",
+        lambda route: (
+            held.append(route) if wanted in (route.request.post_data or "") else route.continue_()
+        ),
+    )
+    return held
+
+
 def is_one_line(day):
     return f"{day:%Y-%m-%d}"
 
@@ -196,16 +213,8 @@ def test_an_answer_leaves_the_keyboard_to_a_person_who_went_on(
     found = page.locator("#found-venues").get_by_role("button", name=re.compile(office.venue.name))
     expect(found).to_be_visible()
 
-    held = []
-    page.route(
-        "**/bookings/new/**",
-        lambda route: (
-            held.append(route)
-            if "venue%3A" in (route.request.post_data or "")
-            else route.continue_()
-        ),
-    )
-    with page.expect_request(lambda request: "venue%3A" in (request.post_data or "")):
+    held = hold(page, "venue%3A")
+    with an_ask_for(page, "venue%3A"):
         found.click()
     search = page.get_by_label("Add an item")
     search.click()
@@ -473,16 +482,8 @@ def test_a_count_typed_before_its_line_is_there_keeps_every_digit(
     page.get_by_label("Add an item").fill("dish")
     found = page.locator("#found-items").get_by_role("button", name=re.compile("Chafing dish"))
     expect(found).to_be_visible()
-    held = []
-    page.route(
-        "**/bookings/new/**",
-        lambda route: (
-            held.append(route)
-            if "item%3A" in (route.request.post_data or "")
-            else route.continue_()
-        ),
-    )
-    with page.expect_request(lambda request: "item%3A" in (request.post_data or "")):
+    held = hold(page, "item%3A")
+    with an_ask_for(page, "item%3A"):
         found.click()
 
     page.keyboard.type("12")
@@ -500,6 +501,81 @@ def test_a_count_typed_before_its_line_is_there_keeps_every_digit(
     box.focus()
     page.keyboard.type("4")
     expect(box).to_have_value("4")
+
+
+def test_a_quick_person_goes_on_before_the_line_is_there(owners_page, office, dish, listening):
+    """The count, Enter and the next name, all typed while the answer about the item is on its way.
+    Nothing is lost, and the second tap on a slow item asks for nothing new."""
+    page = owners_page
+    office.item(20, name="Tray")
+    page.goto(new_address(f"?customer={office.customer.pk}"))
+    listening(page.locator("#estimate"))
+    search = page.get_by_label("Add an item")
+    search.fill("dish")
+    found = page.locator("#found-items").get_by_role("button", name=re.compile("Chafing dish"))
+    expect(found).to_be_visible()
+    held = hold(page, "item%3A")
+    with an_ask_for(page, "item%3A"):
+        found.click()
+
+    page.keyboard.type("12")
+    found.click()
+    page.keyboard.press("Enter")
+    page.keyboard.type("tr")
+    with an_ask_for(page, "item%3A"):
+        held.pop().continue_()
+    expect(pieces_of(page, "Chafing dish")).to_have_value("12")
+    page.keyboard.type("ay")
+    held.pop().continue_()
+
+    expect(page.locator("#found-items").get_by_role("button")).to_contain_text("Tray")
+    expect(search).to_be_focused()
+    expect(search).to_have_value("tray")
+    expect(pieces_of(page, "Chafing dish")).to_have_value("12")
+    expect(total(page)).to_contain_text("12 pieces")
+
+
+def test_two_items_tapped_quickly_each_keep_their_own_count(owners_page, office, dish, listening):
+    """The answer about the first one comes while the count of the second is typed."""
+    page = owners_page
+    office.item(20, name="Serving dish")
+    page.goto(new_address(f"?customer={office.customer.pk}"))
+    listening(page.locator("#estimate"))
+    page.get_by_label("Add an item").fill("dish")
+    found = page.locator("#found-items").get_by_role("button")
+    expect(found).to_have_count(2)
+    held = hold(page, "item%3A")
+    with an_ask_for(page, "item%3A"):
+        found.filter(has_text="Chafing dish").click()
+    found.filter(has_text="Serving dish").click()
+
+    page.keyboard.type("1")
+    with an_ask_for(page, "item%3A"):
+        held.pop().continue_()
+    expect(pieces_of(page, "Chafing dish")).to_have_value("1")
+    page.keyboard.type("2")
+    held.pop().continue_()
+
+    expect(pieces_of(page, "Serving dish")).to_be_focused()
+    expect(pieces_of(page, "Serving dish")).to_have_value("12")
+    expect(pieces_of(page, "Chafing dish")).to_have_value("1")
+
+
+def test_the_count_gets_the_keyboard_also_from_the_search(owners_page, office, dish, listening):
+    """A tap can leave the keyboard in the search. The answer empties that with a new box, and the
+    next thing to type is still how many."""
+    page = owners_page
+    page.goto(new_address(f"?customer={office.customer.pk}"))
+    listening(page.locator("#estimate"))
+    search = page.get_by_label("Add an item")
+    search.fill("dish")
+    found = page.locator("#found-items").get_by_role("button", name=re.compile("Chafing dish"))
+    expect(found).to_be_visible()
+
+    found.evaluate("button => button.click()")
+
+    expect(pieces_of(page, "Chafing dish")).to_be_focused()
+    expect(search).to_have_value("")
 
 
 def test_book_now_opens_again_when_the_pieces_came_free_meanwhile(
