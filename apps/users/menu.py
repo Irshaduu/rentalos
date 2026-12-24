@@ -34,14 +34,15 @@ HOME = Row("home:home", _("Home"), "house", also=("home:day",))
 AVAILABILITY = Row("home:availability", _("Availability"), "calendar-days")
 # The customers are reached from it (docs/SCREENS.md).
 BOOKINGS = Row("bookings:bookings", _("Bookings"), "clipboard-list", also=("bookings:customers",))
+ACCOUNTS = Row("bills:accounts", _("Accounts"), "indian-rupee")
 GODOWN = Row("godown:godown", _("Godown"), "truck")
 STOCK = Row("stock:stock", _("Stock"), "package")
 OVERVIEW = Row("home:overview", _("Overview"), "chart-no-axes-column")
 
 #: The sections of each role, in their order.
 SECTIONS: dict[str, list[Row]] = {
-    Role.OWNER: [HOME, AVAILABILITY, BOOKINGS, GODOWN, STOCK, OVERVIEW],
-    Role.ACCOUNTANT: [HOME, BOOKINGS, STOCK],
+    Role.OWNER: [HOME, AVAILABILITY, BOOKINGS, ACCOUNTS, GODOWN, STOCK, OVERVIEW],
+    Role.ACCOUNTANT: [HOME, ACCOUNTS, BOOKINGS, STOCK],
     Role.OFFICE_STAFF: [HOME, AVAILABILITY, BOOKINGS, STOCK],
     # This role comes to a booking from its loads, and has no list of the bookings.
     Role.GODOWN_MANAGER: [

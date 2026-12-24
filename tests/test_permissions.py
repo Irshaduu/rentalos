@@ -16,7 +16,7 @@ from django.test import Client
 from django.urls import URLPattern, URLResolver, get_resolver, include, path, reverse
 from django.utils import timezone
 
-from apps.bills.models import WhyBillCancelled
+from apps.bills.models import Kind, WhyBillCancelled
 from apps.bills.tests.factories import FinalBillFactory, FinalBillLineFactory, PaymentFactory
 from apps.bookings.models import Status
 from apps.bookings.tests.factories import (
@@ -159,6 +159,13 @@ MATRIX: dict[str, dict] = {
     # ROLE-36 and ROLE-37.
     "bills:add_payment": row(owner=200, accountant=200, office=403, godown=403),
     "bills:correct_payment": row(owner=200, accountant=200, office=403, godown=403),
+    # ROLE-40, and its correction (ROLE-37).
+    "bills:money_to_give_back": row(owner=200, accountant=200, office=403, godown=403),
+    "bills:correct_taken": row(owner=200, accountant=200, office=403, godown=403),
+    # ROLE-49: the two pages, and the file of a month.
+    "bills:accounts": row(owner=200, accountant=200, office=403, godown=403),
+    "bills:payments": row(owner=200, accountant=200, office=403, godown=403),
+    "bills:payments_file": row(owner=200, accountant=200, office=403, godown=403),
     # ROLE-32 to ROLE-34. Opened by its address, "make_final_bill" is the bill's page.
     "bills:final_bill": row(owner=200, accountant=200, office=403, godown=403),
     "bills:make_final_bill": row(owner=200, accountant=200, office=403, godown=403),
@@ -191,13 +198,14 @@ MATRIX: dict[str, dict] = {
 #: Addresses that answer with a picture, never with a page to read or to measure.
 PHOTOS = {"stock:small_photo", "stock:big_photo"}
 PICTURES = PHOTOS | {"users:logo"}
-#: The same, with the papers as files.
+#: The same, with the papers as files, and the file for a spreadsheet.
 FILES = PICTURES | {
     "bookings:estimate_file",
     "godown:sheet_file",
     "godown:delivery_file",
     "godown:damage_file",
     "bills:bill_file",
+    "bills:payments_file",
 }
 
 
@@ -244,6 +252,19 @@ def payment_in(business=None):
     """A payment on such an estimate."""
     booking = booking_in(business)
     return PaymentFactory(branch=booking.branch, booking=booking)
+
+
+def money_that_waits_in(business=None):
+    """A cancelled booking that was paid on."""
+    booking = booking_in(business, Status.CANCELLED)
+    PaymentFactory(branch=booking.branch, booking=booking)
+    return booking
+
+
+def given_money_back_in(business=None):
+    """Money that was given back from such a booking."""
+    booking = money_that_waits_in(business)
+    return PaymentFactory(branch=booking.branch, booking=booking, kind=Kind.GIVEN_BACK)
 
 
 def missing_in(business=None):
@@ -363,6 +384,8 @@ RECORD_PAGES = (
     | {
         "bills:add_payment": booking_in,
         "bills:correct_payment": payment_in,
+        "bills:money_to_give_back": money_that_waits_in,
+        "bills:correct_taken": given_money_back_in,
         "bills:final_bill": counted_in,
         "bills:make_final_bill": counted_in,
         "bills:cancelled_bill": cancelled_bill_in,

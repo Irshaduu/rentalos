@@ -3,6 +3,7 @@ service and the answer (docs/ARCHITECTURE.md)."""
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.template.defaultfilters import floatformat
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import get_text_list
@@ -10,13 +11,25 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from apps.bills import selectors, services
-from apps.bills.forms import CorrectForm, PaymentForm, day_opened
+from apps.bills.forms import (
+    Choice,
+    CorrectForm,
+    CorrectTakenForm,
+    PaymentForm,
+    WaitingMoneyForm,
+    day_opened,
+)
+from apps.bills.models import Kind
 from apps.bookings.models import Status
 from apps.bookings.selectors import find_booking
 from apps.core.forms import point_at_the_problem, refuse
 from apps.core.htmx import render_box, whole_page_to
 from apps.core.text import tidy
 from apps.users.decorators import page
+
+#: How a page that was opened from Accounts says so. Only this word is known, so no address can
+#: lead anywhere else.
+FROM_ACCOUNTS = "?from=accounts"
 
 
 @page("bills.record_payment")
@@ -30,7 +43,7 @@ def add_payment(request, key, new_key):
         return _paid_before(request, found, before)
     if request.method == "GET" and found.status == Status.CANCELLED:
         # Cancelled meanwhile: its page says so.
-        return _to_the_booking(request, found)
+        return _leave(request, found)
     today = timezone.localdate()
     data = request.POST if request.method == "POST" else None
     form = PaymentForm(data, today=today, opened_on=day_opened(request.POST))
@@ -60,7 +73,7 @@ def add_payment(request, key, new_key):
 
 def _paid(request, found, saved):
     messages.success(request, _("Saved. %(paid)s.") % {"paid": _in_words(saved)})
-    return _to_the_booking(request, found)
+    return _leave(request, found)
 
 
 def _paid_before(request, found, before):
@@ -78,7 +91,7 @@ def _paid_before(request, found, before):
                 "one."
             ),
         )
-    return _to_the_booking(request, found)
+    return _leave(request, found)
 
 
 @page("bills.correct_payment")
@@ -120,7 +133,7 @@ def _corrected(request, found, right):
     else:
         said = _("Corrected. It counts no more, and is kept with why.")
     messages.success(request, said)
-    return _to_the_booking(request, found)
+    return _leave(request, found)
 
 
 def _corrected_before(request, wrong, new_key):
@@ -138,7 +151,133 @@ def _corrected_before(request, wrong, new_key):
     messages.warning(
         request, _("Nothing was saved. %(why)s") % {"why": services.corrected_already(wrong)}
     )
-    return _to_the_booking(request, wrong.booking)
+    return _leave(request, wrong.booking)
+
+
+# ---------------------------------------------------------------------------
+# Money to give back
+
+
+@page("bills.give_money_back")
+@require_http_methods(["GET", "POST"])
+def money_to_give_back(request, key, new_key):
+    """What happens to money that waits, all of it or a part (BILL-21, BILL-22): it is given back,
+    kept, or moved to another booking of the same customer."""
+    place = (request.business, request.branch)
+    found = find_booking(*place, key)
+    before = selectors.payments_of_form(*place, found, new_key)
+    if before:
+        return _taken_before(request, found, before)
+    waits = selectors.waits_on(*place, found)
+    if request.method == "GET" and not waits:
+        # Somebody else did it meanwhile: its page says what became of it.
+        return _leave(request, found)
+    takes = selectors.bookings_that_take_money(*place, found, timezone.now())
+    form = _waiting_form(request, found, waits, takes, opened_on=day_opened(request.POST))
+    if form.is_valid():
+        try:
+            saved = _take(request, found, new_key, form.cleaned_data)
+        except ValidationError as refused:
+            refuse(form, refused)
+        else:
+            return _taken(request, found, saved)
+    context = {
+        "form": form,
+        "booking": found,
+        "waits": waits,
+        "takes": takes,
+        "may_keep": selectors.can_be_kept(found),
+        "today": form.today,
+    }
+    return _box(request, "bills/money_to_give_back_box.html", context)
+
+
+def _waiting_form(request, found, waits, takes, *, opened_on=None):
+    return WaitingMoneyForm(
+        request.POST if request.method == "POST" else None,
+        waits=waits,
+        may_keep=selectors.can_be_kept(found),
+        takes=takes,
+        today=timezone.localdate(),
+        opened_on=opened_on,
+    )
+
+
+def _take(request, found, new_key, typed):
+    """Saves what was picked. Answers with the row that says what left this booking."""
+    asked = (request.business, request.branch, found.pk, new_key, request.user)
+    amount = typed["amount"]
+    if typed["choice"] == Choice.KEEP:
+        services.keep_money(*asked, amount=amount)
+    elif typed["choice"] == Choice.MOVE:
+        services.move_money(*asked, amount=amount, to_key=typed["to"])
+    else:
+        part = services.Part(typed["way"], amount, tidy(typed["reference"]))
+        services.give_money_back(*asked, part=part, paid_on=typed["paid_on"])
+    return selectors.payments_of_form(request.business, request.branch, found, new_key)
+
+
+def _taken(request, found, saved):
+    (row,) = saved
+    amount = f"₹{row.shown_amount}"
+    if row.kind == Kind.KEPT:
+        said = _("%(amount)s is kept, as a cancellation charge.") % {"amount": amount}
+    elif row.kind == Kind.MOVED_OUT:
+        said = _("%(amount)s is moved to booking %(number)s.")
+        said %= {"amount": amount, "number": row.moved_with.number}
+    else:
+        said = _("%(amount)s is given back, %(way)s.")
+        said %= {"amount": amount, "way": row.get_way_display()}
+    if waits := selectors.waits_on(request.business, request.branch, found):
+        still = _("%(amount)s still waits.") % {"amount": f"₹{floatformat(waits, '-2g')}"}
+        said = f"{said} {still}"
+    messages.success(request, said)
+    return _leave(request, found)
+
+
+def _taken_before(request, found, before):
+    """A form whose key is saved already, as in _paid_before()."""
+    if request.method == "POST":
+        takes = [selectors.TakesMoney(one.moved_with, None) for one in before if one.moved_with]
+        form = _waiting_form(request, found, 0, takes)
+        still_counts = not any(one.corrected_at for one in before)
+        if still_counts and form.is_valid() and form.is_saved_as(before):
+            return _taken(request, found, before)
+        messages.warning(
+            request, _("Nothing new was saved: this form was used already. Open it once more.")
+        )
+    return _leave(request, found)
+
+
+@page("bills.correct_payment")
+@require_http_methods(["GET", "POST"])
+def correct_taken(request, key, new_key):
+    """Marks money that was given back, kept or moved as wrong, with why. It waits again
+    (BILL-26)."""
+    place = (request.business, request.branch)
+    wrong = selectors.find_taken(*place, key)
+    found = wrong.booking
+    if wrong.corrected_at and wrong.corrected_key != new_key:
+        said = _("Nothing was saved. %(why)s") % {"why": services.corrected_already(wrong)}
+        messages.warning(request, said)
+        return _leave(request, found)
+    if wrong.corrected_at and request.method == "GET":
+        return _leave(request, found)
+    form = CorrectTakenForm(request.POST if request.method == "POST" else None, kind=wrong.kind)
+    if form.is_valid():
+        try:
+            services.correct_taken(*place, key, new_key, request.user, **form.cleaned_data)
+        except ValidationError as refused:
+            refuse(form, refused)
+        else:
+            messages.success(request, _("Corrected. It counts no more, and is kept with why."))
+            return _leave(request, found)
+    context = {
+        "form": form,
+        "payment": selectors.with_the_other_booking(*place, wrong),
+        "booking": found,
+    }
+    return _box(request, "bills/correct_taken_box.html", context)
 
 
 def _in_words(payments):
@@ -146,11 +285,27 @@ def _in_words(payments):
     return get_text_list([str(payment) for payment in payments], _("and"))
 
 
-def _to_the_booking(request, found):
-    return whole_page_to(request, reverse("bookings:booking", args=[found.pk]))
+def from_accounts(request):
+    """What the addresses of this page carry on when it was opened from Accounts."""
+    return FROM_ACCOUNTS if request.GET.get("from") == "accounts" else ""
+
+
+def _back(request, found):
+    """The page that a box leads back to: Accounts when it was opened from there, or the booking."""
+    if from_accounts(request) and request.user.has_perm("bills.see_accounts"):
+        return reverse("bills:accounts")
+    return reverse("bookings:booking", args=[found.pk])
+
+
+def _leave(request, found):
+    return whole_page_to(request, _back(request, found))
 
 
 def _box(request, template, context):
     form = context["form"]
     point_at_the_problem(form)
+    context |= {
+        "address": f"{request.path}{from_accounts(request)}",
+        "back": _back(request, context["booking"]),
+    }
     return render_box(request, template, context, 422 if form.errors else 200)

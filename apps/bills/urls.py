@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.bills import bill_views, views
+from apps.bills import account_views, bill_views, views
 
 app_name = "bills"
 
@@ -28,4 +28,18 @@ urlpatterns = [
         views.correct_payment,
         name="correct_payment",
     ),
+    path(
+        "bookings/<uuid:key>/money-to-give-back/<uuid:new_key>/",
+        views.money_to_give_back,
+        name="money_to_give_back",
+    ),
+    # The key of money that was given back, kept or moved.
+    path(
+        "bookings/payments/<uuid:key>/take-back/<uuid:new_key>/",
+        views.correct_taken,
+        name="correct_taken",
+    ),
+    path("accounts/", account_views.accounts, name="accounts"),
+    path("accounts/payments/", account_views.payments, name="payments"),
+    path("accounts/payments/file/", account_views.payments_file, name="payments_file"),
 ]

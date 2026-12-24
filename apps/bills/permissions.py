@@ -20,6 +20,10 @@ PERMISSIONS = {
     "cancel_final_bill": {Role.OWNER, Role.ACCOUNTANT},
     # ROLE-36
     "record_payment": {Role.OWNER, Role.ACCOUNTANT},
-    # ROLE-37
+    # ROLE-37: also what was given back, kept or moved (BILL-26).
     "correct_payment": {Role.OWNER, Role.ACCOUNTANT},
+    # ROLE-40: give it back, keep it, or move it.
+    "give_money_back": {Role.OWNER, Role.ACCOUNTANT},
+    # ROLE-49: with all payments, and the file of a month.
+    "see_accounts": {Role.OWNER, Role.ACCOUNTANT},
 }

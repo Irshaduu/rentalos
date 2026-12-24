@@ -32,7 +32,7 @@ IN_A_BOX = {"HX-Request": "true"}
 #: A record's key in an address, whose digits are no amount.
 KEY = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 MONEY_WORKERS = {Role.OWNER, Role.ACCOUNTANT}
-#: ROLE-32 to ROLE-37 and ROLE-42.
+#: ROLE-32 to ROLE-37, ROLE-40, ROLE-42 and ROLE-49.
 MONEY_WORK = {
     "save_charges",
     "give_discount",
@@ -41,6 +41,8 @@ MONEY_WORK = {
     "record_payment",
     "correct_payment",
     "cancel_final_bill",
+    "give_money_back",
+    "see_accounts",
 }
 
 pytestmark = pytest.mark.django_db
@@ -107,7 +109,7 @@ TYPED = {
 # Who may do what
 
 
-def test_role_32_to_37_and_role_42_the_owner_and_the_accountant_do_the_money_work():
+def test_role_32_to_37_40_42_and_49_the_owner_and_the_accountant_do_the_money_work():
     assert PERMISSIONS == dict.fromkeys(MONEY_WORK, MONEY_WORKERS)
 
 

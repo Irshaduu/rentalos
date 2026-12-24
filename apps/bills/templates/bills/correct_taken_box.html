@@ -1,0 +1,24 @@
+{% extends "box_page.html" %}
+{% load i18n icons %}
+{% comment %}
+Money that was given back, kept or moved, and was wrong (BILL-26): what was saved, and what was wrong. No
+right one is typed here, because the money waits again.
+{% endcomment %}
+{% block title %}{% translate "Correct it" %}{% endblock %}
+{% block page_name %}{% translate "Correct it" %}{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% translate "Correct it" as title %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}
+{% include "components/box_head.html" %}
+<form class="stack" id="correct-taken" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+  {% csrf_token %}
+  {% include "components/form_problem.html" %}
+  <dl class="pairs">
+    <div><dt>{% translate "Saved as" %}</dt><dd>{{ payment.kind_in_words }}, &#8377;{{ payment.shown_amount }}{% if payment.way %}, {{ payment.get_way_display }}{% endif %}, {{ payment.paid_on }}{% if payment.reference %}, {{ payment.reference }}{% endif %}</dd></div>
+    <div><dt>{% translate "Typed by" %}</dt><dd>{{ payment.made_by.shown_name }}, {{ payment.made_at }}</dd></div>
+  </dl>
+  {% include "bills/_why_wrong.html" with field=form.why %}
+  {% include "components/field.html" with field=form.note %}
+  <div class="notice">{% icon "info" %}<p class="notice__text">{% if payment.moved_with %}{% translate "It counts no more on either booking. The money is back where it came from." %}{% else %}{% translate "It counts no more, and the money waits again." %}{% endif %}</p></div>
+  <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Correct it" %}</button>
+</form>
+{% endpartialdef %}{% endblock %}

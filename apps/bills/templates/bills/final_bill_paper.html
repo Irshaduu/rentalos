@@ -43,7 +43,7 @@ still has something to pay.
     {% if sums.round_off %}<tr><th scope="row">{% translate "Round-off" %}</th><td class="paper__number">{% if sums.round_off < 0 %}&minus;{% endif %}{{ sums.round_off|floatformat:"2g"|cut:"-" }}</td></tr>{% endif %}
     <tr class="paper__total"><th scope="row">{% translate "Final bill" %}, &#8377;</th><td class="paper__number">{{ sums.total|floatformat:"2g" }}</td></tr>
     {% if not bill.cancelled_at %}
-      {% for payment in shown.payments %}<tr><th scope="row">{{ payment.get_kind_display }} {{ payment.paid_on }}{% if payment.way %}, {{ payment.get_way_display }}{% endif %}</th><td class="paper__number">{% if not payment.takes %}&minus;{% endif %}{{ payment.amount|floatformat:"2g" }}</td></tr>{% endfor %}
+      {% for payment in shown.payments %}<tr><th scope="row">{{ payment.kind_in_words }} {{ payment.paid_on }}{% if payment.way %}, {{ payment.get_way_display }}{% endif %}</th><td class="paper__number">{% if not payment.takes %}&minus;{% endif %}{{ payment.amount|floatformat:"2g" }}</td></tr>{% endfor %}
       <tr class="paper__total"><th scope="row">{% if shown.so_far.above %}{% translate "To give back" %}{% else %}{% translate "Balance" %}{% endif %}, &#8377;</th><td class="paper__number">{% if shown.so_far.above %}{{ shown.so_far.above|floatformat:"2g" }}{% else %}{{ shown.so_far.to_pay|floatformat:"2g" }}{% endif %}</td></tr>
     {% endif %}
   </tbody></table>

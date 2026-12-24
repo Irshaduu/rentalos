@@ -1,0 +1,7 @@
+{% load icons %}
+{% comment %}What was wrong, picked from a list. `field` is the box, and `form` its form: after some reasons there is no right payment (taken_off).{% endcomment %}
+<fieldset class="choice-field"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+  <legend class="field__label">{{ field.label }}</legend>
+  <div class="chips chips--wrap">{% for radio in field %}<label class="chips__one{% if radio.data.value in form.taken_off %} correct__taken-off{% endif %}">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}</div>
+  {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}
+</fieldset>
