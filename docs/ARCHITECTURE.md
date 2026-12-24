@@ -76,7 +76,7 @@ rentalos/
 | `bookings` | estimates, follow-ups, bookings with their event details, venues, borrowed items, and the customers' pages | step 4 |
 | `godown` | the Loading Sheet, Out, the return check, the Missing & Damage list and its bill, Recovered | step 5 |
 | `bills` | extra charges, the final bill, the discount, the round-off, payments, the balance | step 6 |
-| `home` | the pages that look across every part: Home, the details box, a day of the calendar, Availability (it shows the calendar), and the Owner's Overview. It only reads | step 4, step 8 |
+| `home` | the pages that look across every part: Home, the details box, a day of the calendar, Availability (it shows the calendar), and the Owner's Overview. It has no records and no services of its own: what saves over Home, like Mark Out, is the box of the app below it | step 4, step 8 |
 | `staff` | staff, their work on bookings, attendance, wages (Release 2) | step 9 |
 
 An app is created with its first real code: a model, a page or a shared
@@ -374,7 +374,9 @@ bookings/
   weak signal, gets the record saved first. The view looks for the key
   before it checks the form, because a repeat would fail the checks as a
   name already taken. A used key that comes with something else typed is an
-  old page brought back by Back: the page says that it was not saved. A
+  old page brought back by Back, or a second tab opened from the same link: the
+  page says that it was not saved. The form of an estimate, which is long, then
+  also comes back with everything typed in it, under a new key (BOOK-14). A
   change of a saved record, like Mark Out, has no new key: its service
   locks the record, looks at its state, and answers a repeat as done.
 - **Saving only what changed:** a form of a saved record sends, hidden, what
@@ -411,8 +413,9 @@ bookings/
 ## Decisions: where each one is
 
 The open decisions of the first plan each have their ADR now
-(`docs/adr/README.md`). Each is Proposed until it is built, and is checked
-once more then.
+(`docs/adr/README.md`). Each is Proposed until its own Status line is true, which
+for some takes more than its code, like a try on the client's phones. It is checked
+once more when it is built.
 
 | Question | Answer |
 |---|---|

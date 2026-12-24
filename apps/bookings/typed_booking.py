@@ -14,6 +14,7 @@ stand comes from look_at_items(), which counts as the check of a save does (BOOK
 
 import re
 import uuid
+from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
 from types import SimpleNamespace
@@ -27,7 +28,7 @@ from django.utils.translation import gettext_lazy
 from apps.bookings import selectors, services
 from apps.bookings.forms import BookingForm, BorrowedForm, LineForm, VenueForm
 from apps.bookings.models import BookingLine, BorrowedItem, Status, What
-from apps.bookings.services import Edit
+from apps.bookings.services import MOST_BORROWED, MOST_ITEMS, Edit
 from apps.bookings.times import usual_times, with_moved_times
 from apps.core.forms import point_at_the_problem, refuse
 from apps.core.phones import is_digits
@@ -55,11 +56,6 @@ MOVING = (What.FIRST_DAY, What.LAST_DAY, *TIMES)
 #: How many customers, venues or items show at once to pick from.
 SHOWN = 6
 
-#: The most rows one form holds (BOOK-25). Django refuses a form of more than 1,000 boxes, and
-#: everything typed would be lost with it.
-MOST_ITEMS = 300
-MOST_BORROWED = 30
-
 #: The start of the names of the boxes that add a customer or a venue in place.
 NEW_CUSTOMER, NEW_VENUE = "new_customer", "new_venue"
 
@@ -67,6 +63,8 @@ LINE = re.compile(r"line-(?P<key>[0-9a-f-]{36})-pieces")
 BORROWED = re.compile(r"borrowed-(?P<key>[0-9a-f-]{36})-(?:pieces|cost)")
 #: Any box of an item or of a borrowed item.
 ROW_BOX = re.compile(r"(?P<row>(?:line|borrowed)-[0-9a-f-]{36})-[a-z]+")
+#: The key in the name of any box of a borrowed item.
+BORROWED_KEY = re.compile(r"(?<=^borrowed-)[0-9a-f-]{36}")
 
 
 @dataclass(frozen=True)
@@ -154,7 +152,11 @@ class TypedBooking:
         self.parts = set()
         self.new_rows, self.changed_rows = set(), set()
         self.is_saving = False
-        self.times_moved = False
+        #: Whether the times had to change since the page showed them: because the event moved, or
+        #: because the filled-in loading time has passed meanwhile (BOOK-24).
+        self.times_moved = self.loading_passed = False
+        #: What this form made already, when something else is typed in it now.
+        self.made_before = None
         #: Who has a typed phone number already (CUST-2), and the venue that is saved already.
         self.phone_holder = self.venue_there = None
         self.home_left_out = False
@@ -427,6 +429,7 @@ class TypedBooking:
             return {}
         shown = {name: self._box_shown(name) for name in MOVING}
         by_hand = {name: value for name, value in typed.items() if value and value != shown[name]}
+        the_event_moved = by_hand.keys() & {"first_day", "last_day"}
         if self.is_new:
             times = self._new_times(typed, shown, by_hand)
         elif not all(shown.values()):
@@ -434,14 +437,16 @@ class TypedBooking:
             return {}
         else:
             times = with_moved_times(SimpleNamespace(**shown), by_hand)
-        the_event_moved = by_hand.keys() & {"first_day", "last_day"}
-        return {
+        moved = {
             name: _as_sent(self.form[name], times[name])
             for name in MOVING
             # A box that somebody emptied stays empty, until the event moves.
             if times.get(name, typed[name]) != typed[name]
             and (typed[name] or the_event_moved or not shown[name])
         }
+        if What.LOADING in moved and not the_event_moved:
+            self.loading_passed = True
+        return moved
 
     def _box_shown(self, name):
         try:
@@ -581,9 +586,13 @@ class TypedBooking:
         self.parts.add("who")
         form = CustomerForm(self.data, prefix=NEW_CUSTOMER)
         if form.is_valid():
+            typed = form.cleaned_data
             key = key_of(self.data.get("customer_key")) or uuid.uuid7()
             try:
-                customer, _now = add_customer(self.business, key, **form.cleaned_data)
+                customer, is_new = add_customer(self.business, key, **typed)
+                if not is_new and not _holds(customer, typed):
+                    # An old page brought back by Back, with somebody else typed on it.
+                    customer, _now = add_customer(self.business, uuid.uuid7(), **typed)
             except ValidationError as refused:
                 refuse(form, refused)
                 self.phone_holder = getattr(refused, "customer", None)
@@ -633,15 +642,16 @@ class TypedBooking:
         if form.is_valid() and form.cleaned_data["is_home"] and self.customer is None:
             form.add_error("is_home", _("Pick the customer first."))
         if form.is_valid():
-            typed = form.cleaned_data
+            typed = {
+                "name": form.cleaned_data["name"],
+                "town": form.cleaned_data["town"],
+                "customer": self.customer if form.cleaned_data["is_home"] else None,
+            }
+            key = key_of(self.data.get("venue_key")) or uuid.uuid7()
             try:
-                venue, _now = services.add_venue(
-                    self.business,
-                    key_of(self.data.get("venue_key")) or uuid.uuid7(),
-                    name=typed["name"],
-                    town=typed["town"],
-                    customer=self.customer if typed["is_home"] else None,
-                )
+                venue, is_new = services.add_venue(self.business, key, **typed)
+                if not is_new and not _holds(venue, typed):
+                    venue, _now = services.add_venue(self.business, uuid.uuid7(), **typed)
             except ValidationError as refused:
                 refuse(form, refused)
                 self.venue_there = getattr(refused, "venue", None)
@@ -672,7 +682,7 @@ class TypedBooking:
         if key in there and (there[key].pieces or there[key].pieces_out):
             return
         if key not in there and len(there) >= MOST_ITEMS:
-            self.items_problem = _("One estimate holds at most 300 items.")
+            self.items_problem = services.TOO_MANY_ITEMS
             return
         (self.changed_rows if key in there else self.new_rows).add(key)
         opened_with = self.data.get(f"initial-line-{key}-pieces", "0")
@@ -695,7 +705,7 @@ class TypedBooking:
             return False
         if len(self.borrowed) >= MOST_BORROWED:
             self.parts.add("items")
-            self.items_problem = _("One estimate holds at most 30 borrowed items.")
+            self.items_problem = services.TOO_MANY_BORROWED
             return False
         key = uuid.uuid7()
         self.data |= _new_borrowed_boxes(key, boxes or {"pieces": 1})
@@ -723,12 +733,23 @@ class TypedBooking:
             self._close_new_venue()
         self._save_venue()
         self._read()
+        day = self.form.cleaned_data.get("first_day")
+        if day and (self.is_new or "first_day" in self.form.changed_data):
+            # The save looks at it too. Said here, it comes together with what is missing.
+            if why := services.why_not_on(day, self.now):
+                self.form.add_error("first_day", why)
         if "first_day" in self.form.errors:
             # They are filled in from the event's date, so only that one is asked for.
             for name in ("last_day", *TIMES):
                 if not self.data.get(name):
                     self.form.errors.pop(name, None)
-        if self.times_moved:
+        elif self.loading_passed:
+            said = _(
+                "The loading time has passed, so a new one is filled in. Look at the times, then "
+                "save again."
+            )
+            self.form.add_error(None, said)
+        elif self.times_moved:
             self.form.add_error(
                 None, _("The times moved with the event. Look at them, then save again.")
             )
@@ -749,11 +770,24 @@ class TypedBooking:
             "borrowed": {one.key: one.form.cleaned_data for one in self.borrowed if one.pieces},
         }
 
+    def begin_a_new_one(self, made_before):
+        """Makes this the form of another estimate, with everything that is typed in it, because it
+        made one already (BOOK-14). What is borrowed belongs to that one, so it gets new keys."""
+        self.made_before = made_before
+        new_keys = defaultdict(lambda: str(uuid.uuid7()))
+        self.data = {
+            BORROWED_KEY.sub(lambda found: new_keys[found.group()], name): value
+            for name, value in self.data.items()
+        }
+        self._read()
+
     def is_saved_as(self, booking):
         """Whether this is the form that made this booking, sent again (BOOK-14)."""
+        # On a copy, and it saves nothing: a customer or a venue that is typed in place is taken
+        # back, and still stands typed on this one.
+        same_boxes = TypedBooking(self.business, self.branch, self.data, now=self.now)
         with transaction.atomic():
-            # Looking saves nothing: a customer or a venue that is typed in place is taken back.
-            is_same = self._is_saved_as(booking)
+            is_same = same_boxes._is_saved_as(booking)
             transaction.set_rollback(True)
         return is_same
 
@@ -765,14 +799,10 @@ class TypedBooking:
         lines = selectors.lines_of(self.business, self.branch, [booking])
         there = selectors.borrowed_of(self.business, self.branch, booking)
         return (
-            all(_same(value, getattr(booking, name)) for name, value in typed.items())
+            _holds(booking, typed)
             and pieces == {line.item_id: line.pieces for line in lines}
             and borrowed.keys() == {one.pk for one in there}
-            and all(
-                _same(value, getattr(one, name))
-                for one in there
-                for name, value in borrowed[one.pk].items()
-            )
+            and all(_holds(one, borrowed[one.pk]) for one in there)
         )
 
     def to_change(self):
@@ -1046,5 +1076,9 @@ def key_of(text):
         return None
 
 
-def _same(typed, saved):
-    return (tidy(typed) if isinstance(typed, str) else typed) == saved
+def _holds(record, typed):
+    """Whether a saved record holds just what is typed in these boxes."""
+    return all(
+        (tidy(value) if isinstance(value, str) else value) == getattr(record, name)
+        for name, value in typed.items()
+    )

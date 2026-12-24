@@ -426,3 +426,97 @@ def test_with_no_script_an_estimate_is_made_and_changed(plain_page, office, dish
     expect(page.get_by_text("Saved. What changed is kept")).to_be_visible()
     made = bookings_of(office).get()
     assert (made.event, office.lines(made)) == ("Reception", {"Chafing dish": 5})
+
+
+def test_two_tabs_from_one_page_lose_nothing(owners_page, office, dish, event_day, listening):
+    """Both tabs were opened with one link, so they have one key."""
+    first = owners_page
+    second = first.context.new_page()
+    address = new_address(f"?customer={office.customer.pk}")
+    for page, event in ((first, "Wedding"), (second, "Nikah")):
+        page.goto(address)
+        listening(page.locator("#estimate"))
+        page.get_by_label("What is it").fill(event)
+        page.get_by_label("Event date").fill(is_one_line(event_day))
+        add_item(page, "Chafing dish", 4)
+        expect(total(page)).to_contain_text("₹720")
+    first.get_by_role("button", name="Save estimate").click()
+    expect(first.get_by_text("Saved. It is estimate 1001")).to_be_visible()
+
+    second.get_by_role("button", name="Save estimate").click()
+    said = second.get_by_text(f"This page made number 1001 already, for {office.customer.name}.")
+    expect(said).to_be_in_viewport()
+    expect(second.get_by_label("What is it")).to_have_value("Nikah")
+    # The address went along, so this page never opens the other estimate.
+    expect(second).not_to_have_url(re.compile(address.split("?")[0]))
+    expect(second).to_have_url(re.compile("/bookings/new/"))
+    listening(second.locator("#estimate"))
+    pieces_of(second, "Chafing dish").fill("5")
+    expect(total(second)).to_contain_text("₹900")
+    second.get_by_role("button", name="Save estimate").click()
+
+    expect(second.get_by_text("Saved. It is estimate 1002")).to_be_visible()
+    made = bookings_of(office).order_by("number")
+    assert [(one.event, office.lines(one)) for one in made] == [
+        ("Wedding", {"Chafing dish": 4}),
+        ("Nikah", {"Chafing dish": 5}),
+    ]
+
+
+def test_a_count_typed_before_its_line_is_there_keeps_every_digit(
+    owners_page, office, dish, listening
+):
+    """On a slow connection the line of a tapped item comes while its count is typed."""
+    page = owners_page
+    page.goto(new_address(f"?customer={office.customer.pk}"))
+    listening(page.locator("#estimate"))
+    page.get_by_label("Add an item").fill("dish")
+    found = page.locator("#found-items").get_by_role("button", name=re.compile("Chafing dish"))
+    expect(found).to_be_visible()
+    held = []
+    page.route(
+        "**/bookings/new/**",
+        lambda route: (
+            held.append(route)
+            if "item%3A" in (route.request.post_data or "")
+            else route.continue_()
+        ),
+    )
+    with page.expect_request(lambda request: "item%3A" in (request.post_data or "")):
+        found.click()
+
+    page.keyboard.type("12")
+    held.pop().continue_()
+    box = pieces_of(page, "Chafing dish")
+    expect(box).to_be_focused()
+    expect(box).to_have_value("12")
+    page.keyboard.type("3")
+    expect(box).to_have_value("123")
+    # The server counted what was typed, too.
+    expect(total(page)).to_contain_text("123 pieces")
+
+    # Later the same box is typed over, as ever.
+    page.get_by_label("Note, if any").focus()
+    box.focus()
+    page.keyboard.type("4")
+    expect(box).to_have_value("4")
+
+
+def test_book_now_opens_again_when_the_pieces_came_free_meanwhile(
+    owners_page, office, dish, event_day, listening
+):
+    page = owners_page
+    other = office.booked({dish: 7}, first_day=event_day, now=None)
+    page.goto(new_address(f"?customer={office.customer.pk}&day={is_one_line(event_day)}"))
+    listening(page.locator("#estimate"))
+    add_item(page, "Chafing dish", 8)
+    expect(page.get_by_text("5 short.")).to_be_visible()
+    book = page.get_by_role("button", name="Book now")
+    expect(book).to_be_disabled()
+
+    office.cancel(other, now=None)
+    page.locator("#item-lines").get_by_role("button", name="Look again").click()
+
+    expect(book).to_be_enabled()
+    expect(page.get_by_text("5 short.")).to_have_count(0)
+    expect(pieces_of(page, "Chafing dish")).to_have_value("8")

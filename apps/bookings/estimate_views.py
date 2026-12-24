@@ -6,6 +6,7 @@ send with no `do` saves. htmx gets only what changed (`answer` in estimate_form.
 script the same button loads the page again. What the boxes mean: typed_booking.py.
 """
 
+import uuid
 from datetime import timedelta
 
 from django.contrib import messages
@@ -24,6 +25,7 @@ from apps.bookings.typed_booking import NEW_CUSTOMER, USUAL_EVENTS, TypedBooking
 from apps.bookings.views import (
     EDIT_BOOKING,
     SAVE_ESTIMATE,
+    drop_unread_notices,
     it_is_booked,
     may_edit,
     to_the_booking,
@@ -124,9 +126,19 @@ def _made(request, made, booked):
 
 def _made_before(request, typed, saved, booked):
     """A form whose key is saved already. The same boxes are the same tap sent twice, and get the
-    same answer (BOOK-14). Anything else is an old page brought back by Back, which saved
-    nothing."""
-    if typed.is_saved_as(saved) and booked == (saved.status == Status.BOOKED):
+    same answer (BOOK-14). Anything else is another estimate, typed on a page that was used already:
+    a second tab with the same address, or an old page brought back by Back. That form comes back
+    with everything typed in it, and its next save makes a new one."""
+    is_the_same = typed.is_saved_as(saved)
+    drop_unread_notices(request)
+    if not is_the_same:
+        typed.begin_a_new_one(saved)
+        address = reverse("bookings:new_estimate", args=[uuid.uuid7()])
+        answer = _show_refused(request, typed, address)
+        if asks_for_a_part(request):
+            answer["HX-Replace-Url"] = address
+        return answer
+    if booked == (saved.status == Status.BOOKED):
         return _made(request, saved, booked)
     said = _(
         "Nothing new was saved: this form already made number %(number)s. This is how it is now."

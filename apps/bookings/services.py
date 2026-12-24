@@ -91,6 +91,16 @@ MAY_CHANGE = {
 #: can be lowered until they leave (GODOWN-11).
 TAKES_PIECES = (Status.ESTIMATE, Status.BOOKED, Status.OUT)
 
+#: The most rows one booking holds (BOOK-25). Django refuses a form of more than 1,000 boxes, and
+#: everything typed on it would be lost.
+MOST_ITEMS = 300
+MOST_BORROWED = 30
+TOO_MANY_ITEMS = gettext_lazy("One estimate holds at most 300 items.")
+TOO_MANY_BORROWED = gettext_lazy("One estimate holds at most 30 borrowed items.")
+
+DAY_PASSED = gettext_lazy("This day has passed.")
+TOO_FAR_AHEAD = gettext_lazy("This is more than two years ahead.")
+
 #: When the first call about an estimate is, and how near an event brings it forward (FOLLOW-1).
 FIRST_CALL = timedelta(days=2)
 A_NEAR_EVENT = timedelta(days=7)
@@ -174,6 +184,7 @@ def make_estimate(
         return saved, False
     pieces = {item: count for item, count in pieces.items() if count}
     borrowed = {one: boxes for one, boxes in (borrowed or {}).items() if boxes["pieces"]}
+    _refuse_too_many(len(pieces), len(borrowed))
     items = lock_items(business, pieces)
     now = now or timezone.now()
     counter.last_number += 1
@@ -188,7 +199,7 @@ def make_estimate(
         customer=customer,
         **_cleaned(typed),
     )
-    _check(booking, now, is_new=True, has_pieces=bool(pieces or borrowed))
+    _check(booking, now, is_new=True, day_is_new=True, has_pieces=bool(pieces or borrowed))
     booking, _saved_now = save_once(booking)
 
     lines = [
@@ -254,23 +265,42 @@ def _cleaned_borrowed(boxes):
     return {box: tidy(value) if box in words else value for box, value in boxes.items()}
 
 
-def _check(booking, now, *, is_new, has_pieces):
-    """Everything a booking must be before it is saved, but for its pieces. Every reason to refuse
-    comes at once, each beside its box."""
-    problems = defaultdict(list)
+def _refuse_too_many(items, borrowed):
+    """The form of an estimate must never be too long to send (BOOK-25). The button that adds one
+    says it too, but two people can each add the last one."""
+    problems = [TOO_MANY_ITEMS] if items > MOST_ITEMS else []
+    if borrowed > MOST_BORROWED:
+        problems.append(TOO_MANY_BORROWED)
+    if problems:
+        raise ValidationError(problems)
+
+
+def why_not_on(day, now):
+    """Why an estimate cannot be made for this day, or moved to it (BOOK-3). Empty when it can."""
     today = timezone.localdate(now)
-    last = today + timedelta(days=DAYS_AHEAD)
-    if is_new and booking.first_day < today:
-        problems["first_day"].append(_("This day has passed."))
+    if day < today:
+        return DAY_PASSED
+    return TOO_FAR_AHEAD if day > _last_day(now) else ""
+
+
+def _last_day(now):
+    return timezone.localdate(now) + timedelta(days=DAYS_AHEAD)
+
+
+def _check(booking, now, *, is_new, has_pieces, day_is_new=False):
+    """Everything a booking must be before it is saved, but for its pieces. Every reason to refuse
+    comes at once, each beside its box. `day_is_new` says that its first day is typed with this
+    save: a saved one stays on its day once that has passed, and is never moved to such a day."""
+    problems = defaultdict(list)
+    last = _last_day(now)
     if is_new and booking.loading_at < whole_minute(now):
         problems["loading_at"].append(_("This time has passed."))
-    too_far = _("This is more than two years ahead.")
-    if booking.first_day > last:
-        problems["first_day"].append(too_far)
+    if day_is_new and (why := why_not_on(booking.first_day, now)):
+        problems["first_day"].append(why)
     elif booking.last_day > last:
-        problems["last_day"].append(too_far)
+        problems["last_day"].append(TOO_FAR_AHEAD)
     elif timezone.localdate(booking.back_at) > last:
-        problems["back_at"].append(too_far)
+        problems["back_at"].append(TOO_FAR_AHEAD)
     if booking.venue_id and not _may_be_at(booking):
         problems["venue"].append(_("This is the home of another customer."))
     if not has_pieces:
@@ -337,7 +367,7 @@ def make_it_a_booking(business, branch, key, by, *, now=None):
     lock_items(business, _lines_of(booking))
     now = now or timezone.now()
     if booking.date_has_passed(now):
-        raise ValidationError({"first_day": _("This day has passed.")})
+        raise ValidationError({"first_day": DAY_PASSED})
     booking.status = Status.BOOKED
     # From now on it needs its venue.
     _check(booking, now, is_new=False, has_pieces=True)
@@ -474,6 +504,11 @@ def change_booking(
         kept.add(booking, box, before[box], getattr(booking, box))
     asks_for = _change_lines(booking, lines, items, pieces, kept)
     there = _change_borrowed(booking, borrowed, kept)
+    if asks_for or borrowed:
+        # Not when nothing is added, so one that has too many can still be changed.
+        _refuse_too_many(
+            *(sum(bool(row.pieces) for row in rows) for rows in (lines.values(), there))
+        )
 
     if left_mark is not None and any(row.what == What.PIECES for row in kept.rows):
         # After the changes: the same form sent twice changes nothing, so it is never refused.
@@ -481,7 +516,8 @@ def change_booking(
             raise LeftMeanwhile
 
     has_pieces = any(line.pieces for line in lines.values()) or any(one.pieces for one in there)
-    _check(booking, now, is_new=False, has_pieces=has_pieces)
+    day_is_new = What.FIRST_DAY in changed
+    _check(booking, now, is_new=False, day_is_new=day_is_new, has_pieces=has_pieces)
     if changed:
         booking.save(update_fields=changed)
     kept.save()
@@ -838,7 +874,7 @@ def call_again(business, branch, key, follow_up_key, by, *, call_on, said="", no
         no_call = _("It is %(status)s now, so there is no call to make.")
         raise ValidationError(no_call % {"status": booking.get_status_display()})
     if call_on < timezone.localdate(now):
-        raise ValidationError({"call_on": _("This day has passed.")})
+        raise ValidationError({"call_on": DAY_PASSED})
     if call_on > booking.first_day:
         raise ValidationError({"call_on": _("Pick a day before the event, or its day.")})
     _close_call(booking, by, now, said=tidy(said))

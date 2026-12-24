@@ -142,6 +142,12 @@ def to_the_booking(request, saved):
     return whole_page_to(request, reverse("bookings:booking", args=[saved.pk]))
 
 
+def drop_unread_notices(request):
+    """Drops what an earlier answer said when it never came, on a weak signal. The same form sent
+    again says it once more, and anything else would read as if it were about this send."""
+    list(messages.get_messages(request))
+
+
 def warn_left_short(request, booking, now, *, before):
     """Names the bookings that this save left short (AVAIL-15). It is said after the save, because
     what is true is never refused. `before` is what short_beside() said before it."""
@@ -172,7 +178,7 @@ def book(request, key):
     if request.method == "GET":
         return _booking_page(request, key)
     try:
-        made, _done_now = services.make_it_a_booking(
+        made, done_now = services.make_it_a_booking(
             request.business, request.branch, key, request.user
         )
     except services.PiecesShort:
@@ -181,6 +187,8 @@ def book(request, key):
         why = " ".join(refused.messages)
         messages.error(request, _("It was not booked. %(why)s") % {"why": why})
     else:
+        if not done_now:
+            drop_unread_notices(request)
         # From an old page it may be Out by now. Then its page says so itself.
         if made.status == Status.BOOKED:
             messages.success(request, it_is_booked(made))

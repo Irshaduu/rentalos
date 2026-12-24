@@ -444,6 +444,15 @@ def test_a_booking_in_every_state(page, sign_in, owner, business, measured):
     page.goto(f"{availability}?q=" + "nothingwiththisname" * 5)
     expect(page.get_by_role("heading", name="Nothing matched")).to_be_visible()
     measured("Availability with nothing found")
+    # Due back a minute ago and not counted yet, and the next booking leaves now.
+    plate = office.item(15000, name=f"{long}s")
+    moment = timezone.now().replace(second=0, microsecond=0)
+    minute_ago, tomorrow = moment - timedelta(minutes=1), moment + timedelta(days=1)
+    office.out({plate: 12000}, day(-2), minute_ago, customer=customer)
+    office.trip({plate: 15000}, moment, tomorrow, now=day(-1), customer=customer)
+    page.goto(availability)
+    expect(page.get_by_text("Waits for 12,000, due back earlier today")).to_be_visible()
+    measured("Availability with pieces that were due back earlier today")
     page.goto(reverse("stock:item", args=[dish.pk]))
     expect(page.get_by_text("Not marked Out")).to_be_visible()
     measured("an item with a late load")
@@ -676,6 +685,15 @@ def test_the_estimate_form_in_every_state(page, sign_in, owner, business, measur
     page.locator(".tabbar").get_by_role("link", name="Availability").click()
     expect(page.locator("#leave-card")).to_be_visible()
     measured("the question before a half typed form is left")
+
+    # Another tab saved the form with this address meanwhile.
+    key = uuid.uuid7()
+    page.goto(reverse("bookings:new_estimate", args=[key]))
+    office.make({dish: 1}, key=key, first_day=day, now=None, customer=holder)
+    form.get_by_label("What is it").fill("Wedding")
+    form.get_by_role("button", name="Save estimate").click()
+    expect(form.get_by_text("This page made number")).to_be_visible()
+    measured("the estimate form that made one already")
 
     none_of(measured.problems)
 
