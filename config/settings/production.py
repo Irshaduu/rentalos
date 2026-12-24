@@ -7,6 +7,7 @@ render.yaml names them all. The image sets these settings itself (Dockerfile).
 import sys
 
 from config.env import env
+from config.errors import start_telling
 from config.logs import write_uncaught
 
 from .base import *  # noqa: F403
@@ -92,6 +93,15 @@ LOGGING = {
     },
 }
 
+# Where errors are told (ADR-0027), and under which name, so that nobody takes staging for the real
+# one. With no address nothing starts, and nothing is sent.
+SENTRY_DSN = env("SENTRY_DSN", default="")
+SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT") if SENTRY_DSN else ""
+
 # A command that fails, like migrate before a release, does not go through the log above. This comes
-# last, so a setting that is missing still says its name.
+# after every setting, so one that is missing still says its name.
 sys.excepthook = write_uncaught
+
+if SENTRY_DSN:
+    # The host says by itself which commit runs.
+    start_telling(SENTRY_DSN, SENTRY_ENVIRONMENT, env("RENDER_GIT_COMMIT", default="") or None)

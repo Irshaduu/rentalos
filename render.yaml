@@ -18,6 +18,9 @@
 #                                every person is signed out. It goes 30 days later (ADR-0019).
 #   DJANGO_ADMIN                 "on" opens the admin's page, for an emergency (SIGN-35).
 #
+# RENDER_GIT_COMMIT is set by the host itself. An error report names it, so it is known which version
+# broke.
+#
 # A setting that the app needs to start gets its line under every service. CI runs each command
 # below in the image with exactly these variables (tests/image/try_image.py).
 
@@ -62,9 +65,11 @@ services:
         sync: false
       - key: DEFAULT_FROM_EMAIL
         sync: false
-      # Where errors are told (ADR-0027).
+      # Where errors are told, and which server says it (ADR-0027). Both servers may use one address.
       - key: SENTRY_DSN
         sync: false
+      - key: SENTRY_ENVIRONMENT
+        value: production
 
   # Takes the ended sessions out of the real database (ADR-0019), every night at 02:30 in India. The
   # host reads the time in UTC. It follows main, not the release: the one table it touches is
@@ -134,6 +139,8 @@ services:
         sync: false
       - key: SENTRY_DSN
         sync: false
+      - key: SENTRY_ENVIRONMENT
+        value: staging
 
 # The region, the version, the name and the user of a database can never be changed. A disk can grow,
 # and never shrink.
