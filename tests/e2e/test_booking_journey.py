@@ -5,7 +5,6 @@ docs/rules/availability.md)."""
 import re
 import uuid
 from datetime import timedelta
-from decimal import Decimal
 
 import pytest
 from django.urls import reverse
@@ -13,22 +12,11 @@ from django.utils import timezone
 from playwright.sync_api import expect
 
 from apps.bookings.models import Booking, Status
-from apps.bookings.tests.conftest import Office
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
 
 PHONE = {"width": 375, "height": 812}
 A_WEEK = timedelta(days=7)
-
-
-@pytest.fixture
-def office(owner):
-    return Office(branch=owner.branch)
-
-
-@pytest.fixture
-def dish(office):
-    return office.item(10, name="Chafing dish", rent=Decimal("180.00"))
 
 
 @pytest.fixture

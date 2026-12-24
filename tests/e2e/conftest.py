@@ -8,6 +8,7 @@ emptied after each test, which is slow: a few tests, each with a whole story.
 import contextlib
 import os
 import time
+from decimal import Decimal
 
 import pytest
 from django.conf import settings
@@ -16,6 +17,7 @@ from django.test import Client
 from playwright.sync_api import Error as BrowserError
 from playwright.sync_api import expect
 
+from apps.bookings.tests.conftest import Office
 from apps.businesses.tests.factories import BusinessFactory
 from apps.users.tests.factories import MembershipFactory
 
@@ -74,6 +76,17 @@ def business():
 def owner(business):
     """The membership of the business's Owner."""
     return MembershipFactory(owner=True, business=business, user__first_name="Anjali")
+
+
+@pytest.fixture
+def office(owner):
+    """Makes items and bookings in the Owner's branch."""
+    return Office(branch=owner.branch)
+
+
+@pytest.fixture
+def dish(office):
+    return office.item(10, name="Chafing dish", rent=Decimal("180.00"))
 
 
 @pytest.fixture

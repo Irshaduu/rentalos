@@ -13,21 +13,10 @@ from playwright.sync_api import expect
 
 from apps.bookings.models import Booking, Status
 from apps.bookings.selectors import borrowed_of
-from apps.bookings.tests.conftest import Office
 from apps.customers.models import Customer
 from apps.customers.tests.factories import CustomerFactory
 
 DAY = timedelta(days=1)
-
-
-@pytest.fixture
-def office(owner):
-    return Office(branch=owner.branch)
-
-
-@pytest.fixture
-def dish(office):
-    return office.item(10, name="Chafing dish", rent=Decimal("180.00"))
 
 
 @pytest.fixture
