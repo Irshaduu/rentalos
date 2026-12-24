@@ -1,0 +1,20 @@
+{% extends "app.html" %}
+{% load i18n static icons %}
+{% comment %}
+A paper on the screen (docs/DESIGN.md, The screens): its name, the ways it leaves, then the paper as it
+prints. The paper's own template, `paper`, is the one its PDF is made from (templates/paper.html), so
+the two never differ (PAPER-1). `pdf_address` gives the PDF, and `file_name` is its name.
+{% endcomment %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/paper.css' %}">{% endblock %}
+{% block page_js %}
+  {% comment %}Before the page first shows, so its buttons never change under a finger.{% endcomment %}
+  <script src="{% static 'js/paper.js' %}" type="module" blocking="render"></script>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head__titles"><h1>{% block paper_name %}{% endblock %}</h1><p class="page-head__sub">{% block paper_about %}{% endblock %}</p></div>
+  <div class="page-head__actions">{% block paper_buttons %}{% include "components/paper_buttons.html" %}{% endblock %}</div>
+</div>
+{% block before_paper %}{% endblock %}
+<div class="paper-frame" role="region" tabindex="0" aria-label="{% translate 'The paper, as it prints' %}">{% include paper %}</div>
+{% endblock %}
