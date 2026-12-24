@@ -4,8 +4,8 @@ Runs an event equipment rental business: stock, what is available on every
 date, estimates and bookings, the godown's loading and return, final bills
 and payments.
 
-> **Status: Release 1 is being built in four stages: stages 1 and 2 are
-> built, and stage 3 has begun.**
+> **Status: Release 1 is being built in four stages: stages 1 to 3 are
+> built, and stage 4 has begun.**
 > Tools, code checks, CI, the safe Django base, the business base, the page
 > base (the design system, its lab and the state pages), signing in, the four
 > roles, the Users screen, the business details for the papers,
