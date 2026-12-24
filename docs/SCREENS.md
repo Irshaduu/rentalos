@@ -42,7 +42,7 @@ role's menu comes from this list. Who may do what on a screen:
 - Customers are reached from Bookings and from a booking, not from the
   menu. Their pages light the row of Bookings.
 - The Godown Manager comes to a booking from an item, from Home and from the
-  Godown. Until those are built, no row is lit there.
+  Godown, and has no list of them. So a booking lights their row of Godown.
 - Until Home is built (step 4), signing in opens the first part that is
   live.
 
@@ -79,7 +79,7 @@ role's menu comes from this list. Who may do what on a screen:
 | Delivery list | Owner, Godown Manager | The items sent, to print or share for the customer (`docs/MODULES.md`, point 4) | 5 |
 | Mark Out box | Owner, Godown Manager | Out in one step, or with what was really loaded | 5 |
 | New time back box | Owner, Office Staff, Godown Manager | A new expected back time for a load that is Out | 5 |
-| Undo Out card | Owner, Godown Manager | Asks before a wrong Mark Out is undone | 5 |
+| Undo Out box | Owner, Godown Manager | Asks before a wrong Mark Out is undone | 5 |
 | Return check | Owner, Godown Manager | The count, in the Loading Sheet's order | 5 |
 | Came back box | Owner, Godown Manager | Missing pieces that came back, whole or broken; and undo it | 5 |
 | Given back box | Owner, Godown Manager | How many borrowed pieces went back to their owner | 5 |

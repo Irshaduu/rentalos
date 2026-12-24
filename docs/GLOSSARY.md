@@ -74,7 +74,9 @@ the code (models, functions, files, addresses) and in the docs.
 |---|---|---|---|
 | Delivery and setup | | | Items leaving the godown, and the team arranging them at the venue |
 | Loading Sheet | `loading_sheet` | printout, challan | The printed list for one booking: ticked while loading, carried to the site, checked on return |
-| Out | | dispatched | A booking whose items have left the godown. The Godown Manager marks it in one step |
+| Out | `Out` | dispatched | A booking whose items have left the godown. The Godown Manager marks it in one step. In code, the row of one load that left |
+| Mark Out | `mark_out` | dispatch | Saying that a load left, with what was really loaded. Undo Out takes a wrong one back |
+| New time back | `give_time_back` | | A new expected back time for a load that is Out |
 | Late | | overdue | A load from the day after it was due: not marked Out, or not counted. One that is Out shows Not back yet; one still Booked shows Not marked Out |
 | Not marked Out | | | A booking still Booked from the day after its loading. Shown in red |
 | Date passed | | expired | An estimate whose event has begun on an earlier day. It can be booked no more |

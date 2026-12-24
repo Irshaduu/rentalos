@@ -189,13 +189,19 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   service skips the ones it does not need. Customers are locked with
   `lock_customers()` (`apps/customers/services.py`). A new service gets its line
   in `test_avail_16_every_service_takes_its_locks_in_one_order`
-  (`apps/bookings/tests/test_at_once.py`).
+  (`apps/bookings/tests/test_at_once.py`), or in the same test of its own app,
+  as in `apps/godown/tests/test_at_once.py`.
 - **One place decides whether a booking may take its pieces:**
   `_refuse_if_short()` (`apps/bookings/services.py`). Every service that books,
   or asks for more, saves, and then goes through it inside its transaction. How
   short a trip is, is counted in one place too, `look_at_trip()`
   (`apps/stock/availability.py`): a page asks `look_at_bookings()` or
   `look_at_items()` (`apps/bookings/selectors.py`), and never adds up by itself.
+- **What left the godown is written in one save, in two places:** the load as a
+  row in `godown`, and the pieces that are out on the line in `bookings`
+  (`lines_leave()` and `lines_never_left()`, `apps/bookings/services.py`). Only
+  `mark_out()` and `undo_out()` call them. A test runs stories by chance and
+  holds that the lines, the loads that count and what is held agree.
 - **A service that looks at the clock takes `now=None`,** and with none it reads
   the clock after its lock. So a save that waited decides with the time it is
   then, and a test or the demo can give any moment.

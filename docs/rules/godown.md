@@ -12,8 +12,8 @@ Out, the return check, the missing and broken pieces. Built in stage 3
 ## The timetable
 
 - **GODOWN-1** The Godown page is a timetable: what is late first, then each
-  day for the next 8 days, its loads in the order of the clock, going out
-  and coming back.
+  of the 8 days from today on, its loads in the order of the clock, going out
+  and coming back. A day with no load is left out, except today and tomorrow.
 - **GODOWN-2** A load is late from the day after it was due: a booking not
   marked Out, or not counted (Not back yet). On its own day it stays in that
   day's list.
@@ -38,7 +38,9 @@ Out, the return check, the missing and broken pieces. Built in stage 3
 - **GODOWN-7** A line that loaded fewer or more pieces is put right in the
   same box, down to 0. The booking keeps the loaded count, and the customer
   pays for that; pieces sent as spares are taken off with the discount. The
-  change is kept (BOOK-17), and a booking it leaves short is named.
+  change is kept (BOOK-17), and a booking it leaves short is named. A load of
+  no piece at all is no load. When the booking changed after the box was
+  opened, nothing is saved, and the box shows the load as it is now.
 - **GODOWN-8** Mark Out is never refused because of the count: the truck is
   real. When the system has fewer pieces in the godown than were loaded, it
   says so and asks for a stock count.

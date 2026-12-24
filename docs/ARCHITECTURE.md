@@ -295,6 +295,7 @@ bookings/
 |---|---|
 | a database table | `models.py` |
 | anything that creates, changes or cancels data | `services.py` |
+| what an upper app adds to a booking's page | `cards.py` |
 | a query for a list, a total or availability | `selectors.py` |
 | a check on what a person typed | `forms.py` |
 | the handling of a page request | `views.py`, kept thin |
