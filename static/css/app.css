@@ -447,6 +447,11 @@
     min-width: 0;
   }
 
+  /* With nothing to say it takes no row of its own on a phone */
+  .actionbar__grow:empty {
+    display: none;
+  }
+
   /* Its buttons share one row on a phone */
   .actionbar__buttons {
     display: flex;
@@ -461,6 +466,11 @@
   }
 
   @media (min-width: 600px) {
+    /* Still there, so the buttons stay on the right */
+    .actionbar__grow:empty {
+      display: block;
+    }
+
     .actionbar__buttons {
       flex: none;
     }

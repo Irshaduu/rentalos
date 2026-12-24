@@ -12,6 +12,8 @@ from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import expect
 
+from apps.bookings.models import Status
+from apps.bookings.tests.factories import move_to
 from apps.customers.tests.factories import CustomerFactory
 from apps.godown.tests.conftest import Yard
 from apps.users.models import Role
@@ -202,3 +204,24 @@ def test_with_no_script_a_booking_that_is_out_gets_more_pieces_and_a_new_time_ba
     expect(page.get_by_text("2 pieces wait for a second trip.")).to_have_count(2)
     back = timezone.localtime(yard.saved(left).back_at)
     assert (back.date(), back.hour) == (timezone.localdate() + 4 * DAY, 9)
+
+
+def test_the_save_bar_has_no_empty_line_when_there_is_no_total(page_of, left):
+    move_to(left, Status.BACK, timezone.now())
+    page = page_of(Role.OFFICE_STAFF)
+    page.goto(reverse("bookings:edit", args=[left.pk]))
+    bar = page.locator(".actionbar")
+    save = bar.get_by_role("button", name="Save the changes")
+
+    page.set_viewport_size({"width": 375, "height": 812})
+    outer, inner = bar.bounding_box(), save.bounding_box()
+    above = inner["y"] - outer["y"]
+    below = outer["y"] + outer["height"] - inner["y"] - inner["height"]
+    assert above == pytest.approx(below, abs=1)
+
+    # On a laptop the button still stands on the right.
+    page.set_viewport_size({"width": 1280, "height": 720})
+    outer, inner = bar.bounding_box(), save.bounding_box()
+    before = inner["x"] - outer["x"]
+    after = outer["x"] + outer["width"] - inner["x"] - inner["width"]
+    assert after < 40 < before
