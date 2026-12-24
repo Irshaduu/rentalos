@@ -14,7 +14,7 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.core.htmx import whole_page_to
 from apps.users.selectors import may_open, membership_of, on_this_site
-from apps.users.services import note_visit
+from apps.users.services import forget_notices, note_visit
 
 #: How long a browser may keep what it may keep, in seconds.
 A_YEAR = 60 * 60 * 24 * 365
@@ -35,6 +35,8 @@ def to_sign_in(request):
     An ask from inside a page (htmx) sends the whole page to sign in, never just a part of
     it, and back to that page after it, not to the part it asked for (SIGN-29).
     """
+    # Of the person whose session ended here.
+    forget_notices(request)
     if request.resolver_match.view_name == "users:sign_out":
         return whole_page_to(request, reverse("users:sign_in"))
     if request.method == "POST":

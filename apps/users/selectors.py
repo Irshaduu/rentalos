@@ -1,6 +1,8 @@
 """Reads for users: rules that read data, never change it (docs/ARCHITECTURE.md)."""
 
+import posixpath
 from datetime import timedelta
+from urllib.parse import unquote, urlsplit
 
 from django.db.models import Count, Max
 from django.db.models.functions import Lower
@@ -214,9 +216,16 @@ def next_page(request, asked):
     asked whether to sign out."""
     if not asked.startswith("/") or len(asked) > NEXT_MAX_LENGTH:
         return ""
-    if asked.startswith(reverse("users:sign_out")):
+    if not on_this_site(request, asked) or _path_of(asked) == _path_of(reverse("users:sign_out")):
         return ""
-    return asked if on_this_site(request, asked) else ""
+    return asked
+
+
+def _path_of(address):
+    """Where a browser and this site end up with this address, with no slash at its end. So
+    /users/../sign-out and /%73ign-out/ are the Sign out page too."""
+    # A browser reads a backslash as a slash.
+    return posixpath.normpath(unquote(urlsplit(address.replace("\\", "/")).path))
 
 
 def wait_ends_at(times, limit, within):

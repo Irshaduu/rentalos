@@ -9,6 +9,7 @@ import secrets
 import uuid
 from datetime import timedelta
 
+from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
@@ -199,6 +200,13 @@ def note_visit(membership):
     if membership.last_here_at is None or now - membership.last_here_at >= VISIT_GAP:
         membership.last_here_at = now
         membership.save(update_fields=["last_here_at"])
+
+
+def forget_notices(request):
+    """Drops every notice that was not shown yet. The browser keeps them, so the next person at
+    the sign-in page would read them (SIGN-32)."""
+    # To read them is to empty them.
+    list(messages.get_messages(request))
 
 
 def _lock_business(business):
