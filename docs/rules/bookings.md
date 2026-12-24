@@ -209,4 +209,5 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
   way back to today, which has a ring. A busier day is a darker gold, and its
   count stands in the corner. On Availability it counts the events for every
   role, starts at this month and goes on to the last day that can be picked
-  (AVAIL-11), and a past day is plain, with no link.
+  (AVAIL-11), and a past day is plain, with no link. There the ring is on the
+  picked day, which is today until another one is picked.
