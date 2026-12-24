@@ -19,6 +19,8 @@ PERMISSIONS = {
     "mark_came_back": {Role.OWNER, Role.GODOWN_MANAGER},
     # ROLE-30: a borrowed item; and undo it.
     "give_back": {Role.OWNER, Role.GODOWN_MANAGER},
+    # ROLE-31: the Missing & Damage bill.
+    "send_damage_bill": {Role.OWNER, Role.ACCOUNTANT, Role.OFFICE_STAFF},
     # ROLE-48
     "set_borrowed_price": {Role.OWNER, Role.ACCOUNTANT},
 }

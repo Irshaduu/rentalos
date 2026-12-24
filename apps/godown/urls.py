@@ -29,6 +29,9 @@ urlpatterns = [
     # The key of the borrowed item, then of one time that pieces were given back.
     path("godown/borrowed/<uuid:key>/give-back/<uuid:new_key>/", views.give_back, name="give_back"),
     path("godown/given-back/<uuid:key>/undo/", views.undo_give_back, name="undo_give_back"),
-    # Under the bookings: the Accountant has no Godown in the menu.
+    # Under the bookings: the Accountant and the office have no Godown in the menu.
     path("bookings/borrowed/<uuid:key>/price/", views.borrowed_price, name="borrowed_price"),
+    # The key of the booking.
+    path("bookings/<uuid:key>/missing-and-damage/", views.damage_bill, name="damage_bill"),
+    path("bookings/<uuid:key>/missing-and-damage/pdf/", views.damage_file, name="damage_file"),
 ]

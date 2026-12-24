@@ -162,6 +162,9 @@ MATRIX: dict[str, dict] = {
     # ROLE-30
     "godown:give_back": row(owner=200, accountant=403, office=403, godown=200),
     "godown:undo_give_back": row(owner=200, accountant=403, office=403, godown=200),
+    # ROLE-31: the paper's page, and its file.
+    "godown:damage_bill": row(owner=200, accountant=200, office=200, godown=403),
+    "godown:damage_file": row(owner=200, accountant=200, office=200, godown=403),
     # ROLE-48
     "godown:borrowed_price": row(owner=200, accountant=200, office=403, godown=403),
 }
@@ -170,7 +173,12 @@ MATRIX: dict[str, dict] = {
 PHOTOS = {"stock:small_photo", "stock:big_photo"}
 PICTURES = PHOTOS | {"users:logo"}
 #: The same, with the papers as files.
-FILES = PICTURES | {"bookings:estimate_file", "godown:sheet_file", "godown:delivery_file"}
+FILES = PICTURES | {
+    "bookings:estimate_file",
+    "godown:sheet_file",
+    "godown:delivery_file",
+    "godown:damage_file",
+}
 
 
 def branch_of(business=None):
@@ -221,6 +229,11 @@ def payment_in(business=None):
 def missing_in(business=None):
     """A row of missing pieces of a booking that is Back."""
     return GonePiecesFactory(branch=branch_of(business))
+
+
+def back_with_one_missing(business=None):
+    """A booking that is Back, with missing pieces that have their price."""
+    return missing_in(business).count.booking
 
 
 def came_back_in(business=None):
@@ -292,6 +305,8 @@ RECORD_PAGES = (
         "godown:undo_came_back": came_back_in,
         "godown:give_back": borrowed_in,
         "godown:undo_give_back": given_back_in,
+        "godown:damage_bill": back_with_one_missing,
+        "godown:damage_file": back_with_one_missing,
         "godown:borrowed_price": borrowed_in,
     }
     | dict.fromkeys(

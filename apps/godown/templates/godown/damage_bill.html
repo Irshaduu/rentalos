@@ -1,0 +1,22 @@
+{% load i18n %}
+{% comment %}
+The Missing & Damage bill as it prints (PAPER-13), on its page and in its file. `shown` is a DamageBill
+(apps/godown/selectors.py). It goes to the customer: a borrowed piece stands among the others, with no
+word that it is borrowed or whose it is (BORROW-6).
+{% endcomment %}
+<article class="paper" aria-label="{% translate 'The Missing &amp; Damage bill, as printed' %}">
+  {% translate "Missing & Damage" as what %}{% blocktranslate asvar which with number=shown.booking.number day=shown.day|date %}Booking {{ number }}, {{ day }}{% endblocktranslate %}{% include "components/letterhead.html" %}
+  <dl class="paper__facts">
+    <div><dt>{% translate "Customer" %}</dt><dd>{{ shown.booking.customer.name }}</dd></div>
+    <div><dt>{% translate "Event" %}</dt><dd>{{ shown.booking.event }}, {% if shown.booking.last_day != shown.booking.first_day %}{{ shown.booking.first_day|date:"D j M" }} {% translate "to" %} {% endif %}{{ shown.booking.last_day|date:"D j M Y" }}</dd></div>
+    <div><dt>{% translate "Venue" %}</dt><dd>{{ shown.booking.venue }}</dd></div>
+  </dl>
+  <table>
+    <thead><tr><th scope="col">{% translate "Item" %}</th><th scope="col">{% translate "What happened" %}</th><th scope="col" class="paper__number">{% translate "Pieces" %}</th><th scope="col" class="paper__number">{% translate "Price" %}, &#8377;</th><th scope="col" class="paper__number">{% translate "Amount" %}, &#8377;</th></tr></thead>
+    <tbody>
+      {% for one in shown.gone.rows %}<tr><td>{{ one.name }}</td><td>{% if one.kind == "missing" %}{% translate "Did not come back" %}{% else %}{% translate "Came back broken" %}{% endif %}</td><td class="paper__number">{{ one.pieces|floatformat:"0g" }}</td><td class="paper__number">{{ one.price|floatformat:"2g" }}</td><td class="paper__number">{{ one.amount|floatformat:"2g" }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <table class="paper__sums"><tbody><tr class="paper__total"><th scope="row">{% translate "Total" %}, &#8377;</th><td class="paper__number">{{ shown.gone.amount|floatformat:"2g" }}</td></tr></tbody></table>
+  {% if shown.gone.missing %}<p class="paper__note">{% translate "If you find a missing piece, bring it back or call us before the final bill, and it is taken off." %}</p>{% endif %}
+</article>
