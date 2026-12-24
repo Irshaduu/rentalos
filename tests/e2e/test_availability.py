@@ -81,6 +81,8 @@ def test_a_day_tapped_before_the_search_has_answered_keeps_what_was_typed(owners
     )
     with page.expect_event("requestfailed"):
         page.get_by_role("searchbox", name="Find an item").fill("dish")
+    # On a phone the notice covers the way to the next month, which the last days of a month need.
+    page.get_by_role("alert").get_by_role("button", name="Close").click()
 
     day.click()
 

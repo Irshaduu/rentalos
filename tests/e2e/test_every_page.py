@@ -673,7 +673,7 @@ def test_the_estimate_form_in_every_state(page, sign_in, owner, business, measur
     expect(form.get_by_label("Whose it is")).to_have_count(2)
     measured("the estimate form with a long name picked")
     set_width(page, PHONE)
-    page.locator(".tabbar").get_by_role("link", name="Stock").click()
+    page.locator(".tabbar").get_by_role("link", name="Availability").click()
     expect(page.locator("#leave-card")).to_be_visible()
     measured("the question before a half typed form is left")
 

@@ -291,22 +291,22 @@ def test_a_half_typed_form_is_not_left_by_a_slip(owners_page, office, dish, list
     listening(page.locator("#estimate"))
     # A search is nothing to lose.
     page.get_by_label("Add an item").fill("dish")
-    page.get_by_role("link", name="Stock").locator("visible=true").click()
-    expect(page).to_have_url(re.compile("/stock/"))
+    page.get_by_role("link", name="Availability").locator("visible=true").click()
+    expect(page).to_have_url(re.compile("/availability/"))
 
     page.goto(new_address())
     listening(page.locator("#estimate"))
     page.get_by_label("Note, if any").fill("Two gates")
-    page.get_by_role("link", name="Stock").locator("visible=true").click()
+    page.get_by_role("link", name="Availability").locator("visible=true").click()
     question = page.get_by_role("dialog", name="Not saved yet")
     expect(question.get_by_role("button", name="Stay here")).to_be_focused()
     question.get_by_role("button", name="Stay here").click()
     expect(question).to_be_hidden()
     expect(page.get_by_label("Note, if any")).to_have_value("Two gates")
 
-    page.get_by_role("link", name="Stock").locator("visible=true").click()
+    page.get_by_role("link", name="Availability").locator("visible=true").click()
     question.get_by_role("button", name="Leave", exact=True).click()
-    expect(page).to_have_url(re.compile("/stock/"))
+    expect(page).to_have_url(re.compile("/availability/"))
 
 
 def test_with_no_internet_nothing_typed_is_lost(owners_page, office, dish, event_day, listening):
