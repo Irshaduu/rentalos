@@ -13,7 +13,6 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
@@ -21,6 +20,7 @@ from apps.bookings import selectors, services
 from apps.bookings.models import Status
 from apps.bookings.typed_booking import NEW_CUSTOMER, USUAL_EVENTS, TypedBooking, key_of
 from apps.bookings.views import SAVE_ESTIMATE, it_is_booked, may_edit, to_the_booking
+from apps.core.days import day_named
 from apps.core.htmx import asks_for_a_part
 from apps.customers.selectors import customers_of
 from apps.stock.selectors import DAYS_AHEAD
@@ -99,10 +99,7 @@ def _opens_with(request):
 
 def _day_asked(request):
     """The day in the address, when a new event can be on it (BOOK-3)."""
-    try:
-        day = parse_date(request.GET.get("day", ""))
-    except ValueError:
-        return None
+    day = day_named(request.GET.get("day", ""))
     today = timezone.localdate()
     return day if day and today <= day <= today + timedelta(days=DAYS_AHEAD) else None
 

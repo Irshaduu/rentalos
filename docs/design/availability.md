@@ -11,6 +11,8 @@ HOME-3 and HOME-7 in `docs/rules/bookings.md`. The other decisions:
   A past day has no link: only what can still be promised is asked for.
 - **The day stands once,** between the calendar and what it shows. Looking at
   another month does not change it.
+- **Estimate for this day opens the form with the day filled in,** for the roles that
+  make one. The question on the phone is most often the start of an estimate.
 - **What is short comes before the search,** and stays whatever is searched. It
   is the one thing on the page that must be put right.
 - **Owned, less booked, less out, less missing or broken, gives available.** The

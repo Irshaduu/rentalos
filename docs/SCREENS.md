@@ -63,7 +63,7 @@ role's menu comes from this list. Who may do what on a screen:
 | Event details box | every role | The event card opened up, with no money: a problem first, the venue with Map and Share, the trip with its times, the hand-overs, the load, and Open the booking. The Owner and the Godown Manager get their next step at its stop, on the day it is due | 4 |
 | Availability | Owner, Office Staff, Godown Manager | What is available on a day, by category, with search | 4 |
 | Bookings | Owner, Office Staff, Accountant | The follow-ups due, then estimates and bookings by event date, with search and filters | 4 |
-| New estimate | Owner, Office Staff | The customer, the event details and the items, with what is available over the booking's trip. A customer or a venue that is not there yet is added in its place on the form. Also opened from a customer, and by Copy on an earlier one | 4 |
+| New estimate | Owner, Office Staff | The customer, the event details and the items, with what is available over the booking's trip. A customer or a venue that is not there yet is added in its place on the form. Also opened from a customer, from a day on Availability, and by Copy on an earlier one | 4 |
 | Estimate or booking | every role | Its journey as steps, with the one next step for this role; its pieces; its event details; its money, except for the Godown Manager | 4 |
 | Edit an estimate or a booking | Owner, Office Staff | The same boxes as New estimate | 4 |
 | Estimate paper | Owner, Office Staff | The estimate, to print or share | 4 |

@@ -167,6 +167,24 @@ def test_a_row_opens_the_items_box_on_the_same_day(client, dish):
     assert html.count(f"/stock/{dish.pk}/?day=2026-12-20") == 2
 
 
+@pytest.mark.parametrize(
+    ("role", "has_it"),
+    [(Role.OWNER, True), (Role.OFFICE_STAFF, True), (Role.GODOWN_MANAGER, False)],
+)
+def test_role_20_who_makes_estimates_starts_one_on_the_picked_day(
+    client, office, dish, role, has_it
+):
+    client.force_login(MembershipFactory(branch=office.branch, role=role).user)
+    html = client.get(PAGE, {"day": "2026-12-20"}).text
+
+    door = re.search(r'<a [^>]*href="(/bookings/new/[^"]+)">(?=<svg.*Estimate for this day)', html)
+    assert bool(door) == has_it
+    assert ("Estimate for this day" in html) == has_it
+    if door:
+        # The form opens with that day in its box.
+        assert 'value="2026-12-20"' in client.get(door.group(1)).text
+
+
 # ---------------------------------------------------------------------------
 # The day and the calendar
 
