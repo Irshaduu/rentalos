@@ -24,7 +24,8 @@
 #   DJANGO_SECRET_KEY_FALLBACKS  the old secret key, on the day DJANGO_SECRET_KEY changes. Without it
 #                                every person is signed out. It goes 30 days later (ADR-0019). Never
 #                                one that got out.
-#   DJANGO_ADMIN                 "on" opens the admin's page, for an emergency (SIGN-35).
+#   DJANGO_ADMIN                 "on" opens the admin's page, for an emergency (SIGN-35). It needs an
+#                                account of the developer first (docs/RUNBOOK.md, People and sign-in).
 #
 # RENDER_GIT_COMMIT is set by the host itself. An error report names it, so it is known which version
 # broke.

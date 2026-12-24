@@ -348,13 +348,17 @@ Neither one touches the database that is there: both fill a new one.
 The numbers of estimates, bookings and final bills are given again, and a customer may hold a
 paper with one. So do this before anybody makes something new.
 
-1. **Estimates and bookings together, in the order of their old numbers:** they share one
+1. **The stock first:** items added after that moment, and each changed count, rent and purchase
+   price. Ask the Godown Manager, the Accountant and the office. Otherwise a booking does not
+   find its new item, and a worn out piece is promised again. Leave out the pieces that a final
+   bill charged: they go out by themselves in step 4. Then new people, and Business details.
+2. **Estimates and bookings together, in the order of their old numbers:** they share one
    count. When Book now is refused, because pieces are short, press Save estimate: it keeps
    its number, and is booked in the next step. One whose day is over gets today as its day.
    A cancelled one, or a number that nobody
    knows, takes its place too: save an estimate and cancel it.
-2. **The rest,** as after [a day the system was down](#afterwards-type-the-day-in).
-3. **The final bills, in the order of their old numbers,** with the same extra charges,
+3. **The rest,** as after [a day the system was down](#afterwards-type-the-day-in).
+4. **The final bills, in the order of their old numbers,** with the same extra charges,
    discount and round-off. One that was cancelled is made and cancelled again. Compare each
    number with the paper that the customer holds. The new bill has today's date, so send it
    to them.
@@ -431,8 +435,8 @@ The order matters, because each step decides which pieces are free for the next.
 2. **What came back.** The return check, from the paper.
 3. **New bookings and changes.** Now they are checked against what is really there. One that
    is short was promised too often: call the customer today.
-4. **Payments,** each with its real day. Money that was given back, kept or moved is chosen in
-   Accounts, and gets the day it is typed.
+4. **Payments, and money that was given back,** each with its real day. Money that was kept or
+   moved gets the day it is typed. What is given back, kept or moved is chosen in Accounts.
 5. Read the Godown page and Home against the notebook, line by line.
 
 An Out and a count carry the time they are typed. **An event that is over** cannot be typed
@@ -475,6 +479,18 @@ They knew a password of the list below: change it.
 
 **An Owner's email changes.** That is not built (SIGN-40): add them once more as a new Owner
 with the new email. They sign in there, and turn the old one off.
+
+**The admin's page, for an emergency.** It shows the users and no business record, and it
+is off, so nobody can try a password there (SIGN-35). It is the last way, when the Users
+screen and the lines above do not help:
+
+1. You need an account of your own, made once, in the shell of `rentalos`:
+   `uv run python manage.py createsuperuser`. Leave the email empty, and take the password from
+   your password manager.
+2. `rentalos`, Environment: `DJANGO_ADMIN` with the value `on`. Save and deploy. Sign in at
+   `/admin/` on the site's own name.
+3. **Take the setting away again,** the same day. Save and deploy. Your account may stay: with
+   no such page its password opens nothing.
 
 ## A secret got out
 
@@ -521,7 +537,7 @@ Half an hour, on a quiet day. Write down what you saw.
    How many emails went out.
 3. **Sentry and the monitor:** anything that came more than once.
 4. **The Owner looks at Users:** is everybody there still working here?
-5. **A fallback key** older than 30 days goes away. `DJANGO_ADMIN` is not on.
+5. **A fallback key** older than 30 days goes away. [`DJANGO_ADMIN`](#people-and-sign-in) is not on.
 6. **The updates,** as a normal pull request. Each takes an exact version that has been out
    for at least a week:
    - the packages, uv, Node and the Python in `.python-version`;
