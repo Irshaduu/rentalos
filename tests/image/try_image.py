@@ -125,6 +125,10 @@ def ask_as_a_visitor():
     print("  the admin has no page")
     expect(Visitor().ask("GET", f"/nope%0A{quote(FORGED)}"), 404)
 
+    # More than one send may hold (config/refusals.py). The visitor still gets an answer.
+    expect(Visitor().ask("POST", "/sign-in/", {"who": "x" * 20_000_000}), 413)
+    print("  a send that is too big is refused")
+
     files = set(re.findall(r'"(/static/[^"#]+)', page.body.decode()))
     hold(files, "the page has its files")
     for file in files:

@@ -97,8 +97,8 @@ role's menu comes from this list. Who may do what on a screen:
 | Overview | Owner | What needs the Owner, the month in money, and the items that earn most (`docs/MODULES.md`, point 7) | 8 |
 
 - Every screen also has the shared state pages: not found, not open to
-  your role, a form open too long, a request that cannot be read, server
-  error, session expired, and offline (`docs/DESIGN.md`).
+  your role, a form open too long, a request that cannot be read, a send that
+  is too big, server error, session expired, and offline (`docs/DESIGN.md`).
 - Borrowed items have no screen of their own (step 7). They are lines on
   the estimate and the booking, and show on the Loading Sheet, the return
   check and the bills. Those that their owner still waits for stand on Godown

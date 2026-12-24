@@ -1,0 +1,11 @@
+{% extends "state_page.html" %}
+{% load i18n icons %}
+{% comment %}
+Shown for a send that is too big, before any of it is kept (config/refusals.py). A photo is the one
+big thing that people send. This page gets no request and no context.
+{% endcomment %}
+{% block title %}{% translate "This is too big to send" %}{% endblock %}
+{% block sign %}{% icon "circle-alert" %}{% endblock %}
+{% block heading %}{% translate "This is too big to send" %}{% endblock %}
+{% block text %}{% translate "Nothing was saved. Go back and choose a smaller picture, of 10 MB at most." %}{% endblock %}
+{% block code %}413{% endblock %}
