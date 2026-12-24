@@ -30,7 +30,7 @@ Which screens each role opens: `docs/SCREENS.md`. Words:
 
 - **ROLE-6** A page, a menu item, a form or a template asks for a
   permission, like "change a rent", never for a role. A test fails when
-  any of them checks a role by its name.
+  any of them, or a selector that reads for them, checks a role by its name.
 - **ROLE-7** Who has which permission is written once, in the code. A
   permission moves to another role with one line, and no page changes.
 - **ROLE-8** A menu item, a button or a link shows only to the roles its
