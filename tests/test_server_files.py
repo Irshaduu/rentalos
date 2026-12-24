@@ -4,6 +4,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -15,9 +17,20 @@ def test_the_image_has_the_python_of_the_laptop_and_the_uv_of_ci():
     python = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
 
     assert in_file("Dockerfile", r"^FROM python:([\d.]+)-") == python
-    assert in_file("Dockerfile", r"^FROM ghcr\.io/astral-sh/uv:([\d.]+) ") == in_file(
+    assert in_file("Dockerfile", r"^FROM ghcr\.io/astral-sh/uv:([\d.]+)@") == in_file(
         ".github/workflows/ci.yml", r'^  UV_VERSION: "([\d.]+)"'
     )
+
+
+@pytest.mark.parametrize("file", ["Dockerfile", "deploy/backup/Dockerfile"])
+def test_a_tool_from_another_store_is_held_to_its_digest(file):
+    """Its maker can put something else behind a version's name, with no change in this repo.
+    Docker's own images (no store in the name) are left to their name on purpose: see the files."""
+    images = re.findall(r"^FROM (\S+)", (ROOT / file).read_text(encoding="utf-8"), re.MULTILINE)
+    tools = [image for image in images if "/" in image]
+
+    assert tools
+    assert [tool for tool in tools if not re.search(r":[\d.]+@sha256:[0-9a-f]{64}$", tool)] == []
 
 
 def test_the_nightly_copy_is_made_with_the_databases_own_version():

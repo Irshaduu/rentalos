@@ -4,8 +4,10 @@
 # The host hands every environment variable to the build too. So no secret is ever named here with
 # ARG: it would stay readable in the image.
 
-# Both versions are held to .python-version and to CI by tests/test_server_files.py.
-FROM ghcr.io/astral-sh/uv:0.13.10 AS uv
+# Both versions are held to .python-version and to CI by tests/test_server_files.py. uv is held to
+# the digest of its image too, so nothing else can ever stand behind that version. Python is not:
+# its makers build the same version again with Debian's security fixes, and each release takes them.
+FROM ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
 
 FROM python:3.14.10-slim-trixie
 

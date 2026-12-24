@@ -1,8 +1,9 @@
 # The image of the nightly copy (ADR-0026): what makes one, locks it and sends it away, and what
 # brings one back. CI makes a copy with it and restores it (tests/image/try_backup.py).
 
-# rclone from its makers: Debian's own is years older.
-FROM ghcr.io/rclone/rclone:1.76.1 AS rclone
+# rclone from its makers: Debian's own is years older. By its digest, like uv in the other
+# Dockerfile, and PostgreSQL by its name alone, for the same reason as Python there.
+FROM ghcr.io/rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134 AS rclone
 
 # pg_dump must never be older than the database it reads. tests/test_server_files.py holds this to
 # render.yaml.
