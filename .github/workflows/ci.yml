@@ -35,22 +35,6 @@ jobs:
     runs-on: ubuntu-latest
     # Far above a normal run, so a test that hangs stops here.
     timeout-minutes: 10
-    services:
-      postgres:
-        # Amazon's copy of the same image: Docker's own site sometimes
-        # refuses GitHub's machines with "too many requests".
-        image: public.ecr.aws/docker/library/postgres:18
-        env:
-          POSTGRES_USER: rentalos
-          POSTGRES_PASSWORD: ci-only
-          POSTGRES_DB: rentalos
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     env:
       # Throwaway values that exist only in CI.
       DJANGO_SETTINGS_MODULE: config.settings.test
@@ -62,6 +46,7 @@ jobs:
       DB_PORT: "5432"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/postgres
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           version: ${{ env.UV_VERSION }}
@@ -84,21 +69,7 @@ jobs:
     # Loose on purpose: a slow download of the browsers is no fault of ours. The tests have
     # their own strict limit below.
     timeout-minutes: 40
-    # The same database and values as Tests.
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:18
-        env:
-          POSTGRES_USER: rentalos
-          POSTGRES_PASSWORD: ci-only
-          POSTGRES_DB: rentalos
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+    # The same values as Tests.
     env:
       DJANGO_SETTINGS_MODULE: config.settings.test
       DJANGO_SECRET_KEY: ci-only
@@ -109,6 +80,7 @@ jobs:
       DB_PORT: "5432"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/postgres
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           version: ${{ env.UV_VERSION }}
