@@ -130,9 +130,10 @@ def test_a_second_trip_from_the_office_to_the_truck(page_of, yard, dish, left, l
     expect(office.get_by_text("6 Out, 4 available for a second trip")).to_be_visible()
 
 
-def test_a_load_that_leaves_while_its_booking_is_changed(page_of, yard, dish, listening):
+def test_a_load_that_leaves_while_its_booking_is_changed(page_of, yard, dish, listening, watching):
     """The form of a booking that is Booked becomes the one of now, with what was typed."""
     page = page_of(Role.OFFICE_STAFF)
+    until_quiet = watching(page)
     now = timezone.now()
     booking = yard.trip({dish: 4}, now + timedelta(hours=1), now + 2 * DAY, now=now - DAY)
     page.goto(reverse("bookings:edit", args=[booking.pk]))
@@ -141,7 +142,7 @@ def test_a_load_that_leaves_while_its_booking_is_changed(page_of, yard, dish, li
     form.get_by_label("Site manager").fill("Ravi")
     form.get_by_label("Event date").fill(f"{timezone.localdate() + 9 * DAY:%Y-%m-%d}")
     expect(form.locator("#times-line")).to_contain_text("Loading")
-    page.wait_for_load_state("networkidle")
+    until_quiet()
     yard.leaves(booking, now=now)
 
     page.get_by_role("button", name="Save the changes").click()

@@ -11,6 +11,7 @@ import time
 
 import pytest
 from django.conf import settings
+from django.contrib.staticfiles.handlers import StaticFilesHandlerMixin
 from django.test import Client
 from playwright.sync_api import Error as BrowserError
 from playwright.sync_api import expect
@@ -32,6 +33,23 @@ LAPTOP = {"viewport": {"width": 1280, "height": 720}}
 
 #: What htmx works on, and does not listen to yet.
 NOT_HEARD_YET = ":is([hx-get], [hx-post]):not([data-htmx-powered])"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def files_are_kept():
+    """The browser keeps every static file for good, as a server tells it to (ADR-0026). One that
+    asks for each file again at every page is slower, and then a page in Safari's engine now and
+    then never says that it is loaded."""
+    plain = StaticFilesHandlerMixin.serve
+
+    def serve(handler, request):
+        answer = plain(handler, request)
+        answer["Cache-Control"] = "max-age=315360000, public, immutable"
+        return answer
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(StaticFilesHandlerMixin, "serve", serve)
+        yield
 
 
 @pytest.fixture(scope="session")
@@ -105,34 +123,38 @@ def listening():
 
 
 @pytest.fixture
-def quiet(page):
-    """Waits until every ask of the page has its answer, and no new one came for a second. So an ask
-    that waits until a person stops typing is over too.
+def watching():
+    """Watches a page, and gives a wait: until every ask of it has its answer, and no new one came
+    for a second. So an ask that waits until a person stops typing is over too.
 
     Not wait_for_load_state("networkidle"): that is about the page's own load. Once it was quiet
     after its load, Playwright gives an answer at once, whatever is under way."""
-    under_way = set()
-    since = time.monotonic()
 
-    def goes(request):
-        under_way.add(request)
-
-    def is_over(request):
-        nonlocal since
-        under_way.discard(request)
+    def watch(page):
+        under_way = set()
         since = time.monotonic()
 
-    page.on("request", goes)
-    page.on("requestfinished", is_over)
-    page.on("requestfailed", is_over)
+        def goes(request):
+            under_way.add(request)
 
-    def wait():
-        nonlocal since
-        since = time.monotonic()
-        while under_way or time.monotonic() - since < 1:
-            page.wait_for_timeout(50)
+        def is_over(request):
+            nonlocal since
+            under_way.discard(request)
+            since = time.monotonic()
 
-    return wait
+        page.on("request", goes)
+        page.on("requestfinished", is_over)
+        page.on("requestfailed", is_over)
+
+        def until_quiet():
+            nonlocal since
+            since = time.monotonic()
+            while under_way or time.monotonic() - since < 1:
+                page.wait_for_timeout(50)
+
+        return until_quiet
+
+    return watch
 
 
 @pytest.fixture
