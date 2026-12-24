@@ -102,7 +102,8 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
   day. When the event moves nearer than the next call, that call moves to the
   event's day. An estimate has at most one open follow-up.
 - **FOLLOW-2** After a call, the person says what the customer said, if
-  wanted, and when to call again: a day from today to the event's day. That
+  wanted, and when to call again: a day from today to the event's day. A usual
+  day is one tap, any other is typed, and the last one chosen counts. That
   closes this follow-up and opens the next.
 - **FOLLOW-3** The calls due today or earlier stand first on Bookings,
   oldest first, for the roles that make estimates.

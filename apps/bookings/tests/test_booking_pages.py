@@ -595,6 +595,25 @@ def test_follow_2_a_day_that_is_typed_counts_more_than_a_usual_one(
     assert follow_ups(office, booking)[-1][0] == on(24)
 
 
+def test_follow_2_two_days_are_refused_and_the_typed_one_comes_back(
+    signed_in, call_box, office, dish
+):
+    # The browser lets only the last one stand. This is a page with no script.
+    signed_in()
+    booking = office.make({dish: 1}, day=30)
+
+    refused = call_box(booking, when="2026-12-15", call_on="2026-12-24", said="Later")
+
+    assert refused.status_code == 422
+    assert "Two days were picked." in refused.text
+    assert len(follow_ups(office, booking)) == 1
+    boxes = boxes_of(refused.text, "follow-up")
+    assert "when" not in boxes
+    assert (boxes["call_on"], boxes["said"]) == ("2026-12-24", "Later")
+    call_box(booking, when="", call_on=boxes["call_on"])
+    assert follow_ups(office, booking)[-1][0] == on(24)
+
+
 @pytest.mark.parametrize(
     ("typed", "problem"),
     [

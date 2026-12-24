@@ -100,6 +100,33 @@ def test_the_office_calls_again_books_and_is_told_who_has_the_pieces(
     expect(page.get_by_text("It is booked. Its pieces are held from")).to_be_visible()
 
 
+def test_of_two_days_for_the_next_call_the_last_one_picked_is_saved(
+    owners_page, office, estimate_for
+):
+    page = owners_page
+    booking = estimate_for("Pearl Events", {office.item(10): 1})
+    page.goto(reverse("bookings:booking", args=[booking.pk]))
+    page.get_by_role("link", name="Call again later").click()
+    box = page.get_by_role("dialog", name="Call again later")
+    typed_day = box.get_by_label("Or pick a day")
+    picked = box.locator("[type=radio]:checked")
+    today = timezone.localdate()
+    expect(picked).to_have_count(1)
+
+    # A day is typed, and then the first usual one is tapped after all.
+    typed_day.fill(f"{today + 5 * DAY:%Y-%m-%d}")
+    expect(picked).to_have_count(0)
+    box.get_by_text("In 3 days", exact=True).click()
+    expect(typed_day).to_have_value("")
+    typed_day.fill(f"{today + 5 * DAY:%Y-%m-%d}")
+    box.get_by_text("Tomorrow", exact=True).click()
+    box.get_by_role("button", name="Save").click()
+
+    expect(page.get_by_text("Saved. Call again on")).to_be_visible()
+    follow_ups = FollowUp.objects.for_business(office.business).for_branch(office.branch)
+    assert follow_ups.get(booking=booking, done_at=None).call_on == today + DAY
+
+
 def test_the_godown_manager_adds_a_map_link_and_sees_no_money(page, sign_in, office, estimate_for):
     person = MembershipFactory(branch=office.branch, role=Role.GODOWN_MANAGER)
     sign_in(page.context, person.user)
