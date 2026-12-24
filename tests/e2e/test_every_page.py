@@ -829,6 +829,11 @@ def test_the_return_check_in_every_state(page, sign_in, owner, business, measure
     box.get_by_role("button", name="Save").click()
     expect(box.locator(".field__error")).to_be_visible()
     measured("a price that is no amount")
+    box.get_by_role("textbox").fill("99999")
+    box.get_by_role("button", name="Save").click()
+    page.get_by_role("link", name="Send the bill").click()
+    expect(page.get_by_role("heading", name="Missing & Damage bill")).to_be_visible()
+    measured("a Missing & Damage bill with long names")
 
     page.goto(reverse("bookings:booking", args=[other.pk]))
     expect(page.get_by_role("heading", name="Given back to their owner")).to_be_visible()

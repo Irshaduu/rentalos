@@ -1,12 +1,15 @@
 """The page of a paper in a real browser (docs/rules/papers.md, PAPER-6): a phone shares the file
 itself, a laptop downloads it, and both open it to print. On the small paper of
 tests/sample_paper.py; the real ones have the same page. What is in the file: tests/test_papers.py.
-At the end, the estimate itself: the day it was sent (BOOK-11).
+At the end two real ones: the estimate, with the day it was sent (BOOK-11), and the Missing & Damage
+bill, which waits for its prices (GODOWN-22).
 
 Safari's engine is an iPhone here, and Chrome's a laptop (conftest.py)."""
 
 import re
+import uuid
 from datetime import timedelta
+from decimal import Decimal
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -16,7 +19,9 @@ from playwright.sync_api import expect
 
 from apps.bookings.tests.conftest import Office
 from apps.customers.tests.factories import CustomerFactory
-from apps.users.tests.factories import BusinessDetailsFactory
+from apps.godown.tests.conftest import Yard
+from apps.users.models import Role
+from apps.users.tests.factories import BusinessDetailsFactory, MembershipFactory
 
 pytestmark = pytest.mark.usefixtures("sample_paper")
 
@@ -307,3 +312,56 @@ def test_book_11_print_counts_with_no_script_too(plain_page, office, estimate):
 
     assert answer.headers["content-type"] == "application/pdf"
     assert office.saved(estimate).sent_on == timezone.localdate()
+
+
+# ---------------------------------------------------------------------------
+# The Missing & Damage bill
+
+
+def test_godown_22_the_bill_goes_to_the_customer_once_its_last_price_is_typed(
+    page, sign_in, owner, browser_name
+):
+    """The Accountant types what one fountain costs, and the bill leaves: from an iPhone with Share,
+    from a laptop with Download."""
+    BusinessDetailsFactory(business=owner.business)
+    yard = Yard(branch=owner.branch)
+    now = timezone.now()
+    fountain = {"name": "Fountain", "lender": "Lotus Group", "pieces": 1, "rent": Decimal(2500)}
+    booking = yard.trip(
+        {yard.item(20, name="Chafing dish", purchase_price=Decimal(3200)): 8},
+        now - timedelta(days=1),
+        now + timedelta(days=1),
+        now=now - timedelta(days=2),
+        customer=CustomerFactory(business=yard.business, name="Pearl Events"),
+        borrowed={uuid.uuid7(): fountain},
+    )
+    yard.leaves(booking, now=now - timedelta(days=1))
+    yard.counted(booking, {"Chafing dish": (6, 0), "Fountain": (0, 0)}, now=now)
+    person = MembershipFactory(branch=yard.branch, role=Role.ACCOUNTANT)
+    sign_in(page.context, person.user)
+    page.add_init_script(SHARE_MENU)
+    page.goto(reverse("bookings:booking", args=[booking.pk]))
+    gone = page.get_by_role("region", name="Missing and broken")
+    send = gone.get_by_role("link", name="Send the bill")
+    expect(gone.get_by_text("No price yet: Fountain.")).to_be_visible()
+    expect(send).to_have_count(0)
+
+    gone.get_by_role("link", name="Type what one costs").click()
+    box = page.get_by_role("dialog", name="Price of a borrowed piece")
+    box.get_by_role("textbox").fill("9000")
+    box.get_by_role("button", name="Save").click()
+    expect(page.get_by_text("Saved. One Fountain costs ₹9,000.")).to_be_visible()
+    send.click()
+
+    expect(page.get_by_role("heading", name="Missing & Damage bill")).to_be_visible()
+    expect(page.locator(".paper .paper__total")).to_contain_text("15,400.00")
+    name = f"Pearl Events Missing and Damage {booking.number}.pdf"
+    if browser_name == "webkit":
+        ready(page).click()
+        page.wait_for_function("() => window.shared.length === 1")
+        assert page.evaluate("shared") == [[["files"], [[name, "application/pdf", True]]]]
+    else:
+        with page.expect_download() as saved:
+            page.get_by_role("link", name="Download").click()
+        assert saved.value.suggested_filename == name
+        assert saved.value.path().read_bytes().startswith(b"%PDF-")
