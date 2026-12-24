@@ -17,7 +17,7 @@ import time
 import zlib
 from http.client import HTTPConnection
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 HERE = Path(__file__).parent
 IMAGE = "rentalos"
@@ -27,6 +27,8 @@ HOST = "rentalos.example"
 MEMORY = "512m"
 #: Asked for on a page, to see that no log keeps it.
 SEARCHED = "9000000001"
+#: What a stranger tries to write into the log as a line of its own.
+FORGED = "GET /made-up-line/ 200"
 #: The Owner of the made-up business (the command "demo").
 OWNER = "ramesh@example.com"
 
@@ -121,6 +123,7 @@ def ask_as_a_visitor():
     hold(moved.headers["Location"] == f"https://{HOST}/sign-in/", "plain http goes on to https")
     expect(Visitor().ask("GET", "/admin/login/"), 404)
     print("  the admin has no page")
+    expect(Visitor().ask("GET", f"/nope%0A{quote(FORGED)}"), 404)
 
     files = set(re.findall(r'"(/static/[^"#]+)', page.body.decode()))
     hold(files, "the page has its files")
@@ -187,6 +190,9 @@ def main():
     print(log)
     hold("GET /sign-in/ 200" in log, "the log says which pages were asked for")
     hold(SEARCHED not in log, "and never what was searched for")
+    lines = [line for line in log.splitlines() if line.startswith("GET /nope")]
+    hold(len(lines) == 1 and "%0A" in lines[0], "an address with a line break stays one line")
+    hold(not re.search(f"^{FORGED}", log, re.MULTILINE), "and nobody writes a line of their own")
     hold("Traceback" not in log and "ERROR" not in log, "nothing went wrong meanwhile")
     ended = run("docker", "inspect", "--format={{.State.ExitCode}}", WEB).strip()
     hold(ended == "0", "it stopped by itself, with nothing cut off")
