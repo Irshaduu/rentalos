@@ -14,4 +14,6 @@ PERMISSIONS = {
     "manage_users": {Role.OWNER},
     # ROLE-41: make a sign-in code for a person.
     "make_sign_in_code": {Role.OWNER},
+    # ROLE-47: what the papers print about the business.
+    "edit_business_details": {Role.OWNER},
 }

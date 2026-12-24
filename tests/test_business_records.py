@@ -40,6 +40,7 @@ BUSINESS_WIDE_MODELS = {
     "stock.ItemPhoto": "a photo of the item, which is one for the whole business",
     "customers.Customer": "one customer books in any branch, under one phone number (CUST-2)",
     "bookings.Venue": "a hall is the same place for every branch",
+    "users.BusinessDetails": "the papers of every branch print one name and one address",
     "stock.PriceChange": "an item has one rent and one purchase price in the whole business",
 }
 

@@ -4,11 +4,12 @@ from datetime import timedelta
 
 from django.db.models import Count, Max
 from django.db.models.functions import Lower
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from apps.users.models import CodeKind, Membership, SignInCode, User
+from apps.users.models import BusinessDetails, CodeKind, Membership, SignInCode, User
 from apps.users.roles import permissions_of
 
 #: The lockout for the developer's password (SIGN-35).
@@ -93,6 +94,28 @@ def may_open(user, view):
     if mark is None or membership_of(user) is None:
         return False
     return mark.every_member or user.has_perm(mark.permission)
+
+
+# ---------------------------------------------------------------------------
+# What the papers print about the business
+
+
+def details_of(business):
+    """The business's details as they were last saved (PAPER-16). Until then, a row that is not
+    saved, with only the business's name (PAPER-17)."""
+    saved = (
+        BusinessDetails.objects.for_business(business)
+        .select_related("made_by")
+        .order_by("-made_at", "-pk")
+        .first()
+    )
+    return saved or BusinessDetails(business=business, name=business.name)
+
+
+def logo_bytes(business, key):
+    """The logo that one save of the details holds, as a PNG; or not found."""
+    with_a_logo = BusinessDetails.objects.for_business(business).exclude(logo=b"")
+    return bytes(get_object_or_404(with_a_logo.only("logo"), pk=key).logo)
 
 
 # ---------------------------------------------------------------------------

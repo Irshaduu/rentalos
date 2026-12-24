@@ -146,6 +146,10 @@ in its rules (`docs/rules/`).
   thing on it. Once made: the balance, the payments, and the paper.
 - **Overview:** what needs the Owner first, then the month in money, then
   the items that earn most.
+- **Business details:** one column in the order of a paper: the name, the
+  address, the phones, the logo, how to pay, then the two lines for the foot.
+  Under the title, who saved them last. The logo stands on the white of a
+  paper, also in the dark.
 - **Sign in:** one box and one button.
 - **Papers:** the paper as it prints, under Share and Print.
 

@@ -1,0 +1,41 @@
+{% extends "app.html" %}
+{% load i18n static %}
+{% comment %}
+What every paper prints at its top and foot (PAPER-16). The boxes stand in the order of a paper. A
+refused form comes back alone, in its own place.
+{% endcomment %}
+{% block title %}{% translate "Business details" %}{% endblock %}
+{% block page_name %}{% translate "Business details" %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'users/users.css' %}">{% endblock %}
+{% block content %}
+<div class="column">
+  <header>
+    <h1>{% translate "Business details" %}</h1>
+    <p class="page-head__sub">{% if details.made_at %}{% blocktranslate with name=details.made_by.shown_name when=details.made_at %}Saved by {{ name }}, {{ when }}{% endblocktranslate %}{% else %}{% translate "Not filled in yet: papers show only the name." %}{% endif %}</p>
+  </header>
+  {% partialdef details_form inline %}
+  {% url "users:business_details" as address %}
+  <form class="card stack" id="business-details" method="post" action="{{ address }}" enctype="multipart/form-data" hx-post="{{ address }}" hx-target="this" hx-swap="outerHTML">
+    {% csrf_token %}
+    {% include "components/form_problem.html" %}
+    {% include "components/field.html" with field=form.name %}
+    {% include "components/field.html" with field=form.address %}
+    <div class="field-pair">
+      {% include "components/field.html" with field=form.phone %}
+      {% include "components/field.html" with field=form.second_phone %}
+    </div>
+    {% include "components/field.html" with field=form.logo %}
+    {% if details.logo %}
+      <div class="logo-now">
+        <img src="{% url 'users:logo' details.pk %}" alt="{% translate 'The logo on the papers now' %}">
+        {% if form.no_logo %}<label class="tick">{{ form.no_logo }}<span>{{ form.no_logo.label }}</span></label>{% endif %}
+      </div>
+    {% endif %}
+    {% include "components/field.html" with field=form.how_to_pay %}
+    {% include "components/field.html" with field=form.estimate_note %}
+    {% include "components/field.html" with field=form.bill_note %}
+    <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Save" %}</button>
+  </form>
+  {% endpartialdef %}
+</div>
+{% endblock %}

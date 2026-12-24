@@ -41,6 +41,9 @@ NO_ROWS = {
     "users:code",
     "users:turn_off",
     "users:turn_on",
+    # Only the newest save of the details counts.
+    "users:business_details",
+    "users:logo",
     # The categories of a form are fixed (STOCK-4).
     "stock:new_item",
     "stock:edit_item",

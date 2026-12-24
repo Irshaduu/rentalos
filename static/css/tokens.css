@@ -71,6 +71,9 @@
     --color-held: light-dark(#9ea0a6, #6a6d74);
     --color-out: light-dark(#4a4c52, #b5b8be);
 
+    /* Colour: the sheet of a paper, like the one that comes out of the printer */
+    --color-paper: light-dark(#ffffff, #e6e6e1);
+
     /* Colour: a day that is past */
     --color-day-outside: light-dark(#c4bfb4, #4a4c52);
 
@@ -213,6 +216,11 @@
     --tile-photo: 72px;
     --tile-mini: 28px;
     --photo-max-height: 300px;
+    /* A logo as big as a paper prints it: 56 by 20 mm */
+    --logo-width: 212px;
+    --logo-height: 76px;
+    --tick-size: 22px;
+    --file-button: 34px;
     --sign-size: 28px;
     --sign-size-small: 22px;
     --sign-size-large: 40px;

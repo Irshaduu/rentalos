@@ -284,6 +284,11 @@
         <textarea class="field__input" id="f-note" name="note">Bring the long cloths for the main counter.</textarea>
       </div>
       <div class="field">
+        <label class="field__label" for="f-file">A file to choose</label>
+        <input class="field__input" id="f-file" type="file" name="file" accept="image/png,image/jpeg">
+      </div>
+      <label class="tick"><input type="checkbox" name="tick" checked><span>A yes or no, ticked</span></label>
+      <div class="field">
         <label class="field__label" for="f-bad">Pieces</label>
         <input class="field__input field__input--number" id="f-bad" name="bad" inputmode="numeric" autocomplete="off" value="4O" aria-invalid="true" aria-describedby="f-bad-error">
         <p class="field__error" id="f-bad-error"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#circle-alert"></use></svg>Use numbers only. This has the letter O.</p>
@@ -335,6 +340,13 @@
         <label class="field__label" for="f-step-2">The one number of a box, refused</label>
         <div class="stepper stepper--large" role="group" aria-label="How many pieces"><button type="button" data-step="-1" aria-label="One less"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#minus"></use></svg></button><input class="field__input" id="f-step-2" inputmode="numeric" autocomplete="off" placeholder="0" aria-invalid="true" aria-describedby="f-step-2-error"><button type="button" data-step="1" aria-label="One more"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#plus"></use></svg></button></div>
         <p class="field__error" id="f-step-2-error"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#circle-alert"></use></svg>Type how many pieces, like 20.</p>
+      </div>
+    </div>
+    <div>
+      <p class="lab-label">Two short boxes side by side, one under the other on a phone</p>
+      <div class="field-pair">
+        <div class="field"><label class="field__label" for="f-pair-1">Phone</label><input class="field__input" id="f-pair-1" inputmode="tel" autocomplete="off" value="90000 00001"></div>
+        <div class="field"><label class="field__label" for="f-pair-2">Second phone, if any</label><input class="field__input" id="f-pair-2" inputmode="tel" autocomplete="off"></div>
       </div>
     </div>
     <div>

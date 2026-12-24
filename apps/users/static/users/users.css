@@ -1,5 +1,5 @@
 /*
- * The sign-in pages and the Users screen (docs/DESIGN.md, The screens).
+ * The sign-in pages, the Users screen and Business details (docs/DESIGN.md, The screens).
  * Needs tokens.css, base.css and components.css first.
  */
 
@@ -65,6 +65,24 @@
 
   .code-card {
     container-type: inline-size;
+  }
+
+  /* The logo of now, on the white of a paper, also in the dark */
+  .logo-now {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+  }
+
+  .logo-now img {
+    box-sizing: content-box;
+    max-width: var(--logo-width);
+    max-height: var(--logo-height);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-paper);
   }
 
   /* The email's box stands there only for a role that signs in by email. A
