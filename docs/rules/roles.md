@@ -84,8 +84,11 @@ with the client (`docs/MODULES.md`, point 16). An empty cell means no.
 | ROLE-46 | Add or change a venue's map link | | Yes | Yes |
 
 - For a role with no money (ROLE-18), the answer of a page has no amount and no
-  word about one: not that a bill is still to make, nor whether it is paid. A
-  booking that is Back is only Back.
+  word about one: not that a bill is still to make, nor whether it is paid. The
+  steps of a booking end at Back, and one that is Back is only Back. A cancelled
+  one says who cancelled it and when, but not why: the reason, or the note, can
+  be about the price. Only the status Billed stays, with no amount: from then on
+  the count cannot change (GODOWN-17).
 
 ### Godown (step 5)
 

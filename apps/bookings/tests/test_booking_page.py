@@ -86,10 +86,27 @@ def test_a_load_that_left_says_when_and_no_longer_when_it_was_due(office, dish):
     assert (back.state, back.expected) == ("next", at(21, 11))
 
 
-def test_role_18_whether_it_is_paid_is_no_step_without_money(office, dish):
-    steps = page_of(office, office.booked({dish: 1}), with_money=False).steps
+def test_book_2_an_out_that_was_undone_and_marked_again_shows_the_newer_one(office, dish):
+    booking = office.booked({dish: 1})
+    for status, day in ((Status.OUT, 13), (Status.BOOKED, 14)):
+        move_to(booking, status, at(day, 9))
 
-    assert [step.name for step in steps][-1] == "Final bill"
+    booked = page_of(office, booking).steps[1]
+
+    assert (booked.state, booked.change.made_at) == ("now", at(14, 9))
+
+
+def test_role_18_the_steps_end_at_back_without_money(office, dish):
+    booking = office.booked({dish: 1})
+
+    def steps(status):
+        move_to(booking, status, at(21, 11))
+        shown = page_of(office, booking, now=at(21, 12), with_money=False).steps
+        return [(step.name, step.state) for step in shown]
+
+    before = [("Estimate", "done"), ("Booked", "done"), ("Out", "done")]
+    assert steps(Status.BACK) == [*before, ("Back", "now")]
+    assert steps(Status.BILLED) == [*before, ("Back", "done")]
 
 
 def test_book_20_a_cancelled_one_says_why_in_place_of_its_steps(office, dish):

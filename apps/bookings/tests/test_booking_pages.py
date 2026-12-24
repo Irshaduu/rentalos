@@ -302,10 +302,26 @@ def test_role_18_the_godown_manager_gets_no_word_about_money(client, signed_in, 
         assert "Dish 4" in said
         # Neither a word nor a figure, also not in the parts that nobody sees.
         assert not re.search(
-            r"₹|&#8377;|rent|money|amount|cost|paid|bill to make|balance|180|2,?500|1,?500",
+            r"₹|&#8377;|rent|money|amount|cost|paid|final bill|to make|balance|180|2,?500|1,?500",
             html,
             re.I,
         )
+
+
+def test_role_18_why_it_was_cancelled_is_not_said_without_money(client, signed_in, office, dish):
+    booking = office.booked({dish: 3})
+    office.cancel(booking, why="price", note="Wants it for 5,000")
+
+    signed_in(Role.GODOWN_MANAGER)
+    godown = said_on(client, booking)
+    signed_in(Role.ACCOUNTANT)
+    accountant = said_on(client, booking)
+
+    who = f"{office.person.shown_name()}, 12 Dec 2026, 10:00 AM"
+    assert f"Cancelled. {who}" in godown
+    assert "price" not in godown
+    assert "5,000" not in godown
+    assert f"Cancelled. The price was too high. Wants it for 5,000 {who}" in accountant
 
 
 def test_role_18_the_changes_without_money_leave_out_the_rent(client, signed_in, office, dish):
