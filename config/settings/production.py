@@ -34,7 +34,8 @@ SECURE_REDIRECT_EXEMPT = [r"^health/$"]
 
 # The header in which that proxy says where a request came from, for the limit on sign-in tries of
 # each internet address (SIGN-21). Only one that the proxy writes itself, whatever a visitor sends:
-# never X-Forwarded-For, whose first part a visitor writes. Empty until that is proved (README.md).
+# never X-Forwarded-For, whose first part a visitor writes. Empty until that is proved
+# (docs/RUNBOOK.md).
 CLIENT_IP_HEADER = env("CLIENT_IP_HEADER", default="")
 
 SESSION_COOKIE_SECURE = True

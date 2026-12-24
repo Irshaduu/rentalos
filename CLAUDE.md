@@ -52,6 +52,7 @@ dependency needs an ADR first.
 | `docs/GLOSSARY.md` | the one name for each thing, on screen and in code |
 | `docs/rules/` | each part's rules, with IDs; read the part's file before building it |
 | `docs/adr/` | why each big decision was made |
+| `docs/RUNBOOK.md` | what the developer does on a server, from the first set-up to a bad day |
 | `CONTRIBUTING.md` | how work is done here |
 | `../CLAUDE.md` | private context (client, developer, working style); outside git, loaded automatically when present |
 

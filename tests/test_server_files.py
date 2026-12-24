@@ -5,6 +5,10 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from django.test import Client
+
+from apps.users.models import Role
+from apps.users.tests.factories import MembershipFactory
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -45,11 +49,11 @@ def test_the_nightly_copy_is_made_with_the_databases_own_version():
 
 
 def test_git_never_takes_a_copy_of_the_database_or_its_key():
-    """The repo is public. The README asks for both files outside it, and one of them may still
+    """The repo is public. The runbook asks for both files outside it, and one of them may still
     end up here."""
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    key = re.search(r"age-keygen -o ~/(\S+?)`", readme)[1]
-    copy = re.search(r"restore\.sh ~/(\S+)", readme)[1]
+    runbook = (ROOT / "docs/RUNBOOK.md").read_text(encoding="utf-8")
+    key = re.search(r"age-keygen -o ~/(\S+?)`", runbook)[1]
+    copy = re.search(r"restore\.sh ~/(\S+)", runbook)[1]
     files = [key, "private-key.txt", copy, f"deploy/backup/{copy}"]
 
     ignored = subprocess.run(  # noqa: S603
@@ -97,3 +101,47 @@ def test_every_setting_a_server_reads_is_named_with_the_servers():
 
     assert {"DB_NAME", "DJANGO_ADMIN"} <= names
     assert {name for name in names if not re.search(rf"\b{name}\b", told)} == set()
+
+
+def test_the_runbook_says_where_each_typed_value_comes_from():
+    """On the first day a person types them all, and a missing one stops the server."""
+    runbook = (ROOT / "docs/RUNBOOK.md").read_text(encoding="utf-8")
+    told = (ROOT / "render.yaml").read_text(encoding="utf-8")
+    typed = set(re.findall(r"- key: (\w+)\n\s+sync: false", told))
+
+    assert "BACKUP_BUCKET" in typed
+    assert {name for name in typed if f"`{name}`" not in runbook} == set()
+
+
+def test_every_step_the_runbook_links_to_is_there():
+    """On a bad day nobody has the time to look for it."""
+    runbook = (ROOT / "docs/RUNBOOK.md").read_text(encoding="utf-8")
+    steps = {
+        re.sub(r"[^\w -]", "", title).strip().lower().replace(" ", "-")
+        for title in re.findall(r"^#+ (.+)$", runbook, re.MULTILINE)
+    }
+    links = re.findall(r"\]\(([^)]+)\)", runbook)
+    files = [link.split("#")[0] for link in links if not link.startswith(("https://", "#"))]
+
+    assert {link[1:] for link in links if link.startswith("#")} <= steps
+    assert files
+    assert [file for file in files if not (ROOT / "docs" / file).exists()] == []
+
+
+@pytest.mark.django_db
+def test_the_lines_the_runbook_types_in_the_shell_work(capsys):
+    """They name our own code, and on a bad day somebody pastes them as they are."""
+    runbook = (ROOT / "docs/RUNBOOK.md").read_text(encoding="utf-8")
+    lines = re.findall(r'^uv run .* shell --verbosity 0 --command "(.+)"$', runbook, re.MULTILINE)
+    count, sign_out = lines
+    owner = MembershipFactory(role=Role.OWNER, user__email="anjali@example.com").user
+    phone = Client()
+    phone.force_login(owner)
+
+    exec(count, {})  # noqa: S102
+    assert capsys.readouterr().out == "0 0\n"
+    assert phone.get("/").status_code == 200
+
+    exec(sign_out, {})  # noqa: S102
+    assert capsys.readouterr().out == "Signed out everywhere\n"
+    assert phone.get("/").status_code == 302

@@ -63,6 +63,9 @@ staging runs there.
   locks. CI makes a copy, brings it back into an empty database and compares
   every row (`tests/image/try_backup.py`).
 
+- **What a person does at the host is in one page,** `docs/RUNBOOK.md`: the first
+  set-up, a release, the way back, a restore, a day the system is down.
+
 ## Consequences
 
 - Moving to another host is a new description file, not a new app.

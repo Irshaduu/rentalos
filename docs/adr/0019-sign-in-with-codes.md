@@ -107,7 +107,7 @@ checked on the client's iPhone on staging: the last point below.
   `apps/users/addresses.py`), beside the limit of each browser. The host's proxy
   says the address in a header, and a visitor can write most headers too, so the
   limit is off until one setting, `CLIENT_IP_HEADER`, names a header that is
-  proved on staging (`README.md`, A server). The count stays in the app's
+  proved on staging (`docs/RUNBOOK.md`). The count stays in the app's
   memory: no address of a person is saved, and one process serves the app
   (ADR-0026).
 
@@ -156,8 +156,8 @@ checked on the client's iPhone on staging: the last point below.
   in (SIGN-9 counts them, SIGN-19 reads them).
 - In the earlier project, a new secret key with no fallback signed every
   device out (measured there). Here that means a new code for everyone. So
-  `RUNBOOK.md` (step 2) says: change the secret key only with the old one in
-  `DJANGO_SECRET_KEY_FALLBACKS`; on a server move, keep the address, the key and
+  `docs/RUNBOOK.md` says: change the secret key only with the old one in
+  `DJANGO_SECRET_KEY_FALLBACKS`, unless the old one got out; on a server move, keep the address, the key and
   the sessions; after a restore, check who is turned off.
 - `SignInCode` belongs to a user, not to a business, so it joins the user
   on the list of models that do not build on `BusinessModel`
