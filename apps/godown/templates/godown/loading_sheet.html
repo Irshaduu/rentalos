@@ -2,7 +2,7 @@
 {% comment %}
 The Loading Sheet: one paper for the whole trip (GODOWN-3), ticked while loading, checked at the venue,
 and counted against on the way back. The site manager has only this paper, so what is not known yet is a
-line to write on. No money (PAPER-11). `sheet` is a LoadingSheet.
+line to write on. So is the loading time of a second trip, which has none (GODOWN-11). No money (PAPER-11). `sheet` is a LoadingSheet.
 {% endcomment %}
 {% partialdef cells %}<td class="paper__tick"><span class="paper__box"></span></td><td class="paper__tick"><span class="paper__box"></span></td><td class="paper__count"></td><td class="paper__count"></td><td class="paper__notes"></td>{% endpartialdef %}
 <article class="paper" aria-label="{% translate 'Loading Sheet, as printed' %}">
@@ -16,7 +16,7 @@ line to write on. No money (PAPER-11). `sheet` is a LoadingSheet.
     <div><dt>{% translate "Event" %}</dt><dd>{{ booking.event }}, {% if booking.last_day != booking.first_day %}{{ booking.first_day|date:"D j M" }} {% translate "to" %} {% endif %}{{ booking.last_day|date:"D j M Y" }}</dd></div>
     <div><dt>{% translate "Venue" %}</dt><dd>{{ booking.venue.name }}, {{ booking.venue.town }}</dd></div>
     <div><dt>{% translate "Contact at the venue" %}</dt><dd>{% if booking.contact_name or booking.contact_phone %}{{ booking.contact_name }}{% if booking.contact_name and booking.contact_phone %}, {% endif %}<span class="paper__phone">{{ booking.contact_phone|phone }}</span>{% else %}<span class="paper__line"></span>{% endif %}</dd></div>
-    <div><dt>{% translate "Loading" %}</dt><dd>{{ booking.loading_at|date:"D j M, g:i A" }}</dd></div>
+    <div><dt>{% translate "Loading" %}</dt><dd>{% if sheet.trip == 1 %}{{ booking.loading_at|date:"D j M, g:i A" }}{% else %}<span class="paper__line"></span>{% endif %}</dd></div>
     <div><dt>{% translate "Setup" %}</dt><dd>{{ booking.setup_at|date:"D j M, g:i A" }}</dd></div>
     <div><dt>{% translate "Back, expected" %}</dt><dd>{{ booking.back_at|date:"D j M, g:i A" }}</dd></div>
     <div><dt>{% translate "Site manager" %}</dt><dd>{% if booking.site_manager %}{{ booking.site_manager }}{% else %}<span class="paper__line"></span>{% endif %}</dd></div>

@@ -112,8 +112,9 @@ class LoadingSheet:
 
     @cached_property
     def mark(self):
-        """Says what stands on the paper. Two sheets with one mark hold the same. A rent, a note or
-        the service staff are not on it, so a change of those asks for no new print."""
+        """Says what stands on the paper under its top: two sheets with one mark hold the same load.
+        A rent, a note or the service staff are not on it, so a change of those asks for no new
+        print. Nor do new Business details, which are only its top (GODOWN-5)."""
         booking = self.booking
         held = [
             booking.customer.name,
@@ -126,7 +127,7 @@ class LoadingSheet:
             str(booking.first_day),
             str(booking.last_day),
             *(at.timestamp() for at in (booking.loading_at, booking.setup_at, booking.back_at)),
-            [[line.item.name, line.waiting] for line in self.load.lines],
+            [[line.item.category.name, line.item.name, line.waiting] for line in self.load.lines],
             [[one.name, one.lender, one.waiting] for one in self.load.borrowed],
         ]
         return hashlib.sha256(json.dumps(held).encode()).hexdigest()
@@ -143,6 +144,11 @@ class LoadingSheet:
         if self.last is None:
             return 1
         return self.last.copy + 1 if self.is_old else self.last.copy
+
+    def is_print_of_now(self, one):
+        """Whether a print is still the right paper: it holds what the sheet holds now, and no other
+        copy was printed after it."""
+        return (one.trip, one.mark) == (self.trip, self.mark) and one.copy == self.last.copy
 
 
 def loading_sheets(business, branch, bookings):

@@ -60,7 +60,9 @@ def _sheet_page(request, key):
     context = _sheet_context(request, sheet, copy=sheet.next_copy, printed_at=timezone.now())
     context |= {
         "paper": SHEET,
+        # Each with a key of its own, so Print and then Download are two prints.
         "print_address": reverse("godown:print_sheet", args=[booking.pk, uuid.uuid7()]),
+        "download_address": reverse("godown:print_sheet", args=[booking.pk, uuid.uuid7()]),
     }
     return render(request, "godown/loading_sheet_page.html", context)
 
@@ -84,17 +86,19 @@ def print_sheet(request, key, new_key):
 @require_safe
 def sheet_file(request, key):
     """The file of one print. One whose sheet changed since, or that left, is never made again: it
-    would show the new pieces under the old time."""
+    would show the new pieces under the old time. Nor is one with a newer copy after it, because the
+    highest copy is the right one."""
     place = (request.business, request.branch)
     one = selectors.find_print(*place, key)
     sheet = selectors.loading_sheet(*place, one.booking)
-    if sheet is None or (sheet.trip, sheet.mark) != (one.trip, one.mark):
+    if sheet is None or not sheet.is_print_of_now(one):
         return redirect("godown:loading_sheet", one.booking_id)
     context = _sheet_context(request, sheet, copy=one.copy, printed_at=one.made_at)
     return pdf_answer(request, SHEET, context, letterhead_files(context["details"]))
 
 
 def _sheet_context(request, sheet, *, copy, printed_at):
+    """`printed_at` also decides which Business details stand at the top: those of that moment."""
     booking = sheet.booking
     what = _("Loading Sheet %(number)s") % {"number": booking.number}
     if sheet.trip > 1:
@@ -106,7 +110,7 @@ def _sheet_context(request, sheet, *, copy, printed_at):
         "sheet": sheet,
         "copy": copy,
         "printed_at": printed_at,
-        "details": details_of(request.business),
+        "details": details_of(request.business, at=printed_at),
         "file_name": named_file([booking.customer.name], what),
     }
 

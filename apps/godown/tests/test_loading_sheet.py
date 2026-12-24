@@ -18,6 +18,7 @@ from apps.bookings.models import Status
 from apps.bookings.services import Edit, give_time_back
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.core.tests.paper_reader import boxes, cells, foot, pages_of, rows, words_in
+from apps.customers.tests.factories import CustomerFactory
 from apps.godown.models import SheetPrint
 from apps.godown.selectors import delivery_list, loading_sheet, old_sheets, timetable
 from apps.godown.services import print_sheet
@@ -25,7 +26,7 @@ from apps.godown.tests.conftest import Yard
 from apps.godown.tests.factories import SheetPrintFactory
 from apps.stock.services import edit_item
 from apps.stock.tests.factories import CategoryFactory
-from apps.users.tests.factories import BusinessDetailsFactory
+from apps.users.tests.factories import BusinessDetailsFactory, MembershipFactory
 
 MINUTE = timedelta(minutes=1)
 FOUNTAIN = {
@@ -278,7 +279,6 @@ def test_godown_5_the_sheet_says_when_it_was_printed_and_which_copy_it_is(yard, 
     "changes",
     [
         {"event": "Nikah"},
-        {"first_day": on(13), "last_day": on(14), "setup_at": at(12, 18)},
         {"loading_at": at(12, 13)},
         {"setup_at": at(12, 20)},
         {"back_at": at(14, 12)},
@@ -299,6 +299,62 @@ def test_godown_5_a_change_of_what_the_sheet_says_asks_for_copy_2(yard, booking,
     second = prints(yard, booking)
     assert second.copy == 2
     assert not is_old(yard, booking)
+
+
+def test_godown_5_another_first_or_last_day_alone_asks_for_a_new_print(yard, booking):
+    """The three times are sent as they are, or they would move with the day (BOOK-4)."""
+    booking = yard.saved(booking)
+    times = {name: getattr(booking, name) for name in ("loading_at", "setup_at", "back_at")}
+    prints(yard, booking)
+
+    for days in ((on(13), on(14)), (on(13), on(13))):
+        yard.change(booking, changes={"first_day": days[0], "last_day": days[1], **times})
+        now = yard.saved(booking)
+        assert (now.first_day, now.last_day) == days
+        assert {name: getattr(now, name) for name in times} == times
+        assert is_old(yard, booking)
+        prints(yard, booking)
+
+
+def rename(record, **now):
+    """A new name, as its own page saves it."""
+    for name, value in now.items():
+        setattr(record, name, value)
+    record.save()
+
+
+@pytest.mark.parametrize("what", ["customer", "venue", "town", "another customer", "category"])
+def test_godown_5_a_new_name_of_anything_on_the_sheet_asks_for_copy_2(
+    yard, tray, cloths, booking, what
+):
+    prints(yard, booking)
+
+    match what:
+        case "customer":
+            rename(yard.customer, name="Pearl Events and Sons")
+        case "venue":
+            rename(yard.venue, name="Another Hall")
+        case "town":
+            rename(yard.venue, town="Another Town")
+        case "another customer":
+            other = CustomerFactory(business=yard.business, name="Other Events")
+            yard.change(booking, changes={"customer": other})
+        case "category":
+            # The last row stands under another heading then, and every row keeps its place.
+            edit_item(yard.business, tray.pk, yard.person, changes={"category": cloths})
+
+    assert is_old(yard, booking)
+    assert prints(yard, booking).copy == 2
+
+
+@pytest.mark.parametrize("change", [{"name": "Big fountain"}, {"lender": "Another lender"}])
+def test_godown_5_a_new_name_or_lender_of_a_borrowed_item_asks_for_copy_2(yard, booking, change):
+    prints(yard, booking)
+    (fountain,) = yard.load(booking).borrowed
+
+    yard.change(booking, borrowed={fountain.pk: Edit(FOUNTAIN, FOUNTAIN | change)})
+
+    assert is_old(yard, booking)
 
 
 def test_godown_5_a_change_of_its_pieces_asks_for_a_new_print_each_time(yard, dish, tray, booking):
@@ -326,6 +382,8 @@ def test_godown_5_what_is_not_on_the_sheet_asks_for_nothing(yard, dish, booking)
 
     yard.change(booking, changes={"note": "Bring the long table", "service_staff": 6})
     edit_item(yard.business, dish.pk, yard.person, changes={"rent": Decimal("250.00")})
+    # The top of every paper: the load under it is the same.
+    BusinessDetailsFactory(business=yard.business, phone="+919000000031")
 
     assert not is_old(yard, booking)
 
@@ -402,6 +460,10 @@ def test_godown_11_a_second_trip_has_a_sheet_of_only_its_own_pieces(yard, dish, 
     (page,) = sheet_paper(yard, booking)
     assert foot(page)[0] == f"Loading Sheet Booking {booking.number}, second trip"
     assert cells(page)[7:10] == ["Vessels", "Dish", "2"]
+    # It has no loading time, and the first one's has passed: a line to write on (PAPER-11).
+    said = words(page)
+    assert "Loading Setup" in said
+    assert "2:00 PM" not in said
     assert "Tray" not in words(page)
     assert "Fountain" not in words(page)
 
@@ -433,7 +495,8 @@ def test_godown_5_nothing_to_load_has_no_sheet(yard, dish, booking):
 def test_the_same_tap_sent_twice_keeps_one_print(yard, booking):
     key = uuid.uuid7()
 
-    first, second = prints(yard, booking, key=key), prints(yard, booking, NOW + MINUTE, key=key)
+    first = prints(yard, booking, key=key)
+    second = prints(yard, booking, NOW + MINUTE / 2, key=key)
 
     assert first == second
     assert second.made_at == NOW
@@ -449,6 +512,49 @@ def test_godown_5_a_page_left_open_never_prints_an_older_sheet(yard, dish, booki
 
     assert (new.pk != key, new.copy, new.made_at) == (True, 2, NOW + MINUTE)
     assert not is_old(yard, booking)
+
+
+def test_godown_5_a_sheet_that_changed_and_changed_back_takes_a_new_copy(yard, dish, booking):
+    """From one page that stays open. The highest copy is the right one, so Copy 1 never comes back
+    after a wrong Copy 2, although it holds the same as the sheet does now."""
+    key = uuid.uuid7()
+    first = prints(yard, booking, key=key)
+    yard.change(booking, pieces={dish.pk: Edit(8, 9)})
+    second = prints(yard, booking, NOW + MINUTE / 4, key=key)
+    yard.change(booking, pieces={dish.pk: Edit(9, 8)})
+
+    third = prints(yard, booking, NOW + MINUTE / 2, key=key)
+
+    assert [first.copy, second.copy, third.copy] == [1, 2, 3]
+    assert third.mark == first.mark
+    assert not is_old(yard, booking)
+    sheet = sheet_of(yard, booking)
+    assert [sheet.is_print_of_now(one) for one in (first, second, third)] == [False, False, True]
+
+
+def test_godown_5_a_later_tap_on_an_open_page_is_a_print_of_its_own(yard, booking):
+    key, later = uuid.uuid7(), NOW + timedelta(hours=3)
+    first = prints(yard, booking, key=key)
+
+    second = prints(yard, booking, later, key=key)
+    # A double tap on that same page makes one print too.
+    again = prints(yard, booking, later + MINUTE / 4, key=key)
+
+    assert first != second == again
+    assert (second.copy, second.made_at) == (1, later)
+    assert SheetPrint.objects.for_business(yard.business).count() == 2
+
+
+def test_godown_5_a_tap_never_takes_the_print_of_another_person(yard, booking):
+    key = uuid.uuid7()
+    prints(yard, booking, key=key)
+    other = MembershipFactory(branch=yard.branch).user
+    theirs = print_sheet(*yard.place, booking.pk, uuid.uuid7(), other, now=NOW + MINUTE / 4)
+
+    mine = prints(yard, booking, NOW + MINUTE / 2, key=key)
+
+    assert mine != theirs
+    assert (mine.made_by, mine.made_at) == (yard.person, NOW + MINUTE / 2)
 
 
 def test_a_print_belongs_to_its_booking_and_its_branch(yard, dish, booking):
