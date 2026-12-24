@@ -335,10 +335,9 @@ function idFindings() {
 
 const nextFrame = () => new Promise(requestAnimationFrame);
 
-// Waits until nothing on the page changes any more, like a box that slides in or the colours after
-// a change to dark, so nothing is measured half-way. One change can start the next: a colour goes
-// from each element to those in it. At most 2 seconds, so a change that is held never stops the
-// test. A ring that turns for ever is not waited for.
+// Waits until nothing on the page changes any more, like a box that slides in, so nothing is measured
+// half-way. At most 2 seconds, so a change that is held never stops the test. A ring that turns for
+// ever is not waited for.
 async function settled() {
   const latest = performance.now() + 2000;
   const isEnding = (change) => change.effect.getComputedTiming().endTime !== Infinity;

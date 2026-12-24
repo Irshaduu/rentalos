@@ -145,14 +145,16 @@
     white-space: nowrap;
   }
 
-  /* Less motion when the device asks for it. */
+  /* Less motion when the device asks for it. No transition at all, not a very short one: that runs
+     for colours too. When an iPhone turns dark, each element then waits for the one around it, and
+     for a moment words are dark on dark. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
+      transition-property: none !important;
     }
   }
 }

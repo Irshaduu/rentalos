@@ -52,6 +52,32 @@ def test_a_box_opens_over_its_page_and_closes_in_every_way(owners_page):
         expect(page).to_have_url(re.compile(f"{USERS}$"))
 
 
+def test_with_less_motion_an_open_box_turns_dark_at_once(owners_page):
+    page = owners_page
+
+    def turn(look):
+        page.emulate_media(color_scheme=look, reduced_motion="reduce")
+
+    def open_box(look):
+        turn(look)
+        page.goto(USERS)
+        page.get_by_role("link", name="Add a user").click()
+
+    def colours():
+        return page.get_by_role("dialog", name="Add a user").evaluate(
+            "box => [...box.querySelectorAll('*')].map((one) => getComputedStyle(one).color)"
+        )
+
+    open_box("dark")
+    dark = colours()
+    open_box("light")
+    assert colours() != dark
+    turn("dark")
+
+    # Every word at once. Not one element after another, with words dark on dark meanwhile.
+    assert colours() == dark
+
+
 def test_a_refused_form_comes_back_in_its_box_with_what_was_typed(owners_page):
     page = owners_page
     page.goto(USERS)
