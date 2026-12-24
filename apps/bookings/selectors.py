@@ -104,18 +104,26 @@ class LineLook:
 
     @property
     def holders(self):
-        """What holds the item at its busiest moment, each booking once, a load past its day first
-        (AVAIL-13)."""
-        first_of = {}
-        for hold in self.look.held_by:
-            first_of.setdefault(hold.booking, hold)
-        return list(first_of.values())
+        """What holds its short pieces, each booking once, a load past its day first (AVAIL-13)."""
+        return _each_booking_once(self.look.held_by)
+
+    @property
+    def holders_anyway(self):
+        """The same, for the pieces that are short even when everything comes back."""
+        return _each_booking_once(self.look.held_anyway_by)
 
     @property
     def short_in_red(self):
         """The short pieces but for those that come any moment, from a load due earlier today: they
         are a plain hand-over (AVAIL-19)."""
         return self.look.short - sum(load.pieces for load in self.look.due_today)
+
+
+def _each_booking_once(holds):
+    first_of = {}
+    for hold in holds:
+        first_of.setdefault(hold.booking, hold)
+    return list(first_of.values())
 
 
 @dataclass(frozen=True)

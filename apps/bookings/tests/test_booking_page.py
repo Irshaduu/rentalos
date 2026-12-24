@@ -152,7 +152,7 @@ def test_avail_13_each_short_item_says_how_many_and_who_holds_it(office, dish):
     (one,) = page_of(office, estimate).look.short_anyway
 
     assert (one.line.item, one.look.short_anyway, one.short_in_red) == (dish, 5, 5)
-    assert [hold.booking for hold in one.holders] == [first.pk, second.pk]
+    assert [hold.booking for hold in one.holders_anyway] == [first.pk, second.pk]
 
 
 def test_avail_13_a_booking_with_two_loads_is_named_once_and_a_late_one_first(office, dish):
@@ -166,7 +166,24 @@ def test_avail_13_a_booking_with_two_loads_is_named_once_and_a_late_one_first(of
 
     (one,) = page_of(office, estimate).look.short_anyway
 
-    assert [hold.booking for hold in one.holders] == [late.pk, soon.pk, two_loads.pk]
+    for holders in (one.holders, one.holders_anyway):
+        assert [hold.booking for hold in holders] == [late.pk, soon.pk, two_loads.pk]
+
+
+def test_avail_13_the_one_that_keeps_the_pieces_is_named_and_not_the_load_of_today(office, dish):
+    comes_today = office.out({dish: 8}, at(10, 9), at(12, 9))
+    keeps_them = office.trip({dish: 7}, at(13, 9), at(15, 11))
+    estimate = office.trip({dish: 6}, at(12, 14), at(14, 11), booked=False)
+
+    look = page_of(office, estimate).look
+
+    (one,) = look.short_anyway
+    assert (one.look.short, one.look.short_anyway) == (4, 3)
+    assert [hold.booking for hold in one.holders_anyway] == [keeps_them.pk]
+    # Today's load is said once, as a hand-over. The refusal is about every short piece, so it
+    # names both.
+    assert [(load.hold.booking, load.pieces) for load in look.comes_from] == [(comes_today.pk, 1)]
+    assert [hold.booking for hold in one.holders] == [comes_today.pk, keeps_them.pk]
 
 
 def test_avail_19_late_loads_are_named_with_their_pieces_the_longest_late_first(office, dish):
@@ -195,7 +212,10 @@ def test_avail_17_a_booking_that_became_short_says_so(office, dish):
 
     look = page_of(office, booking).look
 
-    assert (look.pieces_short_anyway, [one.holders for one in look.short_anyway]) == (3, [[]])
+    assert (look.pieces_short_anyway, [one.holders_anyway for one in look.short_anyway]) == (
+        3,
+        [[]],
+    )
 
 
 def test_avail_18_both_bookings_name_the_other_with_every_item_once(office, dish):

@@ -488,6 +488,17 @@ def test_avail_13_a_late_load_that_holds_them_is_named_with_the_way_to_it(
     assert f"Open booking {late.number}" in said
 
 
+def test_avail_13_the_one_that_keeps_the_pieces_is_on_the_page(client, signed_in, office, dish):
+    signed_in()
+    office.out({dish: 8}, at(10, 9), at(12, 9))
+    keeps_them = office.trip({dish: 7}, at(13, 9), at(15, 11), customer=_lotus(office))
+    estimate = office.trip({dish: 6}, at(12, 14), at(14, 11), booked=False)
+
+    said = words(client.post(address_of(estimate, "book"), follow=True).text)
+
+    assert f"3 Dish Held by Lotus, booking {keeps_them.number} Borrow pieces" in said
+
+
 def test_book_12_another_refusal_says_why(client, signed_in, office, dish):
     signed_in()
     estimate = office.make({dish: 1}, venue=None)

@@ -319,6 +319,19 @@ def test_avail_19_a_shortage_after_the_load_of_today_is_back_is_still_named():
     assert (waits.short, parts(waits)) == (4, (2, 0, 2))
 
 
+def test_avail_13_what_is_short_anyway_is_held_at_its_own_busiest_moment():
+    # Today's load makes the first hours the busiest. The 2 that are short whatever comes back are
+    # held from tomorrow on, by another one.
+    today, soon = due_today(8, back_at=at(12, 9)), hold(6, at(13, 9), at(20))
+    late = late_hold(1, at(9, 11))
+
+    waits = look([today, soon, late])
+
+    assert parts(waits) == (2, 1, 2)
+    assert waits.held_anyway_by == [late, soon]
+    assert waits.held_by == [late, today, soon]
+
+
 def test_avail_19_a_missing_piece_is_never_waited_for():
     gone = hold(6, at(10), None, HoldKind.MISSING, back_at=at(9))
 
