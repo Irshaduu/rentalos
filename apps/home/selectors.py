@@ -21,6 +21,7 @@ from apps.bookings.selectors import (
     shown_statuses,
     when_it_became,
 )
+from apps.core.days import month_away
 from apps.stock.availability import start_of
 
 #: From this many events on, a day has the darkest gold.
@@ -208,12 +209,6 @@ def days_with_open_money(business, branch, first, last):
         {one.first_day for one in found if one.status == Status.BACK},
         {one.first_day for one in found if balances.get(one.pk, 0) > 0},
     )
-
-
-def month_away(day, step):
-    """The first day of the month this many months after the one of this day, or before it."""
-    months = day.year * 12 + day.month - 1 + step
-    return date(months // 12, months % 12 + 1, 1)
 
 
 @dataclass(frozen=True)

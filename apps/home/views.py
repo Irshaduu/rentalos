@@ -14,7 +14,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 from apps.bookings.models import HOLDING
 from apps.bookings.selectors import borrowed_of, find_booking, waiting_load
 from apps.bookings.views import SEE_MONEY, map_link_box, to_the_booking
-from apps.core.days import day_named, month_named
+from apps.core.days import day_named, month_away, month_named
 from apps.core.htmx import asks_for_a_part, render_box
 from apps.godown.selectors import next_steps, old_sheets
 from apps.godown.views import CHECK_RETURN, MARK_OUT, mark_out_box
@@ -24,7 +24,6 @@ from apps.home.selectors import (
     coming_events,
     day_box,
     event_card,
-    month_away,
     month_calendar,
 )
 from apps.stock.selectors import last_day_to_pick, stock_on_day

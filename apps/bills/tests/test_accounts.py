@@ -16,6 +16,7 @@ from django.contrib.messages import get_messages
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.bills import selectors
 from apps.bills.accounts import accounts_page, month_as_csv, payments_of_month
 from apps.bills.models import Kind, Way
 from apps.bills.selectors import money_so_far, money_to_give_back
@@ -177,7 +178,6 @@ def test_bill_23_and_25_only_money_that_changed_hands_is_on_the_lists(till, dish
     ):
         assert sums(shown.given_back) == [("UPI", 700)]
         assert sums(shown.received) == [("Cash", received)]
-        assert shown.came_in == received - 700
         assert {one.kind for day in shown.days for one in day.rows} <= {
             Kind.RECEIVED,
             Kind.GIVEN_BACK,
@@ -227,6 +227,27 @@ def test_bill_24_with_no_work_the_page_says_so(client, signed_in):
     assert "give-back-title" not in html
 
 
+def test_bill_22_a_payment_corrected_while_accounts_opens_only_leaves_its_list(
+    client, signed_in, till, cancelled, monkeypatch
+):
+    """The page reads which bookings have money, and then how much. Somebody can correct the only
+    payment of one between the two."""
+    signed_in()
+    (payment,) = till.payments(cancelled)
+    read = selectors.paid_on_each
+
+    def corrected_first(business, branch, bookings):
+        if cancelled in bookings and till.paid(cancelled):
+            till.correct(payment, why="typed_twice")
+        return read(business, branch, bookings)
+
+    monkeypatch.setattr(selectors, "paid_on_each", corrected_first)
+    html = client.get(ACCOUNTS).text
+
+    assert till.paid(cancelled) == 0
+    assert "give-back-title" not in html
+
+
 def test_accounts_of_another_branch_are_its_own(till, dish, cancelled):
     elsewhere = Desk(branch=BranchFactory(business=till.business))
 
@@ -250,7 +271,6 @@ def test_bill_25_a_month_shows_each_day_once_by_the_day_it_was_paid(till, dish):
 
     assert listed(december) == [(on(12), [8]), (on(3), [16, 4]), (on(1), [2])]
     assert sums(december.received) == [("Cash", 14), ("UPI", 16)]
-    assert december.came_in == 30
     assert listed(november) == [(on(0), [1])]
 
 

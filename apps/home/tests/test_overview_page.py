@@ -179,6 +179,35 @@ def test_over_2_a_bill_to_make_and_an_old_balance_open_the_final_bill(client, ti
     ]
 
 
+def test_over_2_money_to_give_back_says_how_much_and_opens_its_booking(client, till, dish):
+    called_off = till.booked({dish: 4}, customer=named(till, "Asha Events"))
+    till.pay(called_off, cash("5000.50"))
+    till.cancel(called_off)
+    too_much = till.back({dish: 4}, day=20, customer=named(till, "Ravi"))
+    till.pay(too_much, cash(1300))
+    till.bill(too_much)
+
+    rows = rows_of(client)
+
+    assert sorted(rows) == sorted(
+        [
+            (
+                reverse("bookings:booking", args=[called_off.pk]),
+                f"Asha Events Booking {called_off.number}, cancelled, and ₹5,000.50 still waits. "
+                "Give it back, keep it or move it. To give back",
+            ),
+            (
+                reverse("bookings:booking", args=[too_much.pk]),
+                f"Ravi Booking {too_much.number}, ₹300 paid above its bill. "
+                "Give it back or move it. To give back",
+            ),
+        ]
+    )
+    # The page it opens has the way to do it.
+    for address, _said in rows:
+        assert "/money-to-give-back/" in client.get(address).text
+
+
 def test_over_2_an_item_with_no_price_opens_in_its_box_over_the_page(client, till):
     item = till.item(5, name="Fountain", purchase_price=None)
     address = reverse("stock:item", args=[item.pk])

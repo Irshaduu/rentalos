@@ -342,7 +342,7 @@ tests in the same pull request.
       it, return it, make its bill, take its payment
 - [ ] The full test suite timed, with a time limit in CI
 - [x] The Overview (`docs/rules/overview.md`)
-- [ ] Money to give back, keep or move on the Overview (OVER-2), with Accounts
+- [x] Money to give back, keep or move on the Overview (OVER-2)
 - [x] Loading the first stock list from a file (STOCK-22)
 - [ ] A page size limit, measured with a browser set to act like a slow
       phone, checked in CI

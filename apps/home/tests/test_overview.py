@@ -6,7 +6,9 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from django.urls import reverse
 
+from apps.bills.accounts import accounts_page
 from apps.bills.models import Kind
 from apps.bills.selectors import balances_due, received_between
 from apps.bills.tests.conftest import Till, cash
@@ -20,7 +22,8 @@ from apps.godown.selectors import timetable
 from apps.home.overview import DAYS_TO_PAY, SHOWN, What, overview_of
 from apps.home.selectors import coming_events
 from apps.stock.services import edit_item
-from apps.users.tests.factories import BusinessDetailsFactory
+from apps.users.models import Role
+from apps.users.tests.factories import BusinessDetailsFactory, MembershipFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -83,15 +86,26 @@ def test_over_2_what_needs_the_owner_stands_with_the_worst_first(till, dish, sho
     no_price = till.item(10, name="Fountain", purchase_price=None)
     owes = billed(till, {dish: 1}, day=-20)
     to_bill = till.back({dish: 1})
+    called_off = till.booked({dish: 1})
+    till.pay(called_off, cash(70))
+    till.cancel(called_off)
     late = till.out({dish: 5}, at(8, 10), at(10, 10))
     short = till.booked({dish: 95}, day=20)
     till.lose(dish, 5)
 
     found = needs(shown())
 
-    assert list(found) == [What.LATE, What.SHORT, What.BILL, What.BALANCE, What.NO_PRICE]
+    assert list(found) == [
+        What.LATE,
+        What.SHORT,
+        What.GIVE_BACK,
+        What.BILL,
+        What.BALANCE,
+        What.NO_PRICE,
+    ]
     assert [one.booking for one in found[What.LATE]] == [late]
     assert [one.booking for one in found[What.SHORT]] == [short]
+    assert [one.booking for one in found[What.GIVE_BACK]] == [called_off]
     assert found[What.BILL] == [to_bill]
     assert [one.booking for one in found[What.BALANCE]] == [owes]
     assert found[What.NO_PRICE] == [no_price]
@@ -443,6 +457,31 @@ def test_over_7_the_money_is_that_of_the_bookings_own_pages(till, dish, shown):
     assert overview.to_collect == Decimal("1900.25")
 
 
+def test_over_7_accounts_and_all_payments_say_the_same_money(client, till, dish, shown):
+    called_off = till.booked({dish: 1})
+    till.pay(called_off, cash("700.50"), day=11)
+    till.cancel(called_off)
+    till.money_back(called_off, cash(100))
+    too_much, paid, owes = (billed(till, {dish: 4}, day=day) for day in (2, 3, 4))
+    till.pay(paid, cash(1000))
+    till.pay(owes, cash("0.25"))
+    # Paid while a bill was there, which was then made again for less.
+    till.pay(too_much, cash(1000))
+    till.cancel_bill(till.the_bill(too_much))
+    till.bill(too_much, discount="100")
+
+    overview, accounts = shown(), accounts_page(*till.place, now=NOW)
+
+    waiting = [(one.booking, one.amount) for one in needs(overview)[What.GIVE_BACK]]
+    assert waiting == [(one.booking, one.amount) for one in accounts.to_give_back]
+    assert waiting == [(too_much, 100), (called_off, Decimal("600.50"))]
+    assert overview.to_collect == accounts.to_collect == Decimal("999.75")
+
+    client.force_login(MembershipFactory(branch=till.branch, role=Role.OWNER).user)
+    page = client.get(reverse("bills:payments"), {"month": "2026-12"})
+    assert page.context["came_in"] == overview.month.received == Decimal("2600.75")
+
+
 def test_each_branch_and_each_business_sees_only_its_own(till, dish, shown):
     other_branch = Till(branch=BranchFactory(business=till.business))
     for other in (other_branch, Till()):
@@ -451,7 +490,10 @@ def test_each_branch_and_each_business_sees_only_its_own(till, dish, shown):
         other.out({item: 5}, at(8, 10), at(10, 10))
         owes = billed(other, {item: 5}, day=-20)
         other.pay(owes, cash("1"))
-        assert received_between(*other.place, on(1), on(31)) == 1
+        called_off = other.booked({item: 5})
+        other.pay(called_off, cash("1"))
+        other.cancel(called_off)
+        assert received_between(*other.place, on(1), on(31)) == 2
 
     overview = shown()
 

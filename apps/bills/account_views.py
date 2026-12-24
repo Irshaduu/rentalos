@@ -2,6 +2,7 @@
 show."""
 
 import uuid
+from datetime import timedelta
 
 from django.http import HttpResponse
 from django.shortcuts import render
@@ -11,8 +12,9 @@ from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_safe
 
 from apps.bills import accounts as reads
+from apps.bills.selectors import received_between
 from apps.bills.views import FROM_ACCOUNTS
-from apps.core.days import month_named
+from apps.core.days import month_away, month_named
 from apps.users.decorators import page
 
 SEE_ACCOUNTS = "bills.see_accounts"
@@ -37,9 +39,13 @@ def accounts(request):
 def payments(request):
     """The payments of one month (BILL-25). Its address keeps the month."""
     month, first, last = _month_asked(request)
-    before, after = reads.month_before(month), reads.next_month(month)
+    before, after = month_away(month, -1), month_away(month, 1)
     context = {
         "month": month,
+        # The same sum as on the Overview (OVER-3).
+        "came_in": received_between(
+            request.business, request.branch, month, after - timedelta(days=1)
+        ),
         "listed": reads.payments_of_month(request.business, request.branch, month),
         "month_before": _address(before, last) if before >= first else "",
         "month_after": _address(after, last) if after <= last else "",
