@@ -39,7 +39,7 @@ no pieces can change the items are left out.
   {% include "components/field.html" with field=form.name %}
   {% include "components/field.html" with field=form.phone %}
   {% if typed.phone_holder %}<button class="btn btn--block" type="submit" name="do" value="customer:{{ typed.phone_holder.pk }}" hx-post="{{ address }}">{% icon "users" %}{% translate "Pick this customer" %}</button>{% endif %}
-  {% include "components/choices.html" with field=form.kind %}
+  {% include "components/choices.html" with field=form.kind short=True %}
   {% include "components/field.html" with field=form.place %}
   <div class="button-row"><button class="btn" type="submit" name="do" value="no_new_customer" hx-post="{{ address }}">{% translate "Back" %}</button><button class="btn btn--primary" type="submit" name="do" value="save_customer" hx-post="{{ address }}">{% translate "Save customer" %}</button></div>
 {% endwith %}{% elif typed.customer %}
