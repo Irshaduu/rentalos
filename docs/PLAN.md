@@ -9,8 +9,9 @@ has begun. The whole map is drawn, and every part's rules and every screen's
 design are written. Each role signs in and stands in the app's frame, the
 Owner has the Users screen and the business details for the papers, the
 stock list can be filled, with photos, and one command fills an empty
-database with a made-up business to try it with. Of stage 2, the customers'
-pages are built, and the bookings with every rule under their pages.
+database with a made-up business to try it with. Of stage 2, every rule under
+the bookings is built, with their list, the page of one booking, and the
+customers' pages. The form that makes an estimate is still to come.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -264,10 +265,13 @@ tests in the same pull request.
       never take the same pieces (ADR-0013, ADR-0021). What waits for the godown
       comes in step 5
 - [ ] The page Availability
-- [x] Customers with their list, page and box, and venues with no page yet
+- [x] Customers with their list, page and box, and venues with their map link
       (`docs/rules/bookings.md`)
-- [ ] The pages of estimates, bookings and follow-ups, the box that puts two
-      customers together, and the estimate's paper (ADR-0023)
+- [x] The list of bookings with its calls, the page of an estimate or a booking,
+      its boxes (call again, cancel, the map link), and the box that puts two
+      customers together
+- [ ] The form of an estimate, with Edit and Copy, and the estimate's paper
+      (ADR-0023)
 - [ ] Home, with the calendar, the event cards and the details box
 - [ ] Stock finished with real bookings: STOCK-9, STOCK-10, and who has the
       pieces on the item box
@@ -291,10 +295,10 @@ tests in the same pull request.
 
 ### Step 7: Borrowed items
 
-- [x] Borrowed items on a booking, with their rent and their cost to us, with no
-      page yet (`docs/rules/bookings.md`)
-- [ ] Borrowed items on the form, the papers, the lists and the bill, and given
-      back to their owner
+- [x] Borrowed items on a booking and on its page, with their rent, their cost to
+      us and what is left (`docs/rules/bookings.md`)
+- [ ] Borrowed items on the form, the papers, the godown's lists and the bill,
+      and given back to their owner
 
 ### Step 8: Close Release 1
 

@@ -103,8 +103,9 @@ Base       users
   the sum of the Outs that count.
 - When a lower app's page or count needs it, the lower app keeps a short list
   of sources, and each upper app adds one function to it from its `ready()`
-  (ADR-0021): what holds pieces (`stock`), the cards of a booking's page and
-  a booking's balance (`bookings`). A source only reads, and checks the
+  (ADR-0021): what holds pieces (`stock`), the cards of a booking's page
+  (`card_sources`, `apps/bookings/cards.py`) and a booking's balance
+  (`bookings`). A source only reads, and checks the
   permission of what it hands down.
 - `staff` sits above `bookings`, because staff are given work on a booking.
   Release 2 then adds its app without changing Release 1.

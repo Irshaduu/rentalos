@@ -122,15 +122,22 @@ in its rules (`docs/rules/`).
   day; then Stock's cards, with owned, booked, out and available in straight
   columns. The big number is what can be promised.
 - **Bookings:** the calls due first, then one card per month in Stock's
-  shape, the day once. The same search and chips as Stock.
+  shape, the day once. The same search and chips as Stock. The nearest event
+  stands first; what is over, the newest first. Estimates whose date has passed
+  stand after the others, in a card of their own month. Why it looks like this:
+  `docs/design/bookings.md`.
 - **A booking:** one column. Who and when; a problem; the steps from
   Estimate to Paid, in the gold marks of the trip, with this role's next step
-  at its place; the event; the pieces; the money. Cancel stands last, as
-  plain red words.
+  at its place; the event; its hand-overs; the pieces; the money; what was
+  changed, behind one tap. Cancel stands last, as plain red words. When pieces
+  are short, Make it a booking is closed, and the red box above names each item
+  and who holds it.
 - **Customers:** one card in Stock's shape, by name, with the place under it
   and a letter where an item has its photo. A tap opens the customer's page,
   with Call and Edit. In their box, a phone number that somebody has already
-  names them, with the way to them. Why it looks like this:
+  names them, with the way to them. Their page has their bookings in the same
+  cards, and last, as plain words, the way to put two together. Why it looks
+  like this:
   `docs/design/customers.md`.
 - **New estimate:** one column in the order of a phone call: who, what and
   when and where, the items, and the total always in reach of a thumb. The

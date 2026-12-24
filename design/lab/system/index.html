@@ -43,6 +43,7 @@
     <a href="#badges">Badges</a>
     <a href="#notices">Notices</a>
     <a href="#cards">Cards and lists</a>
+    <a href="#booking">The parts of a booking</a>
     <a href="#info">Info button</a>
     <a href="#boxes">Boxes</a>
     <a href="#states">Screen states</a>
@@ -172,7 +173,9 @@
     <h2 id="h-icons">Icons</h2>
     <p>Lucide 1.59.0, only the icons we use, from static/icons/icons.svg. The chafing dish, the counter, the cloth and the lamp are ours, drawn in the same style. An icon never carries meaning alone: a word sits next to it, or a label for a screen reader.</p>
     <div class="lab-icons">
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#arrow-down-left"></use></svg><span class="lab-code">arrow-down-left</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#arrow-down-up"></use></svg><span class="lab-code">arrow-down-up</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#arrow-up-right"></use></svg><span class="lab-code">arrow-up-right</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#calendar-days"></use></svg><span class="lab-code">calendar-days</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#camera"></use></svg><span class="lab-code">camera</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#chafing-dish"></use></svg><span class="lab-code">chafing-dish</span></span>
@@ -192,8 +195,11 @@
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#indian-rupee"></use></svg><span class="lab-code">indian-rupee</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#info"></use></svg><span class="lab-code">info</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#lamp"></use></svg><span class="lab-code">lamp</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#landmark"></use></svg><span class="lab-code">landmark</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#link-2"></use></svg><span class="lab-code">link-2</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#lock"></use></svg><span class="lab-code">lock</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#log-out"></use></svg><span class="lab-code">log-out</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#map-pinned"></use></svg><span class="lab-code">map-pinned</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#minus"></use></svg><span class="lab-code">minus</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#package"></use></svg><span class="lab-code">package</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#package-minus"></use></svg><span class="lab-code">package-minus</span></span>
@@ -206,6 +212,7 @@
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#share-2"></use></svg><span class="lab-code">share-2</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#triangle-alert"></use></svg><span class="lab-code">triangle-alert</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#truck"></use></svg><span class="lab-code">truck</span></span>
+      <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#undo-2"></use></svg><span class="lab-code">undo-2</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#users"></use></svg><span class="lab-code">users</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#wifi-off"></use></svg><span class="lab-code">wifi-off</span></span>
       <span class="lab-icon"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#x"></use></svg><span class="lab-code">x</span></span>
@@ -382,6 +389,13 @@
       <span class="badge badge--warning">Due today</span>
       <span class="badge badge--danger">Not back yet</span>
     </div>
+    <p class="lab-label">How near an event is, or how late a call</p>
+    <div class="cluster">
+      <span class="day-tag day-tag--today">Today</span>
+      <span class="day-tag day-tag--tomorrow">Tomorrow</span>
+      <span class="day-tag day-tag--later">In 8 days</span>
+      <span class="day-tag day-tag--late">2 days late</span>
+    </div>
   </section>
 
   <section class="lab-section" id="notices" aria-labelledby="h-notices">
@@ -460,6 +474,35 @@
       <div class="stat"><span class="stat__label">Bookings this month</span><span class="stat__value num">18</span><span class="stat__note">4 more than last month</span></div>
       <div class="stat"><span class="stat__label">Balance due</span><span class="stat__value num">₹1,47,500</span><span class="stat__note">From 6 customers</span></div>
       <div class="stat"><span class="stat__label">Free on 14 Dec</span><span class="stat__value num">60</span><span class="stat__note">Of 240 pieces owned</span></div>
+    </div>
+  </section>
+
+  <section class="lab-section" id="booking" aria-labelledby="h-booking">
+    <h2 id="h-booking">The parts of a booking</h2>
+    <div class="column">
+      <div class="notice notice--danger"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#truck"></use></svg><div class="notice__text problem"><p><b>Waits for 10 pieces, 3 days late</b></p><p>Not back yet from Pearl Events, booking 1001:</p><ul class="piece-list" role="list"><li><b>8</b><span>Chafing dish, steel, 8 litre</span></li><li><b>2</b><span>Tea urn</span></li></ul><div class="button-row"><a class="btn" href="#booking"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#clipboard-list"></use></svg>Open booking 1001</a></div></div></div>
+      <section class="card" aria-labelledby="lab-steps">
+        <div class="card__head"><h3 class="card__title lab-h2" id="lab-steps">Steps</h3></div>
+        <ol class="steps" role="list">
+          <li class="steps__one steps__one--done"><span class="steps__dot" aria-hidden="true"></span><div class="steps__body"><span class="steps__value">Estimate</span><span class="steps__label">Tue 8 Dec, 9:10 AM, Anjali</span></div></li>
+          <li class="steps__one steps__one--now"><span class="steps__dot" aria-hidden="true"></span><div class="steps__body"><span class="steps__value">Booked</span><div class="next-step"><p>The one next step of this role.</p><div class="button-row"><button class="btn btn--primary" type="button"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#truck"></use></svg>Mark Out</button></div></div></div></li>
+          <li class="steps__one steps__one--next"><span class="steps__dot" aria-hidden="true"></span><div class="steps__body"><span class="steps__value">Out</span><span class="steps__label">Expected Sat 19 Dec, 2:00 PM</span></div></li>
+          <li class="steps__one"><span class="steps__dot" aria-hidden="true"></span><div class="steps__body"><span class="steps__value">Back</span></div></li>
+        </ol>
+      </section>
+      <section class="card" aria-labelledby="lab-parts">
+        <div class="card__head"><h3 class="card__title lab-h2" id="lab-parts">Place, hand-over, lines and sums</h3><span class="steps__detail num">50 in 2 items</span></div>
+        <div class="stack">
+          <div class="place"><div class="place__row"><p class="place__name"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#landmark"></use></svg><span>Town Hall, Sample Town</span></p><div class="button-row"><a class="btn" href="#booking"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#map-pinned"></use></svg>Map</a><button class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#share-2"></use></svg>Share</button></div></div></div>
+          <a class="hand-over" href="#booking"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#arrow-down-left"></use></svg><span class="hand-over__body"><span class="hand-over__kind">Waits for pieces from</span><b class="hand-over__who">Golden Fork Caterers</b><span class="hand-over__when">Booking 1007, back Sat 19 Dec, 11:00 AM</span><span class="piece-list"><span><b>20</b> <span>Chafing dish, steel, 8 litre</span></span></span></span><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-right"></use></svg></a>
+          <div>
+            <h4 class="lines__group">Serving Vessels</h4>
+            <div class="lines__one"><span class="tile tile--small"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#chafing-dish"></use></svg></span><div class="lines__what"><p class="lines__name">Chafing dish, steel, 8 litre</p><p class="ledger__flag">10 short</p></div><span class="lines__end"><b>30</b><span class="lines__under">₹7,500</span></span></div>
+          </div>
+          <dl class="sums"><div class="sums__one"><dt>Rent</dt><dd>₹7,500</dd></div><div class="sums__one sums__one--total"><dt>To pay so far</dt><dd>₹7,500</dd></div></dl>
+        </div>
+      </section>
+      <div class="page-foot"><a class="btn btn--text-danger" href="#booking">Cancel this booking</a></div>
     </div>
   </section>
 

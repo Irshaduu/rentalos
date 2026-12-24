@@ -83,6 +83,10 @@ with the client (`docs/MODULES.md`, point 16). An empty cell means no.
 | ROLE-45 | Give a new expected back time to a load that is Out | | Yes | Yes |
 | ROLE-46 | Add or change a venue's map link | | Yes | Yes |
 
+- For a role with no money (ROLE-18), the answer of a page has no amount and no
+  word about one: not that a bill is still to make, nor whether it is paid. A
+  booking that is Back is only Back.
+
 ### Godown (step 5)
 
 | ID | Action | Accountant | Office Staff | Godown Manager |

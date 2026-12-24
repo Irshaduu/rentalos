@@ -9,10 +9,11 @@ and payments.
 > Tools, code checks, CI, the safe Django base, the business base, the page
 > base (the design system, its lab and the state pages), signing in, the four
 > roles, the Users screen, the business details for the papers,
-> [Stock](docs/design/stock.md) and the [customers](docs/design/customers.md)
-> are in place, with a made-up business to try them with.
+> [Stock](docs/design/stock.md), the [bookings](docs/design/bookings.md) and the
+> [customers](docs/design/customers.md) are in place, with a made-up business to
+> try them with.
 > Every part's rules, every screen's design and every decision are written.
-> Bookings are next. See [the plan](docs/PLAN.md).
+> The form that makes an estimate is next. See [the plan](docs/PLAN.md).
 
 ## Run it locally
 

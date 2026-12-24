@@ -43,7 +43,8 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
   offered on their bookings, never on another customer's.
 - **VENUE-3** The map link is saved on the venue, so every booking there has
   it. Only a Google Maps link is taken: what Share gives on a phone, or the
-  address of a place in a browser.
+  address of a place in a browser. When a phone shares the name of the place
+  with it, only the link is kept. A wrong one is changed there too.
 
 ## One record, one number
 
@@ -52,8 +53,9 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
   branch and go up by one. A number is never used twice, and a save that
   fails uses none.
 - **BOOK-2** A record is Estimate, Booked, Out, Back, Billed or Cancelled.
-  Each change of status is kept as a row: what, who and when. Not back yet,
-  Balance due and Paid are worked out, never saved.
+  Each change of status is kept as a row: what, who and when. Date
+  passed, Not marked Out, Not back yet, Bill to make, Balance due and Paid are
+  worked out, never saved.
 
 ## Making an estimate
 
