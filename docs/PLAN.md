@@ -12,9 +12,9 @@ stock list can be filled, with photos, and one command fills an empty
 database with a made-up business to try it with. Of stage 2, every rule under
 the bookings is built, with their list, the page of one booking, the form
 that makes and changes them, the paper that goes to the customer, and the
-customers' pages. Of stage 3, the godown
-has its timetable, and marks a load Out, and a booking's payments are taken and
-corrected on its page.
+customers' pages. Of stage 3, the godown has its timetable, prints its Loading
+Sheet and marks a load Out, and a booking's payments are taken and corrected on
+its page.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -289,7 +289,8 @@ tests in the same pull request.
 - [x] The Godown timetable, Mark Out with its undo and a second trip, and a new
       time back for a load that is Out (`docs/rules/godown.md`)
 - [ ] Edit on a booking that is Out, with only what BOOK-15 allows
-- [ ] The Loading Sheet and the delivery list
+- [x] The Loading Sheet, with a word when it changed after its last print, and the
+      delivery list
 - [ ] The return check, the Missing & Damage list and bill, Recovered
 - [ ] Home finished: a load not back yet, and the godown's next steps (HOME-4,
       HOME-5)

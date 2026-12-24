@@ -310,6 +310,13 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   that keeps when it was sent counts a tap, never the ask of a phone that makes
   the file ready: `was_tapped()` for Download and Print, and `sent_address` for
   Share, as the estimate does (`apps/bookings/views.py`).
+- **A paper whose every print is kept has its buttons in a form,** as the Loading
+  Sheet does (`apps/godown/templates/godown/loading_sheet_page.html`). The form saves
+  the print and then leads to its file. It carries `data-answers-beside`, so its
+  button is soon free again (`static/js/busy.js`), and a phone asks for the file only
+  at the tap.
+- **A paper that carries no money has a test that looks for it,** with a marked amount
+  in every money column of the booking (`apps/godown/tests/test_loading_sheet.py`).
 - **An icon comes from the sprite, through `{% icon "name" %}`**
   (ADR-0016): only the icons we use, each copied from the pinned Lucide
   release. A test checks that every icon asked for is there.

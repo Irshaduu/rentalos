@@ -1091,6 +1091,7 @@
     min-width: 0;
   }
 
+  .steps__body > .notice,
   .steps__body > .next-step,
   .steps__body > .button-row {
     margin-top: var(--space-2);

@@ -196,7 +196,8 @@
 
   /* Lines of text above a control can end on a part of a pixel. A little more height, and a finger never
      loses the edge of the smallest tap to that. */
-  #estimate :is(.btn, .chips__one, .fold__toggle, .tick, .field__input:not(textarea)) {
+  #estimate :is(.btn, .chips__one, .fold__toggle, .tick, .field__input:not(textarea)),
+  .steps__body .btn {
     min-height: calc(var(--tap-min) + 2px);
   }
 
