@@ -7,7 +7,7 @@
 
 {% block content %}
 <div class="page-head">
-  <div class="page-head__titles"><h1>{% translate "All payments" %}</h1><p class="page-head__sub">{% blocktranslate with amount=listed.total_received|floatformat:"-2g" month=month|date:"YEAR_MONTH_FORMAT" %}<span class="num">&#8377;{{ amount }}</span> received in {{ month }}.{% endblocktranslate %}</p></div>
+  <div class="page-head__titles"><h1>{% translate "All payments" %}</h1><p class="page-head__sub"><span class="num">{% if listed.came_in < 0 %}&minus;{% endif %}&#8377;{{ listed.came_in|floatformat:"-2g"|cut:"-" }}</span> {% if listed.given_back %}{% blocktranslate with month=month|date:"YEAR_MONTH_FORMAT" %}received in {{ month }}, less what was given back.{% endblocktranslate %}{% else %}{% blocktranslate with month=month|date:"YEAR_MONTH_FORMAT" %}received in {{ month }}.{% endblocktranslate %}{% endif %}</p></div>
   <div class="page-head__actions">
     {% translate "Previous month" as words %}{% if month_before %}<a class="btn btn--icon" href="{{ month_before }}" aria-label="{{ words }}">{% icon "chevron-left" %}</a>{% else %}<button class="btn btn--icon" type="button" aria-label="{{ words }}" disabled>{% icon "chevron-left" %}</button>{% endif %}
     {% translate "Next month" as words %}{% if month_after %}<a class="btn btn--icon" href="{{ month_after }}" aria-label="{{ words }}">{% icon "chevron-right" %}</a>{% else %}<button class="btn btn--icon" type="button" aria-label="{{ words }}" disabled>{% icon "chevron-right" %}</button>{% endif %}

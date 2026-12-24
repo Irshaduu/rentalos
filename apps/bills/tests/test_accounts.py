@@ -170,12 +170,14 @@ def test_bill_23_and_25_only_money_that_changed_hands_is_on_the_lists(till, dish
     (wrong,), _now = till.pay(other, cash(60))
     till.correct(wrong, cash(50))
 
-    for shown in (
-        accounts_page(*till.place, now=NOW).payments,
-        payments_of_month(*till.place, on(1)),
+    for shown, received in (
+        # The 5,000 was typed a week ago, so Accounts does not show it any more.
+        (accounts_page(*till.place, now=NOW).payments, 50),
+        (payments_of_month(*till.place, on(1)), 5050),
     ):
         assert sums(shown.given_back) == [("UPI", 700)]
-        assert ("Cash", 50 if shown.total_received == 50 else 5050) in sums(shown.received)
+        assert sums(shown.received) == [("Cash", received)]
+        assert shown.came_in == received - 700
         assert {one.kind for day in shown.days for one in day.rows} <= {
             Kind.RECEIVED,
             Kind.GIVEN_BACK,
@@ -248,7 +250,7 @@ def test_bill_25_a_month_shows_each_day_once_by_the_day_it_was_paid(till, dish):
 
     assert listed(december) == [(on(12), [8]), (on(3), [16, 4]), (on(1), [2])]
     assert sums(december.received) == [("Cash", 14), ("UPI", 16)]
-    assert december.total_received == 30
+    assert december.came_in == 30
     assert listed(november) == [(on(0), [1])]
 
 
@@ -270,6 +272,19 @@ def test_bill_25_the_page_goes_from_the_first_payment_to_this_month(client, sign
         assert f"received in {month} 2026." in words(
             client.get(f"/accounts/payments/?month={asked}").text
         )
+
+
+def test_bill_25_the_month_says_what_came_in_less_what_went_back(
+    client, signed_in, till, cancelled
+):
+    signed_in()
+    till.give_back(cancelled, upi("1200.50"))
+
+    html = client.get("/accounts/payments/").text
+
+    assert "₹3,799.50 received in December 2026, less what was given back." in words(html)
+    assert "December 2026 Cash ₹5,000 Given back: UPI ₹1,200.50" in card(html, "paid-title")
+    assert "−₹1,200.50" in card(html, "paid-title")
 
 
 def cells(written):
