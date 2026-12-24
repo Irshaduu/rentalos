@@ -76,7 +76,8 @@ other people on the Users screen.
   yet and that nothing here uses
   ([ADR-0022](docs/adr/0022-item-photos-in-postgresql.md)).
 - CI runs all of these on GitHub, plus a secret scan, on every push to `main`
-  and every pull request ([ADR-0006](docs/adr/0006-ci-on-github-actions.md)).
+  and every pull request ([ADR-0006](docs/adr/0006-ci-on-github-actions.md)). For
+  a pushed branch with no pull request yet: `gh workflow run CI --ref <branch>`.
 - `/health/` answers 200 when the site and its database work, 503 when the
   database does not answer.
 
