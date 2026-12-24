@@ -4,12 +4,12 @@ What we build, in what order, and where we are.
 How we work: `CONTRIBUTING.md`. Structure: `docs/ARCHITECTURE.md`.
 Parts: `docs/MODULES.md`. Design: `docs/DESIGN.md`. Why: `docs/adr/`.
 
-**Now:** stage 1 of the four stages below is built, and stage 2, Bookings, and
-stage 3, Godown and money, have begun. The whole map is drawn, and every part's rules and every screen's
+**Now:** stage 1 and stage 2, Bookings, of the four stages below are built, and
+stage 3, Godown and money, has begun. The whole map is drawn, and every part's rules and every screen's
 design are written. Each role signs in and stands in the app's frame, the
 Owner has the Users screen and the business details for the papers, the
 stock list can be filled, with photos, and one command fills an empty
-database with a made-up business to try it with. Of stage 2, every rule under
+database with a made-up business to try it with, its bookings too. Of stage 2, every rule under
 the bookings is built, with their list, the page of one booking, the form
 that makes and changes them, the paper that goes to the customer, the
 customers' pages, Availability, and Home, where everyone lands. Of stage 3, the
@@ -122,7 +122,7 @@ first uses it.
 | 1 | Core base | 1 | `[x]` |
 | 2 | Going live | 4 | `[~]` |
 | 3 | Stock | 1 | `[x]` |
-| 4 | Availability and bookings | 2 | `[~]` |
+| 4 | Availability and bookings | 2 | `[x]` |
 | 5 | Godown out and return | 3 | `[~]` |
 | 6 | Accounts and bills | 3 | `[~]` |
 | 7 | Borrowed items | 2, 3 | `[~]` |
@@ -293,6 +293,9 @@ tests in the same pull request.
 - [x] Home, with its calendar, the event cards, the details box and the box of a
       day (`docs/rules/bookings.md`, Home). Its marks on past days come in steps 5
       and 6
+- [x] Bookings in the made-up business, around the day the command is run, and
+      two journeys in a browser: from an estimate on a phone to Home, and two
+      people who book the last pieces
 - [x] Stock finished with real bookings: STOCK-9, STOCK-10, and who has the
       pieces on the item box
 

@@ -4,8 +4,8 @@ Runs an event equipment rental business: stock, what is available on every
 date, estimates and bookings, the godown's loading and return, final bills
 and payments.
 
-> **Status: Release 1 is being built in four stages: stage 1 is built, and
-> stages 2 and 3 have begun.**
+> **Status: Release 1 is being built in four stages: stages 1 and 2 are
+> built, and stage 3 has begun.**
 > Tools, code checks, CI, the safe Django base, the business base, the page
 > base (the design system, its lab and the state pages), signing in, the four
 > roles, the Users screen, the business details for the papers,
@@ -53,8 +53,9 @@ else works, and the tests of the papers fail:
 4. `uv run python manage.py migrate`
 5. `uv run python manage.py runserver`, and leave it running.
 6. In a second terminal, `uv run python manage.py demo` fills the database with
-   a made-up business: its stock, its customers and one person for each role.
-   It prints a sign-in code for each of them.
+   a made-up business: its stock, its customers, one person for each role, and
+   estimates and bookings around today: some over, some out, one late, one short.
+   It prints a sign-in code for each person.
 7. Open http://127.0.0.1:8000 and type one of the codes. To see two roles side
    by side, open a private window for the second.
 
