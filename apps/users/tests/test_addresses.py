@@ -6,6 +6,7 @@ from runpy import run_path
 
 import pytest
 from django.conf import settings as project
+from django.contrib.sessions.models import Session
 from django.core import mail
 from django.core.cache import cache
 from django.test import Client, RequestFactory
@@ -168,6 +169,21 @@ def test_sign_21_asks_for_a_code_by_email_count_for_the_address_too(clock):
     assert mail.outbox == []
     assert WAIT not in types(email, OFFICE).text
     assert len(mail.outbox) == 1
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("who", ["nobody@example.com", "ZZZZ-ZZZZ"])
+def test_sign_41_an_address_that_must_wait_leaves_no_session(clock, who):
+    """A stranger who keeps no cookie would else fill the database, one row with each send."""
+    for _try in range(TRIES):
+        types(who, STRANGER)
+    left = Session.objects.count()
+
+    response = types(who, STRANGER)
+
+    assert WAIT in response.text
+    assert f'value="{who}"' in response.text
+    assert Session.objects.count() == left
 
 
 @pytest.mark.django_db

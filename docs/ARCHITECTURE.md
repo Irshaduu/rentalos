@@ -36,7 +36,8 @@ between businesses their own settings, never code.
 rentalos/
 ├── apps/              all Django apps (below)
 ├── config/            settings (base, local, test, production), urls, wsgi, health
-│                      check, how a server writes its log
+│                      check, how a server writes its log, what the site
+│                      does not take
 ├── templates/         the base page, the app's frame, a box as a page, a paper as
 │                      a page and as a file, the state pages; components/ for
 │                      what several pages share
@@ -394,8 +395,15 @@ bookings/
 - **Safe defaults** (`config/settings/base.py`): every page needs sign-in,
   unless marked `@login_not_required`; a page shown to a signed-in person is
   never kept by the browser (`apps/users/middleware.py`), except an item's
-  photo, whose view is marked `@kept_by_the_browser` (ADR-0022); a strict
-  Content-Security-Policy, with no inline script or style.
+  photo, whose view is marked `@kept_by_the_browser` (ADR-0022) and whose answer
+  holds no cookie; a strict Content-Security-Policy, with no inline script or
+  style.
+- **What the site does not take** (`config/refusals.py`): a send of more than
+  12 MB is refused before any of it is kept, whoever sends it, because Django
+  writes a whole file to the server's disk before it asks who sends it. A form
+  that cannot be read gets our own page.
+- **A visitor's session** ends after a day, and a signed-in one after 30
+  (`apps/users/sessions.py`, SIGN-25, SIGN-41).
 
 ---
 

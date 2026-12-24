@@ -80,7 +80,10 @@ checked on the client's iPhone on staging: the last point below.
   A person of a business has no usable password.
 - **Staying signed in:** Django's database sessions, until 30 days after
   the last visit (`SESSION_COOKIE_AGE`, with `SESSION_SAVE_EVERY_REQUEST`),
-  not ended when the browser closes (SIGN-25).
+  not ended when the browser closes (SIGN-25). The session of somebody who has
+  not signed in lasts a day (SIGN-41): anyone can start one, with no account.
+  Both are in one small class of ours (`apps/users/sessions.py`), so no page has
+  to remember it.
 - **Sign out asks first,** because a new code is then needed (SIGN-30).
 - **Turning a person off** ends every session of theirs at the next
   request, and no code works for them (SIGN-33). Django checks each session
@@ -121,10 +124,17 @@ checked on the client's iPhone on staging: the last point below.
 - **A stranger who knows an Owner's email can keep codes by email from that
   Owner,** with 3 asks an hour: each ask ends the Owner's own code (SIGN-8) and
   spends their limit (SIGN-9), and the page still says a code is on its way.
+  With 10 asks they keep them for a whole day.
   An Owner who is signed in already notices nothing but the emails. A limit
   per internet address does not stop so few asks. Accepted: it lets nobody in,
   and the code by phone (SIGN-14) gives the Owner a way in that such asks
   cannot touch.
+- **The same stranger can guess.** They get 10 codes a day with 5 tries each
+  (SIGN-9, SIGN-11): 50 tries at a code of 1,000,000, so about 1.8 percent in a
+  year of trying every day. With only the 3 an hour of the first plan it was 360
+  tries a day, and 12 percent. Accepted: the Owner gets an email for every code,
+  10 a day that they never asked for, and tells the developer. A code of 8 digits
+  would make it 100 times less, if it is ever needed.
 - A code by phone lets in whoever types it, as the Owner. So the developer
   calls the Owner on a number they know, and never gives one to a caller.
 - Every new device of a staff member needs an Owner, or later a person

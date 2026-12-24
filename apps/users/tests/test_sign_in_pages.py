@@ -208,6 +208,21 @@ def test_sign_10_a_browser_asks_at_most_three_times_an_hour(client, owner, clock
     assert len(mail.outbox) == 4
 
 
+def test_sign_10_a_browser_asks_at_most_ten_times_a_day(client, owner, clock):
+    for _ask in range(10):
+        types(client, EMAIL)
+        clock.moves(minutes=30)
+    assert len(mail.outbox) == 10
+
+    # It is 7:43 PM, and the first ask was at 2:43:10 PM.
+    assert "You can ask for another after 2:44 PM tomorrow." in types(client, EMAIL).text
+    assert len(mail.outbox) == 10
+
+    clock.moves(hours=19)
+    types(client, EMAIL)
+    assert len(mail.outbox) == 11
+
+
 def test_sign_10_the_wait_says_the_same_for_an_email_with_no_owner(client, clock):
     types(client, NOBODY)
 
@@ -219,7 +234,7 @@ def test_sign_10_another_email_waits_too_and_stays_in_the_box(client, owner, clo
 
     response = types(client, EMAIL)
 
-    assert page_of(response) == SIGN_IN
+    assert response.status_code == 422
     assert "You can ask for another after 2:45 PM." in response.text
     assert f'value="{EMAIL}"' in response.text
     assert mail.outbox == []

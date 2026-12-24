@@ -32,11 +32,13 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
 - **SIGN-7** The email names the business, and says: never share this code;
   nobody will ask you for it.
 - **SIGN-8** A new code by email ends the one before.
-- **SIGN-9** An Owner gets at most one code a minute, and 3 an hour,
-  counted in the database.
-- **SIGN-10** When this browser has asked too often, the page says so, and
-  when it can ask again. It counts only this browser, so it never tells who
-  has an email here.
+- **SIGN-9** An Owner gets at most one code a minute, 3 an hour and 10 in 24
+  hours, counted in the database. The last one is for a stranger who knows the
+  email and guesses: each code has 5 tries (SIGN-11), so they get 50 tries a
+  day at a code of 1,000,000.
+- **SIGN-10** When this browser has asked too often, for any of these three, the
+  page says so, and when it can ask again. It counts only this browser, so it
+  never tells who has an email here.
 - **SIGN-11** Five wrong codes end the code. Each wrong code says how many
   tries are left, and stays in its box, so one wrong digit can be fixed. An
   email with no Owner behind it is answered the same way: the tries and the
@@ -99,6 +101,10 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
 - **SIGN-25** A person stays signed in on a device until 30 days after
   their last visit there. Each visit starts the 30 days again. Closing the
   browser does not sign them out.
+- **SIGN-41** What a browser keeps before anybody has signed in there, like
+  the email that was typed, is gone a day after the last visit. An ask that has
+  to wait keeps nothing new, so a stranger cannot fill the database with
+  visits.
 - **SIGN-26** Someone already signed in who opens the sign-in page goes to
   the start page.
 - **SIGN-27** After signing in, a person goes to the page they first asked

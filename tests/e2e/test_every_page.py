@@ -160,7 +160,8 @@ def test_every_page_at_every_width_light_and_dark(page, sign_in, measured, visit
 
 def test_the_menus_and_the_pages_that_say_no(page, sign_in, measured):
     """Each role's menus, open; then the pages for what cannot be shown (docs/DESIGN.md, Screen
-    states). Two of those need a server in trouble or an old form, so the test hands them over."""
+    states). Some of those need a server in trouble or a form that no page has, so the test hands
+    them over."""
     business = MembershipFactory(owner=True).business
     for role in Role.values:
         person = MembershipFactory(owner=role == OWNER, business=business, role=role)
@@ -180,7 +181,7 @@ def test_the_menus_and_the_pages_that_say_no(page, sign_in, measured):
     for address, status in ((address_of(refused, business), 403), ("/no-such-page/", 404)):
         assert page.goto(address).status == status
         measured(address)
-    for template in ("400.html", "403_csrf.html", "500.html"):
+    for template in ("400.html", "403_csrf.html", "413.html", "500.html"):
         html = render_to_string(template)
         page.route(f"**/{template}", lambda route, _, html=html: route.fulfill(body=html))
         page.goto(f"/{template}")
@@ -212,6 +213,11 @@ def test_what_a_page_shows_only_after_a_form_is_sent(
     send("Sign in")
     expect(page.locator(".field__error")).to_be_visible()
     measured("the 6 digits, refused")
+    page.goto(reverse("users:sign_in"))
+    page.get_by_role("textbox").fill("somebody-else-with-a-long-name@example.com")
+    send("Continue")
+    expect(page.get_by_text("You can ask for another after")).to_be_visible()
+    measured("an email that has to wait")
 
     person = MembershipFactory(business=business)
     MembershipFactory(business=business, is_active=False, user__first_name="Suresh")

@@ -232,6 +232,23 @@ def test_sign_9_an_owner_gets_3_codes_an_hour(owner):
     assert send_sign_in_code(EMAIL) is not None
 
 
+def test_sign_9_an_owner_gets_10_codes_a_day(owner):
+    """With 3 an hour alone, a stranger who knows the email gets 72 codes a day to guess at."""
+    for _ in range(10):
+        send_sign_in_code(EMAIL)
+        for code in SignInCode.objects.all():
+            made_minutes_ago(code, 30)
+
+    # The last ones are 30 and 60 minutes old, so the hour has room. The first is 5 hours old.
+    assert send_sign_in_code(EMAIL) is None
+    assert len(mail.outbox) == 10
+    # A code by phone is still the way in (SIGN-14).
+    assert make_phone_code(EMAIL) is not None
+
+    made_minutes_ago(SignInCode.objects.order_by("created_at").first(), 19 * 60)
+    assert send_sign_in_code(EMAIL) is not None
+
+
 def test_sign_11_five_wrong_codes_end_the_code(owner):
     record = send_sign_in_code(EMAIL)
     code = code_in_last_email()

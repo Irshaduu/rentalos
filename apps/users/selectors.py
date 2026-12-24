@@ -4,7 +4,7 @@ import posixpath
 from datetime import timedelta
 from urllib.parse import unquote, urlsplit
 
-from django.db.models import Count, Max
+from django.db.models import Count, Max, Q
 from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -21,11 +21,13 @@ LOCK_TIME = timedelta(minutes=15)
 #: Every code works for 10 minutes (SIGN-5, SIGN-17).
 CODE_TIME = timedelta(minutes=10)
 
-#: An Owner's code by email: 5 tries (SIGN-11), one a minute and 3 an hour (SIGN-9).
+#: An Owner's code by email: 5 tries (SIGN-11), one a minute, 3 an hour and 10 a day (SIGN-9).
 WRONG_CODES = 5
 CODE_GAP = timedelta(minutes=1)
 CODE_HOUR = timedelta(hours=1)
 CODES_PER_HOUR = 3
+CODE_DAY = timedelta(days=1)
+CODES_PER_DAY = 10
 
 #: A browser that types 5 wrong codes of 8 letters in 15 minutes waits (SIGN-21).
 WRONG_CODES_ON_A_BROWSER = 5
@@ -160,18 +162,23 @@ def owner_by_email(email):
 
 
 def may_ask_for_code(owner):
-    """Whether this Owner may get a new code by email now: one a minute, 3 an hour (SIGN-9).
+    """Whether this Owner may get a new code by email now: one a minute, 3 an hour and 10 a day
+    (SIGN-9).
 
     Counted from the codes in the database, so clearing a browser's cookies never starts
     the count again.
     """
     now = timezone.now()
     asked = SignInCode.objects.filter(
-        user=owner, kind=CodeKind.EMAIL, created_at__gt=now - CODE_HOUR
-    ).aggregate(count=Count("id"), newest=Max("created_at"))
+        user=owner, kind=CodeKind.EMAIL, created_at__gt=now - CODE_DAY
+    ).aggregate(
+        in_a_day=Count("id"),
+        in_an_hour=Count("id", filter=Q(created_at__gt=now - CODE_HOUR)),
+        newest=Max("created_at"),
+    )
     if asked["newest"] is not None and now - asked["newest"] < CODE_GAP:
         return False
-    return asked["count"] < CODES_PER_HOUR
+    return asked["in_an_hour"] < CODES_PER_HOUR and asked["in_a_day"] < CODES_PER_DAY
 
 
 def tries_left(sign_in_code):
