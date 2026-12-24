@@ -129,6 +129,62 @@ jobs:
           path: test-results/
           retention-days: 7
 
+  image:
+    # What a server runs (ADR-0026). The laptop has no Docker, so this is where it is proved.
+    name: Server image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # A throwaway value for each variable that render.yaml leaves to a person or to the host.
+      ALLOWED_HOSTS: rentalos.example
+      DJANGO_SECRET_KEY: only-for-ci-only-for-ci-only-for-ci-only-for-ci-only-for-ci
+      DB_NAME: rentalos
+      DB_USER: rentalos
+      DB_PASSWORD: ci-only
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      SMTP_HOST: mail.invalid
+      SMTP_USERNAME: ci-only
+      SMTP_PASSWORD: ci-only
+      DEFAULT_FROM_EMAIL: codes@rentalos.example
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/postgres
+      # As for PostgreSQL: an image store refuses GitHub's machines now and then.
+      - name: Which store has the images it is built from
+        id: store
+        run: |
+          python=$(sed -n 's/^FROM python:/python:/p' Dockerfile)
+          for store in public.ecr.aws/docker mirror.gcr.io docker.io; do
+            if docker buildx imagetools inspect "$store/library/$python" > /dev/null; then break; fi
+          done
+          echo "python=$python=docker-image://$store/library/$python" >> "$GITHUB_OUTPUT"
+          for store in mirror.gcr.io docker.io; do
+            if docker buildx imagetools inspect "$store/moby/buildkit:buildx-stable-1" > /dev/null; then break; fi
+          done
+          echo "buildkit=$store/moby/buildkit:buildx-stable-1" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=${{ steps.store.outputs.buildkit }}
+      # Each layer is kept for the next run, so only what changed is made again.
+      - name: Build it
+        # When Debian's packages come very slowly this stops, and "gh run rerun <run> --failed" gives
+        # it another machine.
+        timeout-minutes: 8
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          build-contexts: ${{ steps.store.outputs.python }}
+          tags: rentalos
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start it and ask it
+        run: python3 tests/image/try_image.py
+      - name: What the site wrote, when it failed
+        if: failure()
+        run: docker logs rentalos-web
+
   audit:
     name: Dependency audit
     runs-on: ubuntu-latest

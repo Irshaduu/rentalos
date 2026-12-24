@@ -1,0 +1,45 @@
+# The image every server runs (ADR-0026): the app, the same Python and packages as on the laptop and
+# in CI, and what draws the papers. CI builds it, starts it and asks it (.github/workflows/ci.yml).
+#
+# The host hands every environment variable to the build too. So no secret is ever named here with
+# ARG: it would stay readable in the image.
+
+# Both versions are held to .python-version and to CI by tests/test_server_files.py.
+FROM ghcr.io/astral-sh/uv:0.13.10 AS uv
+
+FROM python:3.14.10-slim-trixie
+
+# Pango draws the PDFs. The Noto fonts are for a name the paper's own font has no letters for, like
+# one in Malayalam (ADR-0023).
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends \
+        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-noto-core \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    UV_PYTHON_DOWNLOADS=never
+
+# The packages before the code, so a change of the code alone does not fetch them again.
+COPY --from=uv /uv /usr/local/bin/uv
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --locked --no-dev
+
+COPY . .
+
+# Never the settings of a developer's machine, whatever runs in here.
+ENV DJANGO_SETTINGS_MODULE=config.settings.production
+
+# The settings do not start without these. Made up, and in this one command only.
+RUN ALLOWED_HOSTS=build DJANGO_SECRET_KEY=build DB_NAME=build DB_USER=build DB_PASSWORD=build \
+    python manage.py collectstatic --noinput
+
+# The app runs as a user who may change nothing in it.
+RUN useradd --system --create-home app
+USER app
+
+CMD ["gunicorn"]
