@@ -291,6 +291,9 @@ def test_bill_19_a_saved_payment_is_never_changed_in_place(desk, booking):
         lambda: payment.save(force_update=True),
         lambda: rows.update(amount=900),
         lambda: rows.bulk_update([payment], ["amount"]),
+        lambda: rows.bulk_create(
+            [payment], update_conflicts=True, unique_fields=["id"], update_fields=["amount"]
+        ),
         payment.delete,
         rows.delete,
     ):
