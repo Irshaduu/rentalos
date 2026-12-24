@@ -22,7 +22,8 @@ box. What is free on a day:
   per godown. With one godown, nobody sees its name or chooses one (BUS-9).
 - **STOCK-3** A name is used once in the business, whatever the case of its
   letters and the spaces at its ends or between its words. What nobody can see
-  is not part of a name, so two items never look the same. While a name is
+  is not part of a name, so two items do not look the same. Only a joiner
+  inside a Malayalam word stays, because some letters need it. While a name is
   typed, items with nearly the same name show, so nothing is added twice: the
   ones that share two of its words, or its only word. One shared word of many,
   like steel, is not nearly the same.

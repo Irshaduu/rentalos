@@ -16,11 +16,32 @@ JOINERS = "\u200c\u200d"
 INDIAN = "[\u0900-\u0dff]"
 JOINING_SIGN = "[\u094d\u09cd\u0a4d\u0acd\u0b4d\u0bcd\u0c4d\u0ccd\u0d4d\u0dca]"
 
+#: The Malayalam letters that have a chillu form: with the chandrakkala and U+200D after them they
+#: look different, also at the end of a word.
+WITH_A_CHILLU = "[\u0d15\u0d23\u0d28\u0d2e\u0d2f\u0d30\u0d32\u0d33\u0d34]"
+
 #: A joiner where it changes nothing a person sees: beside English letters, or at the end of a
-#: word. Only U+200D may end one: older Malayalam text writes its chillu letters so.
+#: word. Only U+200D may end one, and in Malayalam only after a letter with a chillu form. It may
+#: stand before a joining sign too, as in Bengali, but not in Malayalam. Of two in a row the first
+#: one stays.
 IDLE_JOINER = re.compile(
-    f"(?<!{JOINING_SIGN})\u200d(?!{JOINING_SIGN})|(?<!{JOINING_SIGN})\u200c|\u200c(?!{INDIAN})"
+    f"(?<!{JOINING_SIGN})\u200d(?!(?!\u0d4d){JOINING_SIGN})"
+    f"|(?<=\u0d4d)(?<!{WITH_A_CHILLU}\u0d4d)\u200d(?![{JOINERS}]*{INDIAN})"
+    f"|(?<!{JOINING_SIGN})\u200c|\u200c(?![{JOINERS}]*{INDIAN})"
 )
+
+#: The Malayalam letters whose chillu form is also one letter of its own. Older text writes it with
+#: three characters, the letter, the chandrakkala and U+200D, and it looks the same. Only U+0D28
+#: before U+0D31 looks different, so there the three stay.
+CHILLUS = {
+    "\u0d15": "\u0d7f",
+    "\u0d23": "\u0d7a",
+    "\u0d28": "\u0d7b",
+    "\u0d30": "\u0d7c",
+    "\u0d32": "\u0d7d",
+    "\u0d33": "\u0d7e",
+}
+OLD_CHILLU = re.compile("\u0d28\u0d4d\u200d(?!\u0d31)|[\u0d15\u0d23\u0d30\u0d32\u0d33]\u0d4d\u200d")
 
 #: More that nobody can see, though Python calls it printable: the blank letters of Korean and
 #: Khmer, the blank of Braille, and the marks that only choose the look of the letter before them.
@@ -36,12 +57,14 @@ def tidy(typed):
     Spaces at the ends and double spaces go, so a second copy cannot hide behind them.
     So does what nobody can see, like the marks a chat app puts around copied text, and what
     is left is empty when nothing can be seen. A letter that can be stored in one character or
-    in two is kept in one (Unicode's NFC), so two names that look the same are the same.
+    in more is kept in one (Unicode's NFC, and the chillu letters of Malayalam), so two names
+    that look the same are the same.
     """
     seen = "".join(
         letter for letter in typed if letter.isprintable() or letter.isspace() or letter in JOINERS
     )
     seen = IDLE_JOINER.sub("", BLANKS.sub("", seen))
+    seen = OLD_CHILLU.sub(lambda old: CHILLUS[old[0][0]], seen)
     return unicodedata.normalize("NFC", " ".join(seen.split()))
 
 

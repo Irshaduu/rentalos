@@ -148,6 +148,33 @@ def test_stock_3_a_name_that_looks_the_same_is_the_same(add, business, rename, u
     assert items_of(business).filter(name__startswith="Chafing").count() == 1
 
 
+@pytest.mark.parametrize(
+    ("name", "typed"),
+    [
+        # Plate, with a joiner at its end, and one before its last sign.
+        (
+            "\u0d2a\u0d4d\u0d32\u0d47\u0d31\u0d4d\u0d31\u0d4d",
+            "\u0d2a\u0d4d\u0d32\u0d47\u0d31\u0d4d\u0d31\u0d4d\u200d",
+        ),
+        (
+            "\u0d2a\u0d4d\u0d32\u0d47\u0d31\u0d4d\u0d31\u0d4d",
+            "\u0d2a\u0d4d\u0d32\u0d47\u0d31\u0d4d\u0d31\u200d\u0d4d",
+        ),
+        # Milk, with its last letter as phones write it now, and as older text does.
+        ("\u0d2a\u0d3e\u0d7d", "\u0d2a\u0d3e\u0d32\u0d4d\u200d"),
+    ],
+    ids=["joiner at the end", "joiner before the sign", "older spelling"],
+)
+def test_stock_3_a_malayalam_name_that_looks_the_same_is_the_same(add, business, name, typed):
+    add(name=name)
+
+    with pytest.raises(ValidationError) as refused:
+        add(name=typed)
+
+    assert list(refused.value.message_dict) == ["name"]
+    assert items_of(business).count() == 1
+
+
 @pytest.mark.parametrize("unseen", ["\u200d", "\u3164"])
 def test_stock_1_a_name_nobody_can_see_is_no_name(add, business, unseen):
     with pytest.raises(ValidationError) as refused:
