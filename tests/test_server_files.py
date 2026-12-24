@@ -3,9 +3,11 @@
 import re
 import subprocess
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from django.contrib.sessions.models import Session
+from django.core.management import call_command
 from django.test import Client
 
 from apps.users.models import Role
@@ -142,3 +144,20 @@ def test_the_lines_the_runbook_types_in_the_shell_work(capsys, settings):
     exec(everybody_out, {})  # noqa: S102
     assert capsys.readouterr().out == "Everybody is signed out\n"
     assert phone.get("/").status_code == 302
+
+
+@pytest.mark.django_db
+def test_sign_35_the_runbook_leads_the_developer_into_the_admin(monkeypatch):
+    """Nobody has an account for it on a new server, so the setting alone opens a locked door."""
+    runbook = (ROOT / "docs/RUNBOOK.md").read_text(encoding="utf-8")
+    assert "uv run python manage.py createsuperuser" in runbook
+
+    # What a person types there: a username, and no email.
+    monkeypatch.setattr("builtins.input", lambda asked: "" if "Email" in asked else "developer")
+    monkeypatch.setattr("getpass.getpass", lambda *asked: "a long made-up password")
+    call_command("createsuperuser", stdin=Mock(isatty=lambda: True), verbosity=0)
+
+    developer = Client()
+    sent = {"username": "developer", "password": "a long made-up password"}
+    developer.post("/admin/login/", sent)
+    assert developer.get("/admin/users/user/").status_code == 200
