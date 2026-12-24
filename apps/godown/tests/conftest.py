@@ -24,7 +24,8 @@ class Yard(Office):
     def leaves(self, booking, loaded=None, now=NOW, mark=None):
         """Marks a booking Out as its box does: `loaded` by the name of what loaded differently."""
         load = self.load(booking)
-        by_name = {name_of(part): part.pk for part in load.parts}
+        # Also those that wait no more: another tap at the same moment can have marked them Out.
+        by_name = {name_of(part): part.pk for part in self.rows(booking)}
         return mark_out(
             *self.place,
             booking.pk,
@@ -47,11 +48,14 @@ class Yard(Office):
 
     def parts(self, booking):
         """The pieces of each line and borrowed item, and those that are out, by name."""
-        rows = [
+        return {name_of(one): (one.pieces, one.pieces_out) for one in self.rows(booking)}
+
+    def rows(self, booking):
+        """Its lines and its borrowed items."""
+        return [
             *BookingLine.objects.for_business(self.business).filter(booking=booking),
             *BorrowedItem.objects.for_business(self.business).filter(booking=booking),
         ]
-        return {name_of(one): (one.pieces, one.pieces_out) for one in rows}
 
     def assert_everything_agrees(self, now=NOW):
         """What stands on the lines, the loads that count, and what is held are one story."""
