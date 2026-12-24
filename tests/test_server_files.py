@@ -34,3 +34,14 @@ def test_the_image_takes_only_the_files_that_are_named():
 
 def test_no_secret_is_named_in_the_image():
     assert re.findall(r"^\s*ARG\b", (ROOT / "Dockerfile").read_text(encoding="utf-8"), re.M) == []
+
+
+def test_every_setting_a_server_reads_is_named_with_the_servers():
+    """Someone who changes the secret key in a hurry has only this file open."""
+    settings = [ROOT / "config/settings" / name for name in ("base.py", "production.py")]
+    read = "".join(path.read_text(encoding="utf-8") for path in settings)
+    names = set(re.findall(r"""\benv\(\s*["'](\w+)""", read))
+    told = (ROOT / "render.yaml").read_text(encoding="utf-8")
+
+    assert {"DB_NAME", "DJANGO_ADMIN"} <= names
+    assert {name for name in names if not re.search(rf"\b{name}\b", told)} == set()
