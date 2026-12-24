@@ -14,7 +14,7 @@ decisions: `docs/DESIGN.md`, The screens.
 - **One search for a number, a customer, an event, a place or a phone number.** The
   chips count what the search finds, so a booking that is over is never lost.
 
-![The page of an estimate: a late load in red, then the steps from Estimate to Paid](booking.png)
+![The page of a booking: a late load in red, then the steps from Estimate to Paid](booking.png)
 
 - **A problem comes first, with its way out.** Pieces that are short name their
   bookings, and a late load has a button to its own page.
