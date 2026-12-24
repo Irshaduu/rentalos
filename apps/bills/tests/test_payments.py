@@ -169,6 +169,21 @@ def test_adr_0021_the_bookings_read_what_was_paid_through_their_list_of_sources(
     assert paid_on(*desk.place, [booking, nothing_paid]) == {booking.pk: 100, nothing_paid.pk: 0}
 
 
+def test_the_rows_of_the_card_add_up_to_its_sum_also_when_the_booking_is_cancelled(desk, booking):
+    desk.pay(booking, cash(5000))
+    PaymentFactory(branch=desk.branch, booking=booking, kind=Kind.GIVEN_BACK, amount=Decimal(1000))
+
+    def added_up():
+        money = desk.money(desk.saved(booking))
+        rows = [-row.payment.amount if row.with_minus else row.payment.amount for row in money.rows]
+        return money.owes_no_rent, sum(rows)
+
+    # From the rent of 10,000 to the 6,000 still to pay.
+    assert added_up() == (False, -4000)
+    desk.cancel(booking)
+    assert added_up() == (True, 4000)
+
+
 # Sent twice
 
 

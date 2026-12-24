@@ -30,6 +30,7 @@ from test_permissions import (
 )
 from test_query_counts import FEW, WITH_ROWS
 
+from apps.bills.tests.conftest import Desk, cash, cheque, upi
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import Office
 from apps.core.tests.photos import photo_file
@@ -528,6 +529,67 @@ def test_the_estimate_form_in_every_state(page, sign_in, owner, business, measur
     page.locator(".tabbar").get_by_role("link", name="Stock").click()
     expect(page.locator("#leave-card")).to_be_visible()
     measured("the question before a half typed form is left")
+
+    none_of(measured.problems)
+
+
+def test_the_money_of_a_booking_in_every_state(page, sign_in, owner, business, measured):
+    """What the Money card and the boxes of a payment show only in some states: big sums, corrected
+    payments, two ways, what is refused, and a cancelled booking that was paid on."""
+    desk = Desk(branch=owner.branch)
+    long = "Internationalbanktransferreference" * 2
+    now = timezone.now()
+
+    def trip(pieces, **more):
+        times = (now + timedelta(days=5), now + timedelta(days=7))
+        customer = CustomerFactory(business=business)
+        return desk.trip(pieces, *times, now=now, customer=customer, **more)
+
+    borrowed = {"name": "Fountain", "lender": "Lotus", "pieces": 3, "rent": Decimal(9)}
+    dear = desk.item(9999, rent=Decimal("9999.50"))
+    booking = trip({dear: 9999}, borrowed={uuid.uuid7(): borrowed})
+    desk.pay(booking, cash("12345678.50"), upi("2000", long), now=now, day=1)
+    (back,), _now = desk.pay(booking, cheque(5000, long), now=now, day=2)
+    desk.correct(back, why="cheque_back", note=long, now=now)
+    cancelled = trip({desk.item(5): 1})
+    desk.pay(cancelled, cash(900000), now=now, day=1)
+    sign_in(page.context, owner.user)
+
+    def open_page(booking):
+        page.goto(reverse("bookings:booking", args=[booking.pk]))
+
+    open_page(booking)
+    money = page.get_by_role("region", name="Money")
+    money.get_by_text("Show who typed them, 1 corrected").click()
+    expect(money.get_by_text("The cheque came back.")).to_be_visible()
+    measured("the money of a booking, with a corrected payment")
+    set_width(page, PHONE)
+    page.get_by_role("link", name="Add payment").click()
+    box = page.get_by_role("dialog")
+    box.get_by_text("Part paid another way").click()
+    box.get_by_label("Amount paid another way").fill("1,000")
+    box.get_by_label("Date").fill("")
+    box.get_by_role("button", name="Save payment").click()
+    expect(box.locator(".field__error")).to_have_count(4)
+    measured("a payment in two ways, refused")
+    open_page(booking)
+    set_width(page, PHONE)
+    money.get_by_role("link", name="UPI").click()
+    box.get_by_role("button", name="Correct this payment").click()
+    expect(box.locator(".field__error")).to_be_visible()
+    measured("a correction with no reason")
+    box.get_by_text("It was for another booking").click()
+    expect(box.get_by_label("Amount, in rupees")).to_be_hidden()
+    measured("a payment that is taken off")
+    open_page(cancelled)
+    set_width(page, PHONE)
+    page.get_by_role("link", name="Cancel this booking").click()
+    expect(box.get_by_text("was paid on it.")).to_be_visible()
+    measured("a cancel of a booking that was paid on")
+    desk.cancel(cancelled, now=now)
+    open_page(cancelled)
+    expect(page.get_by_text("Paid on it")).to_be_visible()
+    measured("a cancelled booking that was paid on")
 
     none_of(measured.problems)
 
