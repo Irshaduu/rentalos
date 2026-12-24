@@ -5,8 +5,9 @@ Overview, for the Owner alone (docs/rules/overview.md): what needs them first, t
 month in money, the items that earn most in it, and the last months side by side. `shown` is an Overview.
 
 Another month brings only #overview-month, the part that depends on it, so what stands above it never
-moves. A save in an item's box over this page brings all of it. #overview-kept holds the month for such a
-save: htmx reads what stands inside it. When the pressed button is not in the answer, `lost_button`, the keyboard goes on from the month's name.
+moves. A save in an item's box over this page brings all of it. Each long list has an id of its own, so one
+that is open stays open then. #overview-kept holds the month for such a save: htmx reads what stands inside
+it. When the pressed button is not in the answer, `lost_button`, the keyboard goes on from the month's name.
 With no script each arrow opens the page at its month.
 {% endcomment %}
 {% block title %}{% translate "Overview" %}{% endblock %}
@@ -29,7 +30,7 @@ With no script each arrow opens the page at its month.
       {% for need in shown.needs %}
         {% for one in need.first %}{% include "home/_need.html" with one=one what=need.what only %}{% endfor %}
         {% if need.rest %}
-          <li><details class="fold needs-more"><summary class="fold__toggle">{% include "home/_more_needs.html" with what=need.what n=need.rest|length only %}{% icon "chevron-down" %}</summary>
+          <li><details class="fold needs-more" id="more-{{ need.what }}"><summary class="fold__toggle">{% include "home/_more_needs.html" with what=need.what n=need.rest|length only %}{% icon "chevron-down" %}</summary>
             <ul class="ledger__rows" role="list">{% for one in need.rest %}{% include "home/_need.html" with one=one what=need.what only %}{% endfor %}</ul></details></li>
         {% endif %}
       {% endfor %}
