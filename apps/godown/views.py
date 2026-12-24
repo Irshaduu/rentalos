@@ -162,7 +162,7 @@ def _undone(request, booking):
     if booking.status == Status.BOOKED:
         messages.success(request, _("Undone. It is Booked again."))
     else:
-        messages.success(request, _("Undone. The second load waits again."))
+        messages.success(request, _("Undone. The second trip waits again."))
     short = look_at_bookings(*place, [booking], now)[booking.pk].pieces_short_in_red
     if short:
         said = ngettext("It is %(n)s piece short now.", "It is %(n)s pieces short now.", short)

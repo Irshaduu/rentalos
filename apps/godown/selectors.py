@@ -122,11 +122,11 @@ class NextStep:
     """What the godown does next with one booking. Every page asks here (next_steps())."""
 
     doing: Doing
-    #: None for a second load: it has no time of its own (GODOWN-11).
+    #: None for a second trip: it has no time of its own (GODOWN-11).
     due_at: datetime | None
     #: Whether its day has come. Home shows the step from then on (HOME-5).
     is_due: bool
-    #: Since the day it was due (GODOWN-2). A second load is never late.
+    #: Since the day it was due (GODOWN-2). A second trip is never late.
     days_late: int
     #: Of the load that goes out, or that comes back.
     pieces: int
@@ -190,7 +190,7 @@ class Move:
 
     booking: Booking
     way: Way
-    #: None for a second load, which goes out at any moment.
+    #: None for a second trip, which goes out at any moment.
     at: datetime | None
     pieces: int
     days_late: int
@@ -200,7 +200,7 @@ class Move:
 @dataclass(frozen=True)
 class TimetableDay:
     date: date
-    #: Second loads first, then by the clock.
+    #: Second trips first, then by the clock.
     moves: list
 
     @property

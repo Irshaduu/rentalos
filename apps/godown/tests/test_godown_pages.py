@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.bookings.models import Status
-from apps.bookings.services import Edit
+from apps.bookings.services import Edit, PiecesShort
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.factories import move_to
 from apps.core.tests.page_reader import boxes_of
@@ -317,6 +317,31 @@ def test_godown_11_a_second_trip_is_a_step_of_its_own(client, signed_in, yard, d
     assert notices(answer) == ["The second trip is Out, with 2 pieces."]
 
 
+def test_avail_13_a_late_booking_whose_second_trip_waits_gets_a_new_time_back(
+    client, signed_in, yard, dish
+):
+    signed_in(Role.OWNER)
+    tray = yard.item(10, name="Tray")
+    late = yard.trip({dish: 2}, at(8, 9), at(10, 9), now=at(8, 8))
+    yard.leaves(late, now=at(8, 9))
+    yard.change(late, now=at(9), pieces={tray.pk: Edit(0, 6)})
+    waits = yard.trip({tray: 8}, at(14, 9), at(15, 9), booked=False)
+    with pytest.raises(PiecesShort):
+        yard.book(waits)
+
+    html = main_of(client, page_of(waits))
+
+    assert (
+        f"Waits for 4 pieces, 2 days late Held for a second trip of {yard.customer.name}, "
+        f"booking {late.number}, which is not back yet: 4 Tray Ask the godown if they left too."
+    ) in words(html)
+    assert "Not marked Out" not in words(html)
+    door = f"{reverse('bookings:time_back', args=[late.pk])}?for={waits.pk}"
+    assert f'href="{door}"' in html
+    client.post(door, {"back_at": "2026-12-13T09:00"}, headers=IN_A_BOX)
+    assert yard.book(waits)[1]
+
+
 # ---------------------------------------------------------------------------
 # Undo
 
@@ -366,5 +391,5 @@ def test_godown_9_undoing_a_second_trip_says_that_it_waits_again(
 
     answer = client.post(undo_of(out), headers=IN_A_BOX)
 
-    assert notices(answer) == ["Undone. The second load waits again."]
+    assert notices(answer) == ["Undone. The second trip waits again."]
     assert yard.saved(booking).status == Status.OUT

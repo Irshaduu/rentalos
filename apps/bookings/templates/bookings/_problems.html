@@ -2,8 +2,8 @@
 {% comment %}
 A problem first, in red, with its pieces and the way out: pieces that are short even when everything
 comes back, and late loads this booking waits for (AVAIL-19). `look` is a BookingLook. With `holders`
-each short item also says which bookings hold it, a late one first, and a late load that is Out can
-get a new time back from here (AVAIL-13).
+each short item also says which bookings hold it, a late one first, and the late load of a booking that
+is Out can get a new time back from here (AVAIL-13), also when its pieces wait for a second trip.
 {% endcomment %}
 {% if look.short_anyway %}
   <div class="notice notice--danger">{% icon "triangle-alert" %}
@@ -21,10 +21,10 @@ get a new time back from here (AVAIL-13).
   <div class="notice notice--danger">{% icon "truck" %}
     <div class="notice__text problem">
       <p><b>{% blocktranslate count n=load.pieces with shown=load.pieces|floatformat:"0g" %}Waits for {{ shown }} piece{% plural %}Waits for {{ shown }} pieces{% endblocktranslate %}, {% blocktranslate count days=load.hold.days_late %}{{ days }} day late{% plural %}{{ days }} days late{% endblocktranslate %}</b></p>
-      <p>{% if load.hold.kind == "out" %}{% blocktranslate with who=load.hold.customer number=load.hold.number %}Not back yet from {{ who }}, booking {{ number }}:{% endblocktranslate %}{% else %}{% blocktranslate with who=load.hold.customer number=load.hold.number %}Not marked Out for {{ who }}, booking {{ number }}:{% endblocktranslate %}{% endif %}</p>
+      <p>{% if load.hold.kind == "out" %}{% blocktranslate with who=load.hold.customer number=load.hold.number %}Not back yet from {{ who }}, booking {{ number }}:{% endblocktranslate %}{% elif load.hold.booking_is_out %}{% blocktranslate with who=load.hold.customer number=load.hold.number %}Held for a second trip of {{ who }}, booking {{ number }}, which is not back yet:{% endblocktranslate %}{% else %}{% blocktranslate with who=load.hold.customer number=load.hold.number %}Not marked Out for {{ who }}, booking {{ number }}:{% endblocktranslate %}{% endif %}</p>
       <ul class="piece-list" role="list">{% for item, pieces in load.items %}<li><b>{{ pieces|floatformat:"0g" }}</b><span>{{ item.name }}</span></li>{% endfor %}</ul>
-      <p>{% if load.hold.kind == "out" %}{% translate "The godown counts them when they come back." %}{% else %}{% translate "Ask the godown if it left." %}{% endif %}</p>
-      <div class="button-row"><a class="btn" href="{% url 'bookings:booking' load.hold.booking %}">{% icon "clipboard-list" %}{% blocktranslate with number=load.hold.number %}Open booking {{ number }}{% endblocktranslate %}</a>{% if holders and load.hold.kind == "out" and perms.bookings.give_time_back %}{% url "bookings:time_back" load.hold.booking as time_address %}<a class="btn" href="{{ time_address }}?for={{ booking.pk }}" hx-get="{{ time_address }}?for={{ booking.pk }}" hx-target="#box">{% icon "clock" %}{% translate "New time back" %}</a>{% endif %}</div>
+      <p>{% if load.hold.kind == "out" %}{% translate "The godown counts them when they come back." %}{% elif load.hold.booking_is_out %}{% translate "Ask the godown if they left too." %}{% else %}{% translate "Ask the godown if it left." %}{% endif %}</p>
+      <div class="button-row"><a class="btn" href="{% url 'bookings:booking' load.hold.booking %}">{% icon "clipboard-list" %}{% blocktranslate with number=load.hold.number %}Open booking {{ number }}{% endblocktranslate %}</a>{% if holders and load.hold.booking_is_out and perms.bookings.give_time_back %}{% url "bookings:time_back" load.hold.booking as time_address %}<a class="btn" href="{{ time_address }}?for={{ booking.pk }}" hx-get="{{ time_address }}?for={{ booking.pk }}" hx-target="#box">{% icon "clock" %}{% translate "New time back" %}</a>{% endif %}</div>
     </div>
   </div>
 {% endfor %}

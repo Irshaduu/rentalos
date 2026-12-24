@@ -13,8 +13,8 @@ from apps.godown.selectors import NextStep, last_out, next_steps
 @dataclass(frozen=True)
 class GodownStep:
     step: NextStep
-    #: What a second trip holds, line by line. None when no second load waits.
-    second_load: WaitingLoad | None
+    #: What a second trip holds, line by line. None when none waits.
+    second_trip: WaitingLoad | None
     #: The load that can be undone. None before the first one left.
     last_out: Out | None
 
@@ -30,7 +30,7 @@ def step_card(booking, user, now):
     step = next_steps(*place, [booking], now)[booking.pk]
     shown = GodownStep(
         step=step,
-        second_load=waiting_load(*place, booking) if step.is_second else None,
+        second_trip=waiting_load(*place, booking) if step.is_second else None,
         last_out=last_out(*place, booking) if is_out else None,
     )
     return [Card("godown/_next_step.html", shown, at_the_step=True)]

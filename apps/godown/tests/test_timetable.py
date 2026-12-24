@@ -109,7 +109,7 @@ def test_godown_2_the_longest_late_stands_first(yard, dish):
     assert [move.days_late for move in shown(yard).late] == [3, 2, 1]
 
 
-def test_godown_11_a_second_load_stands_first_under_today_and_is_never_late(yard, dish):
+def test_godown_11_a_second_trip_stands_first_under_today_and_is_never_late(yard, dish):
     booking = yard.trip({dish: 6}, at(8, 9), at(10, 9), now=at(8, 8))
     yard.leaves(booking, now=at(8, 9))
     first = yard.trip({dish: 1}, at(12, 11), at(13, 9))
@@ -158,7 +158,7 @@ def test_home_5_then_the_return_check_from_the_day_it_is_due_back(yard, dish):
     assert step_of(yard, booking, at(16)).days_late == 2
 
 
-def test_godown_11_a_second_load_comes_before_the_return_check(yard, dish):
+def test_godown_11_a_second_trip_comes_before_the_return_check(yard, dish):
     booking = yard.trip({dish: 6}, at(12, 14), at(14, 11))
     yard.leaves(booking)
     yard.change(booking, pieces={dish.pk: Edit(6, 9)})

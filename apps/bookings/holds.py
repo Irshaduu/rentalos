@@ -53,6 +53,7 @@ def holds_of_line(line, went_out_at, now):
             event=booking.event,
             back_at=booking.back_at,
             days_late=booking.days_late(now),
+            booking_is_out=booking.status == Status.OUT,
         )
         for kind, pieces in kinds
         if pieces
