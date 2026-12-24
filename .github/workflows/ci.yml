@@ -69,6 +69,8 @@ jobs:
     name: Browser tests (${{ matrix.part }})
     # By its name, not ubuntu-latest: Playwright must support it (ADR-0025).
     runs-on: ubuntu-26.04
+    # Loose on purpose: the download and the tests have their own limits below.
+    timeout-minutes: 40
     strategy:
       # When one part fails, the others still end.
       fail-fast: false
