@@ -1,0 +1,4 @@
+{% load i18n %}
+{% comment %}How many pieces of an item are missing or broken now, beside its name in a list. `row` has both
+counts. On a narrow phone the line breaks between the two, never inside one.{% endcomment %}
+{% if row.missing or row.broken %}<span class="ledger__flag num"><span>{% if row.missing %}<span class="nowrap">{{ row.missing|floatformat:"0g" }} {% translate "missing" %}{% if row.broken %},{% endif %}</span>{% endif %}{% if row.missing and row.broken %} {% endif %}{% if row.broken %}<span class="nowrap">{{ row.broken|floatformat:"0g" }} {% translate "broken" %}</span>{% endif %}</span></span>{% endif %}
