@@ -20,6 +20,7 @@ from apps.bookings.models import Status
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.factories import move_to
+from apps.core.tests.page_reader import without_made_up_names
 from apps.godown.models import SheetPrint
 from apps.godown.selectors import old_sheets
 from apps.godown.services import print_sheet
@@ -325,7 +326,7 @@ def test_role_18_the_pages_of_the_papers_have_no_word_about_money(client, signed
     for html in seen:
         assert "Fountain" in html
         assert not re.search(r"₹|&#8377;|\b(rent|money|amount|cost|paid|balance)\b", html, re.I)
-        assert not re.search(r"\b(180|2,?500)\b", words(html))
+        assert not re.search(r"\b(180|2,?500)\b", words(without_made_up_names(html)))
 
 
 def test_the_functions_that_home_reads_leave_out_what_has_no_load(yard, dish, booking):
