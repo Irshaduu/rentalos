@@ -41,6 +41,7 @@ def on_the_calendar(page, day):
     """The day on the calendar, in its month."""
     if day.month != timezone.localdate().month:
         page.get_by_role("link", name="Next month").click()
+        expect(page.get_by_role("heading", name=f"{day:%B %Y}")).to_be_visible()
     return page.locator("a.calendar__day").filter(has_text=re.compile(rf"^{day.day} "))
 
 
@@ -71,6 +72,8 @@ def test_a_picked_day_keeps_the_search_that_was_typed(owners_page, next_week):
 def test_a_day_tapped_before_the_search_has_answered_keeps_what_was_typed(owners_page, next_week):
     page = owners_page
     page.goto(AVAILABILITY)
+    # Its month first: on a phone the notice about the lost ask lies over the arrows.
+    day = on_the_calendar(page, next_week)
     # A weak signal: what is typed gets no answer.
     page.route(
         "**/*",
@@ -79,7 +82,7 @@ def test_a_day_tapped_before_the_search_has_answered_keeps_what_was_typed(owners
     with page.expect_event("requestfailed"):
         page.get_by_role("searchbox", name="Find an item").fill("dish")
 
-    on_the_calendar(page, next_week).click()
+    day.click()
 
     expect(page.locator(".calendar__day--ring")).to_contain_text(f"{next_week.day}")
     expect(page.get_by_role("searchbox", name="Find an item")).to_have_value("dish")
