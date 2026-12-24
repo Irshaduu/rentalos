@@ -585,6 +585,10 @@ def _change_borrowed(booking, borrowed, kept):
             kept.add(booking, What.PIECES, 0, there[key].pieces, borrowed=there[key])
             continue
         moved = {box: value for box, value in boxes.items() if getattr(one, box) != value}
+        if moved and not one.pieces and edit.was.get(What.PIECES):
+            # Somebody took it off meanwhile, so nobody would see this change.
+            taken.append((one, [What.PIECES]))
+            continue
         if clash := [box for box in moved if getattr(one, box) != edit.was.get(box)]:
             taken.append((one, clash))
             continue
