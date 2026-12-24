@@ -84,6 +84,8 @@ class TripLook:
     needed: int
     #: At the busiest moment of the trip, its own pieces left out (AVAIL-12).
     standing: Standing
+    #: At the busiest moment once everything that should be back is back. It can be another moment.
+    standing_all_back: Standing
     #: The pieces it cannot have as things stand now. With any, it cannot be booked (AVAIL-13).
     short: int
     # Where those pieces are (AVAIL-19). The three add up to `short`.
@@ -97,12 +99,25 @@ class TripLook:
 
     @property
     def held_by(self):
-        """What holds the item at the busiest moment, a load past its day first, because the way
-        out is with that one (AVAIL-13)."""
-        return sorted(
-            self.standing.held_by,
-            key=lambda hold: (not hold.is_past_its_day, hold.back_at, hold.number),
-        )
+        """What holds the pieces that are short, a load past its day first, because the way out is
+        with that one (AVAIL-13). Both moments count: what is short now can wait for one load, and
+        what is short anyway be held by another."""
+        return _late_first([*self.standing.held_by, *self.standing_all_back.held_by])
+
+    @property
+    def held_anyway_by(self):
+        """What holds the pieces that are short even when everything comes back, a load past its
+        day first. A load due back earlier today is not in the way of those."""
+        late = (hold for hold in self.standing.held_by if hold.is_past_its_day)
+        return _late_first([*late, *self.standing_all_back.held_by])
+
+
+def _late_first(holds):
+    """Each hold once."""
+    return sorted(
+        dict.fromkeys(holds),
+        key=lambda hold: (not hold.is_past_its_day, hold.back_at, hold.number),
+    )
 
 
 def standing_at(owned, holds, moment):
@@ -164,6 +179,7 @@ def look_at_trip(owned, holds, needed, loading_at, back_at, now, *, already_out=
     return TripLook(
         needed=needed,
         standing=standing(holds),
+        standing_all_back=standing(all_back),
         short=short,
         due_today=_shared_over(due_today, short - after_today),
         late=_shared_over(late, after_today - short_anyway),
