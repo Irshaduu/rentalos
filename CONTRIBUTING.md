@@ -361,7 +361,10 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   there sets their order.
 - **A new part adds its records to the made-up business** (the command
   `demo`), through its services, so every screen can be tried on any machine.
-  A second run never changes what is there.
+  A second run never changes what is there. Its days are counted from today, and
+  what happened to a booking is a step with its own `now`, done in the order of
+  time (`apps/godown/management/demo_bookings.py`). So it works at any moment, and
+  its test runs it at a few.
 - **A longer list never means more queries.** Every page says in
   `tests/test_query_counts.py` whether it shows rows, and one that does is
   opened with a few and with many.
