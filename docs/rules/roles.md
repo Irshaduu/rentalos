@@ -58,7 +58,7 @@ with the client (`docs/MODULES.md`, point 16). An empty cell means no.
 | ROLE-15 | Change a saved rent. Saved estimates and bookings keep the rent they were made with | Yes | | |
 | ROLE-16 | Set or change the purchase price | Yes | | |
 | ROLE-17 | Change the count of a saved item, with why | | | Yes |
-| ROLE-43 | See what is available on a day (stage 2) | | Yes | Yes |
+| ROLE-43 | See what is available on a day | | Yes | Yes |
 
 - Only the two who give discounts change a saved rent (ROLE-15), so
   nobody else can give a hidden discount by lowering a rent before an

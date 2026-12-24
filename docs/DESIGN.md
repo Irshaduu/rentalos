@@ -119,8 +119,10 @@ in its rules (`docs/rules/`).
   count is typed, the pieces after saving show, and in red a booking it would
   leave short.
 - **Availability:** Home's calendar at Home's place, where a tap picks the
-  day; then Stock's cards, with owned, booked, out and available in straight
-  columns. The big number is what can be promised.
+  day; then what is short on it, in red, and Stock's cards, with owned, booked,
+  out and available in straight columns. The big number is what can be promised.
+  The search stays while a day is picked, and the day while a person types. Why
+  it looks like this: `docs/design/availability.md`.
 - **Bookings:** the calls due first, then one card per month in Stock's
   shape, the day once. The same search and chips as Stock. The nearest event
   stands first; what is over, the newest first. Estimates whose date has passed
@@ -292,10 +294,13 @@ person knows the screen, it only gets in the way, so:
 The target is WCAG 2.2, level AA.
 
 - Contrast: at least 4.5 to 1 for normal text, 3 to 1 for large text and
-  for controls. One exception: the past days on an item's box are faded, as
-  approved. They say nothing to act on, and a screen reader skips them.
+  for controls. One exception: the past days on an item's box, and the days of
+  another month on the calendar, are faded, as approved. They say nothing to act
+  on, and a screen reader skips them.
 - Touch targets: at least 44 by 44 pixels. This is stricter than AA, which
-  asks for 24.
+  asks for 24. One exception: a day of the calendar on a phone under 350 pixels
+  wide, where seven of 44 have no room beside each other. It is about 40 wide
+  there, and still 44 high.
 - Labels: every field has a visible label. A screen reader hears a label on
   every box.
 - Focus: a box that gets the keyboard focus is never hidden under a pinned
