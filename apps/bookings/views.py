@@ -400,15 +400,28 @@ def put_together(request, key):
                 request.business, key, form.cleaned_data["right"].pk, request.user
             )
         except ValidationError as refused:
+            if customer_selectors.saved_customer(request.business, key) is None:
+                # Somebody put it together with another one meanwhile, so it has no box any more.
+                messages.error(request, " ".join(refused.messages))
+                return whole_page_to(request, reverse("bookings:customers"))
             refuse(form, refused)
         else:
             said = _("Put together. Every booking of both is here now.")
             messages.success(request, said)
             return _to_the_customer(request, right)
     wrong = customer_selectors.find_customer(request.business, key)
-    search = request.GET.get("q", "")
-    to_pick = customer_selectors.right_ones(request.business, wrong, search=search)
-    context = {"form": form, "customer": wrong, "to_pick": to_pick, "search": tidy(search)}
+    # The search and the pick come along with both forms, so neither is lost by the other.
+    asked = request.POST if request.method == "POST" else request.GET
+    search, picked = asked.get("q", ""), asked.get("right", "")
+    context = {
+        "form": form,
+        "customer": wrong,
+        "to_pick": customer_selectors.right_ones(
+            request.business, wrong, search=search, picked=picked
+        ),
+        "picked": picked,
+        "search": tidy(search),
+    }
     if asks_for_a_part(request) and "q" in request.GET:
         return render(request, "bookings/put_together_box.html#right_ones", context)
     status = 422 if form.errors else 200

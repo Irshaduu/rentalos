@@ -82,7 +82,15 @@ def test_a_customer_typed_twice_is_put_together_with_the_right_one(
     listening(box)
     box.get_by_role("searchbox").press_sequentially("90000 00001")
     expect(choices).to_have_count(1)
+    expect(choices).to_contain_text("Pearl Events")
     choices.click()
+    # One more look at another name does not lose the pick.
+    search = box.get_by_role("searchbox")
+    search.fill("")
+    search.press_sequentially("grand")
+    expect(choices).to_have_count(2)
+    expect(choices.first).to_contain_text("Pearl Events")
+    expect(choices.first.get_by_role("radio")).to_be_checked()
     box.get_by_role("button", name="Put together").click()
 
     expect(page.get_by_role("heading", name="Pearl Events")).to_be_visible()

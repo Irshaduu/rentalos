@@ -2,16 +2,22 @@
 {% load i18n static icons phones %}
 {% comment %}
 A customer that was typed twice (CUST-8): pick the right one. Those with nearly the same name stand
-here first, and the search finds any other.
+here first, and the search finds any other. The one that is picked stays while a name is typed, and
+the search is sent along with the pick, so a refused form comes back as it was.
 {% endcomment %}
 {% block title %}{% translate "Put together" %}{% endblock %}
 {% block page_name %}{% translate "Customer" %}{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'bookings/customers.css' %}">{% endblock %}
 {% block page_js %}<script src="{% static 'js/search.js' %}" type="module"></script>{% endblock %}
 {% block box %}
+{% partialdef right_one %}
+  <label class="choice-card"><input type="radio" name="right" value="{{ one.pk }}"{% if one.pk|stringformat:"s" == picked %} checked{% endif %}><span class="tile tile--small letter" aria-hidden="true">{{ one.name|first|upper }}</span><span class="choice-card__name">{{ one.name }}<span class="right-ones__under">{{ one.place }}{% if one.place and one.phone %}, {% endif %}{% if one.phone %}<span class="nowrap num">{{ one.phone|phone }}</span>{% endif %}</span></span><span class="choice-card__tick">{% icon "check" %}</span></label>
+{% endpartialdef %}
 {% partialdef right_ones %}
+<input type="hidden" name="q" value="{{ search }}">
+{% if to_pick.kept %}{% with one=to_pick.kept %}{% partial right_one %}{% endwith %}{% endif %}
 {% for one in to_pick.customers %}
-  <label class="choice-card"><input type="radio" name="right" value="{{ one.pk }}"><span class="tile tile--small letter" aria-hidden="true">{{ one.name|first|upper }}</span><span class="choice-card__name">{{ one.name }}<span class="right-ones__under">{{ one.place }}{% if one.place and one.phone %}, {% endif %}{% if one.phone %}<span class="nowrap num">{{ one.phone|phone }}</span>{% endif %}</span></span><span class="choice-card__tick">{% icon "check" %}</span></label>
+  {% partial right_one %}
 {% empty %}
   <p class="field__hint">{% if search %}{% blocktranslate %}No other customer matches "{{ search }}".{% endblocktranslate %}{% else %}{% translate "No other customer has nearly this name. Type a name to find one." %}{% endif %}</p>
 {% endfor %}
@@ -22,7 +28,7 @@ here first, and the search finds any other.
 {% include "components/box_head.html" with under=customer.name_and_place %}
 <div class="stack">
   <p>{% blocktranslate with name=customer.name %}Pick the right one. Every booking and home of {{ name }} goes there, and this one leaves every list. It cannot be undone.{% endblocktranslate %}</p>
-  {% translate "Find the right one" as find %}{% include "components/search.html" with label=find asked=search cleared=address part="right-ones" %}
+  {% translate "Find the right one" as find %}{% include "components/search.html" with label=find asked=search cleared=address part="right-ones" along="#right-ones :checked" %}
   <form class="stack" id="put-together" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
     {% csrf_token %}
     {% include "components/form_problem.html" %}
