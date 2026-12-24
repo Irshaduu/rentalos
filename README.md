@@ -1,27 +1,100 @@
 # RentalOS
 
-Runs an event equipment rental business: stock, what is available on every
-date, estimates and bookings, the godown's loading and return, final bills
-and payments.
+[![CI](https://github.com/Irshaduu/rentalos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Irshaduu/rentalos/actions/workflows/ci.yml)
 
-> **Status: Release 1 is being built in four stages: stages 1 to 3 are
-> built, and stage 4 has begun.**
-> Tools, code checks, CI, the safe Django base, the business base, the page
-> base (the design system, its lab and the state pages), signing in, the four
-> roles, the Users screen, the business details for the papers,
-> [Home](docs/design/home.md), [Stock](docs/design/stock.md), [Availability](docs/design/availability.md), the
-> [bookings](docs/design/bookings.md) with their
-> [payments](docs/design/payments.md), their
-> [final bill](docs/design/final-bill.md) and the
-> [estimate as a paper](docs/design/estimate-paper.md), the
-> [customers](docs/design/customers.md) and the
-> [Godown's timetable, Mark Out and the return check](docs/design/godown.md),
-> with its [Loading Sheet](docs/design/loading-sheet.md) and the
-> [Missing & Damage bill](docs/design/damage-bill.md), and the Owner's
-> [Overview](docs/design/overview.md) are in place, with a made-up business to
-> try them with.
-> Every part's rules, every screen's design and every decision are written.
-> What comes next is in [the plan](docs/PLAN.md).
+RentalOS runs a business that rents out event equipment: counters, serving
+vessels, cloths and showpieces. It knows how many pieces of each item are free on
+any day, turns an estimate into a booking, prints the sheet the truck is loaded
+with, counts what comes back, and ends with a final bill and its payments.
+
+Its first rule: **nobody can promise pieces that are already promised.**
+
+![Home on a laptop: the month calendar, then one card for each coming event. A past day is red while something on it is still open](docs/pictures/home.png)
+
+<p>
+  <img src="docs/pictures/estimate.png" width="32%" alt="The form of an estimate on a phone, with how many pieces are available beside each item, and one that is 2 short">
+  <img src="docs/pictures/return-check.png" width="32%" alt="The return check on a phone in dark: each line is counted, one with a broken piece">
+  <img src="docs/pictures/overview.png" width="32%" alt="The Overview on a phone in dark: what needs the Owner, the worst first">
+</p>
+
+Everything in the pictures is made up. One booking, from the first call to a balance of 0:
+
+![One booking on a phone, step by step: the estimate, the booking, Mark Out, the return check, the final bill and its payment](docs/pictures/one-booking.gif)
+
+## Where it stands
+
+**Release 1 is built:** Home, Availability, Bookings and customers, the Godown,
+Accounts, Stock, the Overview, and every paper. Four roles sign in: the Owner,
+the Office Staff, the Godown Manager and the Accountant.
+
+**Not done yet:** no server runs, so nobody works with it. It was not tried on a
+real phone or a real printer: Safari was tried with its engine on a computer, not on
+an iPhone. The texts are ready for Malayalam, and none is translated.
+[The plan](docs/PLAN.md) has what is left.
+
+## How it is built
+
+- **Python 3.14, Django 6.1 and PostgreSQL 18.** One application and one database.
+- **Pages from the server, with htmx 4** for the parts that change, and small
+  JavaScript modules for the rest. No CSS framework and no build step.
+- **Apps in layers:** an app imports only from the rows below its own, and a test
+  holds it. Inside an app, `services.py` changes data and `selectors.py` reads it.
+- **Every rule has an ID, and the tests carry the IDs in their names.** The rules are in plain words in
+  [docs/rules](docs/rules/), and each big decision has [its why](docs/adr/README.md).
+
+More: [Architecture](docs/ARCHITECTURE.md).
+
+## What was hard, and how it is solved
+
+**Two people book the last pieces at the same moment.** Each save locks its items, in one order,
+before it looks at what is free. The second one waits, then sees what the first one took, and is
+refused in clear words.
+Code: [`lock_items()`](apps/stock/services.py), [`_refuse_if_short()`](apps/bookings/services.py).
+Test: [`test_avail_16_two_estimates_booked_at_one_moment_never_take_the_same_pieces`](apps/bookings/tests/test_at_once.py).
+
+**What is free is a question about time, not about a day.** A load that is back at 11:00 can leave again
+at 11:00, and a late one is never free. Nothing about it is stored: it is worked out from the bookings each
+time, so it cannot disagree with them. A test lets a made-up office book, change and cancel by chance, beside
+a slow count that knows only the rule.
+Code: [`look_at_trip()`](apps/stock/availability.py).
+Test: [`test_avail_13_no_piece_is_ever_promised_twice_and_none_is_refused_that_is_free`](apps/bookings/tests/test_never_twice.py).
+
+**A balance always adds up.** It is worked out from the bill and its payments. A wrong payment is never
+changed: it is marked, and the right one stands beside it. Two payments at one moment never
+take the balance below 0.
+Code: [`balance_on_each()`](apps/bills/selectors.py), [`correct_payment()`](apps/bills/services.py).
+Test: [`test_bill_18_and_20_two_payments_at_one_moment_never_take_the_balance_below_0`](apps/bills/tests/test_at_once.py).
+
+**A bill stays as it was printed.** It keeps its own copy of every line, name and price. A new rent, or a new
+address of the business, changes no old bill. The code can only add such a row, never change it.
+Code: [`FinalBillLine`](apps/bills/models.py), [`WrittenOnce`](apps/businesses/models.py).
+Test: [`test_bill_11_nothing_that_changes_later_changes_a_bill`](apps/bills/tests/test_final_bill.py).
+
+**Each business sees only its own data.** Every query names its business, and a test reads the code of every
+query to hold that. PostgreSQL itself refuses a link to a record of another business.
+Code: [`SameBusiness`](apps/businesses/constraints.py).
+Tests: [`test_bus_5_every_query_in_the_apps_asks_for_its_business_and_its_branch`](tests/test_queries.py),
+[`test_bus_6_a_business_sees_only_its_own_records`](tests/test_business_records.py).
+
+**A double tap or a weak signal saves once.** The page makes the key of the new record before it is sent.
+So the same form sent twice has the same key, and the second one gets the record that is there.
+Code: [`save_once()`](apps/businesses/services.py).
+Test: [`test_two_sends_at_the_same_moment_save_one_record`](apps/businesses/tests/test_services.py).
+
+**Every page can be read and tapped.** A browser opens every page as every role, light and dark, at phone, tablet
+and laptop width. It measures the contrast, the size of each tap, and that nothing runs off the side.
+Code: [accessibility.js](tests/e2e/accessibility.js).
+Test: [`test_every_page_at_every_width_light_and_dark`](tests/e2e/test_every_page.py).
+
+**A paper is the same on the screen, in its file and on the printer.** One template makes the page and the PDF. The
+server makes the file, so it never depends on somebody's phone, and it reads no address that a person typed.
+Code: [`pdf_answer()`](apps/core/pdf.py).
+Test: [`test_paper_1_the_page_and_the_file_show_one_paper`](tests/test_papers.py).
+
+**A backup that was never restored is no backup.** CI makes the nightly copy, locks it with a
+key, brings it back into an empty database and compares every row.
+Code: [backup.sh](deploy/backup/backup.sh), [restore.sh](deploy/backup/restore.sh).
+Test: [try_backup.py](tests/image/try_backup.py).
 
 ## Run it locally
 
@@ -167,6 +240,10 @@ frame, on one lab page. It needs no Django, only a small file server:
 
 ## Documentation
 
+- The guides, one page for each role: [Owner](docs/guides/owner.md),
+  [Office Staff](docs/guides/office-staff.md),
+  [Godown Manager](docs/guides/godown-manager.md),
+  [Accountant](docs/guides/accountant.md)
 - [Plan](docs/PLAN.md): what is built, in what order, and where we are
 - [Modules](docs/MODULES.md): what the system does, part by part
 - [Screens](docs/SCREENS.md): every screen, who opens it, and how they link
@@ -177,6 +254,7 @@ frame, on one lab page. It needs no Django, only a small file server:
 - [Glossary](docs/GLOSSARY.md): the one name for each thing
 - [Decisions](docs/adr/README.md): why
 - [Contributing](CONTRIBUTING.md): how work is done
+- [Change log](CHANGELOG.md): what each release brings
 
 ## License
 
