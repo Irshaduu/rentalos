@@ -48,7 +48,7 @@ saved from a box over this page brings them.
   <div class="stock-chips" id="stock-chips">{% partial chips %}</div>
   <p class="stock-found num" id="stock-found" role="status">{% partial found %}</p>
 </div>
-<div class="ledgers" id="stock-list" hx-get="{{ address }}" hx-trigger="stock-changed from:body" hx-include="#find" hx-swap="innerMorph">{% partialdef stock_list inline %}
+<div class="ledgers" id="stock-list" hx-get="{{ address }}" hx-trigger="stock-changed from:body" hx-include="#find" hx-swap="innerMorph" hx-sync="this:replace">{% partialdef stock_list inline %}
   {% if stock.no_price %}
     <div class="notice notice--warning">{% icon "triangle-alert" %}<p class="notice__text"><b>{% blocktranslate count n=stock.no_price|length %}{{ n }} item has no purchase price yet:{% plural %}{{ n }} items have no purchase price yet:{% endblocktranslate %}</b> {% for item in stock.no_price|slice:":8" %}{{ item.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if stock.no_price|length > 8 %} {% blocktranslate with n=stock.no_price|length|add:"-8" %}and {{ n }} more{% endblocktranslate %}{% endif %}. {% translate "A broken or missing piece is charged at its purchase price." %}</p></div>
   {% endif %}
