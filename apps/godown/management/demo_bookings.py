@@ -282,7 +282,7 @@ BOOKINGS = (
         day=-3,
         venue="Convention Centre",
         pieces={
-            "Brass chafing dish, hanging lid, 8 litre": 8,
+            "Brass chafing dish, hanging lid, 8 litre": 10,
             "Chafing dish, round roll top, 6 litre": 10,
             "Copper serving pot with lid, 5 litre": 12,
             "Table runner, kasavu border": 30,
@@ -294,7 +294,7 @@ BOOKINGS = (
         details={"site_manager": "Vinod", "service_staff": 6},
     ),
     MadeUp(
-        # Due back today.
+        # Due back today. It has both ice cream counters, so none is left until then.
         customer="Royal Feast Caterers",
         event="Birthday party",
         day=-1,
@@ -302,7 +302,7 @@ BOOKINGS = (
         pieces=TEA
         | {
             "Dessert counter, 3 steps": 2,
-            "Ice cream counter, wooden cart": 1,
+            "Ice cream counter, wooden cart": 2,
             "Napkin, maroon, 18 inch": 60,
         },
         made=-9,
@@ -501,7 +501,7 @@ BOOKINGS = (
         event="Reception",
         day=17,
         venue="Town Hall",
-        pieces=WEDDING,
+        pieces=WEDDING | {"Brass kindi": 12},
         made=-11,
         booked=-6,
         sent=True,
