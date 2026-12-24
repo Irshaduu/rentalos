@@ -874,6 +874,11 @@
     margin-bottom: var(--space-5);
   }
 
+  .main:has(> .column) > .main__notice {
+    max-width: var(--column-width);
+    margin-inline: auto;
+  }
+
   .notice--success {
     background: var(--color-success-soft);
   }
@@ -955,6 +960,16 @@
     display: inline-flex;
     align-items: center;
     min-height: var(--tap-min);
+  }
+
+  /* Among other facts its words stand on their line, and only the tap reaches
+     further, over the empty space around it. */
+  .pairs .tap-link {
+    --reach: calc((var(--tap-min) - 1lh) / 2);
+
+    display: inline-block;
+    margin-block: calc(-1 * var(--reach));
+    padding-block: var(--reach);
   }
 
   /* What stands last on a page, said quietly, like Cancel. Its words have no
