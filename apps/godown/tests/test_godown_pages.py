@@ -91,7 +91,7 @@ def count_box(yard, booking, name):
 # Who may do what
 
 
-def test_role_26_to_30_and_48_each_permission_has_its_roles():
+def test_role_26_to_31_and_48_each_permission_has_its_roles():
     assert PERMISSIONS == {
         "see_godown": GODOWN_WORK,
         "print_papers": GODOWN_WORK,
@@ -99,6 +99,7 @@ def test_role_26_to_30_and_48_each_permission_has_its_roles():
         "check_return": GODOWN_WORK,
         "mark_came_back": GODOWN_WORK,
         "give_back": GODOWN_WORK,
+        "send_damage_bill": {Role.OWNER, Role.ACCOUNTANT, Role.OFFICE_STAFF},
         "set_borrowed_price": {Role.OWNER, Role.ACCOUNTANT},
     }
 
