@@ -20,7 +20,7 @@ plan; and the load, every item behind one tap, in the order of the Loading Sheet
 
   {% if look.short_anyway or look.late_loads %}<div class="stack">{% include "bookings/_problems.html" %}</div>{% endif %}
 
-  <section class="stack" aria-labelledby="place-title">
+  <section class="stack event-place" aria-labelledby="place-title">
     <h3 class="label-heading" id="place-title">{% translate "Place" %}</h3>
     {% include "bookings/_place.html" with door_below=True %}
     {% if not booking.venue.map_link %}

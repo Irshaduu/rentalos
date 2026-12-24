@@ -452,6 +452,66 @@ def test_a_booking_in_every_state(page, sign_in, owner, business, measured):
     none_of(measured.problems)
 
 
+def test_home_in_every_state(page, sign_in, owner, business, measured):
+    """What Home and its boxes show only in some states: hand-overs, a late load, what is short,
+    long names, another month, and a day whose load is not back yet."""
+    office = Office(branch=owner.branch)
+    long = "Conventioncentretown" * 4
+    dish, tray = office.item(10, name="Chafing dish, steel"), office.item(1500, name=long)
+    now = timezone.localtime().replace(hour=9, minute=0, second=0, microsecond=0)
+    fountain = {"name": long, "lender": long, "pieces": 1200, "rent": Decimal(9)}
+
+    def trip(pieces, start, end, **more):
+        customer = CustomerFactory(business=business, name=more.pop("name", None) or "Pearl Events")
+        starts, ends = now + timedelta(days=start), now + timedelta(days=end)
+        made = min(starts, now) - timedelta(days=9)
+        return office.trip(pieces, starts, ends, now=made, customer=customer, **more)
+
+    def short(booking):
+        """Booked while its pieces were there, and short since."""
+        booking.status = "booked"
+        booking.save()
+        return booking
+
+    left = now - timedelta(days=5)
+    office.out({dish: 8}, left, left + timedelta(days=2))
+    late = short(trip({dish: 9}, 1, 3, booked=False, borrowed={uuid.uuid7(): fountain}))
+    first = trip({tray: 1200}, 4, 6, name=long, event=long, site_manager=long, service_staff=12)
+    trip({tray: 1100}, 7, 9)
+    lacking = short(trip({dish: 1200}, 10, 12, booked=False))
+    trip({tray: 1}, 30, 32)
+    sign_in(page.context, owner.user)
+
+    page.goto(reverse("home:home"))
+    expect(page.get_by_text("5 days late").or_(page.get_by_text("3 days late"))).to_be_visible()
+    expect(page.get_by_text("short, even if everything comes back")).to_be_visible()
+    expect(page.get_by_role("link", name="1 more event after")).to_be_visible()
+    measured("Home with a late load, a short one, hand-overs and long names")
+    for booking in (late, first, lacking):
+        for width in (PHONE, LAPTOP):
+            set_width(page, width)
+            page.goto(reverse("home:home"))
+            page.locator(f"#event-{booking.pk} a").click()
+            box = page.get_by_role("dialog")
+            box.get_by_text("Show the items").click()
+            expect(box.get_by_text("Hide the items")).to_be_visible()
+            measured(f"the box of event {booking.number}, opened at {width}")
+    page.goto(reverse("home:home") + f"?month={(now - timedelta(days=60)):%Y-%m}")
+    expect(page.locator(".calendar").get_by_role("link", name="Today")).to_be_visible()
+    measured("Home with a past month")
+
+    # A day whose load is not back yet, for the Owner and for the Godown Manager.
+    godown = MembershipFactory(business=business, role=GODOWN)
+    was_due = now - timedelta(days=3)
+    for user in (owner.user, godown.user):
+        sign_in(page.context, user)
+        page.goto(reverse("home:day") + f"?day={was_due:%Y-%m-%d}")
+        expect(page.get_by_text("Until then its pieces stay held")).to_be_visible()
+        measured(f"a day with a late load, for {user.first_name}")
+
+    none_of(measured.problems)
+
+
 def test_the_godown_in_every_state(page, sign_in, owner, business, measured):
     """What the timetable and a load show only in some states: late, a second trip, long names, a
     count that is refused, and what is said after a load that the stock did not have."""
