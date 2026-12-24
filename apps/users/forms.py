@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator
 from django.utils.translation import gettext_lazy as _
 
-from apps.core.forms import ChangeForm, text_box
+from apps.core.forms import ChangeForm, tall_box, text_box
 from apps.core.phones import PhoneFormField
 from apps.core.pictures import PictureFormField
 from apps.core.text import tidy_lines
@@ -145,10 +145,6 @@ def _longest(column):
     return BusinessDetails._meta.get_field(column).max_length
 
 
-def _tall_box():
-    return forms.Textarea(attrs={"class": "field__input", "rows": 3, "autocomplete": "off"})
-
-
 class LinesField(forms.CharField):
     """A box whose lines stay lines. It tidies them as it reads them, so a browser's own ends of
     lines never count as a change."""
@@ -167,7 +163,7 @@ class BusinessDetailsForm(ChangeForm):
         error_messages={"required": _("Type the name of the business.")},
     )
     address = LinesField(
-        label=_("Address"), max_length=_longest("address"), required=False, widget=_tall_box()
+        label=_("Address"), max_length=_longest("address"), required=False, widget=tall_box()
     )
     phone = PhoneFormField(label=_("Phone"), required=False)
     second_phone = PhoneFormField(label=_("Second phone, if any"), required=False)
@@ -196,13 +192,13 @@ class BusinessDetailsForm(ChangeForm):
         label=_("Line at the foot of an estimate"),
         max_length=_longest("estimate_note"),
         required=False,
-        widget=_tall_box(),
+        widget=tall_box(),
     )
     bill_note = forms.CharField(
         label=_("Line at the foot of a bill"),
         max_length=_longest("bill_note"),
         required=False,
-        widget=_tall_box(),
+        widget=tall_box(),
     )
 
     def __init__(self, *args, details, **kwargs):

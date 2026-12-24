@@ -44,7 +44,7 @@ saved from a box over this page brings them.
   {% if perms.stock.new_item %}<div class="page-head__actions" id="stock-add">{% partial add %}</div>{% endif %}
 </div>
 <div class="stock-tools">
-  {% translate "Find an item" as find %}{% include "components/search.html" with label=find asked=stock.search category=picked part="stock-list" %}
+  {% translate "Find an item" as find %}{% include "components/search.html" with label=find asked=stock.search kept_name="category" kept=picked part="stock-list" %}
   <div class="stock-chips" id="stock-chips">{% partial chips %}</div>
   <p class="stock-found num" id="stock-found" role="status">{% partial found %}</p>
 </div>

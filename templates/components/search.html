@@ -3,8 +3,8 @@
 The one search box of a list (docs/DESIGN.md): its label and its sign, no example text. It finds as
 the person types: htmx puts the answer into `part`, the id of the list, and the box keeps the
 keyboard. With no script, Enter loads the page. The page loads static/js/search.js.
-`address` is the list's, `asked` what was typed, `category` the chosen chip's key, kept while
-typing, and `cleared` the address with nothing typed.
+`address` is the list's, `asked` what was typed, and `cleared` the address with nothing typed. `kept`
+is the key of the chosen chip, kept while typing, and `kept_name` its name in the address.
 {% endcomment %}
 <form class="field" id="find" role="search" action="{{ address }}">
   <label class="field__label" for="search">{{ label }}</label>
@@ -14,5 +14,5 @@ typing, and `cleared` the address with nothing typed.
       hx-get="{{ address }}" hx-trigger="input changed delay:300ms" hx-include="#find" hx-target="#{{ part }}" hx-indicator="#{{ part }}" hx-sync="this:replace">
     <a class="search__clear" href="{{ cleared }}" aria-label="{% translate 'Clear the search' %}">{% icon "x" %}</a>
   </div>
-  {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+  {% if kept %}<input type="hidden" name="{{ kept_name }}" value="{{ kept }}">{% endif %}
 </form>
