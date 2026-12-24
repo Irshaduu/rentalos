@@ -15,7 +15,7 @@ and payments.
 > [Godown's timetable with Mark Out](docs/design/godown.md) are in place, with a
 > made-up business to try them with.
 > Every part's rules, every screen's design and every decision are written.
-> The form that makes an estimate is next. See [the plan](docs/PLAN.md).
+> What comes next is in [the plan](docs/PLAN.md).
 
 ## Run it locally
 
