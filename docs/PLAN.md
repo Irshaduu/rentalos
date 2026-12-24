@@ -7,8 +7,9 @@ Parts: `docs/MODULES.md`. Design: `docs/DESIGN.md`. Why: `docs/adr/`.
 **Now:** stage 1 of the four stages below. The whole map is drawn, every
 part's rules and every screen's design are written, and the business base
 and the page base are built. Each role signs in and stands in the app's
-frame, the Owner has the Users screen, and the stock list can be filled,
-with photos. The business details are next.
+frame, the Owner has the Users screen and the business details for the
+papers, and the stock list can be filled, with photos. The made-up business
+that fills an empty database is next.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -209,7 +210,7 @@ tests in the same pull request.
       module, the busy button (ADR-0018, and a step in CI)
 - [x] Browser tests, with the app's frame: every page measured for every
       role, and signing in (ADR-0025)
-- [ ] Business details, for the top of every paper
+- [x] Business details, for the top of every paper
       (`docs/rules/papers.md`)
 - [ ] One command that fills an empty database with a made-up business, for
       the developer's laptop, staging and the pictures in the README
