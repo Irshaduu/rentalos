@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from apps.bills.tests.conftest import cash, upi
 from apps.bookings.models import Status
-from apps.bookings.paid import paid_on
+from apps.bookings.paid import paid_so_far
 from apps.bookings.tests.conftest import NOW
 from apps.bookings.tests.test_at_once import split, tables_locked
 from apps.core.tests.at_once import at_once
@@ -82,7 +82,7 @@ def test_book_21_a_cancel_and_a_payment_at_one_moment_never_miss_each_other(desk
 
         def cancel_and_look(booking=booking):
             desk.cancel(booking)
-            return paid_on(*desk.place, [booking])[booking.pk]
+            return paid_so_far(*desk.place, [booking])[booking.pk]
 
         told, paid = at_once(cancel_and_look, partial(desk.pay, booking, cash(300)))
 

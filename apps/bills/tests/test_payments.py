@@ -17,7 +17,7 @@ from apps.bills.services import Part
 from apps.bills.tests.conftest import Desk, cash, cheque, upi
 from apps.bills.tests.factories import PaymentFactory
 from apps.bookings.models import Status
-from apps.bookings.paid import paid_on
+from apps.bookings.paid import paid_so_far
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import move_to
 
@@ -166,7 +166,10 @@ def test_adr_0021_the_bookings_read_what_was_paid_through_their_list_of_sources(
     nothing_paid = desk.make({desk.item(5): 1})
     desk.pay(booking, cash(100))
 
-    assert paid_on(*desk.place, [booking, nothing_paid]) == {booking.pk: 100, nothing_paid.pk: 0}
+    assert paid_so_far(*desk.place, [booking, nothing_paid]) == {
+        booking.pk: 100,
+        nothing_paid.pk: 0,
+    }
 
 
 def test_the_rows_of_the_card_add_up_to_its_sum_also_when_the_booking_is_cancelled(desk, booking):

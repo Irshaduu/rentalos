@@ -106,11 +106,13 @@ the code (models, functions, files, addresses) and in the docs.
 | Round-off | `round_off` | roundup | Rounding the final amount, like 48,763 to 48,760 |
 | Final bill | `FinalBill` | invoice, event bill | Rent, plus extra charges, plus missing and damage, minus the discount, plus or minus the round-off |
 | Payment | `Payment` | installment, advance (alone) | Any money received against a booking: an advance, the full amount, or one of several parts |
+| Reference | `reference` | | What names a payment at the bank, like a cheque's number. Typed only when wanted |
 | UPI | | Google Pay, GPay | Money paid from a phone app, like Google Pay or PhonePe. One of the ways a customer pays (`docs/MODULES.md`, point 19) |
 | Balance | | due, outstanding | What is still to be paid: the final bill minus all payments |
 | Billed | | | A booking whose final bill is made. It shows Balance due until the balance is 0, then Paid |
 | Paid | | settled | A billed booking whose balance is 0, or below 0 when there is money to give back |
-| Correct a payment | | edit, delete | Mark a wrong payment, with why, and put the right one beside it. The wrong one stays, and counts in nothing |
+| To pay so far | `to_pay` | balance (before the final bill) | On a booking with no final bill yet: the rent, less what was paid. The balance comes with the final bill |
+| Correct a payment | `correct_payment` | edit, delete | Mark a wrong payment, with why, and put the right one beside it. The wrong one stays, and counts in nothing |
 | Give back, Keep, Move | | refund, transfer | The choices for money that is more than a booking owes: to the customer, as a cancellation charge (only on a cancelled booking), or to another booking of the same customer |
 | Paper | | document, print | An estimate, a Loading Sheet, a delivery list or a bill, on the screen, as a file, or printed |
 | Overview | `overview` | dashboard, analytics | The Owner's page: what needs them, the month in money, and the items that earn most |

@@ -74,7 +74,7 @@ def test_a_payment_in_one_way_and_in_two_and_a_wrong_one_corrected(
     box.get_by_role("button", name="The rest, ₹5,000").click()
     expect(box.get_by_label("Amount, in rupees")).to_have_value("5000")
     box.get_by_text("Cheque", exact=True).first.click()
-    box.get_by_label("Reference, if you want").first.fill("000123")
+    box.get_by_label("Reference, if you want").fill("000123")
     box.get_by_role("button", name="Save payment").click()
     expect(page.get_by_text("Saved. Cheque ₹5,000.")).to_be_visible()
     expect(money).to_contain_text("To pay so far₹0")

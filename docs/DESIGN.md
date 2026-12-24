@@ -129,7 +129,9 @@ in its rules (`docs/rules/`).
 - **A booking:** one column. Who and when; a problem; the steps from
   Estimate to Paid, in the gold marks of the trip, with this role's next step
   at its place; the event; its hand-overs; the pieces; the money; what was
-  changed, behind one tap. Cancel stands last, as plain red words. When pieces
+  changed, behind one tap. The money adds up downwards, from the rent to what is
+  still to pay, and a tap on a payment corrects it (`docs/design/payments.md`).
+  Cancel stands last, as plain red words. When pieces
   are short, Make it a booking is closed, and the red box above names each item
   and who holds it.
 - **Customers:** one card in Stock's shape, by name, with the place under it

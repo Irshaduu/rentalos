@@ -1,7 +1,8 @@
 # Rules: bills and payments
 
 The rules of Accounts and bills (`docs/MODULES.md`): the extra charges, the
-final bill, the payments and the balance. Built in stage 3 (`docs/PLAN.md`).
+final bill, the payments and the balance. Built in stage 3 (`docs/PLAN.md`):
+the payments and their corrections first, as far as they need no final bill.
 Why nothing about money is ever changed in place: ADR-0024. Who may do what:
 `docs/rules/roles.md`. Look: `docs/DESIGN.md`, Accounts and Final bill.
 
@@ -58,18 +59,22 @@ Why nothing about money is ever changed in place: ADR-0024. Who may do what:
   wanted, like a cheque's number. It can come at any status except
   Cancelled, before or after the bill.
 - **BILL-15** A payment made in two ways at once is saved as one row for each
-  way, in one save, so the cash and the bank money each add up alone.
+  way, in one save, so the cash and the bank money each add up alone. Each way
+  has a reference of its own.
 - **BILL-16** Its day is never in the future. A page left open past midnight
   asks again.
 - **BILL-17** The balance is the final bill, less what was received, plus
   what was given back. It is worked out from the rows each time.
 - **BILL-18** After the bill is made, a payment above the balance is refused,
   with the balance named. Before it, any amount is taken, because nothing is
-  final yet.
+  final yet. The booking's page then says what is still to pay so far: the
+  rent, less what was paid, or how much was paid above it.
 - **BILL-19** A payment is never changed or deleted. A wrong one is
   corrected: the old row stays, marked, with who, when and why, and the right
-  one stands beside it. A cheque that came back is corrected the same way,
-  and the balance is owed again.
+  one stands beside it. The why is picked from a list. A cheque that came back,
+  a payment for another booking and one typed twice are corrected the same way,
+  with no right one beside them, and the money is owed again. A payment on a
+  cancelled booking can be corrected too.
 - **BILL-20** Two payments at one moment never take the balance below 0, and
   a payment sent twice is saved once.
 

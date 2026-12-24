@@ -2,7 +2,7 @@
 
 The rules of Customers, Estimates and follow-ups, Bookings and Borrowed items
 (`docs/MODULES.md`). Built in stage 2 (`docs/PLAN.md`); what needs the godown
-or the bills is finished in stage 3: CUST-6's money, BOOK-21, BORROW-3,
+or the bills is finished in stage 3: CUST-6's money, BORROW-3,
 BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
 `docs/rules/availability.md`. Who may do what: `docs/rules/roles.md`. Look:
 `docs/DESIGN.md`.

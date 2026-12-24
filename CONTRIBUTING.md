@@ -159,6 +159,14 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   `WrittenOnce` (`apps/businesses/models.py`, ADR-0024), and each of its links
   is `on_delete=PROTECT`. Nothing changes or deletes it; a wrong one is put
   right by a new row.
+- **A payment is never changed in place.** Only the columns of its correction
+  are ever written, once, by `correct_payment()` (`apps/bills/services.py`), and
+  its model refuses the rest. A query on payments says which rows it reads:
+  `.counted()`, `.corrected()`, or both with a line above that says why
+  (`# with corrected: ...`). A test reads every query for it
+  (`tests/test_queries.py`): a corrected payment in a sum would count twice.
+- **A booking has one card about money,** `bills/_money.html`. What is added to a
+  booking's money is a row in it, and it still adds up downwards.
 - **When a lower app needs an answer from the apps above it,** it keeps a
   `Sources` list (`apps/core/sources.py`, ADR-0021), and each upper app adds
   its function from its `ready()`. A source only reads.
@@ -190,7 +198,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   `lock_customers()` (`apps/customers/services.py`). A new service gets its line
   in `test_avail_16_every_service_takes_its_locks_in_one_order`
   (`apps/bookings/tests/test_at_once.py`), or in the same test of its own app,
-  as in `apps/godown/tests/test_at_once.py`.
+  as in `apps/godown/tests/test_at_once.py`. A service that writes a payment locks
+  its booking first, with `lock_booking()` (`apps/bookings/services.py`), and
+  reads the payments after it.
 - **One place decides whether a booking may take its pieces:**
   `_refuse_if_short()` (`apps/bookings/services.py`). Every service that books,
   or asks for more, saves, and then goes through it inside its transaction. How
@@ -217,6 +227,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   that it equals its rows.
 - **A calculation rounds on purpose before it saves.** PostgreSQL rounds an
   extra decimal with no error.
+- **A button that fills a box with a usual answer** gets the answer from the
+  server, in `data-fill-with` (`static/js/fill.js`). JavaScript never works out
+  an amount.
 - **A box for a number is a text box with `inputmode`, never
   `type="number"`:** the mouse wheel can change a number box, and it sends an
   empty value for `2,950`. pre-commit reads every template.

@@ -23,7 +23,7 @@ from apps.bookings import selectors, services
 from apps.bookings.cards import cards_of
 from apps.bookings.forms import CancelForm, FollowUpForm, MapLinkForm, TimeBackForm
 from apps.bookings.models import Status
-from apps.bookings.paid import paid_on
+from apps.bookings.paid import paid_so_far
 from apps.bookings.times import next_usual_back
 from apps.core.forms import point_at_the_problem, refuse
 from apps.core.htmx import asks_for_a_part, render_box, whole_page_to
@@ -258,7 +258,7 @@ def cancel(request, key):
             refuse(form, refused)
         else:
             if done_now:
-                messages.success(request, _said_cancelled(_paid_on(request, cancelled)))
+                messages.success(request, _said_cancelled(_paid_so_far(request, cancelled)))
             else:
                 messages.info(request, _("It was cancelled already."))
             return to_the_booking(request, cancelled)
@@ -267,16 +267,16 @@ def cancel(request, key):
         "form": form,
         "booking": found,
         "pieces": selectors.pieces_held(*place, found) if found.status == Status.BOOKED else 0,
-        "paid": _paid_on(request, found),
+        "paid": _paid_so_far(request, found),
     }
     return render_box(request, "bookings/cancel_box.html", context, 422 if form.errors else 200)
 
 
-def _paid_on(request, found):
+def _paid_so_far(request, found):
     """What was paid on it so far, for a role that sees money (ROLE-18)."""
     if not request.user.has_perm(SEE_MONEY):
         return Decimal(0)
-    return paid_on(request.business, request.branch, [found])[found.pk]
+    return paid_so_far(request.business, request.branch, [found])[found.pk]
 
 
 def _said_cancelled(paid):
