@@ -188,6 +188,8 @@ What a booking may take from the stock:
   marks it Out at once. A rent promised before then that is lower than the
   list is kept in the client's notebook with the booking's number, and taken off
   as a discount on the final bill. It is never written in the note (BOOK-19).
+  What a customer still owes for an event before that day is not typed in: it stays
+  in the notebook and in Tally until it is paid (`docs/MODULES.md`, point 27).
 
 ## Borrowed items
 
