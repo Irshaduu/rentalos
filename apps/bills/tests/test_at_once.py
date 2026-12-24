@@ -1,5 +1,5 @@
 """Two people with one booking's money at the same moment (docs/rules/bills.md, BILL-20), its final
-bill and its cancel among them.
+bill, its cancel, and what waits to be given back among them.
 
 Each call has its own thread and its own connection to PostgreSQL. Which one comes first is left to
 chance, so these run a few times.
@@ -123,6 +123,149 @@ def test_avail_16_a_payment_locks_only_its_booking_and_reads_the_clock_after_it(
             assert tables_locked(queries.captured_queries) == ["bookings_booking"], name
         assert read_after, name
         assert set(map(tuple, read_after)) == {("bookings_booking",)}, name
+
+
+# ---------------------------------------------------------------------------
+# Money to give back
+
+
+@pytest.fixture
+def cancelled(desk):
+    """Two cancelled bookings of one customer, each with 1,000 on it."""
+    bookings = [desk.booked({desk.item(5): 1}) for _ in range(2)]
+    for one in bookings:
+        desk.pay(one, cash(1000))
+        desk.cancel(one)
+    return bookings
+
+
+def test_bill_22_two_people_never_give_back_or_keep_more_than_waits(desk):
+    for _ in range(TIMES):
+        booking = desk.booked({desk.item(5): 1})
+        desk.pay(booking, cash(1000))
+        desk.cancel(booking)
+
+        done, refused = split(
+            at_once(partial(desk.give_back, booking, cash(700)), partial(desk.keep, booking, 700))
+        )
+
+        assert (len(done), [type(one) for one in refused]) == (1, [ValidationError])
+        assert desk.waits(booking) == 300
+
+
+def test_bill_20_and_23_a_double_tap_on_a_move_moves_it_once(desk, cancelled):
+    booking, _other = cancelled
+    to = desk.booked({desk.item(5): 1})
+    for turn in range(1, TIMES + 1):
+        key = uuid.uuid7()
+
+        answers = at_once(*[partial(desk.move, booking, to, 100, key=key)] * 3)
+
+        assert sorted(done_now for _row, done_now in answers) == [False, False, True]
+        assert (desk.waits(booking), desk.paid(to)) == (1000 - 100 * turn, 100 * turn)
+
+
+def test_bill_23_two_moves_the_other_way_round_never_wait_for_each_other(till, dish):
+    """Both bookings are locked by key, whichever of them the money leaves. Each of these two was
+    paid too much, so neither takes any: what counts is that both people get that answer."""
+    pair = []
+    for _ in range(2):
+        booking = till.back({dish: 4})
+        till.pay(booking, cash(1300))
+        till.bill(booking)
+        pair.append(booking)
+    first, second = pair
+
+    for _ in range(TIMES):
+        answers = at_once(
+            partial(till.move, first, second, 100), partial(till.move, second, first, 100)
+        )
+
+        assert [type(one) for one in answers] == [ValidationError] * 2
+    assert (till.waits(first), till.waits(second)) == (300, 300)
+
+
+def test_bill_18_and_23_a_move_and_a_payment_never_take_a_balance_below_0(till, dish):
+    for _ in range(TIMES):
+        booking = till.booked({dish: 40})
+        till.pay(booking, cash(700))
+        till.cancel(booking)
+        due = till.back({dish: 4})
+        till.bill(due)
+
+        done, refused = split(
+            at_once(partial(till.move, booking, due, 700), partial(till.pay, due, upi(700)))
+        )
+
+        assert (len(done), [type(one) for one in refused]) == (1, [ValidationError])
+        assert till.balance(due) == 300
+
+
+def test_bill_27_a_correction_and_money_given_back_see_each_other(desk):
+    """Either the payment is corrected and nothing waits, or its money is given back first and the
+    correction is refused."""
+    for _ in range(TIMES):
+        booking = desk.booked({desk.item(5): 1})
+        (payment,), _now = desk.pay(booking, cash(1000))
+        desk.cancel(booking)
+
+        done, refused = split(
+            at_once(
+                partial(desk.give_back, booking, cash(1000)),
+                partial(desk.correct, payment, why="typed_twice"),
+            )
+        )
+
+        assert (len(done), [type(one) for one in refused]) == (1, [ValidationError])
+        assert desk.paid(booking) == 0
+
+
+def test_bill_26_two_people_who_correct_one_move_from_its_two_sides_mark_it_once(desk, cancelled):
+    booking, _other = cancelled
+    to = desk.booked({desk.item(5): 1})
+    for _ in range(TIMES):
+        (left,), _now = desk.move(booking, to, 100)
+        arrived = desk.payments(to)[-1]
+
+        done, refused = split(
+            at_once(partial(desk.take_back, left), partial(desk.take_back, arrived))
+        )
+
+        assert (len(done), [type(one) for one in refused]) == (1, [ValidationError])
+        assert (desk.waits(booking), desk.paid(to)) == (1000, 0)
+
+
+def test_avail_16_money_that_waits_locks_its_bookings_by_key_and_then_reads_the_clock(
+    desk, cancelled, monkeypatch
+):
+    """The one order of locks (ADR-0021): each of these takes bookings only, two of them by key."""
+    booking, other = cancelled
+    to = desk.booked({desk.item(5): 1})
+    (moved,), _now = desk.move(other, to, 5)
+    (kept,), _now = desk.keep(other, 5)
+    one, two = ["bookings_booking"], ["bookings_booking"] * 2
+    acts = {
+        "give back": (lambda: desk.give_back(booking, cash(5), now=None), one),
+        "keep": (lambda: desk.keep(booking, 5, now=None), one),
+        "move": (lambda: desk.move(booking, to, 5, now=None), two),
+        "correct what was kept": (lambda: desk.take_back(kept, now=None), one),
+        "correct a move": (lambda: desk.take_back(moved, now=None), two),
+    }
+    for name, (act, locked) in acts.items():
+        with CaptureQueriesContext(connection) as queries:
+            read_after = []
+
+            def clock(queries=queries, read_after=read_after):
+                read_after.append(tables_locked(queries.captured_queries))
+                return NOW
+
+            monkeypatch.setattr(timezone, "now", clock)
+            act()
+            monkeypatch.undo()
+
+            assert tables_locked(queries.captured_queries) == locked, name
+        assert read_after, name
+        assert all(seen == locked for seen in read_after), name
 
 
 # ---------------------------------------------------------------------------

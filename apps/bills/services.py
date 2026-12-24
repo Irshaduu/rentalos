@@ -34,11 +34,17 @@ from apps.bills.models import (
 )
 from apps.bills.selectors import (
     balance_on_each,
+    can_be_kept,
     draft_of,
     find_bill,
     find_payment,
+    find_taken,
+    paid_on_each,
     payments_of_form,
+    rows_of_the_same_save,
     saved_bill,
+    taken_from,
+    waits_on,
 )
 from apps.bookings.models import Status
 from apps.bookings.services import is_back_again, is_billed, lock_booking
@@ -54,7 +60,8 @@ FIRST_YEAR = 2000
 
 
 class Part(NamedTuple):
-    """What was paid in one way. A payment has one, or one for each way it was paid (BILL-15)."""
+    """What was paid in one way. A payment has one, or one for each way it was paid (BILL-15). Money
+    that is kept or moved has no way."""
 
     way: str
     amount: Decimal
@@ -79,7 +86,7 @@ def add_payment(business, branch, booking_key, key, by, *, parts, paid_on, now=N
     _refuse_a_wrong_day(paid_on, now)
     _refuse_above_the_balance(booking, parts)
     _refuse_a_used_key(key)
-    return _receive(booking, key, by, parts, paid_on, now), True
+    return _write(booking, Kind.RECEIVED, key, by, parts, paid_on, now), True
 
 
 @transaction.atomic
@@ -112,28 +119,41 @@ def correct_payment(
         if (_tidied(parts), paid_on) == ([part_of(wrong)], wrong.paid_on):
             raise ValidationError(_("This is what was saved already. Change what was wrong."))
         _refuse_above_the_balance(booking, parts, wrong=wrong)
+    _refuse_below_what_was_taken(booking, wrong, parts)
     _refuse_a_used_key(new_key)
+    _mark(wrong, new_key, by, why=why, note=note, now=now)
+    return _write(booking, Kind.RECEIVED, new_key, by, parts, paid_on, now), True
 
+
+def _mark(wrong, key, by, *, why, note, now):
+    """Marks a row of money as wrong. It stays, and counts in nothing."""
     wrong.corrected_at, wrong.corrected_by = now, by
     wrong.corrected_why, wrong.corrected_note = why, tidy(note)
-    wrong.corrected_key = new_key
+    wrong.corrected_key = key
     wrong.full_clean()
     wrong.save(update_fields=CORRECTION)
-    return _receive(booking, new_key, by, parts, paid_on, now), True
 
 
-def _refuse_above_the_balance(booking, parts, *, wrong=None):
+def _refuse_above_the_balance(booking, parts, *, wrong=None, is_moved=False):
     """Once the final bill is made, no payment takes the balance below 0 (BILL-18, BILL-20). Before
     it any amount is taken, because nothing is final yet.
 
     The right payment in the place of a `wrong` one can always be as much as that one was. So the
-    way or the day of a payment can be put right also when there is money to give back."""
+    way or the day of a payment can be put right also when there is money to give back. Money that
+    is moved in names the booking, because its page is about another one."""
     balance = balance_on_each(booking.business, booking.branch, [booking]).get(booking.pk)
     if balance is None:
         return
     most = max(balance, Decimal(0)) + (wrong.amount if wrong else 0)
     if sum(part.amount for part in parts) <= most:
         return
+    if is_moved and not most:
+        said = _("Booking %(number)s is paid, so it takes no money.")
+        raise ValidationError({"to": said % {"number": booking.number}})
+    if is_moved:
+        said = _("Booking %(number)s takes at most %(amount)s, its balance.")
+        amount = f"₹{floatformat(most, '-2g')}"
+        raise ValidationError({"amount": said % {"number": booking.number, "amount": amount}})
     if not most:
         raise ValidationError(_("It is paid, so it takes no payment."))
     said = _("The balance is %(amount)s, so it cannot be more.")
@@ -144,8 +164,29 @@ def _refuse_above_the_balance(booking, parts, *, wrong=None):
     raise ValidationError({"amount": said % {"amount": f"₹{floatformat(most, '-2g')}"}})
 
 
+def _refuse_below_what_was_taken(booking, wrong, parts=()):
+    """Money that was given back, kept or moved out came from what was paid. So nothing that was
+    paid or moved in is taken off while less would be left than that (BILL-27)."""
+    paid = paid_on_each(booking.business, booking.branch, [booking])[booking.pk]
+    if paid - wrong.amount + sum(part.amount for part in parts) >= 0:
+        return
+    rows = [
+        _("%(what)s %(day)s, ₹%(amount)s")
+        % {
+            "what": one.kind_in_words,
+            "day": date_format(one.paid_on, "j M"),
+            "amount": one.shown_amount,
+        }
+        for one in taken_from(booking.business, booking.branch, booking)
+    ]
+    said = _("Some of this money left booking %(number)s already. Correct that first: %(rows)s.")
+    raise ValidationError(said % {"number": booking.number, "rows": "; ".join(rows)})
+
+
 def corrected_already(payment):
     said = _("%(who)s corrected this payment already, on %(when)s.")
+    if payment.kind != Kind.RECEIVED:
+        said = _("%(who)s corrected this already, on %(when)s.")
     when = date_format(timezone.localtime(payment.corrected_at), "DATETIME_FORMAT")
     return said % {"who": payment.corrected_by.shown_name(), "when": when}
 
@@ -173,14 +214,14 @@ def _refuse_a_used_key(key):
         raise Http404
 
 
-def _receive(booking, key, by, parts, paid_on, now):
-    """The one place that writes money received. Its key was looked at before."""
+def _write(booking, kind, key, by, parts, paid_on, now):
+    """The one place that writes a row of money. Its key was looked at before."""
     rows = [
         Payment(
             business=booking.business,
             branch=booking.branch,
             booking=booking,
-            kind=Kind.RECEIVED,
+            kind=kind,
             way=part.way,
             amount=part.amount,
             reference=part.reference,
@@ -203,6 +244,107 @@ def _refuse_a_wrong_day(day, now):
         raise ValidationError({"paid_on": _("This day is still to come. Check the date.")})
     if day.year < FIRST_YEAR:
         raise ValidationError({"paid_on": _("This day is long past. Check the year.")})
+
+
+# ---------------------------------------------------------------------------
+# Money to give back
+
+
+@transaction.atomic
+def give_money_back(business, branch, booking_key, key, by, *, part, paid_on, now=None):
+    """Money that went back to the customer (BILL-21, BILL-22): paid on a cancelled booking, or
+    above a final bill. All that waits, or a part; the rest still waits.
+
+    Answers with the rows and whether this call saved them, like add_payment(). So do the other two.
+    """
+    booking = lock_booking(business, branch, booking_key)
+    if saved := payments_of_form(business, branch, booking, key):
+        return saved, False
+    now = now or timezone.now()
+    _refuse_a_wrong_day(paid_on, now)
+    _refuse_above_what_waits(booking, part.amount)
+    _refuse_a_used_key(key)
+    return _write(booking, Kind.GIVEN_BACK, key, by, [part], paid_on, now), True
+
+
+@transaction.atomic
+def keep_money(business, branch, booking_key, key, by, *, amount, now=None):
+    """Money of a cancelled booking that the business keeps, as a cancellation charge (BILL-23).
+    Money paid above a final bill is never kept (BILL-21)."""
+    booking = lock_booking(business, branch, booking_key)
+    if saved := payments_of_form(business, branch, booking, key):
+        return saved, False
+    now = now or timezone.now()
+    if not can_be_kept(booking):
+        raise ValidationError(_("Only money of a cancelled booking can be kept."))
+    _refuse_above_what_waits(booking, amount)
+    _refuse_a_used_key(key)
+    parts, today = [Part("", amount)], timezone.localdate(now)
+    return _write(booking, Kind.KEPT, key, by, parts, today, now), True
+
+
+@transaction.atomic
+def move_money(business, branch, booking_key, key, by, *, amount, to_key, now=None):
+    """Money that goes on to another booking of the same customer: two rows, out of one and into the
+    other, in one save (BILL-23). Answers with the row that left."""
+    if to_key == booking_key:
+        raise ValueError("Money is moved to another booking.")
+    # Both by key, so two moves the other way round never wait for each other.
+    both = {one: lock_booking(business, branch, one) for one in sorted([booking_key, to_key])}
+    booking, to = both[booking_key], both[to_key]
+    if saved := payments_of_form(business, branch, booking, key):
+        return saved, False
+    now = now or timezone.now()
+    if to.customer_id != booking.customer_id:
+        raise ValidationError({"to": _("Pick a booking of the same customer.")})
+    if to.status == Status.CANCELLED:
+        said = _("Booking %(number)s is cancelled, so it takes no money.")
+        raise ValidationError({"to": said % {"number": to.number}})
+    _refuse_above_what_waits(booking, amount)
+    parts, today = [Part("", amount)], timezone.localdate(now)
+    _refuse_above_the_balance(to, parts, is_moved=True)
+    _refuse_a_used_key(key)
+    left = _write(booking, Kind.MOVED_OUT, key, by, parts, today, now)
+    _write(to, Kind.MOVED_IN, key, by, parts, today, now)
+    return left, True
+
+
+def _refuse_above_what_waits(booking, amount):
+    waits = waits_on(booking.business, booking.branch, booking)
+    if amount <= waits:
+        return
+    if not waits:
+        raise ValidationError(_("Nothing waits on this booking any more."))
+    said = _("Only %(amount)s waits, so it cannot be more.")
+    raise ValidationError({"amount": said % {"amount": f"₹{floatformat(waits, '-2g')}"}})
+
+
+@transaction.atomic
+def correct_taken(business, branch, key, new_key, by, *, why, note="", now=None):
+    """Marks money that was given back, kept or moved as wrong, with who, when and why (BILL-26).
+    Both rows of a move are marked together, whichever of them was picked. No right one stands
+    beside it: the money waits again, and is given back, kept or moved once more.
+
+    Answers with the marked row, and whether this call did it.
+    """
+    # A saved row never changes its booking or its key, so this says what to lock, by key.
+    found = rows_of_the_same_save(business, branch, find_taken(business, branch, key))
+    keys = sorted(one.booking_id for one in found)
+    bookings = {one: lock_booking(business, branch, one) for one in keys}
+    wrong = find_taken(business, branch, key)
+    if wrong.corrected_key == new_key:
+        return wrong, False
+    if wrong.corrected_at:
+        raise ValidationError(corrected_already(wrong))
+    now = now or timezone.now()
+    rows = rows_of_the_same_save(business, branch, wrong)
+    for one in rows:
+        if one.kind == Kind.MOVED_IN:
+            _refuse_below_what_was_taken(bookings[one.booking_id], one)
+    _refuse_a_used_key(new_key)
+    for one in rows:
+        _mark(one, new_key, by, why=why, note=note, now=now)
+    return find_taken(business, branch, key), True
 
 
 # ---------------------------------------------------------------------------
