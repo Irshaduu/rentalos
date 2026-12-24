@@ -35,7 +35,8 @@ between businesses their own settings, never code.
 ```
 rentalos/
 ├── apps/              all Django apps (below)
-├── config/            settings (base, local, test), urls, wsgi, health check
+├── config/            settings (base, local, test, production), urls, wsgi, health
+│                      check, how a server writes its log
 ├── templates/         the base page, the app's frame, a box as a page, a paper as
 │                      a page and as a file, the state pages; components/ for
 │                      what several pages share
@@ -45,18 +46,20 @@ rentalos/
 ├── tests/             project-wide tests (settings, safe defaults, layers, keys,
 │                      the page base, every page for every role, query counts);
 │                      tests/js/ for the JavaScript modules;
-│                      tests/e2e/ for the browser tests (ADR-0025)
+│                      tests/e2e/ for the browser tests (ADR-0025);
+│                      tests/image/ for the server's image (ADR-0026)
 ├── docs/
-├── .github/           CI and the pull request template
+├── .github/           CI, the release, and the pull request template
+├── Dockerfile, .dockerignore, gunicorn.conf.py, render.yaml
+│                      the image a server runs, how it serves, and the servers as
+│                      code (ADR-0026)
 ├── pyproject.toml     dependencies, ruff, import-linter and pytest settings
 ├── uv.lock            exact versions of every dependency
 └── manage.py, README.md, CLAUDE.md, CONTRIBUTING.md, LICENSE, .env.example,
     .pre-commit-config.yaml
 ```
 
-Each comes with the step that first needs it (`docs/PLAN.md`): `locale/`
-(Malayalam, when wanted), and `config/settings/production.py`, the
-`Dockerfile` and `render.yaml` (ADR-0026).
+`locale/` comes when Malayalam is wanted, with its line in `.dockerignore`.
 
 ## Apps: small, each answering one question
 
@@ -376,6 +379,10 @@ bookings/
   person's membership once, and puts `request.business`, `request.branch` and
   `request.membership` on the request. Then the page's mark, `@page`, says who
   may open it. A page with no mark is refused to everyone.
+- **A server's own settings** (`config/settings/production.py`, ADR-0026): what
+  differs between servers comes from environment variables, named in
+  `render.yaml`. Its log says where the code broke and never an error's own words,
+  which can hold what a person typed (`config/logs.py`).
 - **Safe defaults** (`config/settings/base.py`): every page needs sign-in,
   unless marked `@login_not_required`; a page shown to a signed-in person is
   never kept by the browser (`apps/users/middleware.py`), except an item's

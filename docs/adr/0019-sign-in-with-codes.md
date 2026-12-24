@@ -134,12 +134,14 @@ checked on the client's iPhone on staging: the last point below.
   is asking.
 - Each signed-in request writes its session once more, to move its end
   date: the price of 30 days from the last visit.
-- Ended sessions and old codes stay in the database until a scheduled
-  clean-up deletes them (step 2).
+- Ended sessions stay in the database until a clean-up takes them out, each
+  night: Django's own `clearsessions` (`render.yaml`). Used and ended codes stay
+  for good. There are few, none holds the code itself, and they say who let whom
+  in (SIGN-9 counts them, SIGN-19 reads them).
 - In the earlier project, a new secret key with no fallback signed every
   device out (measured there). Here that means a new code for everyone. So
-  `RUNBOOK.md` (step 2) says: change the secret key only with
-  `SECRET_KEY_FALLBACKS`; on a server move, keep the address, the key and
+  `RUNBOOK.md` (step 2) says: change the secret key only with the old one in
+  `DJANGO_SECRET_KEY_FALLBACKS`; on a server move, keep the address, the key and
   the sessions; after a restore, check who is turned off.
 - `SignInCode` belongs to a user, not to a business, so it joins the user
   on the list of models that do not build on `BusinessModel`

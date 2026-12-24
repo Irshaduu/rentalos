@@ -31,7 +31,9 @@ corrections, and the Money card of a booking's page) and `home` (the pages that
 look across every part: Availability, with the month calendar).
 The design system is in `static/`, with its lab in `design/lab/system/`; the
 base page, the app's frame, its shared components and the state pages are in
-`templates/`. Run every command through `uv run` (see `README.md`). Every new
+`templates/`. What a server needs is in the repo too, tried in CI, and no server runs yet:
+the image (`Dockerfile`), the servers as code (`render.yaml`), their settings
+(`config/settings/production.py`) and the release (ADR-0026). Run every command through `uv run` (see `README.md`). Every new
 dependency needs an ADR first.
 
 ## The documents: each fact has one home
