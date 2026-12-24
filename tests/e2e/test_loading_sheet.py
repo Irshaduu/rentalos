@@ -136,7 +136,6 @@ def test_paper_6_a_phone_makes_the_sheet_only_at_the_tap_and_shares_it(
 
     # Changed, and the page is still open from before: the new sheet goes, and not the old one.
     yard.change(booking, now=None, pieces={dish.pk: Edit(8, 9)})
-    page.evaluate("(() => { const later = Date.now() + 360000; Date.now = () => later; })()")
     share.click()
     page.wait_for_function("() => window.shared.length === 2", timeout=30_000)
     name = f"Pearl Events Loading Sheet {booking.number} Copy 2.pdf"
@@ -145,7 +144,6 @@ def test_paper_6_a_phone_makes_the_sheet_only_at_the_tap_and_shares_it(
 
     # It left meanwhile, so there is no sheet: the booking says so.
     yard.leaves(booking, now=None)
-    page.evaluate("(() => { const later = Date.now() + 360000; Date.now = () => later; })()")
     share.click()
     page.wait_for_url(f"**{reverse('bookings:booking', args=[booking.pk])}")
 
