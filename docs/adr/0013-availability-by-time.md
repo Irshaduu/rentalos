@@ -1,6 +1,7 @@
 # 0013: Availability by time: a booking holds its pieces from loading to back
 
-**Status:** Proposed (2026-11-25)
+**Status:** Proposed (2026-11-25). The holds by time and the check under a lock
+are built. Accepted when the return check and the missing pieces are too.
 
 ## Context
 

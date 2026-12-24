@@ -9,7 +9,8 @@ has begun. The whole map is drawn, and every part's rules and every screen's
 design are written. Each role signs in and stands in the app's frame, the
 Owner has the Users screen and the business details for the papers, the
 stock list can be filled, with photos, and one command fills an empty
-database with a made-up business to try it with.
+database with a made-up business to try it with. Of stage 2, the customers'
+pages are built, and the bookings with every rule under their pages.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -118,7 +119,7 @@ first uses it.
 | 4 | Availability and bookings | 2 | `[~]` |
 | 5 | Godown out and return | 3 | `[ ]` |
 | 6 | Accounts and bills | 3 | `[ ]` |
-| 7 | Borrowed items | 2, 3 | `[ ]` |
+| 7 | Borrowed items | 2, 3 | `[~]` |
 | 8 | Close Release 1 | 4 | `[ ]` |
 | 9 | Release 2: staff and salary | | `[ ]` |
 | Later | SaaS business features | | `[ ]` |
@@ -256,12 +257,17 @@ tests in the same pull request.
 
 ### Step 4: Availability and bookings
 
-- [ ] Availability (`docs/rules/availability.md`, ADR-0013, ADR-0021)
+- [x] Everything under the pages of bookings (`docs/rules/bookings.md`,
+      `docs/rules/availability.md`): the records, making and changing an
+      estimate, booking it, cancelling, the follow-ups, borrowed items and
+      hand-overs. What is available is read from the bookings, and two saves
+      never take the same pieces (ADR-0013, ADR-0021). What waits for the godown
+      comes in step 5
+- [ ] The page Availability
 - [x] Customers with their list, page and box, and venues with no page yet
       (`docs/rules/bookings.md`)
-- [ ] Estimates and follow-ups (`docs/rules/bookings.md`), and the estimate's
-      paper (ADR-0023)
-- [ ] Bookings: an estimate becomes a booking, which holds its pieces
+- [ ] The pages of estimates, bookings and follow-ups, the box that puts two
+      customers together, and the estimate's paper (ADR-0023)
 - [ ] Home, with the calendar, the event cards and the details box
 - [ ] Stock finished with real bookings: STOCK-9, STOCK-10, and who has the
       pieces on the item box
@@ -285,8 +291,10 @@ tests in the same pull request.
 
 ### Step 7: Borrowed items
 
-- [ ] Borrowed item lines on a booking, on the lists and the bill, and given
-      back to their owner (`docs/rules/bookings.md`)
+- [x] Borrowed items on a booking, with their rent and their cost to us, with no
+      page yet (`docs/rules/bookings.md`)
+- [ ] Borrowed items on the form, the papers, the lists and the bill, and given
+      back to their owner
 
 ### Step 8: Close Release 1
 

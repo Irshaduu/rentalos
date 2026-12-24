@@ -20,8 +20,9 @@ and saving once), `users` (the user, the roles and their permissions, the
 menu, the sign-in codes and pages, the guard of every page, the Users
 screen, and the business's details for the papers), `stock` (items, their
 counts, prices and photos, what is available, and the Stock pages), `customers`
-(the customers) and `bookings` (so far the venues, the customers' pages, and
-the command `demo`, which fills a database with a made-up business).
+(the customers) and `bookings` (the venues, the customers' pages, the records
+and rules of estimates and bookings, with no page yet, and the command `demo`,
+which fills a database with a made-up business).
 The design system is in `static/`, with its lab in `design/lab/system/`; the
 base page, the app's frame, its shared components and the state pages are in
 `templates/`. Run every command through `uv run` (see `README.md`). Every new

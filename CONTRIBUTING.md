@@ -183,6 +183,22 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   same pieces. Items are locked with `lock_items()`
   (`apps/stock/services.py`), before anything looks at what is available. A
   test reads every lock for `no_key=True` (`tests/test_queries.py`).
+- **Locks are taken in one order, so two saves never wait for each other**
+  (ADR-0021): customers by key, the booking counter, bookings by key, venues by
+  key, the final bill, missing rows by key, items by key, the bill counter. A
+  service skips the ones it does not need. Customers are locked with
+  `lock_customers()` (`apps/customers/services.py`). A new service gets its line
+  in `test_avail_16_every_service_takes_its_locks_in_one_order`
+  (`apps/bookings/tests/test_at_once.py`).
+- **One place decides whether a booking may take its pieces:**
+  `_refuse_if_short()` (`apps/bookings/services.py`). Every service that books,
+  or asks for more, saves, and then goes through it inside its transaction. How
+  short a trip is, is counted in one place too, `look_at_trip()`
+  (`apps/stock/availability.py`): a page asks `look_at_bookings()` or
+  `look_at_items()` (`apps/bookings/selectors.py`), and never adds up by itself.
+- **A service that looks at the clock takes `now=None`,** and with none it reads
+  the clock after its lock. So a save that waited decides with the time it is
+  then, and a test or the demo can give any moment.
 - **A form that makes a new record never saves it twice:** its service saves
   through `save_once` (`apps/businesses/services.py`), and a record under
   another one names it as `parent` (`docs/ARCHITECTURE.md`, Saving once).

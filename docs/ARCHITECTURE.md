@@ -236,9 +236,9 @@ flowchart LR
 | Item photo | `stock` | | An item's one photo in two sizes, never read with the item itself (ADR-0022). A new photo takes the place of the old one |
 | Price change | `stock` | | One change of a rent or a purchase price: what it was, what it is, who and when |
 | Count change | `stock` | Yes | One change to the pieces of an item in a godown: how many in or out, why, who and when. A charged piece writes one too, so the pieces owned are the sum of these rows |
-| Customer | `customers` | | An event company or a direct party, with a phone number |
+| Customer | `customers` | | An event company or a direct party, with a phone number. One that was typed twice keeps a link to the right one, with who put them together and when (CUST-8) |
 | Venue | `bookings` | | Where events happen, with its map link, typed once. A customer's own home belongs to that customer |
-| Booking number | `bookings` | Yes | The last number given in a branch. Locked while a new one is taken |
+| Booking counter | `bookings` | Yes | The last number given in a branch. Locked while a new one is taken |
 | Booking | `bookings` | Yes | From the estimate to the final bill: its number, the customer, the venue, the event details with the setup, loading and expected back times, the site manager's name, the contact at the venue, and the status |
 | Booking line | `bookings` | Yes | The pieces of one item on a booking, how many of them have gone Out, and the rent saved when it was added, so a later rent change never changes it |
 | Borrowed item | `bookings` | Yes | An item taken from another event group for one booking: its pieces, how many have gone Out, its cost to us and its rent |
