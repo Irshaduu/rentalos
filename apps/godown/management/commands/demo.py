@@ -5,7 +5,8 @@ staging and the pictures in the README, never for a real business.
 
 Everything in it is invented, and is saved through the same services as the pages, so every rule
 holds. Run again, it changes nothing that is there: it only makes new sign-in codes. It is in
-bookings, because no app below this one may use both the stock and the customers (ADR-0007).
+godown, the lowest app that may use everything it fills (ADR-0007). The bookings are in
+apps/godown/management/demo_bookings.py.
 """
 
 import uuid
@@ -23,6 +24,7 @@ from PIL import Image, ImageDraw, ImageFont
 from apps.businesses.models import Business
 from apps.customers.models import Kind
 from apps.customers.services import add_customer
+from apps.godown.management.demo_bookings import make_bookings
 from apps.stock.models import Category, Why
 from apps.stock.services import add_item, change_count, edit_item, make_categories
 from apps.users.models import Role
@@ -193,6 +195,7 @@ def make_demo():
     fill_the_stock(business, branch, by_role)
     for name, kind, phone, place in CUSTOMERS:
         add_customer(business, uuid.uuid7(), name=name, kind=kind, phone=phone, place=place)
+    make_bookings(business, branch, by_role, timezone.now())
     return business
 
 
