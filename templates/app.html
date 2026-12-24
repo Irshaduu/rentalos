@@ -43,7 +43,7 @@ its rows come from apps/users/menu.py. The box at the end is empty until a link 
   </header>
 
   <main class="main" id="main" tabindex="-1">
-    {% include "components/notices.html" %}
+    {% block notices %}{% include "components/notices.html" %}{% endblock %}
     {% block content %}{% endblock %}
   </main>
 

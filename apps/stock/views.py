@@ -78,7 +78,7 @@ def stock(request):
         ],
         "in_all": _list_address(listed.search),
         "cleared": _list_address(category=picked),
-        "added": request.GET.get("added", ""),
+        "added": _just_added(request, listed),
         "new_key": uuid.uuid7(),
     }
     if asks_for_a_part(request):
@@ -86,6 +86,13 @@ def stock(request):
         answer["HX-Replace-Url"] = _list_address(listed.search, picked)
         return answer
     return render(request, "stock/stock.html", context)
+
+
+def _just_added(request, listed):
+    """The item that the address says was just added, when the list shows it."""
+    key = request.GET.get("added", "")
+    rows = (row for shelf in listed.shelves for row in shelf.rows)
+    return next((row.item for row in rows if str(row.item.pk) == key), None)
 
 
 def _list_address(search="", category=""):

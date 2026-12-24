@@ -136,6 +136,16 @@
     }
   }
 
+  /* A line of the count's form that has nothing to say */
+  .count-form .field__hint:empty {
+    display: none;
+  }
+
+  /* What was just saved is said right over its row, where the page opens */
+  .ledger__rows .main__notice {
+    margin: var(--space-3) var(--space-4);
+  }
+
   /* The photo, big, only in the item's box. Its shape is known before it comes, so
      nothing jumps. */
   .item-photo {

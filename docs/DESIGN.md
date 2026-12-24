@@ -58,7 +58,9 @@ and no complications.
   at the right side on a laptop. A question is asked in a card in the
   middle, never in the browser's own box.
 - **Notices** answer what just happened, at the top of the page, and stay
-  until the next page. Nothing disappears by itself before it is read.
+  until the next page. Nothing disappears by itself before it is read. When a
+  page opens at one of its rows, like an item just added, the notice stands
+  right over that row.
 
 ## How every screen is built
 
