@@ -153,7 +153,8 @@ first uses it.
 - [ ] Short training for each role, when its first part goes live
 - [ ] Monthly: a test restore, a cost check, and dependency updates. Each
       update takes an exact version that has been out for at least a week,
-      uv, Node and the Python version in `.python-version` included, and
+      uv, Node and the Python version in `.python-version` included, the
+      digests in the two Dockerfiles with their versions, and
       the files kept from outside (the font, the icons, htmx). The release
       notes of Django, PostgreSQL and psycopg are read too, because
       `uv audit` can miss a security fix
@@ -356,5 +357,8 @@ tests in the same pull request.
 
 - [ ] Only when a second business wants the system: sign-up, subscription
       billing, a platform admin panel, module switches
+- [ ] Before a second business shares a server: an Owner who adds an Owner is
+      told when another business has that email (SIGN-3). Decide then what the
+      page says
 - [ ] PostgreSQL row-level security as a second guard, before a second
       business's data shares a database
