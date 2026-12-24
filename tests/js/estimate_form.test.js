@@ -10,6 +10,7 @@ import {
   hasGoneOn,
   isEmpty,
   isTheTyped,
+  typedAhead,
 } from "../../apps/bookings/static/bookings/estimate_form.js";
 
 test("an ask that waited sends the boxes of now, with what it wanted", () => {
@@ -54,4 +55,12 @@ test("an answer takes the keyboard only from a person who did not go on", () => 
   assert.equal(hasGoneOn(search, null, null), true);
   // Two items tapped quickly: the answer about the first one gave the keyboard to its count.
   assert.equal(hasGoneOn(pieces, search, pieces), false);
+});
+
+test("a count typed before its box is there keeps every digit", () => {
+  const typed = (...keys) => keys.reduce(typedAhead, "");
+
+  assert.equal(typed("1", "2"), "12");
+  assert.equal(typed("1", "3", "Backspace", "2"), "12");
+  assert.equal(typed("Backspace", "Tab", "a", "Enter", "4"), "4");
 });

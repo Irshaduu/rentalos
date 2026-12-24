@@ -34,6 +34,14 @@ export function hasGoneOn(boxNow, boxAtTheTap, boxGiven) {
   return boxNow !== null && boxNow !== boxAtTheTap && boxNow !== boxGiven;
 }
 
+// What a person has typed of a count while its box is not there yet, after one more key.
+export function typedAhead(soFar, key) {
+  if (/^[0-9]$/.test(key)) {
+    return soFar + key;
+  }
+  return key === "Backspace" ? soFar.slice(0, -1) : soFar;
+}
+
 if (typeof document !== "undefined") {
   const form = () => document.getElementById("estimate");
   const boxInUse = () => form()?.querySelector(":is(input, select, textarea):focus") ?? null;
@@ -112,9 +120,41 @@ if (typeof document !== "undefined") {
     }
   });
 
-  // A count is ready to type over. Enter after it goes back to the search, for the next item.
+  // The line of a tapped item comes with the answer. The count that is typed meanwhile waits for it
+  // here, by what the button asks, and a digit is never lost.
+  const waiting = new Map();
+  let lastTapped = null;
+  document.addEventListener("click", ({ target }) => {
+    const button = target.closest('[name="do"][value^="item:"]');
+    if (button) {
+      lastTapped = button.value;
+      waiting.set(lastTapped, "");
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    const isPlain = !event.ctrlKey && !event.metaKey && !event.altKey;
+    if (waiting.has(lastTapped) && boxInUse() === null && isPlain) {
+      waiting.set(lastTapped, typedAhead(waiting.get(lastTapped), event.key));
+    }
+  });
+  document.addEventListener("htmx:after:swap", ({ detail: { ctx } }) => {
+    waiting.delete(ctx.request.body?.get?.("do"));
+  });
+
+  // A count is ready to type over, or to go on with. Enter after it goes back to the search, for the
+  // next item.
   document.addEventListener("focusin", ({ target }) => {
-    if (target.matches("#item-lines .stepper input")) {
+    if (!target.matches("#item-lines .stepper input")) {
+      return;
+    }
+    const asked = target.name.replace(/^line-(.+)-pieces$/, "item:$1");
+    const typed = waiting.get(asked);
+    waiting.delete(asked);
+    if (typed) {
+      target.value = typed;
+      target.setSelectionRange(typed.length, typed.length);
+      target.dispatchEvent(new Event("input", { bubbles: true }));
+    } else {
       target.select();
     }
   });
