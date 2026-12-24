@@ -18,7 +18,7 @@ from django.views.debug import ExceptionReporter
 
 from apps.users.models import Role
 from apps.users.selectors import next_page, shown_until, wait_ends_at
-from apps.users.services import make_phone_code
+from apps.users.services import make_phone_code, turn_off
 from apps.users.tests.factories import DeveloperFactory, MembershipFactory, SignInCodeFactory
 
 EMAIL = "anjali@example.com"
@@ -481,9 +481,27 @@ def test_sign_27_a_page_of_another_site_is_never_opened(client, rf, asked):
     assert types(client, "BCDFGHJK", next=asked).redirect_chain[0][0] == "/"
 
 
-def test_sign_27_signing_in_never_opens_the_sign_out_page(client, rf):
-    # Back, after signing out, asks for that page again.
-    assert next_page(rf.get(SIGN_IN), "/sign-out/") == ""
+@pytest.mark.parametrize(
+    "asked",
+    [
+        # Back, after signing out, asks for that page again.
+        "/sign-out/",
+        "/sign-out",
+        "/sign-out/?a=1#b",
+        "/./sign-out/",
+        "/%73ign-out/",
+        "/users/../sign-out/",
+        "/users/%2e%2e/sign-out/",
+        "/users\\..\\sign-out/",
+    ],
+)
+def test_sign_27_signing_in_never_opens_the_sign_out_page(rf, asked):
+    assert next_page(rf.get(SIGN_IN), asked) == ""
+
+
+@pytest.mark.parametrize("asked", ["/stock/?q=sign-out", "/stock/?q=/sign-out/", "/sign-outs/"])
+def test_sign_27_a_page_that_only_names_the_sign_out_page_is_opened(rf, asked):
+    assert next_page(rf.get(SIGN_IN), asked) == asked
 
 
 def test_sign_28_the_sign_in_page_says_what_was_not_saved(client):
@@ -623,6 +641,33 @@ def test_sign_32_after_signing_out_the_sign_in_page_shows(client):
 
     assert response.url == settings.LOGIN_URL
     assert signed_in_user(client) is None
+
+
+def test_sign_32_the_next_person_never_reads_a_notice_that_nobody_saw(client):
+    owner = MembershipFactory(owner=True)
+    person = MembershipFactory(business=owner.business)
+    client.force_login(owner.user)
+    # Saved, and the page that says so never came, as on a weak signal.
+    client.post(f"/users/{person.pk}/turn-off/")
+
+    signed_out = client.post("/sign-out/", follow=True)
+
+    assert page_of(signed_out) == SIGN_IN
+    assert "is turned off" not in signed_out.text
+
+
+def test_sign_33_a_person_who_is_turned_off_leaves_no_notice_either(client):
+    owner = MembershipFactory(owner=True)
+    other = MembershipFactory(owner=True, business=owner.business)
+    person = MembershipFactory(business=owner.business)
+    client.force_login(other.user)
+    client.post(f"/users/{person.pk}/turn-off/")
+    turn_off(owner.business, other.pk, by=owner.user)
+
+    signed_out = client.get("/users/", follow=True)
+
+    assert page_of(signed_out).startswith(SIGN_IN)
+    assert "is turned off" not in signed_out.text
 
 
 @pytest.mark.parametrize("method", ["get", "post"])

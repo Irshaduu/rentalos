@@ -302,6 +302,7 @@ def start(request):
 def sign_out(request):
     """Asks first (SIGN-30). Only the card's own button, a POST, signs out (SIGN-31)."""
     if request.method == "POST":
+        services.forget_notices(request)
         logout(request)
         return redirect(settings.LOGIN_URL)  # SIGN-32
     return render(request, "users/sign_out.html")
