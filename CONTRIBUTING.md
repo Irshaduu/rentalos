@@ -498,6 +498,14 @@ with the version before it: add first, remove one release later.**
   sentences, everyday words, no em dashes, arrows or decorative symbols.
   pre-commit checks it.
 - **Written so another developer could take over.**
+- **A guide in `docs/guides/` is one page for one role,** in the words of the
+  screen: bold there means a word that stands on a screen just like that, and
+  nothing else. So a button that gets a new word needs it in the guides too.
+  `tests/test_docs.py` holds that, and that every link of a doc leads somewhere.
+- **What the people who use the system will notice gets a line in
+  `CHANGELOG.md`,** in the same pull request, in their words.
+- **A picture in the docs shows only the made-up business** of the command `demo`,
+  with few colours, so it stays small.
 - **No client names, customer data or personal details anywhere in the
   repo.** A test phone number is plainly fake, like 9000000001.
 

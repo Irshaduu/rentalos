@@ -51,15 +51,16 @@ rentalos/
 │                      tests/image/ for the server's image (ADR-0026)
 ├── deploy/backup/     the image of the nightly copy, and the two scripts that make
 │                      one and bring one back (ADR-0026)
-├── docs/
+├── docs/              the plan, the rules, the decisions, the runbook; guides/ for the
+│                      people who use the system
 ├── .github/           CI, the release, and the pull request template
 ├── Dockerfile, .dockerignore, gunicorn.conf.py, render.yaml
 │                      the image a server runs, how it serves, and the servers as
 │                      code (ADR-0026)
 ├── pyproject.toml     dependencies, ruff, import-linter and pytest settings
 ├── uv.lock            exact versions of every dependency
-└── manage.py, README.md, CLAUDE.md, CONTRIBUTING.md, LICENSE, .env.example,
-    .pre-commit-config.yaml
+└── manage.py, README.md, CLAUDE.md, CONTRIBUTING.md, CHANGELOG.md, LICENSE,
+    .env.example, .pre-commit-config.yaml
 ```
 
 `locale/` comes when Malayalam is wanted, with its line in `.dockerignore`.
