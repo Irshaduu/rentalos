@@ -9,6 +9,7 @@ import uuid
 from datetime import timedelta
 
 import pytest
+from django.utils import timezone
 
 from apps.bookings.holds import held_until, holds_of_line
 from apps.bookings.models import HOLDING, Booking, BookingLine, Status, StatusChange
@@ -258,6 +259,7 @@ def random_bookings(pick, now):
             status=status,
             loading_at=loading_at,
             back_at=back_at,
+            last_day=timezone.localdate(back_at),
             customer=Customer(name="Sample Events"),
         )
         pieces = pick.randrange(1, 8)

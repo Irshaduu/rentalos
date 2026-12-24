@@ -50,6 +50,8 @@ class Hold:
     days_late: int = 0
     #: Whether the booking is Out. Pieces of it that are only booked then wait for a second trip.
     booking_is_out: bool = False
+    #: Whether the last day of the booking's event has passed. Home then shows it no more (HOME-1).
+    event_is_over: bool = False
 
     @property
     def is_gone(self):

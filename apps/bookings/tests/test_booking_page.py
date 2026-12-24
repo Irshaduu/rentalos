@@ -18,8 +18,6 @@ from apps.bookings.templatetags.bookings import after, before, day_tag
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import BookingFactory, move_to
 from apps.core.sources import Sources
-from apps.stock.models import Why
-from apps.stock.services import change_count
 
 pytestmark = pytest.mark.django_db
 
@@ -31,18 +29,6 @@ def dish(office):
 
 def page_of(office, booking, now=NOW, with_money=True):
     return booking_page(*office.place, booking.pk, now=now, with_money=with_money)
-
-
-def lose(office, item, pieces):
-    change_count(
-        *office.place,
-        uuid.uuid7(),
-        office.person,
-        item=item,
-        pieces=pieces,
-        why=Why.LOST,
-        warned=True,
-    )
 
 
 # Where it is
@@ -225,7 +211,7 @@ def test_avail_19_late_loads_are_named_with_their_pieces_the_longest_late_first(
 
 def test_avail_17_a_booking_that_became_short_says_so(office, dish):
     booking = office.booked({dish: 8})
-    lose(office, dish, 5)
+    office.lose(dish, 5)
 
     look = page_of(office, booking).look
 
