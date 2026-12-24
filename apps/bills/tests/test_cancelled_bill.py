@@ -21,8 +21,9 @@ from apps.bills.tests.factories import FinalBillFactory
 from apps.bookings.models import Status, StatusChange
 from apps.bookings.selectors import booking_page
 from apps.bookings.tests.conftest import NOW, at
+from apps.godown import selectors as godown
 from apps.godown.models import GoneStep, Step
-from apps.godown.selectors import gone_of
+from apps.godown.selectors import all_gone, gone_of
 from apps.godown.services import set_borrowed_price
 from apps.stock.models import Item
 from apps.stock.selectors import pieces_owned
@@ -494,3 +495,20 @@ def assert_the_money_agrees(till, bookings):
         amounts = [amount for *_line, amount in till.lines(bill)]
         assert till.balance(booking) == sum(amounts) - bill.discount + bill.round_off - paid
         assert till.money(till.saved(booking)).so_far.balance == till.balance(booking)
+
+
+def test_avail_6_what_was_charged_is_not_even_read_when_somebody_looks_at_what_is_free(
+    till, monkeypatch
+):
+    """It holds nothing, and every season adds more of it."""
+    dish = till.item(100, name="Dish")
+    till.bill(till.back({dish: 9}, {"Dish": (7, 1)}))
+    still_open = till.back({dish: 5}, {"Dish": (4, 0)})
+    read = []
+    as_it_stands = godown._as_it_stands
+    monkeypatch.setattr(godown, "_as_it_stands", lambda row: read.append(row) or as_it_stands(row))
+
+    found = all_gone(*till.place)
+
+    assert [(one.booking, one.pieces) for one in found] == [(still_open, 1)]
+    assert [row.count.booking for row in read] == [still_open]

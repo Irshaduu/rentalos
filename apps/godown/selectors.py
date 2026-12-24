@@ -592,7 +592,7 @@ def _steps_that_count(business, branch):
 def gone_now(business, branch, *, with_prices=False, **which):
     """The gone pieces of every count that counts, as they stand now, with one query. This is the
     one place that takes the steps off, so the holds, the lists and the bills all say the same.
-    `which` narrows it, like `count__booking`.
+    `which` narrows it, like `count__booking` or `is_charged`.
 
     `with_prices` puts the price of one on each row, as `price_now`: the one of that day, or the one
     set later (GODOWN-16); of a borrowed piece, the one a person typed last (GODOWN-23). Only for a
@@ -607,7 +607,7 @@ def gone_now(business, branch, *, with_prices=False, **which):
     rows = (
         GonePieces.objects.for_business(business)
         .for_branch(branch)
-        .filter(count__replaced_at=None, **which)
+        .filter(count__replaced_at=None)
         .select_related("line__item__category", "borrowed", "count__booking__customer")
         .defer("price", "line__item__purchase_price")
         .annotate(
@@ -617,6 +617,7 @@ def gone_now(business, branch, *, with_prices=False, **which):
             found=pieces_that(Step.FOUND),
             is_charged=Exists(steps.filter(step=Step.CHARGED)),
         )
+        .filter(**which)
         # Borrowed ones last, and what is missing of a line before what is broken.
         .order_by(
             "count__made_at",
@@ -738,9 +739,10 @@ def gone_of(business, branch, booking, *, with_prices=False):
 
 
 def all_gone(business, branch, **which):
-    """What is still open of every booking, or as `which` narrows it, the first one counted
-    first."""
-    return _each_kind([one for one in gone_now(business, branch, **which) if not one.is_charged])
+    """What is still open of every booking, or as `which` narrows it, the first one counted first.
+    PostgreSQL leaves out what was charged: that grows with every season, and every look at what is
+    available asks here."""
+    return _each_kind(gone_now(business, branch, is_charged=False, **which))
 
 
 def _each_kind(rows):
