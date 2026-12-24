@@ -179,7 +179,9 @@ def pearl(office, dish):
     ],
 )
 def test_a_booking_is_found_by_its_number_customer_event_and_place(office, dish, pearl, search):
-    office.make({dish: 1}, customer=CustomerFactory(business=office.business, name="Lotus"))
+    # With no phone: a made-up one can hold the digits 1001 too, and is then rightly found.
+    lotus = CustomerFactory(business=office.business, name="Lotus", phone="")
+    office.make({dish: 1}, customer=lotus)
 
     found = listed(office, search=search)
 
