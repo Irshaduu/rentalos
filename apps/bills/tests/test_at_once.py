@@ -5,6 +5,7 @@ Each call has its own thread and its own connection to PostgreSQL. Which one com
 chance, so these run a few times.
 """
 
+import re
 import uuid
 from decimal import Decimal
 from functools import partial
@@ -266,6 +267,44 @@ def test_avail_16_money_that_waits_locks_its_bookings_by_key_and_then_reads_the_
             assert tables_locked(queries.captured_queries) == locked, name
         assert read_after, name
         assert all(seen == locked for seen in read_after), name
+
+
+def bookings_locked(queries):
+    """The key of each booking that was locked, in the order of the locks."""
+    asked = re.compile(r'"bookings_booking"\."id" = \'?([0-9a-f-]{32,36})')
+    return [
+        uuid.UUID(asked.search(query["sql"])[1])
+        for query in queries
+        if "FOR NO KEY UPDATE" in query["sql"]
+    ]
+
+
+def test_avail_16_a_move_and_its_correction_lock_the_lower_key_first_whichever_side_asks(desk):
+    """In two threads the wrong order fails only now and then. So this reads which booking each lock
+    asks for (ADR-0021)."""
+
+    def with_money_that_waits():
+        booking = desk.booked({desk.item(5): 1})
+        desk.pay(booking, cash(1000))
+        return booking
+
+    # Keys rise with time. One move goes to the higher key, the other one to the lower.
+    low_from, high_to = with_money_that_waits(), desk.booked({desk.item(5): 1})
+    low_to, high_from = desk.booked({desk.item(5): 1}), with_money_that_waits()
+    for one, to in ((low_from, high_to), (high_from, low_to)):
+        desk.cancel(one)
+        in_order = sorted([one.pk, to.pk])
+        for side in (one, to):
+            with CaptureQueriesContext(connection) as queries:
+                desk.move(one, to, 5)
+            assert bookings_locked(queries.captured_queries) == in_order
+
+            row = desk.payments(side)[-1]
+            with CaptureQueriesContext(connection) as queries:
+                desk.take_back(row)
+            assert bookings_locked(queries.captured_queries) == in_order
+    assert low_from.pk < high_to.pk
+    assert low_to.pk < high_from.pk
 
 
 # ---------------------------------------------------------------------------
