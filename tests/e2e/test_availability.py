@@ -59,6 +59,8 @@ def test_a_picked_day_keeps_the_search_that_was_typed(owners_page, next_week):
     row = page.locator(".ledger__row")
     expect(row).to_have_count(1)
     expect(row).to_contain_text("few left")
+    door = page.get_by_role("link", name="Estimate for this day")
+    expect(door).to_have_attribute("href", re.compile(rf"\?day={next_week}$"))
     # And what is typed now stays on that day.
     page.get_by_role("searchbox", name="Find an item").fill("")
     expect(page.locator(".ledger__row")).to_have_count(2)

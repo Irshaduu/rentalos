@@ -42,6 +42,7 @@ to the search's form, which sends them with no script.
 <div id="day-calendar">{% include "home/_calendar.html" %}</div>
 <div class="day-line">
   <h2 class="day-heading">{% if listed.day == today %}{% translate "Today" %}, {% endif %}{% if listed.day.year == today.year %}{{ listed.day|date:"D j M" }}{% else %}{{ listed.day|date:"D j M Y" }}{% endif %}</h2>
+  {% if perms.bookings.save_estimate %}<a class="btn" href="{% url 'bookings:new_estimate' new_key %}?day={{ listed.day|date:'Y-m-d' }}">{% icon "plus" %}{% translate "Estimate for this day" %}</a>{% endif %}
 </div>
 <div class="day-short" id="day-short">{% partial short %}</div>
 {% if listed.item_count %}

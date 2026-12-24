@@ -1,6 +1,7 @@
 """The pages that look across every part. Thin: from the request to a selector and the answer
 (docs/ARCHITECTURE.md)."""
 
+import uuid
 from urllib.parse import urlencode
 
 from django.shortcuts import render
@@ -65,6 +66,7 @@ def availability(request):
         "month_after": calendar.after and address(month=calendar.after),
         "to_today": address(day=today, month=None),
         "picked": picked,
+        "new_key": uuid.uuid7(),
         "chips": [
             {
                 "name": chip.category.name if chip.category else _("All"),
