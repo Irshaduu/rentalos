@@ -47,9 +47,12 @@ How they are made: ADR-0023. Look: `docs/DESIGN.md`, Printing.
   event, the venue with its contact, the loading, setup and back times, the
   site manager, blank lines for the vehicle and the driver, and each item
   with the pieces sent and boxes for Loaded, Site check, Came back, Broken
-  and Notes. Three places to sign, and when it was printed. No money.
+  and Notes. Three places to sign, and when it was printed. A contact or a
+  site manager that is not known yet is a blank line too. No money.
 - **PAPER-12** The delivery list: the items, borrowed ones too, and the
-  pieces sent, for the customer to sign. No money.
+  pieces really sent, on all trips together, for the customer to sign. The
+  borrowed ones stand last, as Other items, with no word about whose they are.
+  It is there from the first load that left. No money.
 - **PAPER-13** The Missing & Damage bill: each missing or broken item, its
   pieces, the price of one and the amount, and the total. It asks the
   customer to bring a found piece back before the final bill.

@@ -252,7 +252,7 @@ flowchart LR
 | Follow-up | `bookings` | Yes | When to call the customer back about an estimate, and what was said |
 | Status change | `bookings` | Yes | One row per change of a booking's status, with who and when. A cancel keeps its reason |
 | Booking change | `bookings` | Yes | One row per change to a saved booking: what it was, what it is, who and when |
-| Sheet print | `godown` | Yes | Each print of a Loading Sheet, with when and a mark of what it held, so an older paper is caught |
+| Sheet print | `godown` | Yes | Each print of a Loading Sheet: for which trip, its copy number, who, when, and a mark of what it held, so an older paper is caught |
 | Out | `godown` | Yes | A load leaving the godown: who, when, and the pieces loaded on each line. A second trip is a second Out (`docs/MODULES.md`, point 11) |
 | Return check | `godown` | Yes | The count of what came back: on each line, the pieces back and broken |
 | Gone pieces | `godown` | Yes | Pieces of one line from a return check, of an item or of a borrowed item, missing or broken, with the price of one that day: open, then recovered or charged |

@@ -75,7 +75,7 @@ role's menu comes from this list. Who may do what on a screen:
 | Follow-up box | Owner, Office Staff | What the customer said, and when to call again | 4 |
 | Cancel box | Owner, Office Staff | Cancel an estimate or a booking, with why | 4 |
 | Godown | Owner, Godown Manager | The timetable: what is late, then each day's loads by the clock, and the missing and broken pieces | 5 |
-| Loading Sheet | Owner, Godown Manager | The printed sheet for one booking, or for a second trip's items | 5 |
+| Loading Sheet | Owner, Godown Manager | The printed sheet for one booking, or for a second trip's items, and a word when it changed after its last print | 5 |
 | Delivery list | Owner, Godown Manager | The items sent, to print or share for the customer (`docs/MODULES.md`, point 4) | 5 |
 | Mark Out box | Owner, Godown Manager | Out in one step, or with what was really loaded | 5 |
 | New time back box | Owner, Office Staff, Godown Manager | A new expected back time for a load that is Out | 5 |

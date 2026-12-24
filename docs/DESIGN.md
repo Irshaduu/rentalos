@@ -170,8 +170,9 @@ in its rules (`docs/rules/`).
 - **Sign in:** one box and one button.
 - **Papers:** the paper as it prints, under its buttons: Share and Print on a
   phone, Download and Print on a laptop. On a narrow screen the paper keeps its
-  size and scrolls inside its own frame. Why the estimate looks like this:
-  `docs/design/estimate-paper.md`.
+  size and scrolls inside its own frame. The Loading Sheet has Mark Out beside
+  them, as its next step. Why they look like this:
+  `docs/design/estimate-paper.md` and `docs/design/loading-sheet.md`.
 
 ## Devices and their users
 

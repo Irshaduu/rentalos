@@ -35,6 +35,7 @@ from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import Office
 from apps.core.tests.photos import photo_file
 from apps.customers.tests.factories import CustomerFactory
+from apps.godown.services import print_sheet
 from apps.godown.tests.conftest import Yard
 from apps.stock.tests.factories import ItemPhotoFactory, item_with
 from apps.users.models import Role
@@ -459,7 +460,18 @@ def test_the_godown_in_every_state(page, sign_in, owner, business, measured):
     expect(page.get_by_text("1 piece waits for a second trip.")).to_be_visible()
     measured("a load that is late, with a second trip")
 
+    print_sheet(*yard.place, waits.pk, uuid.uuid7(), owner.user)
+    yard.change(waits, now=now, changes={"site_manager": long})
+    page.goto(reverse("godown:godown"))
+    expect(page.get_by_text("Print the Loading Sheet again")).to_be_visible()
+    measured("the timetable with a Loading Sheet that is not right any more")
+    page.goto(reverse("godown:loading_sheet", args=[waits.pk]))
+    expect(page.get_by_text("Print it again, as Copy 2.")).to_be_visible()
+    measured("a Loading Sheet that is not right any more, with long names")
+
     page.goto(reverse("bookings:booking", args=[waits.pk]))
+    expect(page.get_by_text("Print it again, as Copy 2.")).to_be_visible()
+    measured("a booking whose Loading Sheet is not right any more")
     set_width(page, PHONE)
     page.get_by_role("link", name="Mark Out").click()
     box = page.get_by_role("dialog", name="Mark Out")
@@ -475,6 +487,9 @@ def test_the_godown_in_every_state(page, sign_in, owner, business, measured):
     expect(page.get_by_text("More left than the stock says is there")).to_be_visible()
     page.wait_for_load_state()
     measured("a load that the stock did not have")
+    page.goto(reverse("godown:delivery_list", args=[waits.pk]))
+    measured("a delivery list with long names")
+    page.goto(reverse("bookings:booking", args=[waits.pk]))
     page.get_by_role("link", name="Undo Out").click()
     expect(page.get_by_role("dialog", name="Undo this Out?")).to_be_visible()
     measured("the question before an undo")
