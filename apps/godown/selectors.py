@@ -7,7 +7,7 @@ The rules: docs/rules/godown.md.
 import hashlib
 import json
 from collections import Counter
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
@@ -575,11 +575,13 @@ def why_no_count(business, branch, booking):
 @dataclass(frozen=True)
 class GoneNow:
     """One row of gone pieces, and how many of them are still missing, or broken, now. A missing one
-    that came back broken is broken (GODOWN-19)."""
+    that came back broken is broken (GODOWN-19). Once the final bill charged them nothing of the row
+    is open: then these are the pieces that stay charged (GODOWN-20, GODOWN-21)."""
 
     row: GonePieces
     missing: int
     broken: int
+    is_charged: bool
 
 
 def _steps_that_count(business, branch):
@@ -612,6 +614,8 @@ def gone_now(business, branch, *, with_prices=False, **which):
             photo_key=F("line__item__photo__pk"),
             whole=pieces_that(Step.CAME_BACK_WHOLE),
             came_broken=pieces_that(Step.CAME_BACK_BROKEN),
+            found=pieces_that(Step.FOUND),
+            is_charged=Exists(steps.filter(step=Step.CHARGED)),
         )
         # Borrowed ones last, and what is missing of a line before what is broken.
         .order_by(
@@ -640,13 +644,18 @@ def _as_it_stands(row):
         # Where components/tile.html looks for it.
         row.line.item.photo_key = row.photo_key
     if row.kind == GoneKind.BROKEN:
-        return GoneNow(row, missing=0, broken=row.pieces)
-    return GoneNow(row, missing=row.pieces - row.whole - row.came_broken, broken=row.came_broken)
+        return GoneNow(row, missing=0, broken=row.pieces, is_charged=row.is_charged)
+    return GoneNow(
+        row,
+        missing=row.pieces - row.whole - row.came_broken - row.found,
+        broken=row.came_broken,
+        is_charged=row.is_charged,
+    )
 
 
 @dataclass(frozen=True)
-class OpenGone:
-    """The pieces of one line that are missing now, or that are broken."""
+class GoneOfALine:
+    """The pieces of one line that are missing now, or that are broken: still open, or charged."""
 
     #: The row they come from. On the row of missing pieces a person marks what came back.
     row: GonePieces
@@ -670,9 +679,13 @@ class OpenGone:
 
 @dataclass(frozen=True)
 class Gone:
-    """The Missing & Damage list of a booking: what is still open of it (GODOWN-20)."""
+    """The Missing & Damage list of a booking: what is still open of it (GODOWN-20), or what its
+    final bill charged."""
 
     rows: list
+    #: What was charged, less what was found since. What it cost stands on the final bill, because a
+    #: price can change after it (BILL-11).
+    charged: list = field(default_factory=list)
 
     @property
     def missing(self):
@@ -696,18 +709,43 @@ class Gone:
         that sees money: for another one no price was read."""
         return list(dict.fromkeys(one.name for one in self.rows if one.price is None))
 
+    @property
+    def taken(self):
+        """How many pieces of each item leave the stock when these are charged. A borrowed one was
+        never stock (BORROW-2)."""
+        return pieces_of_stock(self.rows)
+
+
+def pieces_of_stock(rows):
+    """How many pieces of each item stand on these rows, without the borrowed ones."""
+    pieces = Counter()
+    for one in rows:
+        if one.row.line:
+            pieces[one.row.line.item] += one.pieces
+    return dict(pieces)
+
 
 def gone_of(business, branch, booking, *, with_prices=False):
     """The missing and broken pieces of a booking that are still open, in the order of its Loading
-    Sheet. The booking's page and both bills read them here."""
-    return Gone(all_gone(business, branch, with_prices=with_prices, count__booking=booking))
+    Sheet, and those that were charged. The booking's page and both bills read them here."""
+    rows = gone_now(business, branch, with_prices=with_prices, count__booking=booking)
+    return Gone(
+        rows=_each_kind([one for one in rows if not one.is_charged]),
+        charged=[
+            replace(one, price=None) for one in _each_kind([one for one in rows if one.is_charged])
+        ],
+    )
 
 
-def all_gone(business, branch, *, with_prices=False, **which):
-    """The same of every booking, or as `which` narrows it, the first one counted first. Each kind
-    of a line stands once: the broken ones of the count, and those that came back broken later,
-    together. Both have the price of one day."""
-    rows = gone_now(business, branch, with_prices=with_prices, **which)
+def all_gone(business, branch, **which):
+    """What is still open of every booking, or as `which` narrows it, the first one counted
+    first."""
+    return _each_kind([one for one in gone_now(business, branch, **which) if not one.is_charged])
+
+
+def _each_kind(rows):
+    """Each kind of a line once: the broken ones of the count, and those that came back broken
+    later, together. Both have the price of one day."""
     found = []
     for _key, of_it in groupby(rows, key=lambda gone: (gone.row.count_id, gone.row.part)):
         of_it = list(of_it)
@@ -717,7 +755,7 @@ def all_gone(business, branch, *, with_prices=False, **which):
         ):
             if pieces:
                 row = of_it[0].row
-                found.append(OpenGone(row, kind, pieces, getattr(row, "price_now", None)))
+                found.append(GoneOfALine(row, kind, pieces, getattr(row, "price_now", None)))
     return found
 
 
@@ -730,13 +768,28 @@ def find_gone(business, branch, key):
 
 
 def still_missing(business, branch, row):
-    """How many pieces of this row nobody has found yet. None when it was counted again since."""
-    return next((gone.missing for gone in gone_now(business, branch, pk=row.pk)), None)
+    """How many pieces of this row nobody has found yet, and nobody was charged for. None when it
+    was counted again since."""
+    return _missing_of(business, branch, row, is_charged=False)
+
+
+def still_charged(business, branch, row):
+    """How many missing pieces of this row the final bill charged, less those found since. A broken
+    one is here already, so nobody finds it (GODOWN-21)."""
+    return _missing_of(business, branch, row, is_charged=True)
+
+
+def _missing_of(business, branch, row, *, is_charged):
+    found = gone_now(business, branch, pk=row.pk)
+    if not found:
+        return None
+    return found[0].missing if found[0].is_charged == is_charged else 0
 
 
 @dataclass(frozen=True)
 class CameBack:
-    """What one save marked as come back, of one row: some whole, some broken (GODOWN-19)."""
+    """What one save marked as come back, of one row: some whole, some broken (GODOWN-19). Or, after
+    the final bill, as found (GODOWN-21)."""
 
     steps: list
 
@@ -758,30 +811,54 @@ class CameBack:
             "broken": of_step.get(Step.CAME_BACK_BROKEN, 0),
         }
 
+    @property
+    def found(self):
+        """How many were found after the final bill charged them. 0 for a save before it."""
+        return self.first.pieces if self.first.step == Step.FOUND else 0
+
 
 def came_back_of(business, branch, booking):
-    """Every save that marked missing pieces of this booking as come back, the first one first."""
-    steps = _with_what_it_is_about(_steps_that_count(business, branch))
+    """Every save that marked missing pieces of this booking as come back, or as found, the first
+    one first."""
+    steps = _marked_by_a_person(_steps_that_count(business, branch))
     steps = steps.filter(gone__count__booking=booking).order_by("made_at", "send_key", "-step")
     return [CameBack(list(of_it)) for _key, of_it in groupby(steps, key=lambda one: one.send_key)]
 
 
 def steps_sent_with(business, branch, send_key):
     """The steps that one form saved, also when they were undone. Empty when it saved none."""
-    steps = _with_what_it_is_about(GoneStep.objects.for_business(business).for_branch(branch))
+    steps = _marked_by_a_person(GoneStep.objects.for_business(business).for_branch(branch))
     return list(steps.filter(send_key=send_key).order_by("-step"))
 
 
 def find_step(business, branch, key):
     """One step of gone pieces, also one that was undone, or not found."""
     steps = GoneStep.objects.for_business(business).for_branch(branch)
-    return get_object_or_404(_with_what_it_is_about(steps), pk=key)
+    return get_object_or_404(_marked_by_a_person(steps), pk=key)
 
 
-def _with_what_it_is_about(steps):
-    return steps.select_related(
-        "made_by", "gone__line__item", "gone__borrowed", "gone__count__booking__customer"
-    ).defer("gone__price", "gone__line__item__purchase_price")
+def charges_of(business, branch, booking):
+    """What the final bill of this booking charged, one step for each row (GODOWN-20)."""
+    steps = _steps_that_count(business, branch)
+    return steps.filter(gone__count__booking=booking, step=Step.CHARGED)
+
+
+def found_of(business, branch, booking):
+    """What was found of it since, one step for each save (GODOWN-21)."""
+    steps = _steps_that_count(business, branch)
+    return steps.filter(gone__count__booking=booking, step=Step.FOUND)
+
+
+def _marked_by_a_person(steps):
+    """These steps with what each is about, but for the charges: a final bill makes them, and only
+    its cancel takes them back."""
+    return (
+        steps.exclude(step=Step.CHARGED)
+        .select_related(
+            "made_by", "gone__line__item", "gone__borrowed", "gone__count__booking__customer"
+        )
+        .defer("gone__price", "gone__line__item__purchase_price")
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -815,7 +892,7 @@ def to_give_back(business, branch, **which):
     later = _steps_that_count(business, branch).filter(
         gone__borrowed=OuterRef("borrowed"),
         gone__count=OuterRef("count"),
-        step=Step.CAME_BACK_WHOLE,
+        step__in=(Step.CAME_BACK_WHOLE, Step.FOUND),
     )
 
     def pieces_of(rows, by):

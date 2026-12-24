@@ -335,12 +335,18 @@ class Step(models.TextChoices):
 
     CAME_BACK_WHOLE = "came_back_whole", _("Came back whole")
     CAME_BACK_BROKEN = "came_back_broken", _("Came back broken")
+    # The final bill took every open piece of the row, missing or broken (GODOWN-20).
+    CHARGED = "charged", _("Charged")
+    # A charged piece came back whole after its bill, and the charge stays (GODOWN-21).
+    FOUND = "found", _("Found")
 
 
 class GoneStep(Undoable):
     """Something that happened later to some of the gone pieces of one row: how many, who and when.
-    Missing pieces that come back are whole, which makes them Recovered, or broken (GODOWN-19).
-    Marked by mistake, a step is undone, and the pieces are missing again (GODOWN-24)."""
+    Missing pieces that come back are whole, which makes them Recovered, or broken (GODOWN-19). The
+    final bill charges what is still open, and a charged piece can be Found later (GODOWN-21).
+    Marked by mistake, a step is undone, and the pieces are missing again (GODOWN-24). When the
+    final bill is cancelled its charge is undone, and they are open again (BILL-13)."""
 
     gone = models.ForeignKey(
         GonePieces, on_delete=models.PROTECT, related_name="+", verbose_name=_("gone pieces")
@@ -348,7 +354,7 @@ class GoneStep(Undoable):
     step = models.CharField(_("step"), max_length=20, choices=Step)
     pieces = models.PositiveIntegerField(_("pieces"))
     # The key of the form that saved it. Whole and broken ones typed together are two rows with one
-    # key, and are undone together.
+    # key, and are undone together. What one final bill charged has the key of the bill.
     send_key = models.UUIDField(_("key of its form"))
 
     class Meta(Undoable.Meta):
@@ -358,8 +364,18 @@ class GoneStep(Undoable):
             *Undoable.Meta.constraints,
             SameBusiness("gone", name="godown_gonestep_gone_same_business"),
             SameBranch("gone", name="godown_gonestep_gone_same_branch"),
-            # One form saves each step once, however many times it is sent.
-            models.UniqueConstraint(fields=["send_key", "step"], name="godown_gonestep_send_once"),
+            # One form saves each step once, however many times it is sent. A final bill charges
+            # many rows with its one key, and each row once.
+            models.UniqueConstraint(
+                fields=["send_key", "step"],
+                condition=~Q(step=Step.CHARGED),
+                name="godown_gonestep_send_once",
+            ),
+            models.UniqueConstraint(
+                fields=["gone"],
+                condition=Q(step=Step.CHARGED, undone_at__isnull=True),
+                name="godown_gonestep_charged_once",
+            ),
             models.CheckConstraint(
                 condition=Q(step__in=Step.values), name="godown_gonestep_step_known"
             ),

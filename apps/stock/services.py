@@ -30,7 +30,7 @@ from apps.stock.models import (
     PriceChange,
     Why,
 )
-from apps.stock.selectors import look_at_count
+from apps.stock.selectors import look_at_count, more_than_owned
 
 #: The categories of a new business, in their order, each with its icon (STOCK-4). They are
 #: saved as records, so they are written in the one language of the business's own data.
@@ -261,6 +261,34 @@ def change_count(business, branch, key, by, *, item, pieces, why, note="", warne
     if saved_now and look.short and not warned:
         raise LeavesShort(look)
     return change, saved_now
+
+
+@transaction.atomic
+def count_by_itself(business, branch, moves, why, by, *, note, now):
+    """Writes the system's own count changes (STOCK-7): a final bill charges pieces, its cancel puts
+    them back, and a charged piece is found. `moves` is how many pieces of each item come in, or
+    below 0 how many go out. The caller has locked the items (lock_items()), and has refused already
+    whatever a person must hear about.
+    """
+    if why in PICKED_IN + PICKED_OUT:
+        raise ValueError(f"A person picks {why!r}: use change_count().")
+    if short := more_than_owned(business, branch, {item: -n for item, n in moves.items()}):
+        raise ValueError(f"A count never goes below 0 (STOCK-6): {short}")
+    godown = _godown_of(business, branch)
+    for item, pieces in moves.items():
+        change = CountChange(
+            business=business,
+            branch=branch,
+            godown=godown,
+            item=item,
+            pieces=pieces,
+            why=why,
+            note=note,
+            made_by=by,
+            made_at=now,
+        )
+        change.full_clean()
+        change.save()
 
 
 def lock_items(business, keys):
