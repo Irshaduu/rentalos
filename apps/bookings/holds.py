@@ -19,9 +19,9 @@ from apps.stock.holds import Hold, HoldKind
 def booking_holds(business, branch, items, now):
     """What the bookings of this branch hold of these items, as it stands at this moment.
 
-    A booking has many lines, so it is read once, in a query of its own, and so is worked out once
-    how long it holds. Every page with a list of items asks here: with a booking read again for each
-    line, that was the slowest part of them all.
+    A booking has many lines, so it is read in a query of its own, and how long it holds is worked
+    out once for all of them. Every page with a list of items asks here, and a booking read again
+    with each of its lines would be the slowest part of those pages.
     """
     bookings = (
         Booking.objects.for_business(business)

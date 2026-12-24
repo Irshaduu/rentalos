@@ -613,7 +613,7 @@ class Part(NamedTuple):
 
 def _part_of(over, until):
     """The first part of these, or everything down to the month `until`. They stand the newest
-    first. Whatever was over once stays on the list for good, so it is never drawn as a whole."""
+    first. Whatever is over stays on the list for good, so it is never drawn at once."""
 
     def last_month_of(some):
         return some[:PART][-1].first_day.replace(day=1)
@@ -656,10 +656,9 @@ def booking_list(
         return [booking for booking in bookings if booking.status == key]
 
     of_the_chip = under(show, found)
-    is_over = [show in OVER or _has_passed(one, now) for one in of_the_chip]
-    coming = [one for one, over in zip(of_the_chip, is_over, strict=True) if not over]
-    over = [one for one, over in zip(of_the_chip, is_over, strict=True) if over]
-    part = _part_of(over[::-1], until)
+    is_over = {one.pk for one in of_the_chip if show in OVER or _has_passed(one, now)}
+    coming = [one for one in of_the_chip if one.pk not in is_over]
+    part = _part_of([one for one in of_the_chip[::-1] if one.pk in is_over], until)
     shown = [*coming, *part.shown]
     is_first_page = with_calls and show == OPEN and not tidy(search)
     calls = calls_due(business, branch, now) if is_first_page else []
@@ -905,14 +904,13 @@ def booking_page(business, branch, key, *, now, with_money=False):
     )
 
 
-def when_it_became(business, branch, status, *, booking="pk"):
-    """The last time that a booking became this, as a part of a query. `booking` is where that query
-    has the booking's key.
+def when_it_became(business, branch, status):
+    """The last time that a booking became this, as a part of a query of bookings.
 
     Of Back it is the first time: that day the load was counted, and it never leaves again. A later
     one says that a final bill was cancelled (BILL-13)."""
     changes = StatusChange.objects.for_business(business).for_branch(branch)
-    of_it = changes.filter(booking=OuterRef(booking), status=status)
+    of_it = changes.filter(booking=OuterRef("pk"), status=status)
     order = "made_at" if status == Status.BACK else "-made_at"
     return Subquery(of_it.order_by(order).values("made_at")[:1])
 
