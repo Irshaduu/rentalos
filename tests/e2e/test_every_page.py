@@ -31,8 +31,10 @@ from test_permissions import (
 from test_query_counts import FEW, WITH_ROWS
 
 from apps.bills.tests.conftest import Desk, cash, cheque, upi
+from apps.bookings.models import Status
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import Office
+from apps.bookings.tests.factories import move_to
 from apps.core.tests.photos import photo_file
 from apps.customers.tests.factories import CustomerFactory
 from apps.godown.services import print_sheet
@@ -574,6 +576,53 @@ def test_the_estimate_form_in_every_state(page, sign_in, owner, business, measur
     page.locator(".tabbar").get_by_role("link", name="Stock").click()
     expect(page.locator("#leave-card")).to_be_visible()
     measured("the question before a half typed form is left")
+
+    none_of(measured.problems)
+
+
+def test_the_form_of_a_booking_that_left_in_every_state(
+    page, sign_in, owner, business, measured, listening
+):
+    """Edit once a booking is Out, Back or Billed: what stands as plain text there, a second trip
+    that is short, and what is refused."""
+    yard = Yard(branch=owner.branch)
+    long = "Conventioncentretown" * 4
+    dish, tray = yard.item(1500, name="Chafing dish, steel"), yard.item(20, name=long)
+    now = timezone.now()
+    customer = CustomerFactory(business=business, name=long, place=long)
+    borrowed = {"name": long, "lender": long, "pieces": 1200, "rent": Decimal(99999)}
+
+    def left(pieces, status=Status.OUT):
+        booking = yard.trip(
+            pieces,
+            now - timedelta(hours=2),
+            now + timedelta(days=3),
+            now=now - timedelta(days=1),
+            customer=customer,
+            borrowed={uuid.uuid7(): borrowed},
+        )
+        yard.leaves(booking, now=now)
+        return booking if status == Status.OUT else move_to(booking, status, now)
+
+    out = left({dish: 1200, tray: 1})
+    yard.trip({dish: 200}, now + timedelta(days=1), now + timedelta(days=2), now=now)
+    sign_in(page.context, owner.user)
+
+    page.goto(reverse("bookings:edit", args=[out.pk]))
+    form = listening(page.locator("#estimate"))
+    measured("the form of a booking that is Out")
+    form.get_by_role("textbox", name="Pieces of Chafing dish").fill("1450")
+    expect(form.get_by_text("150 short.")).to_be_visible()
+    form.get_by_role("button", name="Add a borrowed item").click()
+    expect(form.get_by_label("Whose it is")).to_be_visible()
+    form.get_by_role("textbox", name=f"Pieces of {long}").fill("0")
+    form.get_by_role("button", name="Save the changes").click()
+    expect(form.get_by_text("1 left the godown already, so it cannot be less.")).to_be_visible()
+    measured("the form of a booking that is Out, refused")
+    for status in (Status.BACK, Status.BILLED):
+        page.goto(reverse("bookings:edit", args=[left({dish: 1}, status).pk]))
+        expect(page.get_by_label("Cost to us for one, if known")).to_be_visible()
+        measured(f"the form of a booking that is {status}")
 
     none_of(measured.problems)
 

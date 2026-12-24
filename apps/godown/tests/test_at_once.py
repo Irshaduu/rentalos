@@ -15,7 +15,8 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.bookings.models import Status
-from apps.bookings.services import Edit, LoadChanged, PiecesShort, give_time_back
+from apps.bookings.selectors import mark_of_what_left
+from apps.bookings.services import Edit, LeftMeanwhile, LoadChanged, PiecesShort, give_time_back
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.test_at_once import ORDER, split, tables_locked
 from apps.core.tests.at_once import at_once
@@ -65,6 +66,31 @@ def test_godown_7_a_change_of_the_office_at_that_moment_is_never_lost_or_marked_
         else:
             assert left[1]
             assert yard.parts(booking) == {dish.name: (11, 8)}
+        yard.assert_everything_agrees()
+
+
+def test_book_16_pieces_added_on_a_page_that_never_saw_the_load_leave_are_looked_at_again(yard):
+    """The page of the office says what had left when it opened. Either its pieces come first, and
+    the godown looks again, or the load leaves first, and the office does."""
+    for _ in range(TIMES):
+        dish = yard.item(100)
+        booking = yard.trip({dish: 8}, at(12, 14), at(14, 11))
+        mark = yard.load(booking).mark
+
+        left, changed = at_once(
+            partial(yard.leaves, booking, mark=mark),
+            partial(
+                yard.change, booking, left=mark_of_what_left([]), pieces={dish.pk: Edit(8, 11)}
+            ),
+        )
+
+        if isinstance(left, LoadChanged):
+            assert changed[1]
+            assert yard.parts(booking) == {dish.name: (11, 0)}
+        else:
+            assert left[1]
+            assert isinstance(changed, LeftMeanwhile)
+            assert yard.parts(booking) == {dish.name: (8, 8)}
         yard.assert_everything_agrees()
 
 
