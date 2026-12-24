@@ -65,7 +65,9 @@ def is_one_line(day):
     return f"{day:%Y-%m-%d}"
 
 
-def test_a_booking_from_the_first_call(owners_page, office, dish, event_day, send_twice, listening):
+def test_a_booking_from_the_first_call(
+    owners_page, office, dish, event_day, send_twice, listening, quiet
+):
     page = owners_page
     office.item(20, name="Tray", rent=Decimal("40.00"))
     office.venue.name = "Lake Hall"
@@ -114,7 +116,7 @@ def test_a_booking_from_the_first_call(owners_page, office, dish, event_day, sen
     book = page.get_by_role("button", name="Book now")
     expect(book).to_be_enabled()
     # The ask about what was typed last is a send too, so it must be over.
-    page.wait_for_load_state("networkidle")
+    quiet()
     sent = send_twice(page, book)
     expect(page.get_by_text("It is booked. Its pieces are held from")).to_be_visible()
     assert len([one for one in sent if "do=book" in (one.post_data or "")]) == 1
@@ -326,7 +328,7 @@ def test_a_save_that_failed_is_said_until_it_is_sent_again(
     assert office.lines(booking) == {"Chafing dish": 2}
 
 
-def test_a_double_tap_loses_no_name_and_holds_nothing_up(owners_page, office, listening):
+def test_a_double_tap_loses_no_name_and_holds_nothing_up(owners_page, office, listening, quiet):
     """The button of the first double tap is gone when its second tap is asked. What was tapped
     behind it still goes."""
     page = owners_page
@@ -336,7 +338,7 @@ def test_a_double_tap_loses_no_name_and_holds_nothing_up(owners_page, office, li
     expect(page.get_by_text("No customer matches.")).to_be_visible()
     page.get_by_role("button", name="Add a customer").dblclick()
     page.get_by_role("button", name="Add a borrowed item").dblclick()
-    page.wait_for_load_state("networkidle")
+    quiet()
     expect(page.get_by_label("Name", exact=True)).to_have_value("Rose Events")
     expect(page.locator(".borrowed-line")).to_have_count(1)
 

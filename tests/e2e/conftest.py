@@ -7,6 +7,7 @@ emptied after each test, which is slow: a few tests, each with a whole story.
 
 import contextlib
 import os
+import time
 
 import pytest
 from django.conf import settings
@@ -101,6 +102,37 @@ def listening():
         return box
 
     return wait_for
+
+
+@pytest.fixture
+def quiet(page):
+    """Waits until every ask of the page has its answer, and no new one came for a second. So an ask
+    that waits until a person stops typing is over too.
+
+    Not wait_for_load_state("networkidle"): that is about the page's own load. Once it was quiet
+    after its load, Playwright gives an answer at once, whatever is under way."""
+    under_way = set()
+    since = time.monotonic()
+
+    def goes(request):
+        under_way.add(request)
+
+    def is_over(request):
+        nonlocal since
+        under_way.discard(request)
+        since = time.monotonic()
+
+    page.on("request", goes)
+    page.on("requestfinished", is_over)
+    page.on("requestfailed", is_over)
+
+    def wait():
+        nonlocal since
+        since = time.monotonic()
+        while under_way or time.monotonic() - since < 1:
+            page.wait_for_timeout(50)
+
+    return wait
 
 
 @pytest.fixture

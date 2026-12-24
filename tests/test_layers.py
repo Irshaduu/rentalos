@@ -5,14 +5,18 @@ ForeignKey("bookings.Booking"), needs no import, so the tests here check
 the model links, with the same floors from pyproject.toml.
 """
 
+import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.db import models
-from importlinter.cli import lint_imports
 
-PYPROJECT = Path(__file__).resolve().parent.parent / "pyproject.toml"
+ROOT = Path(__file__).resolve().parent.parent
+PYPROJECT = ROOT / "pyproject.toml"
+#: What the command lint-imports does, with no cache.
+LINT_IMPORTS = "from importlinter.cli import lint_imports; exit(lint_imports(no_cache=True))"
 
 
 def floors():
@@ -59,10 +63,13 @@ def generic_links(models_to_check):
     ]
 
 
-def test_imports_go_only_to_lower_floors(capsys):
-    passed = lint_imports(no_cache=True, no_logo=True) == 0
+def test_imports_go_only_to_lower_floors():
+    # In a process of its own: it switches off every log of the process it runs in, and a test that
+    # comes after it may read one.
+    command = [sys.executable, "-X", "utf8", "-c", LINT_IMPORTS]
+    done = subprocess.run(command, cwd=ROOT, capture_output=True, encoding="utf-8")  # noqa: S603
 
-    assert passed, capsys.readouterr().out
+    assert done.returncode == 0, done.stdout + done.stderr
 
 
 def test_every_app_with_models_has_a_floor(our_models):
