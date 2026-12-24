@@ -244,6 +244,14 @@ def standing_on(owned, holds, day, now):
     return standing_over(owned, holds, max(start_of(day), now), end)
 
 
+def short_but_for_today(owned, holds, day, now):
+    """How many pieces are short on a day in red: all but those that a load holds which was due back
+    earlier today and is not counted yet. They come any moment, so they are a plain hand-over, as on
+    the booking that waits for them (AVAIL-19). That load holds them only until today ends."""
+    not_due = [hold for hold in holds if not hold.was_due_earlier_today]
+    return standing_on(owned, not_due, day, now).short
+
+
 def days_from(owned, holds, first, count, now):
     """An item's days in a row, from `first`."""
     today = timezone.localdate(now)

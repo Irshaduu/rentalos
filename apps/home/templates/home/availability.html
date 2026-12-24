@@ -3,7 +3,8 @@
 {% comment %}
 Availability: how many pieces of each item can be promised on a day (docs/rules/availability.md). The
 calendar stands where it stands on Home, and here a tap picks the day. Under it the day, once, what is
-short on it in red, then the cards of Stock, with where the pieces are in straight columns: owned, less
+short on it in red, in plain words what only waits for a load due back earlier today (AVAIL-19), then
+the cards of Stock, with where the pieces are in straight columns: owned, less
 booked, less out, gives available. Colour, with its word, only when few or none are left (AVAIL-10). A
 tap opens the item's box on that day.
 
@@ -32,7 +33,7 @@ to the search's form, which sends them with no script.
 {% block content %}
 {% partialdef day_line %}<h2 class="day-heading">{% if listed.day == today %}{% translate "Today" %}, {% endif %}{% if listed.day.year == today.year %}{{ listed.day|date:"D j M" }}{% else %}{{ listed.day|date:"D j M Y" }}{% endif %}</h2>{% if perms.bookings.save_estimate %}<a class="btn" href="{% url 'bookings:new_estimate' new_key %}?day={{ listed.day|date:'Y-m-d' }}">{% icon "plus" %}{% translate "Estimate for this day" %}</a>{% endif %}{% endpartialdef %}
 {% partialdef kept_day %}<input type="hidden" name="day" value="{{ listed.day|date:'Y-m-d' }}" form="find"><input type="hidden" name="month" value="{{ calendar.month|date:'Y-m' }}" form="find">{% endpartialdef %}
-{% partialdef short %}{% if listed.short %}<div class="notice notice--danger">{% icon "triangle-alert" %}<div class="notice__text problem"><p><b>{% translate "Bookings hold more than you own on this day:" %}</b></p><ul class="piece-list" role="list">{% for row in listed.short %}<li><b>{{ row.standing.short|floatformat:"0g" }}</b><span>{{ row.item.name }}</span></li>{% endfor %}</ul><p>{% translate "Borrow pieces, or lower a booking." %}</p></div></div>{% endif %}{% endpartialdef %}
+{% partialdef short %}{% if listed.short %}<div class="notice notice--danger">{% icon "triangle-alert" %}<div class="notice__text problem"><p><b>{% translate "Bookings hold more than you own on this day:" %}</b></p><ul class="piece-list" role="list">{% for row in listed.short %}<li><b>{{ row.short|floatformat:"0g" }}</b><span>{{ row.item.name }}</span></li>{% endfor %}</ul><p>{% translate "Borrow pieces, or lower a booking." %}</p></div></div>{% endif %}{% if listed.due_today %}<div class="notice">{% icon "clock" %}<div class="notice__text problem"><p><b>{% translate "Bookings wait for pieces that were due back earlier today:" %}</b></p><ul class="piece-list" role="list">{% for row in listed.due_today %}<li><b>{{ row.due_today|floatformat:"0g" }}</b><span>{{ row.item.name }}</span></li>{% endfor %}</ul><p>{% translate "They are free for the next booking once the godown has counted them." %}</p></div></div>{% endif %}{% endpartialdef %}
 {% partialdef chips %}{% translate "Category" as label %}{% include "components/chips.html" %}{% endpartialdef %}
 {% partialdef found %}{% if listed.search or listed.picked %}{% if listed.shown_count %}{% blocktranslate count total=listed.item_count with n=listed.shown_count %}Showing {{ n }} of {{ total }} item.{% plural %}Showing {{ n }} of {{ total }} items.{% endblocktranslate %}{% else %}<span class="sr-only">{% translate "Nothing matched" %}</span>{% endif %}{% endif %}{% endpartialdef %}
 {% partialdef list_answer %}{% partial day_list %}
@@ -69,14 +70,14 @@ to the search's form, which sends them with no script.
           <li id="item-{{ row.item.pk }}"><a class="ledger__row" href="{{ item_address }}?day={{ listed.day|date:'Y-m-d' }}" hx-get="{{ item_address }}?day={{ listed.day|date:'Y-m-d' }}" hx-target="#box">
             {% include "components/tile.html" with item=row.item %}
             <span class="ledger__main">
-              <span class="ledger__name-cell"><span class="ledger__name">{{ row.item.name|marked:listed.search }}</span>{% include "components/gone_flag.html" %}</span>
+              <span class="ledger__name-cell"><span class="ledger__name">{{ row.item.name|marked:listed.search }}</span>{% include "components/gone_flag.html" %}{% if row.due_today %}<span class="ledger__facts">{% blocktranslate with n=row.due_today|floatformat:"0g" %}Waits for {{ n }}, due back earlier today{% endblocktranslate %}</span>{% endif %}</span>
               <span class="ledger__facts-line">
                 <span class="ledger__fact">{{ standing.owned|floatformat:"0g" }}<span class="ledger__word"> {% translate "owned" %}</span></span>
                 <span class="ledger__fact">{% if standing.booked %}{{ standing.booked|floatformat:"0g" }}<span class="ledger__word"> {% translate "booked" %}</span>{% endif %}</span>
                 <span class="ledger__fact">{% if standing.out %}{{ standing.out|floatformat:"0g" }}<span class="ledger__word"> {% translate "out" %}</span>{% endif %}</span>
               </span>
             </span>
-            <span class="ledger__end"><span class="ledger__number{% if standing.level != 'enough' %} is-{{ standing.level }}{% endif %}">{{ standing.available|floatformat:"0g" }}</span>{% if standing.short %}<span class="ledger__unit ledger__seen is-none">{% blocktranslate with n=standing.short|floatformat:"0g" %}{{ n }} short{% endblocktranslate %}</span>{% elif standing.level == "none" %}<span class="ledger__unit ledger__seen is-none">{% translate "none left" %}</span>{% elif standing.level == "low" %}<span class="ledger__unit ledger__seen is-low">{% translate "few left" %}</span>{% else %}<span class="ledger__unit">{% translate "available" %}</span>{% endif %}</span>
+            <span class="ledger__end"><span class="ledger__number{% if standing.level != 'enough' %} is-{{ standing.level }}{% endif %}">{{ standing.available|floatformat:"0g" }}</span>{% if row.short %}<span class="ledger__unit ledger__seen is-none">{% blocktranslate with n=row.short|floatformat:"0g" %}{{ n }} short{% endblocktranslate %}</span>{% elif standing.level == "none" %}<span class="ledger__unit ledger__seen is-none">{% translate "none left" %}</span>{% elif standing.level == "low" %}<span class="ledger__unit ledger__seen is-low">{% translate "few left" %}</span>{% else %}<span class="ledger__unit">{% translate "available" %}</span>{% endif %}</span>
           </a></li>
         {% endwith %}{% endfor %}
       </ul>
