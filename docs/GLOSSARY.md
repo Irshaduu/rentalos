@@ -95,7 +95,7 @@ the code (models, functions, files, addresses) and in the docs.
 | Gone | `GonePieces` | | Pieces of one line that are missing or broken after a return check: open, recovered or charged. On screen always the word itself, Missing or Broken |
 | Charged | | | A missing or broken piece added to the final bill at its purchase price, and taken out of stock |
 | Found | | | A charged piece that came back after its final bill, and is in the stock again. The charge stays |
-| Borrowed item | `BorrowedItem` | sub-rental | An item taken from another event group for one booking. Not stock |
+| Borrowed item | `BorrowedItem` | sub-rental | An item taken from another event group for one booking. Not stock. On the estimate a customer gets, these stand under Other items |
 
 ## Accounts
 

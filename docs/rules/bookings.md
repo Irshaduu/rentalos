@@ -94,9 +94,9 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
 - **BOOK-10** An estimate can be made as a copy of any earlier one, with
   that customer and those items, at today's rents.
 - **BOOK-11** The estimate goes to the customer as a paper
-  (`docs/rules/papers.md`). The day of the first tap on Share, Print or Open
-  is kept as the day it was sent. Opening the page, or making the file ready,
-  does not count.
+  (`docs/rules/papers.md`). The day of the first tap on Share, Download or
+  Print is kept as the day it was sent, and the paper's page says it. Opening
+  the page, or making the file ready, does not count.
 
 ## Follow-ups
 

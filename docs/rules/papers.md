@@ -37,7 +37,12 @@ How they are made: ADR-0023. Look: `docs/DESIGN.md`, Printing.
 - **PAPER-10** The estimate: its number and day, the customer, the event, its
   date and venue, each item and borrowed item with its pieces, rent and amount,
   the rent in all, and the business's own line at the foot. It says that
-  transport, loading, washing and staff are added when needed.
+  transport, loading, washing and staff are added when needed. What was
+  borrowed stands last, under Other items, and nothing on the paper says that
+  it is borrowed, whose it is or what it costs us: the customer may be an event
+  company too. Its day is the day the paper is made, because its figures are
+  those of that day. An estimate that was booked or cancelled has no such paper
+  any more: its address leads to the booking's page.
 - **PAPER-11** The Loading Sheet: the booking's number, the customer, the
   event, the venue with its contact, the loading, setup and back times, the
   site manager, blank lines for the vehicle and the driver, and each item
