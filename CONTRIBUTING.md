@@ -293,8 +293,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   counts for nothing.
 - **What is typed where the signal is weak stays on the device until it is saved:**
   `data-draft` on the form names the draft by a record's key, never by a name, and
-  `data-draft-of` says what it was typed about (`static/js/draft.js`). The return
-  check is the one that needs it.
+  `data-draft-of` says what it was typed about (`static/js/draft.js`). The view
+  that saved the form says so with the header `Draft-Saved`, and only then the
+  draft goes. The return check is the one that needs it.
 - **A form's first button is what Enter presses.** Where that would save too early,
   a button that nobody sees stands first and only looks again (`.enter-button`).
 - **A script sends a form with `requestSubmit()`, never `submit()`,** which

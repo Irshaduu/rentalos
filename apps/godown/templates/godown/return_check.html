@@ -4,7 +4,8 @@
 The return check, in the Loading Sheet's order, so the count is read straight down the paper
 (GODOWN-4). The usual line takes one tap: all came back. Only a line that differs opens its two
 numbers (godown.css). Nothing is filled in (GODOWN-12). The counts stay on this device until they are
-saved, for a weak signal (static/js/draft.js). A refused count comes back alone, in its own place.
+saved, for a weak signal (static/js/draft.js). A refused count comes back alone, in its own place,
+and why it was refused as a whole is brought into view: Save stands far below it (static/js/box.js).
 {% endcomment %}
 {% block title %}{% translate "Return check" %}{% endblock %}
 {% block page_name %}{% translate "Return check" %}{% endblock %}
@@ -36,7 +37,7 @@ saved, for a weak signal (static/js/draft.js). A refused count comes back alone,
   {% csrf_token %}
   <input type="hidden" name="after" value="{{ form.load.after }}">
   <header><h1>{% translate "Return check" %}</h1><p class="page-head__sub">{% blocktranslate with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}</p></header>
-  {% include "components/form_problem.html" %}
+  {% if form.non_field_errors %}<div class="stack" tabindex="-1" autofocus>{% include "components/form_problem.html" %}</div>{% endif %}
   {% if form.load.last %}<div class="notice">{% icon "info" %}<p class="notice__text">{% blocktranslate with who=form.load.last.made_by.shown_name when=form.load.last.made_at|date:"D j M, g:i A" %}{{ who }} counted it on {{ when }}. What you save now takes the place of that count.{% endblocktranslate %}</p></div>{% endif %}
   {% for category, rows in form.lines %}
     <h2 class="lines__group">{{ category.name }}</h2>

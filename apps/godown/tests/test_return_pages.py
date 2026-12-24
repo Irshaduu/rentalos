@@ -91,9 +91,10 @@ def notices(response):
 
 
 def names_of(yard, booking):
-    """How the boxes of each part are named: {"Dish": "<key>-8"}."""
+    """How the boxes of each part are named: {"Dish": "<key>-8-<the key of the first Out>"}."""
+    first = next(out for out in yard.outs(booking) if not out.undone_at)
     return {
-        getattr(part, "item", part).name: f"{part.pk}-{part.pieces_out}"
+        getattr(part, "item", part).name: f"{part.pk}-{part.pieces_out}-{first.pk}"
         for part in yard.rows(booking)
     }
 
@@ -212,6 +213,8 @@ def test_godown_15_the_usual_count_is_one_tap_a_line(client, signed_in, yard, ou
     answer = send(client, out, typed(yard, out))
 
     assert (answer.status_code, answer["HX-Redirect"]) == (204, page_of(out))
+    # The device may forget the counts now (static/js/draft.js).
+    assert "Draft-Saved" in answer
     assert notices(answer) == ["Counted. Everything came back."]
     assert yard.last_check(out).made_by == user
     assert yard.saved(out).status == Status.BACK
@@ -322,6 +325,38 @@ def test_godown_14_when_the_load_changed_only_its_line_is_open_again(
     assert kept[f"back-{now['Fountain']}"] == "2"
     answer = client.post(address, kept | {f"way-{now['Dish']}": "all"}, headers=IN_A_BOX)
     assert notices(answer) == ["Counted: 1 missing."]
+
+
+def test_godown_12_what_was_typed_for_a_load_that_never_left_counts_no_other_one(
+    client, signed_in, yard, out
+):
+    signed_in()
+    address, opened = open_count(client, out)
+    boxes = typed(yard, out)
+    yard.undo(out)
+    yard.leaves(out)
+
+    refused = client.post(address, opened | boxes, headers=IN_A_BOX)
+
+    assert refused.status_code == 422
+    assert "Draft-Saved" not in refused
+    assert words(refused.text).count("Count this line.") == 3
+    assert "checked" not in refused.text
+    assert yard.last_check(out) is None
+
+
+def test_godown_14_a_person_who_was_signed_out_is_never_told_that_it_was_saved(
+    client, signed_in, yard, out
+):
+    signed_in()
+    address, opened = open_count(client, out)
+    client.logout()
+
+    answer = client.post(address, opened | typed(yard, out), headers=IN_A_BOX)
+
+    assert answer["HX-Redirect"].startswith(reverse("users:sign_in"))
+    assert "Draft-Saved" not in answer
+    assert yard.last_check(out) is None
 
 
 def test_a_tap_that_comes_twice_is_saved_once_and_says_the_same(client, signed_in, yard, out):

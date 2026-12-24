@@ -394,7 +394,8 @@ def _count_page(request, booking, new_key, form):
 
 
 def _counted(request, booking, short_before=None):
-    """`short_before` is None for a tap that was saved already."""
+    """`short_before` is None for a tap that was saved already. Draft-Saved tells the device that it
+    need not keep the counts any more (static/js/draft.js)."""
     place = (request.business, request.branch)
     gone = selectors.gone_of(*place, booking)
     said = []
@@ -408,7 +409,9 @@ def _counted(request, booking, short_before=None):
         messages.success(request, _("Counted. Everything came back."))
     if short_before is not None:
         warn_left_short(request, booking, timezone.now(), before=short_before)
-    return to_the_booking(request, booking)
+    response = to_the_booking(request, booking)
+    response["Draft-Saved"] = "true"
+    return response
 
 
 # ---------------------------------------------------------------------------

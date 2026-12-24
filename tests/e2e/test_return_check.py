@@ -7,6 +7,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import expect
@@ -73,6 +74,15 @@ def tap(line, words):
 
 def back_and_broken(line, name):
     return [line.get_by_role("textbox", name=f"{word}, {name}") for word in ("Came back", "Broken")]
+
+
+def count_all(page):
+    for name, words in (
+        ("Chafing dish", "All 8 back"),
+        ("Tray", "All 40 back"),
+        ("Fountain", "All 3 back"),
+    ):
+        tap(line_of(page, name), words)
 
 
 def open_count(page, booking):
@@ -195,12 +205,7 @@ def test_godown_14_when_the_answer_gets_lost_the_next_tap_saves_nothing_twice(
 ):
     page = godown_page
     open_count(page, load)
-    for name, words in (
-        ("Chafing dish", "All 8 back"),
-        ("Tray", "All 40 back"),
-        ("Fountain", "All 3 back"),
-    ):
-        tap(line_of(page, name), words)
+    count_all(page)
     save = page.get_by_role("button", name="Save the count")
 
     def lose_the_answer(route):
@@ -252,6 +257,81 @@ def test_godown_14_a_line_that_changed_meanwhile_is_open_again_and_the_others_ar
     page.get_by_role("button", name="Save the count").click()
 
     expect(page.get_by_text("Counted. Everything came back.")).to_be_visible()
+
+
+def test_godown_12_what_was_typed_for_a_load_that_never_left_fills_nothing(godown_page, yard, load):
+    page = godown_page
+    open_count(page, load)
+    count_all(page)
+    page.goto(reverse("godown:godown"))
+    yard.undo(load, now=None)
+    yard.leaves(load, now=None)
+
+    open_count(page, load)
+
+    expect(page.get_by_text("0 of 3 lines counted")).to_be_visible()
+    expect(page.get_by_role("button", name="Save the count")).to_be_disabled()
+
+
+def test_godown_14_the_counts_are_there_again_for_a_person_who_was_signed_out(
+    page, sign_in, yard, load
+):
+    person = MembershipFactory(branch=yard.branch, role=Role.GODOWN_MANAGER)
+    sign_in(page.context, person.user)
+    open_count(page, load)
+    count_all(page)
+    page.context.clear_cookies(name=settings.SESSION_COOKIE_NAME)
+
+    page.get_by_role("button", name="Save the count").click()
+
+    expect(page.get_by_text("your last change was not saved")).to_be_visible()
+    sign_in(page.context, person.user)
+    open_count(page, load)
+    expect(page.get_by_text("3 of 3 lines counted")).to_be_visible()
+    page.get_by_role("button", name="Save the count").click()
+    expect(page.get_by_text("Counted. Everything came back.")).to_be_visible()
+    assert page.evaluate(KEPT) == []
+
+
+@pytest.fixture
+def small_phone(godown_page):
+    """So Save at the end of the count stands far below its top."""
+    godown_page.set_viewport_size({"width": 375, "height": 500})
+    return godown_page
+
+
+def test_godown_17_a_count_of_somebody_else_is_never_replaced_unseen(small_phone, yard, load):
+    page = small_phone
+    open_count(page, load)
+    count_all(page)
+    yard.counted(load, {"Tray": (38, 0)}, now=None)
+    save = page.get_by_role("button", name="Save the count")
+
+    save.click()
+
+    expect(page.get_by_text("counted it meanwhile")).to_be_in_viewport()
+    assert yard.gone(load) == {("Tray", "missing"): 2}
+    save.click()
+    expect(page.get_by_text("Counted. Everything came back.")).to_be_visible()
+    assert yard.gone(load) == {}
+
+
+def test_borrow_4_why_a_new_count_is_refused_is_brought_into_view(small_phone, yard, load):
+    page = small_phone
+    yard.counted(load, now=None)
+    yard.give_back(load, "Fountain", 3, now=None)
+    page.goto(reverse("godown:return_check", args=[load.pk]))
+    tap(line_of(page, "Chafing dish"), "All 8 back")
+    tap(line_of(page, "Tray"), "All 40 back")
+    tap(line_of(page, "Fountain"), "Not all, or broken")
+    for box, pieces in zip(
+        back_and_broken(line_of(page, "Fountain"), "Fountain"), ("1", "0"), strict=True
+    ):
+        box.fill(pieces)
+
+    page.get_by_role("button", name="Save the count").click()
+
+    expect(page.get_by_text("3 went back to their owner already")).to_be_in_viewport()
 
 
 def test_a_wrong_number_comes_back_under_the_thumb_with_all_that_was_typed(godown_page, yard, load):
