@@ -373,6 +373,8 @@ def that_list_as_a_file(member):
 def lines_to_count(member):
     """The return check: one more item that is out, and a borrowed one."""
     booking = BookingFactory(branch=member.branch, status=Status.OUT)
+    # The row that says when it left, as in loads().
+    StatusChangeFactory(branch=member.branch, booking=booking, status=Status.OUT)
 
     def add_row():
         line = BookingLineFactory(branch=member.branch, booking=booking, pieces_out=12)
