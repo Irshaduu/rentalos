@@ -113,12 +113,17 @@ def _refuse_if_short(booking, now, *, only=None):
     the count that every page shows, and a refusal takes the save back. `only` is the keys of the
     items to look at, when the others did not ask for more (AVAIL-14).
     """
-    if booking.back_at <= now:
-        raise ValidationError({"back_at": _("This time has passed. Type the new time back.")})
+    _refuse_a_time_back_that_passed(booking, now)
     look = look_at_bookings(booking.business, booking.branch, [booking], now)[booking.pk]
     short = [one for one in look.short if only is None or one.line.item_id in only]
     if short:
         raise PiecesShort(short)
+
+
+def _refuse_a_time_back_that_passed(booking, now):
+    """Such a booking would hold its pieces until midnight, or with no end (AVAIL-4)."""
+    if booking.back_at <= now:
+        raise ValidationError({"back_at": _("This time has passed. Type the new time back.")})
 
 
 # ---------------------------------------------------------------------------
@@ -395,8 +400,13 @@ def change_booking(
     one taken off is now 0 (BOOK-18); `borrowed` an Edit of the boxes of each borrowed item, by
     its key, where a new one was {}.
 
+    When the first or the last day changed, `changes` also holds the last day and the three times
+    as the page showed them, those that nobody touched too. What is not given moves with the event
+    (BOOK-4), so something else would be saved than the person saw.
+
     A booking that asks for more is checked again: more pieces of an item, an earlier loading or a
-    later time back. Anything else is saved also while it is short (AVAIL-14).
+    later time back. Anything else is saved also while it is short (AVAIL-14). A new time back is
+    always still to come.
     """
     changes, pieces, borrowed = dict(changes or {}), pieces or {}, borrowed or {}
     if "customer" in changes:
@@ -430,6 +440,8 @@ def change_booking(
     if booking.status == Status.ESTIMATE:
         _bring_call_forward(booking)
     else:
+        if "back_at" in changed:
+            _refuse_a_time_back_that_passed(booking, now)
         # What has passed cannot be asked for: only the time from now on counts (AVAIL-12).
         earlier = max(booking.loading_at, now) < max(before["loading_at"], now)
         if earlier or booking.back_at > before["back_at"]:

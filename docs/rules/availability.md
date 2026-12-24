@@ -60,7 +60,9 @@ ADR-0021. Look: `docs/DESIGN.md`, Availability.
   booking that became short through someone else can still have its site
   manager changed, or its pieces lowered. More pieces look only at their own
   items; more time looks at every item. When the time back has passed already, it
-  first needs a new one.
+  first needs a new one. A new time back is never one that has passed: it would
+  not free the pieces but hold them longer (AVAIL-4). When a load came back
+  early, the return check frees them.
 - **AVAIL-15** A new expected back time on a load that is Out is a fact, not
   a wish: it is never refused. The page then names the bookings it leaves
   short. Putting a booking back to Booked (GODOWN-9), and typing what was
