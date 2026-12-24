@@ -22,4 +22,4 @@ decisions: `docs/DESIGN.md`, The screens.
   the way, with the reason beside it. The server looks again under a lock when it is
   tapped, so nobody books pieces that somebody else took a moment before.
 - **The Godown Manager gets the same page with no money on it,** and no word about
-  money either.
+  money either: the steps end at Back, and a cancelled one does not say why.

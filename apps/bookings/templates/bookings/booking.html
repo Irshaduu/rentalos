@@ -4,7 +4,7 @@
 One estimate or booking, in one column, top to bottom: who and when; a problem first, in red; where
 it is, with the one next step of this role at its place; the cards of the apps above (cards.py); the
 event; its hand-overs; the pieces; the money; and what was changed, behind one tap. A role that sees
-no money gets none of it, also not in the words (ROLE-18).
+no money gets none of it, also not in the words, so not why one was cancelled either (ROLE-18).
 {% endcomment %}
 {% block title %}{{ booking.customer.name }}{% endblock %}
 {% block page_name %}{% if booking.status == "estimate" %}{% translate "Estimate" %}{% else %}{% translate "Booking" %}{% endif %} {{ booking.number }}{% endblock %}
@@ -40,7 +40,7 @@ no money gets none of it, also not in the words (ROLE-18).
   {% include "bookings/_problems.html" with look=shown.look holders=True %}
 
   {% if shown.cancelled %}
-    <div class="notice">{% icon "info" %}<div class="notice__text problem"><p><b>{% translate "Cancelled." %}</b> {{ shown.cancelled.get_why_display }}.{% if shown.cancelled.note %} {{ shown.cancelled.note }}{% endif %}</p><p class="steps__label">{{ shown.cancelled.made_by.shown_name }}, {{ shown.cancelled.made_at }}</p></div></div>
+    <div class="notice">{% icon "info" %}<div class="notice__text problem"><p><b>{% translate "Cancelled." %}</b>{% if shown.money %} {{ shown.cancelled.get_why_display }}.{% if shown.cancelled.note %} {{ shown.cancelled.note }}{% endif %}{% endif %}</p><p class="steps__label">{{ shown.cancelled.made_by.shown_name }}, {{ shown.cancelled.made_at }}</p></div></div>
   {% else %}
     <section class="card" aria-labelledby="where-title">
       <div class="card__head"><h2 class="card__title" id="where-title">{% translate "Where it is" %}</h2></div>

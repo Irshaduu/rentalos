@@ -669,8 +669,10 @@ def _steps_of(booking, taken, due, *, with_money):
         )
         for place, status in enumerate(order)
     ]
-    # Whether it is paid is money too (ROLE-18).
-    return [*steps, Step(_("Paid"), _state_of(len(order), here))] if with_money else steps
+    if not with_money:
+        # The bill and whether it is paid are money (ROLE-18).
+        return steps[: order.index(Status.BILLED)]
+    return [*steps, Step(_("Paid"), _state_of(len(order), here))]
 
 
 def _state_of(place, here):
