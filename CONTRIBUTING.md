@@ -303,7 +303,8 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   `apps/stock/services.py`).
 - **A long form keeps nothing on the server until it is saved.** Every button of it
   sends the whole form with what it asks in `do`, and the answer never brings back
-  a box that somebody may be typing in. Its asks wait for each other
+  a box that somebody may be typing in, nor takes the keyboard from a person who went
+  on to another box. Its asks wait for each other
   (`hx-sync="...:queue all"`), and each one sends the form as it is when it leaves
   (`apps/bookings/static/bookings/estimate_form.js`): htmx reads the form at the
   tap, so without that an item just added would be missing from the save. A

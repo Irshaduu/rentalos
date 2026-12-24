@@ -183,6 +183,44 @@ def test_an_item_added_on_a_slow_network_is_in_the_save_that_comes_right_after(
     assert office.lines(bookings_of(office).get()) == {"Chafing dish": 4, tray.name: 1}
 
 
+def test_an_answer_leaves_the_keyboard_to_a_person_who_went_on(
+    owners_page, office, dish, listening
+):
+    """On a weak signal the answer about a tapped venue comes while the next box is typed in. No
+    letter is lost, and none lands in another box."""
+    page = owners_page
+    page.goto(new_address(f"?customer={office.customer.pk}"))
+    listening(page.locator("#estimate"))
+    venue = page.get_by_label("Venue", exact=True)
+    venue.fill(office.venue.name)
+    found = page.locator("#found-venues").get_by_role("button", name=re.compile(office.venue.name))
+    expect(found).to_be_visible()
+
+    held = []
+    page.route(
+        "**/bookings/new/**",
+        lambda route: (
+            held.append(route)
+            if "venue%3A" in (route.request.post_data or "")
+            else route.continue_()
+        ),
+    )
+    with page.expect_request(lambda request: "venue%3A" in (request.post_data or "")):
+        found.click()
+    search = page.get_by_label("Add an item")
+    search.click()
+    page.keyboard.type("di")
+    held.pop().continue_()
+    expect(venue).to_have_value(str(office.venue))
+    expect(search).to_be_focused()
+    page.keyboard.type("sh")
+    expect(search).to_have_value("dish")
+
+    # With nobody in another box, an answer still says where to type next.
+    page.locator("#found-items").get_by_role("button", name=re.compile("Chafing dish")).click()
+    expect(pieces_of(page, "Chafing dish")).to_be_focused()
+
+
 def test_the_times_that_stand_open_stay_open_when_the_event_moves(
     owners_page, office, dish, event_day, listening
 ):
