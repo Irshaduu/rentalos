@@ -227,6 +227,27 @@ def test_godown_15_a_count_and_an_undo_of_the_load_at_one_moment_are_one_story(y
         yard.assert_everything_agrees()
 
 
+def test_godown_11_pieces_added_and_a_count_at_one_moment_are_one_story(yard):
+    """Either the pieces wait and the count asks for them first, or it is Back and takes no more."""
+    for _ in range(TIMES):
+        dish = yard.item(100)
+        booking = yard.trip({dish: 8}, at(12, 9), at(14, 11), now=at(12, 8))
+        yard.leaves(booking)
+        counts = yard.counts(booking)
+
+        answers = at_once(
+            partial(yard.change, booking, pieces={dish.pk: Edit(8, 10)}),
+            partial(yard.counted, booking, counts=counts, after=""),
+        )
+
+        assert [type(one) for one in split(answers)[1]] == [ValidationError]
+        assert (yard.saved(booking).status, yard.parts(booking)) in (
+            (Status.OUT, {dish.name: (10, 8)}),
+            (Status.BACK, {dish.name: (8, 8)}),
+        )
+        yard.assert_everything_agrees()
+
+
 def test_godown_19_two_who_mark_the_same_pieces_never_mark_more_than_are_missing(yard):
     for _ in range(TIMES):
         dish = yard.item(10)
