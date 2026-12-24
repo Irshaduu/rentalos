@@ -4,7 +4,8 @@
 The item's box (approved 2026-11-22), the same from every page that opens it: its photo, its rent, where the
 pieces are on the day (the lines add up to the pieces owned), this role's next steps, who has the
 pieces, the next three weeks, and every change to its count and its prices, with who and when.
-`at_day` keeps the day for what opens from here, so the way back shows the same day.
+`at_day` keeps the day for what opens from here, so the way back shows the same day. Only Availability
+opens this box on a day, so Close on a page of its own then leads there.
 {% endcomment %}
 {% block title %}{{ box.item.name }}{% endblock %}
 {% block page_name %}{% translate "Item" %}{% endblock %}
@@ -22,9 +23,9 @@ pieces, the next three weeks, and every change to its count and its prices, with
 <form class="photo-form" id="item-photo" method="post" action="{{ photo_address }}{{ at_day }}" enctype="multipart/form-data" hx-post="{{ photo_address }}{{ at_day }}" hx-target="#box" data-photo-now>{% csrf_token %}<button class="btn photo-form__save" type="submit">{% translate "Save the photo" %}</button>{% include "stock/_photo_button.html" with field=photo_form.photo %}</form>
 {% endpartialdef %}
 {% partialdef box inline %}
-{% url "stock:stock" as back %}
+{% url "stock:stock" as stock_page %}{% url "home:availability" as day_page %}
 {% with item=box.item standing=box.standing %}
-{% include "components/box_head.html" with title=item.name under=item.category.name %}
+{% if at_day and perms.home.see_availability %}{% include "components/box_head.html" with title=item.name under=item.category.name back=day_page|add:at_day %}{% else %}{% include "components/box_head.html" with title=item.name under=item.category.name back=stock_page %}{% endif %}
 <div class="sections">
   <div class="stack" data-notice-place>
     {% if item.photo_key %}

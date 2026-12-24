@@ -169,6 +169,24 @@ def test_a_row_opens_the_items_box_on_the_same_day(client, dish):
 
 
 @pytest.mark.parametrize(
+    ("role", "asked", "leads_to"),
+    [
+        (Role.GODOWN_MANAGER, "?day=2026-12-20", "/availability/?day=2026-12-20"),
+        (Role.GODOWN_MANAGER, "", "/stock/"),
+        # This role has no Availability (ROLE-43).
+        (Role.ACCOUNTANT, "?day=2026-12-20", "/stock/"),
+    ],
+)
+def test_close_on_an_items_own_page_leads_back_to_the_day_it_was_opened_on(
+    client, office, dish, role, asked, leads_to
+):
+    client.force_login(MembershipFactory(branch=office.branch, role=role).user)
+    html = client.get(f"/stock/{dish.pk}/{asked}").text
+
+    assert address_in(re.search(r"<a [^>]*data-box-close>", html).group()) == leads_to
+
+
+@pytest.mark.parametrize(
     ("role", "has_it"),
     [(Role.OWNER, True), (Role.OFFICE_STAFF, True), (Role.GODOWN_MANAGER, False)],
 )

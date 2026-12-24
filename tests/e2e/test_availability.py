@@ -108,5 +108,9 @@ def test_the_page_works_with_no_script(plain_page, next_week):
     expect(row).to_have_count(1)
     expect(row).to_contain_text("few left")
     row.click()
+    # The item is a page of its own here, and Close leads back to the day.
+    page.get_by_role("link", name="Close").click()
+    expect(page.locator(".calendar__day--ring")).to_contain_text(f"{next_week.day}")
+    page.locator(".ledger__row", has_text="Chafing dish").click()
     page.get_by_role("link", name="Booking 1001").click()
     expect(page).to_have_url(re.compile(r"/bookings/[0-9a-f-]+/$"))
