@@ -1,8 +1,12 @@
 {% extends "box_page.html" %}
-{% load i18n %}
-{% comment %}After a call: what the customer said, and when to call again (FOLLOW-2). One tap for the usual days.{% endcomment %}
+{% load i18n static %}
+{% comment %}
+After a call: what the customer said, and when to call again (FOLLOW-2). One tap for the usual days.
+Two ways to give one day: `data-one-day` marks them for call_day.js.
+{% endcomment %}
 {% block title %}{% translate "Call again later" %}{% endblock %}
 {% block page_name %}{% translate "Follow-up" %}{% endblock %}
+{% block page_js %}<script src="{% static 'bookings/call_day.js' %}" type="module"></script>{% endblock %}
 {% block box %}{% partialdef box inline %}
 {% translate "Call again later" as title %}{% url "bookings:booking" booking.pk as back %}
 {% include "components/box_head.html" with under=booking.customer.name %}
@@ -10,8 +14,10 @@
 <form class="stack" id="follow-up" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
   {% csrf_token %}
   {% include "components/form_problem.html" %}
-  {% include "components/choices.html" with field=form.when short=True %}
-  {% include "components/field.html" with field=form.call_on %}
+  <div class="stack" data-one-day>
+    {% include "components/choices.html" with field=form.when short=True %}
+    {% include "components/field.html" with field=form.call_on %}
+  </div>
   {% include "components/field.html" with field=form.said %}
   <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Save" %}</button>
 </form>

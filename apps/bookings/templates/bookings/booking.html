@@ -9,7 +9,8 @@ no money gets none of it, also not in the words (ROLE-18).
 {% block title %}{{ booking.customer.name }}{% endblock %}
 {% block page_name %}{% if booking.status == "estimate" %}{% translate "Estimate" %}{% else %}{% translate "Booking" %}{% endif %} {{ booking.number }}{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'bookings/bookings.css' %}">{% endblock %}
-{% block page_js %}<script src="{% static 'js/share.js' %}" type="module"></script>{% endblock %}
+{% block page_js %}<script src="{% static 'js/share.js' %}" type="module"></script>
+  <script src="{% static 'bookings/call_day.js' %}" type="module"></script>{% endblock %}
 
 {% block content %}
 {% partialdef next_step %}

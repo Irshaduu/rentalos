@@ -10,14 +10,17 @@ from apps.bookings.models import PICK_WHY, FollowUp, StatusChange, Venue, WhyCan
 from apps.core.forms import ChangeForm, tall_box, text_box
 
 PICK_A_DAY = _("Pick a day.")
+TWO_DAYS = _("Two days were picked. Save again for this one, or empty it and pick another.")
 
 #: The usual days to call again, each so many days from today.
 CALL_AGAIN = ((1, _("Tomorrow")), (3, _("In 3 days")), (7, _("In a week")))
 
 
 class FollowUpForm(forms.Form):
-    """After a call: when to call again, and what the customer said (FOLLOW-2). A day that is typed
-    counts more than a usual one, because one of those is picked already."""
+    """After a call: when to call again, and what the customer said (FOLLOW-2). The first usual day
+    is picked already, so a day that is typed counts more than that one. Next to any other usual
+    day it is a second answer, and is refused. The page itself lets only the last one stand
+    (static/bookings/call_day.js)."""
 
     when = forms.DateField(
         label=_("When"),
@@ -54,7 +57,14 @@ class FollowUpForm(forms.Form):
 
     def clean(self):
         typed = super().clean()
-        typed["call_on"] = typed.get("call_on") or typed.get("when")
+        day, usual = typed.get("call_on"), typed.get("when")
+        if day and usual not in (None, day, self.fields["when"].initial):
+            # The box comes back with only the day that was typed.
+            self.data = self.data.copy()
+            del self.data["when"]
+            self.add_error("call_on", TWO_DAYS)
+            return typed
+        typed["call_on"] = day or usual
         if not typed["call_on"] and not self.errors:
             self.add_error("call_on", PICK_A_DAY)
         return typed
