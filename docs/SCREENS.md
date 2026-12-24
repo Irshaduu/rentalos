@@ -157,7 +157,6 @@ flowchart LR
     booking --> cancel("Cancel box")
     booking --> maplink("Map link box")
 
-    godown --> evbox
     booking --> sheet["Loading Sheet"]
     booking --> delivery["Delivery list"]
     booking --> markout("Mark Out box")

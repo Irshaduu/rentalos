@@ -5,13 +5,14 @@ date, estimates and bookings, the godown's loading and return, final bills
 and payments.
 
 > **Status: Release 1 is being built in four stages: stage 1 is built, and
-> stage 2 has begun.**
+> stages 2 and 3 have begun.**
 > Tools, code checks, CI, the safe Django base, the business base, the page
 > base (the design system, its lab and the state pages), signing in, the four
 > roles, the Users screen, the business details for the papers,
-> [Stock](docs/design/stock.md), the [bookings](docs/design/bookings.md) and the
-> [customers](docs/design/customers.md) are in place, with a made-up business to
-> try them with.
+> [Stock](docs/design/stock.md), the [bookings](docs/design/bookings.md), the
+> [customers](docs/design/customers.md) and the
+> [Godown's timetable with Mark Out](docs/design/godown.md) are in place, with a
+> made-up business to try them with.
 > Every part's rules, every screen's design and every decision are written.
 > The form that makes an estimate is next. See [the plan](docs/PLAN.md).
 
