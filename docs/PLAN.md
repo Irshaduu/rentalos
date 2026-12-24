@@ -12,7 +12,8 @@ stock list can be filled, with photos, and one command fills an empty
 database with a made-up business to try it with. Of stage 2, every rule under
 the bookings is built, with their list, the page of one booking, the form
 that makes and changes them, the paper that goes to the customer, the
-customers' pages, and Availability. Of stage 3, the godown has its timetable,
+customers' pages, Availability, and Home, where everyone lands. Of stage 3, the
+godown has its timetable,
 prints its Loading Sheet, marks a load Out and counts what came back, and a
 booking's payments are taken and corrected on its page.
 Of stage 4, the first stock list can be loaded from a file, and everything a
@@ -284,7 +285,9 @@ tests in the same pull request.
       (`docs/rules/bookings.md`)
 - [x] The estimate's paper, with its page to share, download or print it, and the
       day it was first sent (ADR-0023)
-- [ ] Home, with its marks on the calendar, the event cards and the details box
+- [x] Home, with its calendar, the event cards, the details box and the box of a
+      day (`docs/rules/bookings.md`, Home). Its marks on past days come in steps 5
+      and 6
 - [x] Stock finished with real bookings: STOCK-9, STOCK-10, and who has the
       pieces on the item box
 

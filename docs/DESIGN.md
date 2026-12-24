@@ -106,10 +106,14 @@ in its rules (`docs/rules/`).
 - **Home** (approved): the calendar, then the booked events from today on,
   one card per row in the centred column. On a card: who, the event, the
   place, the trip of the pieces as one line (loading, event, back), the
-  pieces and the site manager, and at most one hand-over in and one out.
+  pieces and the site manager, and at most one hand-over in and one out. Why it
+  looks like this: `docs/design/home.md`.
 - **Details box** (approved): the card's order, a problem first, the place
   with Map and Share, the trip with its times and the next step at its stop,
-  the hand-overs, the load behind one tap, and Open the booking.
+  the hand-overs, the load behind one tap, and Open the booking. A map link that is
+  missing is added from here, and the box comes back after it.
+- **The box of a day** (approved): the date, then each event or load as a row that
+  opens its booking, and the way to what is free on that day.
 - **Stock** (approved): one card for each category; the rent, the purchase
   price and the pieces in straight columns on a wide screen, under the name
   on a phone. The search finds as a person types, and marks the typed words.
