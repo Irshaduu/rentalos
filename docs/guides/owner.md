@@ -10,7 +10,8 @@ the guide of who does it: [Office Staff](office-staff.md), [Godown Manager](godo
 
 1. Open the address of the system, type your email, and tap **Continue**.
 2. A code of 6 digits comes by email. Type it within 10 minutes, on the same device.
-3. You stay signed in on this phone. Never give a code of yours to anybody.
+3. You stay signed in on this phone. It asks for a code again only when you did not open the system
+   for 30 days. Never give a code of yours to anybody.
 
 ## In the morning
 
@@ -52,6 +53,8 @@ and a line for the foot. Every paper made from then on has them. An old bill kee
 
 - No code in your email: look in spam, then tap **Send it again, or use another email**. Still nothing:
   call the developer, who can give you a code by phone.
+- Your own phone is lost: call the developer at once, who signs you out everywhere. Then change the
+  password of your email, because it was open on that phone too.
 - Who changed this booking, and when: the end of its page has every change. Under its money:
   **Show who typed them**.
 - A count of the stock looks wrong: open the item. Every change is there, with who and why.

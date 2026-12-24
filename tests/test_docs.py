@@ -6,6 +6,9 @@ import re
 from pathlib import Path
 
 import pytest
+from django.conf import settings
+
+from apps.users.selectors import CODE_TIME
 
 ROOT = Path(__file__).resolve().parent.parent
 GUIDES = sorted((ROOT / "docs/guides").glob("*.md"))
@@ -91,3 +94,12 @@ def test_a_word_in_bold_in_a_guide_stands_on_a_screen(path, on_the_screen):
 
     assert len(bold) > 10
     assert [one for one in bold if not on_the_screen(" ".join(one.split()))] == []
+
+
+@pytest.mark.parametrize("path", GUIDES, ids=name_of)
+def test_sign_25_a_guide_says_how_long_a_code_and_a_sign_in_last(path):
+    """Whoever is asked for a code after a quiet month must not think that something is broken."""
+    guide = " ".join(path.read_text(encoding="utf-8").split())
+
+    assert f"within {CODE_TIME.seconds // 60} minutes" in guide
+    assert f"for {settings.SESSION_COOKIE_AGE // (60 * 60 * 24)} days" in guide

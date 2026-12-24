@@ -9,7 +9,8 @@ screen just like that.
 
 1. Open the address the Owner gave you.
 2. The Owner makes a code for you. Type it within 10 minutes, and tap **Continue**.
-3. You stay signed in on this phone. A new phone needs a new code.
+3. You stay signed in on this phone. A new phone needs a new code, and so does this one when you
+   did not open the system for 30 days.
 
 ## In the morning
 
@@ -40,9 +41,11 @@ The signal goes away while you count? Go on. Your counts stay on the phone until
 
 ## Later
 
-- A missing piece turns up: on its booking, tap **Came back**, and type how many are whole and how
-  many are broken.
-- After the final bill the same button is called **Found**.
+- A missing piece turns up: at the end of **Godown**, under **Missing and broken**, tap it. On its
+  booking tap **Came back**, and type how many are whole and how many are broken.
+- After the final bill it is not in that list any more. Open **Home**, and in the calendar the day its
+  load came back. Tap the booking, then **Found**, and type only the whole ones: a broken one stays
+  charged.
 - Something was borrowed from another company: after the return check, tap **Given back** when they
   have it again.
 - A **Second trip** stands first under today. It has its own Loading Sheet and its own **Mark Out**.
@@ -57,7 +60,8 @@ The signal goes away while you count? Go on. Your counts stay on the phone until
 ## When something looks wrong
 
 - You marked the wrong load: open its booking and tap **Undo Out**, before the return check.
-- You counted wrong: tap **Count again**, before anything of it came back later.
+- You counted wrong: tap **Count again**, before the final bill, and before anything of it came back
+  later. After the bill, tell the Accountant.
 - The load comes later than planned: tap **New time back**.
 - The screen says "Not saved": nothing you typed is lost. Wait for the signal and tap again.
 - The system does not open: write in the notebook what left, what came back and how many are
