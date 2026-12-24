@@ -305,6 +305,28 @@ def test_a_load_that_changed_meanwhile_comes_back_with_what_was_typed(
     assert yard.parts(booking)["Dish"] == (6, 6)
 
 
+def test_book_16_a_line_that_nobody_touched_takes_what_the_office_changed(
+    client, signed_in, yard, dish, booking
+):
+    signed_in()
+    spoon = yard.item(200, name="Spoon")
+    yard.change(booking, pieces={spoon.pk: Edit(0, 120)})
+    typed, untouched = (count_box(yard, booking, name) for name in ("Dish", "Spoon"))
+    boxes = boxes_of(client.get(box_of(booking), headers=IN_A_BOX).text, "counts")
+    yard.change(booking, pieces={spoon.pk: Edit(120, 50)})
+
+    again = client.post(box_of(booking), boxes | {typed: "9"}, headers=IN_A_BOX)
+
+    sent = boxes_of(again.text, "counts")
+    assert (sent[typed], sent[untouched]) == ("9", "50")
+    # Changed once more: what was typed is still known as typed.
+    yard.change(booking, pieces={spoon.pk: Edit(50, 60), dish.pk: Edit(8, 9)})
+    sent = boxes_of(client.post(box_of(booking), sent, headers=IN_A_BOX).text, "counts")
+    assert (sent[typed], sent[untouched]) == ("9", "60")
+    client.post(box_of(booking), sent, headers=IN_A_BOX)
+    assert yard.parts(booking) == {"Dish": (9, 9), "Fountain": (3, 3), "Spoon": (60, 60)}
+
+
 def test_a_tap_that_comes_twice_says_that_it_was_marked_already(client, signed_in, yard, booking):
     signed_in()
     boxes = boxes_of(client.get(box_of(booking)).text, "everything")

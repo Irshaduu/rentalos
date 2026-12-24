@@ -72,7 +72,7 @@ def test_the_godown_marks_a_load_out_a_second_trip_and_undoes_a_wrong_tap(
     assert len(sent) == 1
     assert len(yard.outs(booking)) == 1
 
-    # The office adds two, and they are a second load.
+    # The office adds two, and they are a second trip.
     yard.change(booking, now=None, pieces={dish.pk: Edit(8, 10)})
     page.goto(reverse("godown:godown"))
     today.get_by_role("link", name="Second trip").click()
@@ -86,7 +86,7 @@ def test_the_godown_marks_a_load_out_a_second_trip_and_undoes_a_wrong_tap(
     box = page.get_by_role("dialog", name="Undo this Out?")
     box.get_by_role("link", name="Keep it Out").click()
     expect(box).to_be_hidden()
-    for said in ("The second load waits again.", "It is Booked again."):
+    for said in ("The second trip waits again.", "It is Booked again."):
         page.wait_for_load_state()
         page.get_by_role("link", name="Undo Out").click()
         box.get_by_role("button", name="Undo Out").click()
@@ -125,6 +125,24 @@ def test_counts_typed_in_the_godown_are_kept_when_the_signal_goes_and_enter_send
 
     expect(page.get_by_text("It is Out, with 14 pieces.")).to_be_visible()
     assert yard.parts(booking) == {"Chafing dish": (12, 12), "Fountain": (2, 2)}
+
+
+def test_a_line_that_did_not_load_goes_down_to_0_with_the_button(godown_page, yard, trip_of):
+    page = godown_page
+    dish, tray = yard.item(20, name="Chafing dish"), yard.item(20, name="Tray")
+    booking = trip_of("Pearl Events", {dish: 8, tray: 2})
+    page.goto(reverse("godown:mark_out", args=[booking.pk]))
+    page.get_by_text("Some lines loaded differently").click()
+    trays = page.get_by_role("textbox", name="Loaded, Tray")
+    less = page.get_by_role("group", name="Loaded, Tray").get_by_role("button", name="One less")
+
+    for left in ("1", "0", "0"):
+        less.click()
+        expect(trays).to_have_value(left)
+    page.get_by_role("button", name="Mark Out with these counts").click()
+
+    expect(page.get_by_text("It is Out, with 8 pieces.")).to_be_visible()
+    assert yard.parts(booking) == {"Chafing dish": (8, 8), "Tray": (0, 0)}
 
 
 def test_the_office_books_after_a_late_load_got_a_new_time_back(
