@@ -14,8 +14,11 @@ from apps.bills.selectors import bill_paper, find_bill
 from apps.bills.tests.conftest import cash, upi
 from apps.bills.tests.factories import PaymentFactory
 from apps.bills.tests.test_payment_pages import words
+from apps.bookings.services import put_together
 from apps.bookings.tests.conftest import NOW, at
+from apps.bookings.tests.factories import VenueFactory
 from apps.core.tests.paper_reader import cells, foot, pages_of, words_in
+from apps.customers.tests.factories import CustomerFactory
 from apps.stock.services import edit_item
 from apps.users.models import Role
 from apps.users.selectors import letterhead_files
@@ -43,7 +46,7 @@ def details(till):
     return BusinessDetailsFactory(
         business=till.business,
         how_to_pay="UPI: sample@upi",
-        bill_note="Thank you.",
+        bill_note="Thank you. Please pay within 7 days.",
         made_at=at(1),
     )
 
@@ -98,7 +101,7 @@ def test_paper_14_it_says_who_what_every_line_the_payments_and_the_balance(
         "Rent 11,820.00 Extra charges 1,500.25 Missing and broken 12,800.00 Discount −100.00 "
         "Round-off −0.25 Final bill, ₹ 26,020.00 "
         "Paid 2 Dec 2026, UPI −5,000.00 Balance, ₹ 21,020.00 "
-        "UPI: sample@upi Thank you."
+        "UPI: sample@upi Thank you. Please pay within 7 days."
     )
 
 
@@ -145,13 +148,22 @@ def test_paper_7_the_file_says_what_it_is_its_number_and_whose_it_is(client, til
 
 def test_paper_3_and_bill_11_a_bill_stays_as_it_was_printed(client, till, booking, dish):
     signed_in(client, till)
+    home = VenueFactory(business=till.business, customer=till.customer, name="Rose House")
+    booking = till.back({dish: 4}, venue=home)
     bill, _now = till.bill(booking)
     address = reverse("bills:final_bill", args=[booking.pk])
     before = paper_in(client.get(address).text)
+    assert "Rose House, Sample Town" in before
 
     BusinessDetailsFactory(business=till.business, name="New Name", made_at=at(13))
     edit_item(till.business, dish.pk, till.person, changes={"name": "Steel dish"})
+    # Typed twice, so all of it goes to the right one, whose own home has the name in capitals.
+    right = CustomerFactory(business=till.business, name="Another Name")
+    VenueFactory(business=till.business, customer=right, name="ROSE HOUSE")
+    put_together(till.business, till.customer.pk, right.pk, till.person, now=NOW)
 
+    now = till.saved(booking)
+    assert (now.customer.name, now.venue.name) == ("Another Name", "ROSE HOUSE")
     assert paper_in(client.get(address).text) == before
     assert find_bill(*till.place, bill.pk).number == bill.number
 
@@ -174,8 +186,22 @@ def test_paper_14_what_was_paid_above_the_bill_is_said_and_nobody_is_asked_to_pa
 
     assert "Paid 12 Dec 2026, Cash −30,000.00 Given back 12 Dec 2026, UPI 1,000.00" in said
     assert "To give back, ₹ 7,879.75" in said
-    assert "sample@upi" not in said
-    assert "Thank you." in said
+    for ask in ("sample@upi", "pay within"):
+        assert ask not in said
+
+
+def test_paper_14_a_bill_that_is_paid_asks_for_nothing(client, till, booking):
+    signed_in(client, till)
+    bill, _now = till.bill(booking)
+    address = reverse("bills:final_bill", args=[booking.pk])
+    assert "pay within" in paper_in(client.get(address).text)
+    till.pay(booking, cash(till.total(bill) - 5000))
+
+    said = words(paper_in(client.get(address).text))
+
+    assert "Balance, ₹ 0.00" in said
+    for ask in ("sample@upi", "pay within"):
+        assert ask not in said
 
 
 def test_paper_15_a_cancelled_one_says_so_across_its_top_and_asks_for_no_money(till, booking):
@@ -185,7 +211,7 @@ def test_paper_15_a_cancelled_one_says_so_across_its_top_and_asks_for_no_money(t
     said = "".join(words_in(page._page_box) for page in printed(till, bill))
     assert said.startswith("Cancelled")
     assert "26,120.25" in said
-    for word in ("Balance", "Paid", "sample@upi"):
+    for word in ("Balance", "Paid", "sample@upi", "pay within"):
         assert word not in said
 
 

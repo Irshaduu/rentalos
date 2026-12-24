@@ -326,7 +326,8 @@ class BillPaper:
     (BILL-11). What was paid since, and the balance, are those of now."""
 
     bill: FinalBill
-    sums: Sums
+    #: What it adds up to, and what was paid. Nothing was paid on a bill that was cancelled.
+    so_far: MoneySoFar
     #: The business as it was when the bill was made (PAPER-3).
     details: BusinessDetails
     #: The payments that count, by the day they were paid. None on a cancelled bill: they are the
@@ -334,18 +335,13 @@ class BillPaper:
     payments: list
 
     @property
-    def balance(self):
-        return self.sums.total - sum((payment.paid for payment in self.payments), Decimal(0))
+    def sums(self):
+        return self.so_far.sums
 
     @property
     def is_due(self):
         """Whether something is still to pay. Nothing is on a bill that was cancelled."""
-        return self.bill.cancelled_at is None and self.balance > 0
-
-    @property
-    def to_give_back(self):
-        """What was paid above the bill (BILL-21)."""
-        return max(-self.balance, Decimal(0))
+        return self.bill.cancelled_at is None and self.so_far.to_pay > 0
 
     @property
     def categories(self):
@@ -367,12 +363,12 @@ class BillPaper:
 
 
 def bill_paper(business, branch, bill):
-    is_cancelled = bill.cancelled_at is not None
+    payments = [] if bill.cancelled_at else payments_of(business, branch, bill.booking)
     return BillPaper(
         bill=bill,
-        sums=sums_of_bill(business, branch, bill),
+        so_far=MoneySoFar(sums_of_bill(business, branch, bill), paid_by(payments), is_billed=True),
         details=details_of(business, at=bill.made_at),
-        payments=[] if is_cancelled else payments_of(business, branch, bill.booking),
+        payments=payments,
     )
 
 
