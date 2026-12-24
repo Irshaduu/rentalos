@@ -30,9 +30,10 @@ from test_permissions import (
 )
 from test_query_counts import FEW, WITH_ROWS
 
-from apps.bills.models import Charge
+from apps.bills.models import Charge, Kind
 from apps.bills.services import save_charges
 from apps.bills.tests.conftest import Desk, Till, cash, cheque, upi
+from apps.bills.tests.factories import PaymentFactory
 from apps.bookings.models import Status
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import Office
@@ -899,6 +900,45 @@ def test_the_final_bill_in_every_state(page, sign_in, owner, business, measured,
     page.goto(reverse("bookings:bookings") + "?show=billed")
     expect(page.get_by_text("Paid", exact=True)).to_be_visible()
     measured("the bookings that are billed")
+
+    none_of(measured.problems)
+
+
+def test_the_overview_in_every_state(page, sign_in, owner, business, measured):
+    """What the Overview shows only with much to say: every kind of work with more than four rows,
+    long names, big amounts, a month where more was given back than received. And with nothing."""
+    sign_in(page.context, owner.user)
+    BusinessDetailsFactory(business=business)
+    overview = reverse("home:overview")
+    page.goto(overview)
+    expect(page.get_by_text("Nothing needs you today.")).to_be_visible()
+    measured("the Overview with nothing in it")
+
+    address, add_row = WITH_ROWS["home:overview"](owner)
+    for _ in range(6):
+        add_row()
+    office = Yard(branch=owner.branch)
+    long = "Conventioncentretown" * 4
+    today = timezone.localdate()
+    customer = CustomerFactory(business=business, name=long)
+    dish = office.item(1000, name=long, rent=Decimal("98765.50"))
+    office.booked({dish: 900}, first_day=today, customer=customer, now=timezone.now())
+    office.lose(dish, 900)
+    PaymentFactory(
+        branch=owner.branch,
+        booking__customer=customer,
+        kind=Kind.GIVEN_BACK,
+        amount=Decimal("87654321.50"),
+    )
+    page.goto(address)
+    for fold in page.locator(".needs-more summary").all():
+        fold.click()
+    expect(page.locator(".needs-more[open]")).to_have_count(5)
+    expect(page.get_by_text("−₹8,76,")).to_be_visible()
+    measured("the Overview with much to say")
+    page.goto(f"{address}?month={today + timedelta(days=62):%Y-%m}")
+    expect(page.get_by_role("link", name="This month")).to_be_visible()
+    measured("the Overview at another month")
 
     none_of(measured.problems)
 
