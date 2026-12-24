@@ -617,6 +617,8 @@ def test_bill_26_what_was_kept_is_corrected_on_the_page(client, signed_in, till,
     missing = client.post(address, {"note": ""}, headers=IN_A_BOX)
     response = client.post(address, {"why": "decided", "note": "They asked"})
     again = client.post(address, {"why": "decided", "note": "They asked"})
+    # Another tap with something else in the box, by the same form or by somebody else's.
+    changed = client.post(address, {"why": "amount", "note": "They asked"})
     late = client.post(correct_address(row), {"why": "decided", "note": ""})
 
     said = words(html)
@@ -628,7 +630,8 @@ def test_bill_26_what_was_kept_is_corrected_on_the_page(client, signed_in, till,
     for answer in (response, again):
         assert answer.url == page_of(cancelled)
         assert notices(answer)[-1] == "Corrected. It counts no more, and is kept with why."
-    assert notices(late)[-1].startswith("Nothing was saved. ")
+    for answer in (changed, late):
+        assert notices(answer)[-1].startswith("Nothing was saved. ")
     marked = till.payments(cancelled)[-1]
     assert (marked.corrected_by, marked.corrected_note) == (person, "They asked")
     assert [one.amount for one in money_to_give_back(*till.place)] == [5000]
