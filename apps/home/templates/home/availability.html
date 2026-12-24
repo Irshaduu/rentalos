@@ -7,9 +7,11 @@ short on it in red, then the cards of Stock, with where the pieces are in straig
 booked, less out, gives available. Colour, with its word, only when few or none are left (AVAIL-10). A
 tap opens the item's box on that day.
 
-The search as it is typed changes the list, and by hx-swap-oob the four parts beside it: what is short,
-the chips, the line that says how many are shown, and the calendar, whose days keep the search. The same
-answer comes when an item's box has saved something, as in Stock (stock.html).
+The search as it is typed changes the list, and by hx-swap-oob every part beside it: the calendar, whose
+days keep the search, what is short, the chips, and the line that says how many are shown. The line of
+the day and #day-kept come too: a page left open past midnight moves on to the new day, and all of it
+must say the same one. The same answer comes when an item's box has saved something, as in Stock
+(stock.html).
 
 The day and the month go with each search: their boxes stand in #day-kept, which htmx reads, and belong
 to the search's form, which sends them with no script.
@@ -28,11 +30,15 @@ to the search's form, which sends them with no script.
 {% endblock %}
 
 {% block content %}
+{% partialdef day_line %}<h2 class="day-heading">{% if listed.day == today %}{% translate "Today" %}, {% endif %}{% if listed.day.year == today.year %}{{ listed.day|date:"D j M" }}{% else %}{{ listed.day|date:"D j M Y" }}{% endif %}</h2>{% if perms.bookings.save_estimate %}<a class="btn" href="{% url 'bookings:new_estimate' new_key %}?day={{ listed.day|date:'Y-m-d' }}">{% icon "plus" %}{% translate "Estimate for this day" %}</a>{% endif %}{% endpartialdef %}
+{% partialdef kept_day %}<input type="hidden" name="day" value="{{ listed.day|date:'Y-m-d' }}" form="find"><input type="hidden" name="month" value="{{ calendar.month|date:'Y-m' }}" form="find">{% endpartialdef %}
 {% partialdef short %}{% if listed.short %}<div class="notice notice--danger">{% icon "triangle-alert" %}<div class="notice__text problem"><p><b>{% translate "Bookings hold more than you own on this day:" %}</b></p><ul class="piece-list" role="list">{% for row in listed.short %}<li><b>{{ row.standing.short|floatformat:"0g" }}</b><span>{{ row.item.name }}</span></li>{% endfor %}</ul><p>{% translate "Borrow pieces, or lower a booking." %}</p></div></div>{% endif %}{% endpartialdef %}
 {% partialdef chips %}{% translate "Category" as label %}{% include "components/chips.html" %}{% endpartialdef %}
 {% partialdef found %}{% if listed.search or listed.picked %}{% if listed.shown_count %}{% blocktranslate count total=listed.item_count with n=listed.shown_count %}Showing {{ n }} of {{ total }} item.{% plural %}Showing {{ n }} of {{ total }} items.{% endblocktranslate %}{% else %}<span class="sr-only">{% translate "Nothing matched" %}</span>{% endif %}{% endif %}{% endpartialdef %}
 {% partialdef list_answer %}{% partial day_list %}
 <div id="day-calendar" hx-swap-oob="innerMorph">{% include "home/_calendar.html" %}</div>
+<div id="day-line" hx-swap-oob="innerMorph">{% partial day_line %}</div>
+<div id="day-kept" hx-swap-oob="innerHTML">{% partial kept_day %}</div>
 <div id="day-short" hx-swap-oob="innerHTML">{% partial short %}</div>
 <div id="day-chips" hx-swap-oob="innerHTML">{% partial chips %}</div>
 <p id="day-found" hx-swap-oob="innerHTML">{% partial found %}</p>{% endpartialdef %}
@@ -40,15 +46,12 @@ to the search's form, which sends them with no script.
 {% url "home:availability" as address %}
 <h1 class="sr-only">{% translate "Availability" %}</h1>
 <div id="day-calendar">{% include "home/_calendar.html" %}</div>
-<div class="day-line">
-  <h2 class="day-heading">{% if listed.day == today %}{% translate "Today" %}, {% endif %}{% if listed.day.year == today.year %}{{ listed.day|date:"D j M" }}{% else %}{{ listed.day|date:"D j M Y" }}{% endif %}</h2>
-  {% if perms.bookings.save_estimate %}<a class="btn" href="{% url 'bookings:new_estimate' new_key %}?day={{ listed.day|date:'Y-m-d' }}">{% icon "plus" %}{% translate "Estimate for this day" %}</a>{% endif %}
-</div>
+<div class="day-line" id="day-line">{% partial day_line %}</div>
 <div class="day-short" id="day-short">{% partial short %}</div>
 {% if listed.item_count %}
   <div class="stock-tools">
     {% translate "Find an item" as find %}{% include "components/search.html" with label=find asked=listed.search kept_name="category" kept=picked part="day-list" along="#day-kept" %}
-    <div id="day-kept" hidden><input type="hidden" name="day" value="{{ listed.day|date:'Y-m-d' }}" form="find"><input type="hidden" name="month" value="{{ calendar.month|date:'Y-m' }}" form="find"></div>
+    <div id="day-kept" hidden>{% partial kept_day %}</div>
     <div class="stock-chips" id="day-chips">{% partial chips %}</div>
     <p class="stock-found num" id="day-found" role="status">{% partial found %}</p>
   </div>
