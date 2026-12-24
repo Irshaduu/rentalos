@@ -33,6 +33,7 @@ from apps.bills.models import (
 )
 from apps.bookings.models import Booking, Status
 from apps.bookings.selectors import RentAndCost, borrowed_of, lines_of, rent_and_cost
+from apps.core.money import HIGHEST_AMOUNT
 from apps.core.text import named_file
 from apps.godown.selectors import Gone, gone_of
 from apps.stock.selectors import more_than_owned
@@ -178,13 +179,16 @@ class Draft:
     not_counted: dict
     #: The last final bill of this booking. When there is one it was cancelled.
     before: FinalBill | None
+    #: The extra charges as they are saved now. The lines have what this person typed over them.
+    saved: dict
 
     @property
     def mark(self):
         """Says what this bill holds, line by line, with its total. A page keeps it, and a save
         that comes with another one knows that something moved since the person saw the total
         (BILL-8). So does a page that was opened before another final bill was made and
-        cancelled."""
+        cancelled. The charges that are saved are in it too: one of them can move under the one
+        that was typed over it, and then no line and no total says so."""
         held = [
             [
                 [line.kind, line.name, line.pieces, str(line.price), str(line.amount)]
@@ -194,6 +198,7 @@ class Draft:
             str(self.sums.round_off),
             str(self.sums.total),
             str(self.before and self.before.pk),
+            [[charge.value, str(amount)] for charge, amount in sorted(self.saved.items())],
         ]
         return hashlib.sha256(json.dumps(held).encode()).hexdigest()
 
@@ -217,6 +222,9 @@ class Draft:
             % {"item": item.name, "pieces": floatformat(pieces, "0g")}
             for item, pieces in self.not_counted.items()
         ]
+        if names := [line.name for line in self.sums.lines if line.amount > HIGHEST_AMOUNT]:
+            too_high = _("The amount is too high for a bill: %(names)s. Check the price of one.")
+            said.append(too_high % {"names": ", ".join(dict.fromkeys(names))})
         return said
 
     @property
@@ -254,8 +262,8 @@ def draft_of(
     when the save has locked it already (lock_gone())."""
     if gone is None:
         gone = gone_of(business, branch, booking, with_prices=True)
-    charges = saved_charges(business, branch, booking) | (charges or {})
-    lines = draft_lines(business, branch, booking, charges, gone.rows)
+    saved = saved_charges(business, branch, booking)
+    lines = draft_lines(business, branch, booking, saved | (charges or {}), gone.rows)
     round_off = round_off_of(Sums(lines, discount).before_round_off, round_to)
     return Draft(
         booking=booking,
@@ -264,6 +272,7 @@ def draft_of(
         gone=gone,
         not_counted=more_than_owned(business, branch, gone.taken),
         before=last_cancelled(business, branch, booking),
+        saved=saved,
     )
 
 

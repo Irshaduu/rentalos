@@ -302,7 +302,7 @@ def test_bill_7_and_8_the_answer_yes_makes_what_was_shown(
 ):
     person = signed_in()
     question = asked(client, booking, transport="1500", discount="7", round_to="down").text
-    address = re.search(r'action="([^"]+)"', question)[1]
+    address = re.search(r'action="([^"]+/make/)"', question)[1]
     sent = boxes_of(question, "make-bill")
 
     answer = client.post(address, sent, headers=headers)
@@ -322,7 +322,7 @@ def test_bill_8_when_something_moved_the_question_comes_back_with_the_new_total(
 ):
     signed_in()
     question = asked(client, booking).text
-    address = re.search(r'action="([^"]+)"', question)[1]
+    address = re.search(r'action="([^"]+/make/)"', question)[1]
     till.came_back(booking, "Chafing dish", whole=1)
 
     answer = client.post(address, boxes_of(question, "make-bill"), headers=IN_A_BOX)
@@ -335,6 +335,76 @@ def test_bill_8_when_something_moved_the_question_comes_back_with_the_new_total(
     again = client.post(address, boxes_of(answer.text, "make-bill"), headers=IN_A_BOX)
     assert again.status_code == 204
     assert till.total(till.the_bill(booking)) == 13200
+
+
+def test_bill_8_a_charge_saved_by_another_person_under_the_typed_one_is_named_and_asked_again(
+    client, signed_in, till, booking
+):
+    """The total stays the same, so only the words say that 2,000 is about to be lost."""
+    signed_in()
+    question = asked(client, booking, transport="1500", washing="400").text
+    assert "was saved meanwhile" not in question
+    address = re.search(r'action="([^"]+/make/)"', question)[1]
+    till.charge(booking, transport=2000)
+
+    answer = client.post(address, boxes_of(question, "make-bill"), headers=IN_A_BOX)
+
+    assert answer.status_code == 422
+    said = words(answer.text)
+    assert "Transport: ₹2,000 was saved meanwhile. This bill has ₹1,500 in its place." in said
+    assert said.count("was saved meanwhile") == 1
+    assert "Final bill ₹18,300" in said
+    assert till.bills(booking) == []
+    assert saved_charges(*till.place, booking) == {Charge.TRANSPORT: 2000}
+    # Seen and said yes to, it is made.
+    client.post(address, boxes_of(answer.text, "make-bill"), headers=IN_A_BOX)
+    assert till.total(till.the_bill(booking)) == 18300
+    assert saved_charges(*till.place, booking)[Charge.TRANSPORT] == 1500
+
+
+def test_bill_8_the_first_question_names_it_too_when_it_was_saved_before_that(
+    client, signed_in, till, booking
+):
+    signed_in()
+    page = typed_on(client, booking, transport="1500", do="make")
+    till.charge(booking, transport=2000)
+
+    said = words(client.post(bill_page(booking), page, headers=IN_A_BOX).text)
+
+    assert "Transport: ₹2,000 was saved meanwhile." in said
+
+
+def test_with_no_script_close_takes_what_was_typed_back_to_the_page(
+    client, signed_in, till, booking
+):
+    signed_in()
+    question = asked(client, booking, {}, transport="1500", discount="5").text
+    assert 'form="back-to-the-bill" aria-label="Close"' in question
+
+    back = client.post(bill_page(booking), boxes_of(question, "back-to-the-bill"))
+
+    boxes = boxes_of(back.text, "final-bill")
+    assert (boxes["transport"], boxes["initial-transport"], boxes["discount"]) == ("1500", "", "5")
+    assert saved_charges(*till.place, booking) == {}
+    # Over the page the same Close only closes the box.
+    over = asked(client, booking, transport="1500").text
+    assert "data-box-close" in over
+    assert "back-to-the-bill" not in over
+
+
+def test_bill_9_an_amount_no_bill_can_hold_is_said_and_never_a_broken_page(client, signed_in, till):
+    signed_in()
+    gold = till.item(5000, name="Gold dish", rent=Decimal("9999999.99"))
+    booking = till.back({gold: 5000})
+
+    answer = asked(client, booking)
+
+    assert answer.status_code == 422
+    assert "The amount is too high for a bill: Gold dish. Check the price of one." in words(
+        answer.text
+    )
+    client.post(make_address(booking), {**typed_on(client, booking), "seen": ""})
+    assert till.bills(booking) == []
 
 
 def test_an_old_question_after_another_person_made_the_bill_leads_to_it(
@@ -360,7 +430,7 @@ def test_a_question_brought_back_after_its_bill_was_cancelled_makes_nothing(
 ):
     signed_in()
     question = asked(client, booking).text
-    address = re.search(r'action="([^"]+)"', question)[1]
+    address = re.search(r'action="([^"]+/make/)"', question)[1]
     client.post(address, boxes_of(question, "make-bill"))
     till.cancel_bill(till.the_bill(booking))
 

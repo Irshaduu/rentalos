@@ -35,11 +35,15 @@ Why nothing about money is ever changed in place: ADR-0024. Who may do what:
   anything moved since the person saw that total, nothing is saved and the
   new total shows. That is so too when the lines moved and the total is the
   same by chance, and on a page from before another bill was made and cancelled.
+  It is so too when somebody else saved another amount for a charge that this
+  person typed. The total does not show that, so the page names the charge, with
+  both amounts.
 - **BILL-9** It cannot be made while a missing or broken piece has no price.
   The page names the item. An empty price is never read as 0. Nor can it be
   made while it would take more pieces of an item out of the stock than are
   counted: the page names the item, and the missing pieces are first added as
-  found in a count.
+  found in a count. A line whose amount is too high to be saved stops it too, and
+  is named.
 - **BILL-10** Making it charges every missing and broken piece still open:
   each becomes Charged, and leaves the stock with a count change.
 - **BILL-11** The bill keeps its own copy of every line, name and price, and of

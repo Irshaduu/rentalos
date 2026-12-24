@@ -169,6 +169,7 @@ def _question(request, found, form, draft, new_key, status=200):
         "booking": found,
         "draft": draft,
         "so_far": selectors.MoneySoFar(draft.sums, _paid(request, found), is_billed=False),
+        "moved": form.moved_under(draft.saved),
         "new_key": new_key,
     }
     return render_box(request, "bills/make_box.html", context, status)
