@@ -326,10 +326,11 @@ def test_avail_17_and_19_a_random_trip_is_short_like_a_slow_count_of_every_minut
 
         assert look.short == slow_short(booking, needed, others), (seed, booking.number)
         assert look.short_anyway == slow_short(booking, needed, in_time), (seed, booking.number)
-        waited_for = sum(load.pieces for load in look.late)
-        assert look.due_today + waited_for + look.short_anyway == look.short
-        assert all(0 < load.pieces <= load.hold.pieces for load in look.late)
+        to_come = [*look.due_today, *look.late]
+        assert sum(load.pieces for load in to_come) + look.short_anyway == look.short
+        assert all(0 < load.pieces <= load.hold.pieces for load in to_come)
         assert all(load.hold.days_late for load in look.late)
+        assert all(load.hold.was_due_earlier_today for load in look.due_today)
 
 
 def test_avail_5_the_last_time_it_left_counts_when_a_wrong_mark_was_undone(office):

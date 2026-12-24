@@ -82,8 +82,9 @@ ADR-0021. Look: `docs/DESIGN.md`, Availability.
 - **AVAIL-19** A shortage says where its pieces are. The ones a late load
   holds show in red as waited for, with that load and how many days late it
   is. The ones held by a load that was due back earlier today, and is not
-  counted yet, show as a plain hand-over. The rest is short even when
-  everything comes back, and shows in red with how many.
+  counted yet, show as a plain hand-over, with that load, and only once: with
+  the number that is short. The rest is short even when everything comes back,
+  and shows in red with how many.
 - **AVAIL-20** Once the first booking is counted, the hand-over is gone:
   its pieces are simply in the godown.
 

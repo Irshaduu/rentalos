@@ -223,7 +223,8 @@ def due_today(pieces, back_at):
 
 
 def parts(look):
-    return look.due_today, sum(load.pieces for load in look.late), look.short_anyway
+    due_today, late = (sum(load.pieces for load in some) for some in (look.due_today, look.late))
+    return due_today, late, look.short_anyway
 
 
 def test_avail_17_a_trip_with_enough_pieces_is_not_short():
@@ -286,6 +287,21 @@ def test_avail_19_a_load_due_back_earlier_today_is_a_plain_hand_over():
     assert (waits.short, parts(waits)) == (4, (4, 0, 0))
 
 
+def test_avail_19_only_the_loads_of_today_that_are_needed_are_named_the_first_one_first():
+    first, second = due_today(3, back_at=at(12, 8)), due_today(5, back_at=at(12, 9))
+
+    assert [(load.hold, load.pieces) for load in look([second, first]).due_today] == [
+        (first, 3),
+        (second, 1),
+    ]
+
+
+def test_avail_19_the_own_load_of_today_is_not_waited_for():
+    own = hold(6, at(10), at(13), HoldKind.OUT, booking=OURS, back_at=at(12, 9))
+
+    assert look([own, hold(8, at(12), at(20))]).due_today == ()
+
+
 def test_avail_19_a_load_due_today_is_counted_before_a_late_one():
     # With today's load back, only one piece of the late one is still needed.
     waits = look([due_today(5, back_at=at(12, 9)), late_hold(5, at(9, 11))])
@@ -320,6 +336,8 @@ def test_avail_17_only_the_pieces_that_have_not_left_can_be_short():
     assert look(holds, needed=8).short == 5
     assert look(holds, needed=8, already_out=6).short == 2
     assert look(holds, needed=8, already_out=8).short == 0
+    # Counted, so it needs nothing any more.
+    assert look(holds, needed=0, already_out=8).short == 0
 
 
 def test_an_empty_stretch_answers_for_its_one_moment():

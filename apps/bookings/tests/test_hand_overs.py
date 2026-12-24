@@ -183,22 +183,43 @@ def test_avail_19_a_late_load_shows_as_waited_for_and_never_as_a_hand_over(offic
     (line,) = office.look(waits).short
 
     assert office.look(waits).waits_for == []
-    assert (line.look.short, line.look.due_today, line.look.short_anyway) == (4, 0, 0)
+    assert (line.look.short, line.look.due_today, line.look.short_anyway) == (4, (), 0)
     ((load),) = line.look.late
     assert (load.hold.number, load.pieces, load.hold.days_late) == (late.number, 4, 2)
 
 
 @pytest.mark.django_db
-def test_avail_19_a_load_due_back_earlier_today_shows_in_both_places_with_one_number(office):
+def test_avail_19_a_load_due_back_earlier_today_is_named_once_with_what_is_short(office):
+    """The order of the loads gives other numbers than the shortage when two of them leave today,
+    so a booking says only the one of its shortage."""
+    dish, tray = office.item(10, name="Dish"), office.item(10, name="Tray")
+    due = office.out({dish: 8, tray: 4}, at(10, 14), at(12, 9))
+    first = office.trip({dish: 4, tray: 5}, at(12, 15), at(15, 11), now=at(11, 9))
+    second = office.trip({dish: 2, tray: 4}, at(12, 18), at(15, 11), now=at(11, 9))
+
+    def said(booking):
+        look = office.look(booking)
+        assert look.waits_for == []
+        return {
+            one.line.item.name: [(load.hold.number, load.pieces) for load in one.look.due_today]
+            for one in look.short
+        }
+
+    assert said(first) == {"Dish": [(due.number, 4)], "Tray": [(due.number, 3)]}
+    assert said(second) == {"Dish": [(due.number, 2)], "Tray": [(due.number, 3)]}
+    assert all(one.look.short_anyway == 0 for one in office.look(first).short)
+
+
+@pytest.mark.django_db
+def test_avail_19_a_load_due_back_earlier_today_is_a_hand_over_for_a_load_of_tomorrow(office):
     dish = office.item(10)
     due = office.out({dish: 8}, at(10, 14), at(12, 9))
-    waits = office.trip({dish: 6}, at(12, 14), at(15, 11), now=at(11, 9))
+    tomorrow = office.trip({dish: 6}, at(13, 14), at(15, 11), now=at(11, 9))
 
-    look = office.look(waits)
+    look = office.look(tomorrow)
 
-    assert names(look.waits_for, "given_by") == [(due.number, 4)]
-    assert (look.short[0].look.due_today, look.short[0].look.short_anyway) == (4, 0)
-    assert look.short[0].look.late == ()
+    # Nothing is short until midnight has passed, and it waits for that load all the same.
+    assert (names(look.waits_for, "given_by"), look.short) == ([(due.number, 4)], [])
 
 
 @pytest.mark.django_db
