@@ -20,8 +20,10 @@ from apps.bills.forms import CorrectForm, PaymentForm
 from apps.bills.models import Way
 from apps.bills.permissions import PERMISSIONS
 from apps.bills.tests.conftest import cash, cheque, upi
+from apps.bookings.selectors import waiting_load
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.core.tests.page_reader import boxes_of
+from apps.godown.services import mark_out
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
 
@@ -547,3 +549,19 @@ def test_book_21_with_nothing_paid_a_cancel_says_nothing_about_money(
 
     assert "paid" not in box
     assert notices(response) == ["Cancelled. It is kept, with why."]
+
+
+def test_paper_11_and_12_no_payment_is_on_a_paper_of_the_godown(client, signed_in, desk, booking):
+    """The other amounts are marked in apps/godown/tests/test_loading_sheet.py, which may not know
+    about payments (docs/ARCHITECTURE.md, Layers)."""
+    desk.pay(booking, cash("7177.71", reference="Marked reference"))
+    signed_in(Role.OWNER)
+    papers = [client.get(reverse("godown:loading_sheet", args=[booking.pk])).text]
+    load = waiting_load(*desk.place, booking)
+    mark_out(*desk.place, booking.pk, desk.person, mark=load.mark, now=NOW)
+    papers.append(client.get(reverse("godown:delivery_list", args=[booking.pk])).text)
+
+    for html in papers:
+        paper = html[html.index('<article class="paper"') : html.index("</article>")]
+        assert str(booking.number) in paper
+        assert not re.search(r"7,?177|Marked reference|\b(paid|payment|balance)\b", paper, re.I)
