@@ -72,6 +72,12 @@ def test_borrow_1_it_can_be_added_changed_and_taken_off_later(office, booking, k
 
     office.change(booking, borrowed={key: Edit({"pieces": 2}, {"pieces": 3}), new: Edit({}, arch)})
     assert borrowed(office, booking) == [FOUNTAIN | {"pieces": 3}, arch]
+    # Both are kept, the new one too (BOOK-17).
+    changes = booking_changes(*office.place, booking, with_money=False)
+    assert [(one.borrowed.name, one.what, one.was(), one.is_now()) for one in changes] == [
+        ("Fountain", What.PIECES, 2, 3),
+        ("Arch", What.PIECES, 0, 2),
+    ]
 
     # Sent again, it changes nothing more.
     _booking, any_change = office.change(booking, borrowed={new: Edit({}, arch)})
@@ -79,6 +85,20 @@ def test_borrow_1_it_can_be_added_changed_and_taken_off_later(office, booking, k
     # Taken off, it stays with 0 pieces and shows nowhere (BOOK-18).
     office.change(booking, borrowed={new: Edit({"pieces": 2}, {"pieces": 0})})
     assert borrowed(office, booking) == [FOUNTAIN | {"pieces": 3}]
+
+
+@pytest.mark.parametrize(
+    ("box", "empty"), [("name", " "), ("lender", ""), ("rent", Decimal("0")), ("rent", None)]
+)
+def test_borrow_1_a_saved_one_never_loses_its_name_whose_it_is_or_its_rent(
+    office, booking, key, box, empty
+):
+    with pytest.raises(ValidationError) as refused:
+        office.change(booking, borrowed={key: Edit({box: FOUNTAIN[box]}, {box: empty})})
+
+    assert list(refused.value.message_dict) == [box]
+    assert borrowed(office, booking) == [FOUNTAIN]
+    assert booking_changes(*office.place, booking, with_money=True) == []
 
 
 def test_book_18_a_borrowed_line_with_no_pieces_is_never_added(office, booking):
@@ -167,3 +187,30 @@ def test_book_16_two_people_on_one_borrowed_item(office, booking, key):
         office.change(booking, borrowed={key: Edit({"pieces": 2}, {"pieces": 4})})
     assert refused.value.messages == ["Fountain: somebody else changed it meanwhile. It is 3 now."]
     assert borrowed(office, booking) == [FOUNTAIN | {"pieces": 3, "cost": 500}]
+
+
+@pytest.mark.parametrize(
+    ("first", "said"),
+    [
+        ({"rent": Decimal("1950.50")}, "Rent: ₹1,950.50 now."),
+        ({"rent": Decimal("950.00")}, "Rent: ₹950 now."),
+        ({"cost": None}, "Cost to us: empty now."),
+        ({"lender": "Sample Group"}, "Whose it is: Sample Group now."),
+        ({"pieces": 3, "rent": Decimal("950.00")}, "It is 3 now. Rent: ₹950 now."),
+    ],
+)
+def test_book_16_it_says_what_the_box_that_changed_holds_now(office, booking, key, first, said):
+    def edit(boxes):
+        return {key: Edit({box: FOUNTAIN[box] for box in boxes}, boxes)}
+
+    office.change(booking, borrowed=edit(first))
+
+    typed = {"pieces": 9, "rent": Decimal(1000), "cost": Decimal(1), "lender": "Other Group"}
+    both = {box: typed[box] for box in first}
+    with pytest.raises(ChangedMeanwhile) as refused:
+        # Nobody else touched the name, so it is not in the words.
+        office.change(booking, borrowed=edit(both | {"name": "Big fountain"}))
+
+    assert refused.value.messages == [f"Fountain: somebody else changed it meanwhile. {said}"]
+    assert [one.pk for one in refused.value.there] == [key]
+    assert borrowed(office, booking) == [FOUNTAIN | first]
