@@ -1,0 +1,21 @@
+{% extends "box_page.html" %}
+{% load i18n static %}
+{% comment %}
+Add a payment to a booking (BILL-14). `opened_on` says which day the page called today, so one left open
+past midnight asks again (BILL-16).
+{% endcomment %}
+{% block title %}{% translate "Add payment" %}{% endblock %}
+{% block page_name %}{% translate "Add payment" %}{% endblock %}
+{% block page_js %}<script src="{% static 'js/fill.js' %}" type="module"></script>{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% translate "Add payment" as title %}{% url "bookings:booking" booking.pk as back %}
+{% include "components/box_head.html" with under=booking.customer.name %}
+{% url "bills:add_payment" booking.pk new_key as address %}
+<form class="stack" id="payment" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+  {% csrf_token %}
+  <input type="hidden" name="opened_on" value="{{ today|date:'Y-m-d' }}">
+  {% include "components/form_problem.html" %}
+  {% include "bills/_payment_boxes.html" with whole=so_far.to_pay %}
+  <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Save payment" %}</button>
+</form>
+{% endpartialdef %}{% endblock %}

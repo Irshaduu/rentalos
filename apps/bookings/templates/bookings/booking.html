@@ -3,14 +3,16 @@
 {% comment %}
 One estimate or booking, in one column, top to bottom: who and when; a problem first, in red; where
 it is, with the one next step of this role at its place; the cards of the apps above (cards.py); the
-event; its hand-overs; the pieces; the money; and what was changed, behind one tap. A role that sees
-no money gets none of it, also not in the words, so not why one was cancelled either (ROLE-18).
+event; its hand-overs; the pieces; the money, a card of the bills; and what was changed, behind one
+tap. A role that sees no money gets none of it, also not in the words, so not why one was cancelled
+either (ROLE-18).
 {% endcomment %}
 {% block title %}{{ booking.customer.name }}{% endblock %}
 {% block page_name %}{% if booking.status == "estimate" %}{% translate "Estimate" %}{% else %}{% translate "Booking" %}{% endif %} {{ booking.number }}{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'bookings/bookings.css' %}">{% endblock %}
 {% block page_js %}<script src="{% static 'js/share.js' %}" type="module"></script>
   <script src="{% static 'js/stepper.js' %}" type="module"></script>
+  <script src="{% static 'js/fill.js' %}" type="module"></script>
   <script src="{% static 'bookings/call_day.js' %}" type="module"></script>{% endblock %}
 
 {% block content %}
@@ -58,7 +60,7 @@ no money gets none of it, also not in the words, so not why one was cancelled ei
     </section>
   {% endif %}
 
-  {% for card in cards %}{% if not card.at_the_step %}{% include card.template with card=card.shows %}{% endif %}{% endfor %}
+  {% for card in cards %}{% if not card.at_the_step and not card.after_the_pieces %}{% include card.template with card=card.shows %}{% endif %}{% endfor %}
 
   <section class="card" aria-labelledby="event-title">
     <div class="card__head"><h2 class="card__title" id="event-title">{% translate "Event" %}</h2></div>
@@ -115,19 +117,7 @@ no money gets none of it, also not in the words, so not why one was cancelled ei
     </div>
   </section>
 
-  {% if shown.money %}
-    <section class="card" aria-labelledby="money-title">
-      <div class="card__head"><h2 class="card__title" id="money-title">{% translate "Money" %}</h2></div>
-      <dl class="sums">
-        <div class="sums__one sums__one--total"><dt>{% translate "Rent" %}</dt><dd>&#8377;{{ shown.money.rent|floatformat:"-2g" }}</dd></div>
-        {% if shown.borrowed %}
-          <div class="sums__one"><dt>{% translate "Cost of what is borrowed" %}</dt><dd>&minus;&#8377;{{ shown.money.cost|floatformat:"-2g" }}</dd></div>
-          <div class="sums__one"><dt>{% translate "What is left" %}</dt><dd>{% if shown.money.left < 0 %}&minus;{% endif %}&#8377;{{ shown.money.left|floatformat:"-2g"|cut:"-" }}</dd></div>
-        {% endif %}
-      </dl>
-      {% if shown.money.cost_not_known %}<p class="field__hint sums__note">{% translate "Not known yet, and not in the cost:" %} {% for one in shown.money.cost_not_known %}{{ one.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
-    </section>
-  {% endif %}
+  {% for card in cards %}{% if card.after_the_pieces %}{% include card.template with card=card.shows %}{% endif %}{% endfor %}
 
   {% if shown.changes %}
     <section class="card" aria-labelledby="changes-title">

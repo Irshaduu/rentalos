@@ -13,6 +13,11 @@ the line above:
 
 A record with a branch that truly spans branches says # not for_branch: and why.
 
+A query on a payment also says which rows it reads (ADR-0024): .counted(), .corrected(), or both
+with a line that says why. A corrected payment in a sum would count twice.
+
+    # with corrected: the page shows the wrong ones too, marked.
+
 A form's link field queries by itself too, with no code of ours to read. So it starts
 empty, and the form fills it for its business: the check stands at the end.
 """
@@ -119,8 +124,9 @@ def problem_of(node, parents, no_business, business_wide):
     return None
 
 
-def says_why(node, word, parents, lines):
-    """Whether a comment gives the reason, on the statement's lines or the line above."""
+def says_why(node, reason, parents, lines):
+    """Whether a comment gives this kind of reason, like "not for_business", on the statement's
+    lines or the line above."""
     statement = node
     while not isinstance(statement, ast.stmt):
         statement = parents[statement]
@@ -129,8 +135,8 @@ def says_why(node, word, parents, lines):
     # The line above counts only as a comment of its own: the end of the last
     # statement is that statement's reason.
     above = [line for line in lines[max(first - 1, 0) : first] if line.lstrip().startswith("#")]
-    reason = re.compile(rf"# not for_{word}: \S")
-    return any(reason.search(line) for line in [*above, *own])
+    given = re.compile(rf"# {reason}: \S")
+    return any(given.search(line) for line in [*above, *own])
 
 
 def query_problems(source, no_business=frozenset(), business_wide=frozenset()):
@@ -142,7 +148,7 @@ def query_problems(source, no_business=frozenset(), business_wide=frozenset()):
     found = []
     for node in ast.walk(tree):
         problem = problem_of(node, parents, no_business, business_wide)
-        if problem is not None and not says_why(node, problem[0], parents, lines):
+        if problem and not says_why(node, f"not for_{problem[0]}", parents, lines):
             found.append((node.lineno, problem[1]))
     return sorted(found)
 
@@ -373,6 +379,91 @@ def test_a_line_that_says_why_passes(source):
 )
 def test_a_line_that_does_not_really_say_why_is_caught(source):
     assert planted_problems(source)
+
+
+# ---------------------------------------------------------------------------
+# Money: a query says which rows it reads.
+
+
+#: Each model that keeps its wrong rows, marked: the two ways to pick, and the words of a query
+#: that reads both.
+MARKED_ROWS = {"Payment": ({"counted", "corrected"}, "with corrected")}
+
+
+def chain_calls(node, parents):
+    """The methods that a Model.objects goes on to call, along its own chain."""
+    called = set()
+    attribute = parents.get(node)
+    while isinstance(attribute, ast.Attribute) and isinstance(parents.get(attribute), ast.Call):
+        called.add(attribute.attr)
+        attribute = parents.get(parents[attribute])
+    return called
+
+
+def which_rows_problems(source):
+    """The lines of the queries on such a model that do not say which rows they read."""
+    tree = ast.parse(source)
+    lines = source.splitlines()
+    parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    found = []
+    for node in ast.walk(tree):
+        match node:
+            case ast.Attribute(
+                attr="objects", value=ast.Name(id=model) | ast.Attribute(attr=model)
+            ):
+                pass
+            case _:
+                continue
+        if model not in MARKED_ROWS:
+            continue
+        picks, reads_both = MARKED_ROWS[model]
+        picked = chain_calls(node, parents) & (picks | {"none"})
+        if not picked and not says_why(node, reads_both, parents, lines):
+            found.append(node.lineno)
+    return sorted(found)
+
+
+def test_adr_0024_every_query_on_payments_says_which_rows_it_reads():
+    found = {
+        str(path): which_rows_problems(path.read_text(encoding="utf-8")) for path in scanned_files()
+    }
+
+    assert {name: lines for name, lines in found.items() if lines} == {}, (
+        "Choose counted() or corrected(), or say why on the line above (# with corrected: ...)."
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "Payment.objects.for_business(b).for_branch(br)",
+        "Payment.objects.for_business(b).for_branch(br).filter(a=1).first()",
+        "models.Payment.objects.for_business(b).for_branch(br)",
+        "get_object_or_404(Payment.objects.for_business(b).for_branch(br), pk=1)",
+        "payments = Payment.objects",
+        "# with corrected:\nPayment.objects.for_business(b)",
+        "# not for_branch: another reason\nPayment.objects.for_business(b)",
+        "# with corrected: a reason\nx = 1\nPayment.objects.for_business(b)",
+    ],
+)
+def test_a_query_on_payments_that_does_not_say_which_is_caught(source):
+    assert which_rows_problems(source)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "Payment.objects.for_business(b).for_branch(br).counted()",
+        "rows = (\n    Payment.objects.for_business(b)\n    .for_branch(br)\n    .corrected()\n)",
+        "Payment.objects.for_business(b).filter(a=1).counted().first()",
+        "# with corrected: a key names one payment\nPayment.objects.for_business(b)",
+        "Payment.objects.none()",
+        "Item.objects.for_business(b)",
+        "objects = PaymentQuerySet.as_manager()",
+    ],
+)
+def test_a_query_on_payments_that_says_which_passes(source):
+    assert which_rows_problems(source) == []
 
 
 # ---------------------------------------------------------------------------

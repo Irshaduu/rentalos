@@ -541,7 +541,7 @@ def booking_list(business, branch, *, now, search="", show="", with_calls=False,
     is_first_page = with_calls and show == OPEN and not tidy(search)
     calls = calls_due(business, branch, now) if is_first_page else []
 
-    sums = _sums_of(business, branch, [*shown, *(call.booking for call in calls)])
+    sums = sums_of(business, branch, [*shown, *(call.booking for call in calls)])
     rows = {
         one.pk: BookingRow(one, shown_status(one, now, with_money=with_money), *sums[one.pk])
         for one in shown
@@ -573,7 +573,7 @@ def bookings_of_customer(business, branch, customer, *, now, with_money=False):
     theirs = list(
         _bookings(business, branch).filter(customer=customer).order_by("-first_day", "-number")
     )
-    sums = _sums_of(business, branch, theirs)
+    sums = sums_of(business, branch, theirs)
     rows = {
         one.pk: BookingRow(one, shown_status(one, now, with_money=with_money), *sums[one.pk])
         for one in theirs
@@ -627,9 +627,10 @@ class Sums(NamedTuple):
     rent: Decimal
 
 
-def _sums_of(business, branch, bookings):
+def sums_of(business, branch, bookings):
     """The pieces and the rent of each booking, its borrowed items too, by its key. PostgreSQL adds
-    them up, because a list has many lines; a test holds that they equal the booking's page."""
+    them up, because a list has many lines; a test holds that they equal the booking's page. The
+    app `bills` asks here for the rent too."""
     pieces, rent = Counter(), defaultdict(Decimal)
     keys = [booking.pk for booking in bookings]
     for lines in (
