@@ -25,6 +25,13 @@ def tidy(typed):
     return unicodedata.normalize("NFC", " ".join(seen.split()))
 
 
+def tidy_lines(typed):
+    """The same for a box of several lines, like an address: each line is tidied, and an empty one
+    goes."""
+    lines = (tidy(line) for line in typed.splitlines())
+    return "\n".join(line for line in lines if line)
+
+
 def one_spelling(column):
     """A name as PostgreSQL compares it: small letters, and one space between its words. So a
     unique constraint on it refuses the same name in other letters."""

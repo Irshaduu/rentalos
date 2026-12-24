@@ -2,7 +2,7 @@
 
 import pytest
 
-from apps.core.text import tidy, words_of
+from apps.core.text import tidy, tidy_lines, words_of
 
 
 @pytest.mark.parametrize(
@@ -23,6 +23,11 @@ from apps.core.text import tidy, words_of
 )
 def test_a_typed_name_is_tidied_and_keeps_its_letters(typed, kept):
     assert tidy(typed) == kept
+
+
+def test_a_box_of_several_lines_keeps_its_lines_and_loses_the_empty_ones():
+    assert tidy_lines(" 12  Market Road\r\n \r\nSample Town \n") == "12 Market Road\nSample Town"
+    assert tidy_lines(" \n ") == ""
 
 
 def test_a_search_is_read_as_its_words():

@@ -174,3 +174,20 @@ def test_the_box_gives_the_picture_or_nothing():
     assert box.clean(photo_file()).size == (400, 300)
     with pytest.raises(ValidationError, match="not a photo we can open"):
         box.clean(SimpleUploadedFile("photo.jpg", b""))
+
+
+def test_a_box_for_another_picture_says_its_own_words(monkeypatch):
+    words = {"invalid": "No logo.", "too_big": "Too big.", "too_many_pixels": "Too many pixels."}
+    box = PictureFormField(error_messages=words)
+
+    def said():
+        with pytest.raises(ValidationError) as refused:
+            box.clean(photo_file())
+        return refused.value.messages
+
+    with pytest.raises(ValidationError, match="No logo"):
+        box.clean(SimpleUploadedFile("logo.png", b"no picture"))
+    monkeypatch.setattr("apps.core.pictures.MAX_PIXELS", 100)
+    assert said() == ["Too many pixels."]
+    monkeypatch.setattr("apps.core.pictures.MAX_FILE_BYTES", 10)
+    assert said() == ["Too big."]
