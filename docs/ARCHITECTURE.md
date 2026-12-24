@@ -318,7 +318,7 @@ bookings/
 | a page address | `urls.py` |
 | who may do something | `permissions.py`, asked with `@page`, `has_perm` and `perms` |
 | a command for the developer | `management/commands/` |
-| made-up records to try the system with | the command `demo`, in the lowest app that may use all it fills (today `godown`). Its bookings: `apps/godown/management/demo_bookings.py` |
+| made-up records to try the system with | the command `demo`, in the lowest app that may use all it fills (`bills`). Its bookings, and what happened to each: `apps/bills/management/demo_bookings.py` |
 | HTML | `templates/<app>/` |
 | page-specific CSS or JS | `static/<app>/` |
 | a component used by several pages | `templates/components/` and `static/` |

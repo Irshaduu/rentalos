@@ -55,9 +55,10 @@ else works, and the tests of the papers fail:
 4. `uv run python manage.py migrate`
 5. `uv run python manage.py runserver`, and leave it running.
 6. In a second terminal, `uv run python manage.py demo` fills the database with
-   a made-up business: its stock, its customers, one person for each role, and
-   estimates and bookings around today: some over, some out, one late, one short.
-   It prints a sign-in code for each person.
+   a made-up business: its stock, its customers, one person for each role,
+   estimates and bookings around today (some over, some out, one late, one short),
+   and its final bills and payments of the last six months. It takes about half a minute,
+   and prints a sign-in code for each person.
 7. Open http://127.0.0.1:8000 and type one of the codes. To see two roles side
    by side, open a private window for the second.
 
