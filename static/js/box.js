@@ -71,6 +71,10 @@ if (typeof document !== "undefined") {
     }
     // On a page of its own the box is a card of the page, already there.
     if (box instanceof HTMLDialogElement && !box.open) {
+      // Closed after its answer was put in, and before htmx says so here: it stays closed too.
+      if (sentFromTheBox.has(detail.ctx) && comesTooLate(false, true, detail.ctx.response.status)) {
+        return;
+      }
       box.showModal();
     }
     // From its top, unless one part of it asks for the eye.

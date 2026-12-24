@@ -430,7 +430,7 @@ def test_a_closed_box_opens_again_only_for_a_form_that_was_refused(owners_page, 
     def change_the_name(typed):
         row.press("Enter")
         box.get_by_role("link", name="Edit the item").click()
-        box.get_by_label("Name").fill(typed)
+        box.get_by_label("Name", exact=True).fill(typed)
         with page.expect_request(lambda request: request.method == "POST"):
             box.get_by_role("button", name="Save").click()
         page.keyboard.press("Escape")
@@ -444,6 +444,27 @@ def test_a_closed_box_opens_again_only_for_a_form_that_was_refused(owners_page, 
     change_the_name("Ladle")
     held.pop().continue_()
     expect(box.get_by_text("The stock already has an item with this name.")).to_be_visible()
+
+
+def test_a_box_closed_as_its_answer_comes_in_stays_closed(owners_page, vessels):
+    page = owners_page
+    page.goto(STOCK)
+    page.get_by_role("link", name="Add item").click()
+    box = page.get_by_role("dialog", name="Add an item")
+    fill_item(box, "Tray")
+    # A quick Escape, right after the answer is in the box, and before htmx says that it is.
+    page.evaluate(
+        """() => {
+          const box = document.getElementById("box");
+          new MutationObserver(() => box.close()).observe(box, { childList: true });
+        }"""
+    )
+
+    box.get_by_role("button", name="Save and add another").click()
+
+    # The list under it follows after the box, so by then the box had its chance to open.
+    expect(page.locator(".stock-row")).to_have_count(1)
+    expect(page.locator("#box")).to_be_hidden()
 
 
 def test_stock_17_a_photo_chosen_in_the_items_box_is_sent_at_once(
