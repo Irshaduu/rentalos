@@ -17,8 +17,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.bills.forms import CorrectForm, PaymentForm
-from apps.bills.models import Way
+from apps.bills.models import Charge, Way
 from apps.bills.permissions import PERMISSIONS
+from apps.bills.services import save_charges
 from apps.bills.tests.conftest import cash, cheque, upi
 from apps.bookings.selectors import waiting_load
 from apps.bookings.tests.conftest import NOW, at, on
@@ -203,6 +204,48 @@ def test_book_21_a_cancelled_one_says_what_was_paid_and_takes_no_more(
     assert "/add-payment/" not in html
     # What was typed wrong can still be corrected.
     assert "/correct/" in html
+
+
+def test_book_21_a_cancelled_one_with_saved_charges_never_says_that_something_is_to_pay(
+    client, signed_in, desk, booking
+):
+    signed_in()
+    save_charges(*desk.place, booking.pk, charges={Charge.TRANSPORT: Decimal(1500)})
+    (payment,), _now = desk.pay(booking, cash(500))
+    desk.cancel(booking)
+    before = "Rent, before it was cancelled ₹10,000 Extra charges, before it was cancelled ₹1,500"
+
+    paid = words(money_card(client, booking))
+    assert "Money Paid 12 Dec, Cash , correct it ₹500 Paid on it ₹500" in paid
+    assert before in paid
+
+    # The same once nothing counts any more.
+    desk.correct(payment, why="cheque_back")
+    said = words(money_card(client, booking))
+    assert before in said
+    for one in (paid, said):
+        assert not re.search("to pay|paid above|balance", one, re.I)
+    assert "Paid on it" not in said
+
+
+def test_book_21_a_cancelled_one_with_nothing_paid_says_only_what_it_came_to(
+    client, signed_in, desk
+):
+    signed_in()
+    fountain = {"name": "Fountain", "lender": "Lotus Events", "pieces": 1}
+    fountain |= {"rent": Decimal(50), "cost": Decimal("1222.22")}
+    booking = desk.booked(
+        {desk.item(100, rent=Decimal("250.00")): 8}, borrowed={uuid.uuid7(): fountain}
+    )
+    save_charges(*desk.place, booking.pk, charges={Charge.TRANSPORT: Decimal(1500)})
+    desk.cancel(booking)
+
+    # Each figure is there from which the last one is worked out.
+    assert words(money_card(client, booking)) == (
+        "Money Rent, before it was cancelled ₹2,050 "
+        "Extra charges, before it was cancelled ₹1,500 "
+        "Cost of what is borrowed ₹1,222.22 Rent and charges less this cost ₹2,327.78"
+    )
 
 
 # ---------------------------------------------------------------------------
