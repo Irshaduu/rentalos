@@ -465,7 +465,7 @@ def test_book_5_a_time_back_before_the_event_is_refused_beside_its_box(edit, off
 
     form = edit(booking).type(back_at="2026-12-19T09:00").save()
 
-    assert form.errors == ["The pieces come back on the last day of the event, or after it."]
+    assert form.errors == ["The time back must be on the last day of the event, or after it."]
 
 
 # ---------------------------------------------------------------------------

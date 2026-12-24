@@ -131,11 +131,11 @@ class Status(models.TextChoices):
 #: A booking in one of these holds its pieces (AVAIL-2, AVAIL-3).
 HOLDING = (Status.BOOKED, Status.OUT)
 
-SETUP_FIRST = _("The setup is after the loading.")
-BACK_LAST = _("The pieces come back after the setup.")
-LAST_DAY_LAST = _("The last day is not before the first one.")
-LOAD_BY_THE_EVENT = _("The load leaves before the event, or on its first day.")
-BACK_AFTER_THE_EVENT = _("The pieces come back on the last day of the event, or after it.")
+SETUP_FIRST = _("The setup must be after the loading.")
+BACK_LAST = _("The time back must be after the setup.")
+LAST_DAY_LAST = _("The last day cannot be before the first one.")
+LOAD_BY_THE_EVENT = _("The loading must be before the event, or on its first day.")
+BACK_AFTER_THE_EVENT = _("The time back must be on the last day of the event, or after it.")
 VENUE_NEEDED = _("A booking needs its venue.")
 
 

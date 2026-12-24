@@ -345,9 +345,9 @@ def test_role_18_the_changes_without_money_leave_out_the_rent(client, signed_in,
     accountant = said_on(client, booking)
 
     assert "Event Nikah was Wedding" in godown
-    assert "Fountain, Pieces 3 was 2" in godown
+    assert "Fountain, borrowed, Pieces 3 was 2" in godown
     assert "2,600" not in godown
-    assert "Fountain, Rent ₹2,600 was ₹2,500" in accountant
+    assert "Fountain, borrowed, Rent ₹2,600 was ₹2,500" in accountant
 
 
 def test_book_17_the_changes_stand_behind_one_tap_one_block_for_each_save(
@@ -366,6 +366,22 @@ def test_book_17_the_changes_stand_behind_one_tap_one_block_for_each_save(
         f"Show 3 changes Hide the changes {name}, 11 Dec 2026, 3:00 PM Note Second was First "
         f"Dish, Pieces 5 was 4 {name}, 11 Dec 2026, 9:00 AM Note First was Not set"
     )
+
+
+def test_book_17_what_was_borrowed_of_an_item_is_not_taken_for_the_item(
+    client, signed_in, office, dish
+):
+    """Borrow makes two changes in one save, about two things with one name (BORROW-5)."""
+    signed_in()
+    booking = office.booked({dish: 5})
+    borrowed = {**BORROWED, "name": dish.name, "pieces": 3}
+    office.change(
+        booking, pieces={dish.pk: Edit(5, 2)}, borrowed={uuid.uuid7(): Edit({}, borrowed)}
+    )
+
+    said = said_on(client, booking)
+
+    assert f"{dish.name}, Pieces 2 was 5 {dish.name}, borrowed, Pieces 3 was 0" in said
 
 
 def test_the_card_of_an_app_above_stands_on_the_page(client, signed_in, office, dish, monkeypatch):
