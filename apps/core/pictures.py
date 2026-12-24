@@ -96,7 +96,15 @@ def read_picture(file):
                 )
             image.load()
             return _in_srgb(_the_right_way_up(_made_small(_in_8_bits(image))))
-    except OSError, SyntaxError, ValueError, EOFError, Image.DecompressionBombError:
+    except (
+        OSError,
+        SyntaxError,
+        ValueError,
+        EOFError,
+        # A PNG that should have a list of its colours, and has none.
+        AssertionError,
+        Image.DecompressionBombError,
+    ):
         # Not a JPEG or a PNG, or a broken one: Pillow says so in one of these.
         raise ValidationError(NOT_A_PICTURE, code="invalid") from None
 

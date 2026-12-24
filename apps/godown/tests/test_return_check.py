@@ -241,6 +241,14 @@ def test_a_count_after_somebody_elses_is_not_saved_unseen(yard, out):
     assert yard.gone(out) == {("Dish", "missing"): 2}
 
 
+def test_a_count_after_one_that_never_was_is_refused_with_a_word(yard, out):
+    """No page of ours sends this."""
+    with pytest.raises(LoadChanged):
+        yard.counted(out, after="x")
+
+    assert yard.saved(out).status == Status.OUT
+
+
 def test_a_booking_of_another_business_is_not_found(yard, out):
     elsewhere = Yard()
     yard.counted(out, {"Dish": (6, 0), "Fountain": (3, 0)})

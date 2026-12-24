@@ -394,6 +394,20 @@ def test_godown_17_two_people_who_count_see_each_other(client, signed_in, yard, 
     assert yard.gone(out) == {("Dish", "missing"): 2}
 
 
+def test_a_count_after_one_that_never_was_comes_back_and_can_then_be_saved(
+    client, signed_in, yard, out
+):
+    signed_in(Role.GODOWN_MANAGER)
+
+    answer = send(client, out, typed(yard, out) | {"after": "x"})
+
+    assert answer.status_code == 422
+    assert "The booking was changed meanwhile, so nothing was saved." in answer.text
+    assert boxes_of(answer.text, "return-check")["after"] == ""
+    send(client, out, typed(yard, out))
+    assert yard.saved(out).status == Status.BACK
+
+
 def test_an_old_page_with_another_count_never_says_that_it_was_saved(client, signed_in, yard, out):
     signed_in()
     address, opened = open_count(client, out)

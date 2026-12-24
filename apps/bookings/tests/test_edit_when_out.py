@@ -519,6 +519,19 @@ def test_book_16_a_time_back_typed_by_hand_stays_when_the_event_can_move_no_more
     assert form.boxes["back_at"] == "2026-12-23T18:00"
 
 
+def test_book_16_a_hidden_day_that_is_no_day_breaks_nothing(edit, office, dish):
+    """No page of ours sends this."""
+    booking = office.booked({dish: 4})
+    form = edit(booking).type(first_day="2026-12-22").press("look")
+    form.type(**{"initial-first_day": "x"})
+    leaves(booking)
+
+    form.save()
+
+    assert form.answer.status_code == 422
+    assert "Event date" in form.said[form.said.index("Not kept") :]
+
+
 def test_book_16_details_typed_before_it_left_are_simply_saved(edit, office, dish):
     booking = office.booked({dish: 4})
     form = edit(booking).type(note="One gate")

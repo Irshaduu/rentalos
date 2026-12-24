@@ -1358,6 +1358,46 @@ def test_book_16_a_refused_form_shows_what_somebody_else_changed(edit, office, d
     assert office.lines(booking) == {"Dish": 0, "Tray": 5}
 
 
+@pytest.mark.parametrize("box", ["line", "pieces", "rent", "cost"])
+def test_book_16_a_hidden_box_that_holds_no_number_saves_nothing_unseen(
+    edit, office, dish, booking, box
+):
+    """No page of ours sends this. The form then says what is there now, like after somebody else's
+    change, and the next save goes through."""
+    (arch,) = borrowed_of(*office.place, booking)
+    name = f"line-{dish.pk}-pieces" if box == "line" else f"borrowed-{arch.pk}-{box}"
+    form = edit(booking).type(**{name: "3", f"initial-{name}": "x"}).save()
+
+    assert form.answer.status_code == 422
+    assert "somebody else changed it meanwhile." in form.said
+    assert office.lines(booking) == {"Dish": 4}
+
+    form.save()
+    assert form.answer.status_code == 302
+    (saved,) = borrowed_of(*office.place, booking)
+    now = office.lines(booking)["Dish"] if box == "line" else getattr(saved, box)
+    assert now == 3
+
+
+def test_borrow_1_one_that_was_never_saved_is_a_new_one_whatever_its_hidden_boxes_say(
+    edit, office, booking
+):
+    form = edit(booking).press("new_borrowed")
+    (key,) = {key for key in form.borrowed} - {
+        str(one.pk) for one in borrowed_of(*office.place, booking)
+    }
+    typed = {"name": "Lamp", "lender": "Sample Group", "pieces": "2", "rent": "50"}
+    opened = {f"initial-borrowed-{key}-{box}": value for box, value in typed.items()}
+    form.type(**opened, **{f"initial-borrowed-{key}-cost": ""})
+    form.type(**{f"borrowed-{key}-{box}": value for box, value in typed.items()})
+
+    form.type(**{f"borrowed-{key}-cost": "20"}).save()
+
+    assert form.answer.status_code == 302
+    saved = {one.name: (one.pieces, one.cost) for one in borrowed_of(*office.place, booking)}
+    assert saved["Lamp"] == (2, 20)
+
+
 def test_book_16_one_person_alone_is_never_told_of_somebody_else(edit, office, dish, booking):
     tray = office.item(20, name="Tray")
     office.booked({dish: 5})

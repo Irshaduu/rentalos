@@ -392,6 +392,10 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
 - **A page whose address holds a record's key says so in
   `tests/test_permissions.py`,** which then asks it for a record of another
   business: always "not found".
+- **Every page is also asked with a POST, for each role,** in the same file, and
+  with no safety code (CSRF). `tests/test_doors.py` opens every page as each role
+  and holds that every link and form on it leads to a page this role may open
+  (ROLE-8). Both find a new page by themselves.
 - **`transaction=True` only when a test needs a real commit.** It empties
   every table after each test, so it is slow.
 - **Factories, not hand-made fixtures:** factory-boy, one `<Model>Factory`
