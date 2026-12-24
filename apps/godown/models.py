@@ -129,6 +129,11 @@ class AboutOnePart(BranchModel):
         """Its line, or its borrowed item."""
         return self.line or self.borrowed
 
+    @property
+    def name(self):
+        """The item's name, or the borrowed item's own."""
+        return self.line.item.name if self.line else self.borrowed.name
+
 
 # ---------------------------------------------------------------------------
 # It leaves

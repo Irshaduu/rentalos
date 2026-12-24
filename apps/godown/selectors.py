@@ -658,7 +658,7 @@ class OpenGone:
 
     @property
     def name(self):
-        return self.row.line.item.name if self.row.line else self.row.borrowed.name
+        return self.row.name
 
     @property
     def amount(self):
@@ -744,8 +744,7 @@ class CameBack:
 
     @property
     def name(self):
-        gone = self.first.gone
-        return gone.line.item.name if gone.line else gone.borrowed.name
+        return self.first.gone.name
 
     @property
     def pieces(self):

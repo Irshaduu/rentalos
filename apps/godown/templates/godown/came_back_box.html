@@ -14,7 +14,7 @@ Missing pieces that came back, some or all: how many are whole, and how many are
 <form class="stack" id="came-back" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
   {% csrf_token %}
   {% include "components/form_problem.html" %}
-  <dl class="pairs"><div><dt>{% if row.line %}{{ row.line.item.name }}{% else %}{{ row.borrowed.name }}{% endif %}</dt><dd>{% blocktranslate with n=missing|default:0|floatformat:"0g" %}{{ n }} missing{% endblocktranslate %}</dd></div></dl>
+  <dl class="pairs"><div><dt>{{ row.name }}</dt><dd>{% blocktranslate with n=missing|default:0|floatformat:"0g" %}{{ n }} missing{% endblocktranslate %}</dd></div></dl>
   {% for field in form %}
     <div class="field"><label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}</label>
       {% include "components/stepper.html" with large=True %}

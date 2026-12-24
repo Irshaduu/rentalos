@@ -74,7 +74,7 @@ role's menu comes from this list. Who may do what on a screen:
 | Map link box | Owner, Office Staff, Godown Manager | The Google Maps link of a venue, once, and a new one when it was wrong | 4 |
 | Follow-up box | Owner, Office Staff | What the customer said, and when to call again | 4 |
 | Cancel box | Owner, Office Staff | Cancel an estimate or a booking, with why | 4 |
-| Godown | Owner, Godown Manager | The timetable: what is late, then each day's loads by the clock, and the missing and broken pieces | 5 |
+| Godown | Owner, Godown Manager | The timetable: what is late, then each day's loads by the clock, the missing and broken pieces, and the borrowed items to give back | 5 |
 | Loading Sheet | Owner, Godown Manager | The printed sheet for one booking, or for a second trip's items, and a word when it changed after its last print | 5 |
 | Delivery list | Owner, Godown Manager | The items sent, to print or share for the customer (`docs/MODULES.md`, point 4) | 5 |
 | Mark Out box | Owner, Godown Manager | Out in one step, or with what was really loaded | 5 |
@@ -99,7 +99,8 @@ role's menu comes from this list. Who may do what on a screen:
   error, session expired, and offline (`docs/DESIGN.md`).
 - Borrowed items have no screen of their own (step 7). They are lines on
   the estimate and the booking, and show on the Loading Sheet, the return
-  check and the bills.
+  check and the bills. Those that their owner still waits for stand on Godown
+  and in a card of their booking (BORROW-4).
 - There is no search across everything: Stock, Bookings and Customers each
   have their own, in the same shape. What needs the Owner stands on the
   Overview, never on Home.
