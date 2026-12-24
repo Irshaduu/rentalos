@@ -117,7 +117,7 @@ class TypedBorrowed:
 
     key: uuid.UUID
     form: BorrowedForm
-    #: As it is saved. None for one that was added on this page.
+    #: As it is saved. None for one that was added on this page, or that somebody took off.
     saved: BorrowedItem | None = None
 
     @property
@@ -339,23 +339,26 @@ class TypedBooking:
 
     def _read_borrowed(self):
         keys = _keys_in(self.data, BORROWED)
-        saved = {}
+        ever = []
         if self.booking and keys:
-            there = selectors.borrowed_of(self.business, self.branch, self.booking)
-            saved = {one.pk: one for one in there}
+            ever = selectors.ever_borrowed_of(self.business, self.branch, self.booking)
+        # One that somebody took off meanwhile is still a saved one: what this person changed of it
+        # is compared with what the page opened with (BOOK-16).
+        was_saved = {one.pk for one in ever}
+        saved = {one.pk: one for one in ever if one.pieces}
         rows = [
-            TypedBorrowed(key, self._borrowed_form(key, saved.get(key)), saved.get(key))
+            TypedBorrowed(key, self._borrowed_form(key, key in was_saved), saved.get(key))
             for key in keys
         ]
         # One with only its cost shows the rest as it is saved, so it must be there.
         return [row for row in rows if row.saved or not row.form.only_cost]
 
-    def _borrowed_form(self, key, saved):
+    def _borrowed_form(self, key, was_saved):
         prefix = f"borrowed-{key}"
         form = BorrowedForm(
             self.data,
             prefix=prefix,
-            is_new=saved is None or f"initial-{prefix}-cost" not in self.data,
+            is_new=not was_saved or f"initial-{prefix}-cost" not in self.data,
             only_cost=f"{prefix}-pieces" not in self.data,
         )
         return self._quietly(form)

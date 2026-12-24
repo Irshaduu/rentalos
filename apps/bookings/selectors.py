@@ -91,6 +91,13 @@ def borrowed_of(business, branch, booking):
     return _borrowed_of_each(business, branch, [booking])
 
 
+def ever_borrowed_of(business, branch, booking):
+    """Every borrowed item saved on a booking, also one that was taken off: it stays there with 0
+    pieces (BOOK-18)."""
+    borrowed = BorrowedItem.objects.for_business(business).for_branch(branch)
+    return list(borrowed.filter(booking=booking).order_by("pk"))
+
+
 def _borrowed_of_each(business, branch, bookings):
     borrowed = BorrowedItem.objects.for_business(business).for_branch(branch)
     return list(borrowed.filter(booking__in=bookings, pieces__gt=0).order_by("pk"))
