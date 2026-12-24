@@ -391,6 +391,42 @@ def test_book_4_and_6_the_time_back_moves_with_the_last_day(filled, office):
     assert bookings_of(office).get().last_day == on(23)
 
 
+def test_book_4_a_time_back_that_was_set_by_hand_moves_with_the_last_day(filled, office):
+    form = filled().type(back_at="2026-12-21T18:00").press("look")
+
+    form.type(last_day="2026-12-22").press("look")
+    assert form.boxes["back_at"] == "2026-12-23T18:00"
+    # The rest stands before the event, so it stays.
+    assert form.boxes["loading_at"] == "2026-12-19T14:00"
+
+    form.save()
+    assert bookings_of(office).get().back_at == at(23, 18)
+
+
+@pytest.mark.parametrize(
+    ("picked", "back_at"), [("2026-12-22", at(25, 18)), ("2026-12-23", at(26, 18))]
+)
+def test_book_4_an_emptied_last_day_keeps_the_time_back_that_was_set_by_hand(
+    filled, office, picked, back_at
+):
+    form = filled().type(last_day="2026-12-22").press("look")
+    form.type(back_at="2026-12-25T18:00").press("look")
+
+    form.type(last_day="").press("look")
+    assert (form.boxes["last_day"], form.boxes["back_at"]) == ("", "2026-12-25T18:00")
+
+    form.type(last_day=picked).press("look").save()
+    assert bookings_of(office).get().back_at == back_at
+
+
+def test_book_4_an_emptied_last_day_still_moves_with_the_event(filled):
+    form = filled().type(last_day="2026-12-22").press("look").type(last_day="").press("look")
+
+    form.type(first_day="2026-12-24").press("look")
+
+    assert (form.boxes["last_day"], form.boxes["back_at"]) == ("2026-12-26", "2026-12-27T11:00")
+
+
 def test_book_4_a_time_that_is_emptied_is_asked_for_and_never_filled_in_again(filled):
     form = filled().type(back_at="").press("look")
     assert form.boxes["back_at"] == ""
@@ -1103,6 +1139,17 @@ def test_book_4_on_edit_every_time_moves_with_the_event(edit, office, booking):
     office.change(booking, changes={"back_at": at(21, 18)})
     form.save()
     assert office.saved(booking).back_at == at(24, 11)
+
+
+def test_book_4_on_edit_a_time_set_back_to_what_it_was_is_saved_as_it_shows(edit, office, booking):
+    form = edit(booking).type(first_day="2026-12-23").press("look")
+    assert form.boxes["loading_at"] == "2026-12-22T14:00"
+
+    # The box holds what it opened with, and still it is what the person wants.
+    form.type(loading_at="2026-12-19T14:00").press("look").save()
+
+    saved = office.saved(booking)
+    assert (saved.first_day, saved.loading_at) == (on(23), at(19, 14))
 
 
 def test_avail_14_a_new_time_back_that_has_passed_is_refused_beside_its_box(edit, office, dish):
