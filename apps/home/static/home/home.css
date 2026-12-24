@@ -501,6 +501,14 @@
     padding-top: var(--space-1);
   }
 
+  /* Lines of text above a button can end on a part of a pixel, which takes that part from a tap at its
+     edge. One pixel more keeps the whole tap. */
+  .events__later,
+  .event-place > .btn,
+  .event-load + .btn {
+    min-height: calc(var(--tap-min) + 1px);
+  }
+
   /* The box of a day: the date of each event */
   .date-box {
     display: grid;
