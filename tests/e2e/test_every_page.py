@@ -809,6 +809,93 @@ def test_the_money_of_a_booking_in_every_state(page, sign_in, owner, business, m
     none_of(measured.problems)
 
 
+def test_accounts_in_every_state(page, sign_in, owner, business, measured):
+    """What Accounts and its boxes show only in some states: long names and big sums in each card,
+    money that went back, a late payment, what each choice asks for, what is refused, a booking that
+    was paid too much, and a cancelled one whose money is all gone."""
+    till = Till(branch=owner.branch)
+    long = "Internationaleventmanagementcompany" * 2
+    customer = CustomerFactory(business=business, name=long)
+    now = timezone.now()
+    dear = till.item(9999, rent=Decimal("9999.50"))
+
+    def booked(start, pieces=9999):
+        times = (now + timedelta(days=start), now + timedelta(days=start + 1))
+        made = now + timedelta(days=min(start, 0) - 1)
+        more = {"customer": customer, "event": long}
+        return till.trip({dear: pieces}, *times, now=made, **more)
+
+    def counted(start):
+        booking = booked(start)
+        till.leaves(booking, now=now + timedelta(days=start))
+        till.counted(booking, now=now + timedelta(days=start + 1))
+        return booking
+
+    cancelled = booked(5)
+    till.pay(cancelled, cash("12345678.50"), upi("2000", long), now=now, day=1)
+    till.cancel(cancelled, now=now)
+    till.give_back(cancelled, cash("1234567.50", long), day=1, now=now)
+    due, too_much, _to_make = counted(-9), counted(-6), counted(-3)
+    till.pay(too_much, cheque("99990001.75", long), now=now, day=1)
+    for one in (due, too_much):
+        till.bill(one, now=now)
+    till.pay(due, upi(7), now=now, day=2)
+    sign_in(page.context, owner.user)
+
+    def open_the_box(booking):
+        set_width(page, PHONE)
+        address = reverse("bills:money_to_give_back", args=[booking.pk, uuid.uuid7()])
+        page.goto(reverse("bills:accounts"))
+        key = address.split("/")[2]
+        page.locator(f'a[hx-get*="{key}/money-to-give-back"]').click()
+
+    page.goto(reverse("bills:accounts"))
+    expect(page.get_by_role("region", name="Money to give back").get_by_role("link")).to_have_count(
+        2
+    )
+    measured("Accounts with long names and big sums")
+    page.goto(f"{reverse('bills:payments')}?month=2026-12")
+    expect(page.get_by_text("Given back:")).to_be_visible()
+    measured("a month of payments with long names and big sums")
+
+    box = page.get_by_role("dialog")
+    open_the_box(cancelled)
+    box.get_by_role("button", name="Save").click()
+    expect(box.get_by_text("Pick what happens to it.")).to_be_visible()
+    measured("money that waits, with no choice")
+    box.get_by_text("Give it back").click()
+    box.get_by_label("Date").fill("")
+    box.get_by_label("How much of it").fill("1,000")
+    box.get_by_role("button", name="Save").click()
+    expect(box.locator(".field__error")).to_have_count(2)
+    measured("money given back, refused")
+    box.get_by_text("Keep it").click()
+    measured("money that is kept")
+    box.get_by_text("Move it", exact=True).click()
+    expect(box.get_by_label("Move it to")).to_be_visible()
+    measured("money that is moved")
+    open_the_box(too_much)
+    expect(box.get_by_text("Paid above the final bill")).to_be_visible()
+    measured("money above a final bill")
+
+    for address in ("bookings:booking", "bills:final_bill"):
+        page.goto(reverse(address, args=[too_much.pk]))
+        expect(page.get_by_role("link", name="Give back or move")).to_be_visible()
+        measured(f"{address} of one that was paid too much")
+    till.move(cancelled, due, 1000, now=now)
+    till.keep(cancelled, till.waits(cancelled), now=now)
+    page.goto(reverse("bookings:booking", args=[cancelled.pk]))
+    money = page.get_by_role("region", name="Money")
+    expect(money.get_by_text("Left on it")).to_be_visible()
+    measured("a cancelled booking whose money is all gone")
+    set_width(page, PHONE)
+    money.get_by_role("link", name=f"Moved to booking {due.number}").click()
+    expect(box.get_by_text("It counts no more on either booking.")).to_be_visible()
+    measured("a move to correct")
+
+    none_of(measured.problems)
+
+
 def test_the_final_bill_in_every_state(page, sign_in, owner, business, measured, listening):
     """What the final bill and its boxes show only in some states: a price that is not known, what
     is refused, the round-off, the question, the bill that is made, one that was cancelled, and a

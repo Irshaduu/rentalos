@@ -985,8 +985,7 @@
 
   /* Among other facts its words stand on their line, and only the tap reaches
      further, over the empty space around it. */
-  .pairs .tap-link,
-  .next-step p .tap-link {
+  .pairs .tap-link {
     --reach: calc((var(--tap-min) - 1lh) / 2);
 
     display: inline-block;

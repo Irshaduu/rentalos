@@ -12,7 +12,7 @@ the day they were typed. The one big fact is under the page's name.
 {% block content %}
 {% partialdef event_day %}<span class="ledger__day"><b>{{ booking.first_day|date:"j" }}</b><span>{{ booking.first_day|date:"M" }}</span></span>{% endpartialdef %}
 <div class="page-head">
-  <div class="page-head__titles"><h1>{% translate "Accounts" %}</h1><p class="page-head__sub num">{% if shown.due %}{% blocktranslate count n=shown.due|length with amount=shown.to_collect|floatformat:"-2g" %}&#8377;{{ amount }} to collect, from {{ n }} booking.{% plural %}&#8377;{{ amount }} to collect, from {{ n }} bookings.{% endblocktranslate %}{% else %}{% translate "Nothing to collect." %}{% endif %}</p></div>
+  <div class="page-head__titles"><h1>{% translate "Accounts" %}</h1><p class="page-head__sub">{% if shown.due %}{% blocktranslate count n=shown.due|length with amount=shown.to_collect|floatformat:"-2g" %}<span class="num">&#8377;{{ amount }}</span> to collect, from {{ n }} booking.{% plural %}<span class="num">&#8377;{{ amount }}</span> to collect, from {{ n }} bookings.{% endblocktranslate %}{% else %}{% translate "Nothing to collect." %}{% endif %}</p></div>
   <div class="page-head__actions"><a class="btn" href="{% url 'bills:payments' %}">{% icon "wallet" %}{% translate "All payments" %}</a></div>
 </div>
 <div class="ledgers">
@@ -22,7 +22,7 @@ the day they were typed. The one big fact is under the page's name.
       <ul class="ledger__rows" role="list">{% for one, new_key in to_give_back %}{% with booking=one.booking %}{% url "bills:money_to_give_back" booking.pk new_key as address %}
         <li><a class="ledger__row" href="{{ address }}{{ from_accounts }}" hx-get="{{ address }}{{ from_accounts }}" hx-target="#box">
           {% partial event_day %}
-          <span class="ledger__main"><span class="ledger__name">{{ booking.customer.name }}</span><span class="ledger__under">{{ booking.event }}<span class="ledger__folded">. {% if one.can_be_kept %}{% translate "Cancelled" %}{% else %}{% translate "Paid too much" %}{% endif %}</span></span></span>
+          <span class="ledger__main"><span class="ledger__name">{{ booking.customer.name }}</span><span class="ledger__under">{{ booking.event }}<span class="ledger__folded">. <span class="nowrap">{% if one.can_be_kept %}{% translate "Cancelled" %}{% else %}{% translate "Paid too much" %}{% endif %}</span></span></span></span>
           <span class="ledger__status" aria-hidden="true"><span class="badge badge--warning">{% if one.can_be_kept %}{% translate "Cancelled" %}{% else %}{% translate "Paid too much" %}{% endif %}</span></span>
           <span class="ledger__money">&#8377;{{ one.amount|floatformat:"-2g" }}</span>
         </a></li>
@@ -34,7 +34,7 @@ the day they were typed. The one big fact is under the page's name.
     {% if shown.to_make %}<ul class="ledger__rows" role="list">{% for one in shown.to_make %}{% with booking=one.booking %}
       <li><a class="ledger__row" href="{% url 'bills:final_bill' booking.pk %}">
         {% partial event_day %}
-        <span class="ledger__main"><span class="ledger__name">{{ booking.customer.name }}</span><span class="ledger__under">{{ booking.event }}{% if one.back_on %}<span class="ledger__folded">. {% translate "Back" %} {{ one.back_on|date:"D j M" }}</span>{% endif %}</span></span>
+        <span class="ledger__main"><span class="ledger__name">{{ booking.customer.name }}</span><span class="ledger__under">{{ booking.event }}{% if one.back_on %}<span class="ledger__folded">. <span class="nowrap">{% translate "Back" %} {{ one.back_on|date:"D j M" }}</span></span>{% endif %}</span></span>
         <span class="ledger__status" aria-hidden="true">{{ one.back_on|date:"D j M" }}</span>
         <span class="ledger__money"><span class="ledger__word">{% translate "Rent" %} </span>&#8377;{{ one.rent|floatformat:"-2g" }}</span>
       </a></li>
@@ -48,7 +48,7 @@ the day they were typed. The one big fact is under the page's name.
         <span class="ledger__main"><span class="ledger__name">{{ booking.customer.name }}</span><span class="ledger__under">{{ booking.event }}</span></span>
         <span class="ledger__fact"><span class="ledger__word">{% translate "Bill" %} </span>&#8377;{{ one.billed|floatformat:"-2g" }}</span>
         <span class="ledger__fact"><span class="ledger__word">{% translate "Paid" %} </span>&#8377;{{ one.paid|floatformat:"-2g" }}</span>
-        <span class="ledger__money"><span class="ledger__word">{% translate "Balance" %} </span>&#8377;{{ one.balance|floatformat:"-2g" }}</span>
+        <span class="ledger__money"><span class="sr-only">{% translate "Balance" %} </span>&#8377;{{ one.balance|floatformat:"-2g" }}</span>
       </a></li>
     {% endwith %}{% endfor %}</ul>{% else %}<p class="ledger__none">{% translate "Nothing is due." %}</p>{% endif %}
   </section>
