@@ -262,7 +262,7 @@ def availability(request):
 def overview(request):
     """What needs the Owner, then one month in money (docs/rules/overview.md). Its address keeps the
     month. An ask from inside the page, for another month or after a save in a box over it, gets
-    everything again but the frame."""
+    everything again but the frame, and the page takes what it needs of it."""
     shown = overview_of(
         request.business,
         request.branch,
@@ -275,10 +275,18 @@ def overview(request):
     def address(first):
         return f"{this_month}?month={first:%Y-%m}"
 
+    # Whether each button of the month is in this answer. htmx sends the pressed one by this name.
+    has_button = {
+        "a#month-now": not month.is_now,
+        "a#month-before": month.before,
+        "a#month-after": month.after,
+    }
     context = {
         "shown": shown,
+        "this_month": this_month,
         "month_before": month.before and address(month.before),
         "month_after": month.after and address(month.after),
+        "lost_button": not has_button.get(request.headers.get("HX-Source"), True),
     }
     if asks_for_a_part(request):
         answer = render(request, "home/overview.html#answer", context)

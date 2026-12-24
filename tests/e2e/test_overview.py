@@ -1,5 +1,6 @@
 """The Overview in a real browser (docs/rules/overview.md): another month comes in the place of the
-shown one, and what an item's box saves goes off the list under it."""
+shown one, what an item's box saves goes off the list under it, and a list that was opened stays
+open through both."""
 
 import re
 from datetime import timedelta
@@ -30,6 +31,15 @@ def month_of(page):
     return page.locator("#month-title")
 
 
+def open_the_long_list(page, office):
+    """Opens the rest of the items with no purchase price, which are many."""
+    for n in range(12):
+        office.item(1, name=f"Lamp {n:02}", rent=Decimal(5), purchase_price=None)
+    page.goto(OVERVIEW)
+    page.get_by_text("8 more items with no purchase price").click()
+    expect(page.get_by_text("Lamp 11")).to_be_visible()
+
+
 def test_over_3_another_month_comes_in_its_place_and_the_address_keeps_it(
     owners_page, rented, next_month
 ):
@@ -47,12 +57,52 @@ def test_over_3_another_month_comes_in_its_place_and_the_address_keeps_it(
     expect(page.locator(".ledger--earn")).to_contain_text("Chafing dish")
     assert abs(page.evaluate("window.scrollY") - before) < 5
     expect(page).to_have_url(re.compile(rf"{OVERVIEW}\?month={next_month:%Y-%m}$"))
-    page.reload()
-    expect(month_of(page)).to_have_text(f"{next_month:%B %Y}")
 
     page.get_by_role("link", name="This month").click()
     expect(month_of(page)).to_have_text(this_month)
     expect(page).to_have_url(re.compile(rf"{OVERVIEW}$"))
+
+    arrow.click()
+    expect(month_of(page)).to_have_text(f"{next_month:%B %Y}")
+    page.reload()
+    expect(month_of(page)).to_have_text(f"{next_month:%B %Y}")
+    page.get_by_role("link", name="This month").click()
+    expect(month_of(page)).to_have_text(this_month)
+
+
+def test_over_3_another_month_moves_nothing_above_it_with_a_long_list_open(
+    owners_page, office, rented, next_month
+):
+    page = owners_page
+    open_the_long_list(page, office)
+    arrow = page.locator("#month-after")
+    arrow.scroll_into_view_if_needed()
+    before = month_of(page).bounding_box()["y"]
+
+    arrow.click()
+
+    expect(month_of(page)).to_have_text(f"{next_month:%B %Y}")
+    expect(page.get_by_text("Lamp 11")).to_be_visible()
+    assert abs(month_of(page).bounding_box()["y"] - before) < 5
+
+
+def test_over_3_the_keyboard_keeps_its_place_when_its_button_goes(owners_page, next_month):
+    page = owners_page
+    last = month_away(timezone.localdate(), 12)
+    page.goto(f"{OVERVIEW}?month={month_away(last, -2):%Y-%m}")
+    arrow = page.locator("#month-after")
+
+    arrow.press("Enter")
+    expect(month_of(page)).to_have_text(f"{month_away(last, -1):%B %Y}")
+    expect(arrow).to_be_focused()
+    arrow.press("Enter")
+    expect(arrow).to_have_count(0)
+    expect(month_of(page)).to_have_text(f"{last:%B %Y}")
+    expect(month_of(page)).to_be_focused()
+
+    page.get_by_role("link", name="This month").press("Enter")
+    expect(month_of(page)).to_have_text(f"{timezone.localdate():%B %Y}")
+    expect(month_of(page)).to_be_focused()
 
 
 def test_over_2_a_price_typed_in_the_box_takes_its_item_off_the_list(

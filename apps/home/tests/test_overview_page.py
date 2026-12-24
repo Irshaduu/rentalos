@@ -258,6 +258,39 @@ def test_over_3_the_arrows_open_another_month_and_the_page_leads_back(client, ti
     assert f'href="{OVERVIEW}#month-title"' in january
 
 
+def test_over_3_every_way_to_another_month_works_also_in_an_answer(client, till):
+    """htmx gets a part of the template alone, and the buttons in it need their addresses too."""
+    january = client.get(OVERVIEW, {"month": "2027-01"}, headers=AN_ASK).text
+
+    ways = re.findall(r'<a class="btn" id="([a-z-]+)" href="([^"]*)" hx-get="([^"]*)"', january)
+    assert ways == [
+        ("month-now", f"{OVERVIEW}#month-title", OVERVIEW),
+        ("month-before", f"{OVERVIEW}?month=2026-12#month-title", f"{OVERVIEW}?month=2026-12"),
+        ("month-after", f"{OVERVIEW}?month=2027-02#month-title", f"{OVERVIEW}?month=2027-02"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("pressed", "month", "goes_on"),
+    [
+        ("month-now", "2026-12", True),
+        ("month-after", "2027-12", True),
+        ("month-before", "2025-12", True),
+        ("month-after", "2027-01", False),
+        ("month-before", "2026-11", False),
+    ],
+)
+def test_a_button_that_is_not_in_the_answer_hands_the_keyboard_to_the_month(
+    client, till, pressed, month, goes_on
+):
+    ask = {**AN_ASK, "HX-Source": f"a#{pressed}"}
+
+    answer = client.get(OVERVIEW, {"month": month}, headers=ask).text
+
+    assert ('id="month-title" tabindex="-1" autofocus' in answer) is goes_on
+    assert "autofocus" not in client.get(OVERVIEW, {"month": month}).text
+
+
 def test_over_3_where_the_arrows_end_there_is_none(client, till):
     oldest = client.get(OVERVIEW, {"month": "2025-12"}).text
     newest = client.get(OVERVIEW, {"month": "2027-12"}).text
