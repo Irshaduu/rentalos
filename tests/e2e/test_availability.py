@@ -68,6 +68,46 @@ def test_a_picked_day_keeps_the_search_that_was_typed(owners_page, next_week):
     expect(page).to_have_url(re.compile(rf"\?day={next_week}$"))
 
 
+def test_a_day_tapped_before_the_search_has_answered_keeps_what_was_typed(owners_page, next_week):
+    page = owners_page
+    page.goto(AVAILABILITY)
+    # A weak signal: what is typed gets no answer.
+    page.route(
+        "**/*",
+        lambda route: route.abort() if "hx-request" in route.request.headers else route.continue_(),
+    )
+    with page.expect_event("requestfailed"):
+        page.get_by_role("searchbox", name="Find an item").fill("dish")
+
+    on_the_calendar(page, next_week).click()
+
+    expect(page.locator(".calendar__day--ring")).to_contain_text(f"{next_week.day}")
+    expect(page.get_by_role("searchbox", name="Find an item")).to_have_value("dish")
+    expect(page.locator(".ledger__row")).to_have_count(1)
+
+
+def test_a_page_left_open_past_midnight_names_the_new_day(owners_page, next_week):
+    page = owners_page
+    page.goto(AVAILABILITY)
+    today = timezone.localdate()
+    # As the page stands when it was opened the day before.
+    page.evaluate(
+        """(day) => {
+          document.querySelector("#day-kept [name=day]").value = day;
+          document.querySelector("#day-line h2").textContent = "Yesterday";
+          document.querySelector("#day-line a").href = `/bookings/new/?day=${day}`;
+        }""",
+        f"{today - timedelta(days=1)}",
+    )
+
+    page.get_by_role("searchbox", name="Find an item").fill("dish")
+
+    expect(page.locator("#day-line h2")).to_contain_text("Today, ")
+    door = page.get_by_role("link", name="Estimate for this day")
+    expect(door).to_have_attribute("href", re.compile(rf"\?day={today}$"))
+    expect(page.locator("#day-kept [name=day]")).to_have_value(f"{today}")
+
+
 def test_a_count_changed_in_the_box_shows_on_the_page_and_on_the_same_day(
     owners_page, next_week, listening
 ):

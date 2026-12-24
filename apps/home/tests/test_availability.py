@@ -324,10 +324,22 @@ def test_the_search_as_it_is_typed_gets_only_what_changes(client, dish, counter)
     assert "Buffet counter" not in answer.text
     assert "<mark>dish</mark>" in answer.text
     assert "Showing 1 of 2 items." in answer.text
-    for place in ("calendar", "short", "chips", "found"):
+    for place in ("calendar", "line", "kept", "short", "chips", "found"):
         assert f'id="day-{place}" hx-swap-oob=' in answer.text
     # The days keep what was typed since the page opened.
     assert address_in(day_of(answer.text, 21)[0]) == f"{PAGE}?day=2026-12-21&q=Dish"
+
+
+def test_a_page_left_open_past_midnight_moves_on_to_the_new_day_everywhere(client, dish):
+    # What a page opened the day before sends when somebody types, or saves in an item's box.
+    asked = {"day": "2026-12-11", "month": "2026-12", "q": "dish"}
+    html = client.get(PAGE, asked, headers=AN_ASK).text
+
+    assert ">Today, Sat 12 Dec</h2>" in html
+    assert re.search(r'href="/bookings/new/[^"]+\?day=2026-12-12"', html)
+    assert '<input type="hidden" name="day" value="2026-12-12" form="find">' in html
+    assert "calendar__day--ring" in day_of(html, 12)[0]
+    assert "2026-12-11" not in html
 
 
 def test_every_place_the_answer_changes_is_on_the_page(client, dish):
