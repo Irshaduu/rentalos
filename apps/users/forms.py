@@ -196,6 +196,7 @@ class BusinessDetailsForm(ChangeForm):
     )
     bill_note = forms.CharField(
         label=_("Line at the foot of a bill"),
+        help_text=_("On a bill that still has something to pay."),
         max_length=_longest("bill_note"),
         required=False,
         widget=tall_box(),

@@ -69,9 +69,10 @@ How they are made: ADR-0023. Look: `docs/DESIGN.md`, Printing.
   pay. Each line has its pieces, the price of one and the amount. What was
   borrowed stands as Other items, as on the estimate (PAPER-10). Its lines are
   those of the day it was made; the payments and the balance are those of the
-  day it is printed. How to pay is left out once nothing is to pay.
+  day it is printed. How to pay and the business's own line, which often asks for
+  the money, are left out once nothing is to pay.
 - **PAPER-15** A cancelled bill's paper says Cancelled across its top. It has
-  no payment and no balance, because nobody owes it.
+  no payment, no balance and no line that asks for money, because nobody owes it.
 
 ## Business details
 

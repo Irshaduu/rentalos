@@ -3,7 +3,8 @@
 The final bill as it prints (PAPER-14), on its page and in its file, from its own copy of every line
 (BILL-11). `shown` is bill_paper() (apps/bills/selectors.py). It goes to the customer: what was borrowed
 stands as Other items, with no word about whose it is (BORROW-6). A cancelled one says so across its top
-(PAPER-15), and asks for no money.
+(PAPER-15). How to pay and the business's own line, which can ask for the money, stand only on one that
+still has something to pay.
 {% endcomment %}
 {% with bill=shown.bill sums=shown.sums %}
 <article class="paper" aria-label="{% translate 'The final bill, as printed' %}">
@@ -43,9 +44,9 @@ stands as Other items, with no word about whose it is (BORROW-6). A cancelled on
     <tr class="paper__total"><th scope="row">{% translate "Final bill" %}, &#8377;</th><td class="paper__number">{{ sums.total|floatformat:"2g" }}</td></tr>
     {% if not bill.cancelled_at %}
       {% for payment in shown.payments %}<tr><th scope="row">{{ payment.get_kind_display }} {{ payment.paid_on }}{% if payment.way %}, {{ payment.get_way_display }}{% endif %}</th><td class="paper__number">{% if not payment.takes %}&minus;{% endif %}{{ payment.amount|floatformat:"2g" }}</td></tr>{% endfor %}
-      <tr class="paper__total"><th scope="row">{% if shown.to_give_back %}{% translate "To give back" %}{% else %}{% translate "Balance" %}{% endif %}, &#8377;</th><td class="paper__number">{% if shown.to_give_back %}{{ shown.to_give_back|floatformat:"2g" }}{% else %}{{ shown.balance|floatformat:"2g" }}{% endif %}</td></tr>
+      <tr class="paper__total"><th scope="row">{% if shown.so_far.above %}{% translate "To give back" %}{% else %}{% translate "Balance" %}{% endif %}, &#8377;</th><td class="paper__number">{% if shown.so_far.above %}{{ shown.so_far.above|floatformat:"2g" }}{% else %}{{ shown.so_far.to_pay|floatformat:"2g" }}{% endif %}</td></tr>
     {% endif %}
   </tbody></table>
-  <p class="paper__note">{% if shown.is_due and shown.details.how_to_pay %}{{ shown.details.how_to_pay }}<br>{% endif %}{{ shown.details.bill_note }}</p>
+  {% if shown.is_due %}<p class="paper__note">{% if shown.details.how_to_pay %}{{ shown.details.how_to_pay }}<br>{% endif %}{{ shown.details.bill_note }}</p>{% endif %}
 </article>
 {% endwith %}
