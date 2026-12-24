@@ -119,5 +119,5 @@ def test_bus_8_a_business_with_a_branch_is_never_deleted():
 def test_bus_8_a_branch_with_a_godown_is_never_deleted():
     godown = GodownFactory()
 
-    with pytest.raises(ProtectedError):
+    with pytest.raises(TypeError, match="never deleted"):
         godown.branch.delete()

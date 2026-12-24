@@ -100,6 +100,8 @@ class ItemPhoto(BusinessModel):
     small = models.BinaryField(_("small photo"))
     big = models.BinaryField(_("big photo"))
 
+    can_be_deleted = True
+
     class Meta(BusinessModel.Meta):
         verbose_name = _("item photo")
         verbose_name_plural = _("item photos")

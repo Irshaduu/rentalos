@@ -44,6 +44,11 @@ BUSINESS_WIDE_MODELS = {
     "stock.PriceChange": "an item has one rent and one purchase price in the whole business",
 }
 
+#: The only business records that may be deleted, and why. All others are kept, and marked.
+DELETED_MODELS = {
+    "stock.ItemPhoto": "a new photo takes the place of the old one (STOCK-23)",
+}
+
 #: The records that are never deleted while a record belongs to them (BUS-8).
 KEPT_MODELS = (Business, Branch, Godown)
 
@@ -256,6 +261,29 @@ def test_bus_8_a_link_that_would_let_one_be_deleted_is_caught():
             app_label = "businesses"
 
     assert sorted(unprotected_links(Planted)) == ["emptied", "gone_with_it", "many"]
+
+
+def test_every_business_model_that_may_be_deleted_is_on_the_list(our_models):
+    found = {model._meta.label for model in business_models(our_models) if model.can_be_deleted}
+
+    assert found == DELETED_MODELS.keys()
+
+
+@pytest.mark.django_db
+def test_stock_5_and_cust_7_a_business_record_is_never_deleted_though_nothing_links_to_it(
+    our_models,
+):
+    kept = [m for m in business_models(our_models) if m._meta.label not in DELETED_MODELS]
+    # A floor, so a test that found no model cannot pass for clean.
+    assert {"stock.Item", "customers.Customer"} <= {model._meta.label for model in kept}
+
+    for model in kept:
+        record = factory_for(model)()
+        this_one = model.objects.filter(pk=record.pk)
+        for delete in (record.delete, this_one.delete):
+            with pytest.raises(TypeError, match="never deleted|written once"):
+                delete()
+        assert this_one.exists(), model._meta.label
 
 
 def test_no_link_can_delete_or_empty_a_row_written_once(our_models):

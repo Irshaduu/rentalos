@@ -5,7 +5,6 @@ import uuid
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import ProtectedError
 from django.http import Http404
 
 from apps.bookings.models import Venue
@@ -138,7 +137,7 @@ def test_cust_7_a_customer_with_a_home_cannot_be_deleted(business):
     customer = CustomerFactory(business=business)
     add(business, customer=customer)
 
-    with pytest.raises(ProtectedError):
+    with pytest.raises(TypeError, match="never deleted"):
         customer.delete()
 
 

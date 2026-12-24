@@ -6,7 +6,6 @@ from decimal import Decimal
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
-from django.db.models import ProtectedError
 from django.http import Http404
 
 from apps.businesses.tests.factories import BranchFactory, BusinessFactory, GodownFactory
@@ -319,7 +318,7 @@ def test_stock_5_an_item_with_no_pieces_left_stays_and_cannot_be_deleted(busines
     change_count(business, branch, uuid.uuid7(), person, item=item, pieces=5, why=Why.LOST)
 
     assert pieces_owned(business, branch, [item]) == {item.pk: 0}
-    with pytest.raises(ProtectedError):
+    with pytest.raises(TypeError, match="never deleted"):
         item.delete()
     assert items_of(business).get() == item
 

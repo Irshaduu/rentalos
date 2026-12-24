@@ -70,6 +70,8 @@ class BusinessQuerySet(models.QuerySet):
 
     def delete(self):
         self._refuse_written_once()
+        if not self.model.can_be_deleted:
+            raise _never_deleted_error(self.model)
         return super().delete()
 
     # As on Django's own: a manager has no delete(), so nobody empties a table by a slip.
@@ -85,8 +87,15 @@ class BusinessQuerySet(models.QuerySet):
             raise _written_once_error(self.model)
 
 
+def _never_deleted_error(model):
+    return TypeError(f"A {model.__name__} is never deleted: keep it, and mark it if it is over.")
+
+
 class BusinessModel(BaseModel):
     """A record that belongs to one business (BUS-1). Every business model builds on it.
+
+    It is never deleted (CONTRIBUTING.md), also when nothing links to it yet. Deleting one is a
+    programmer's mistake, so it is a TypeError, as for WrittenOnce.
 
     The (business, id) pair is unique, so a link from another record can be
     checked to stay in the same business (SameBusiness, BUS-4). Its index also
@@ -108,6 +117,10 @@ class BusinessModel(BaseModel):
 
     objects = BusinessQuerySet.as_manager()
 
+    #: True only for a record that a new one takes the place of. tests/test_business_records.py
+    #: holds the list, with why.
+    can_be_deleted = False
+
     class Meta:
         abstract = True
         # Django changes rows by itself through the base manager, as in
@@ -118,6 +131,11 @@ class BusinessModel(BaseModel):
                 fields=["business", "id"], name="%(app_label)s_%(class)s_business_id"
             ),
         ]
+
+    def delete(self, **kwargs):
+        if not self.can_be_deleted:
+            raise _never_deleted_error(type(self))
+        return super().delete(**kwargs)
 
 
 class Branch(BusinessModel):
