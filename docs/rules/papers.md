@@ -58,6 +58,11 @@ How they are made: ADR-0023. Look: `docs/DESIGN.md`, Printing.
 - **PAPER-16** Only the Owner changes the business's details: the name on the
   papers, the address, two phone numbers, the logo, how to pay, and one line
   each for the foot of an estimate and of a bill. Each save is kept, with
-  who and when.
+  who and when, and saves only what the person changed. A save that changes
+  nothing is not kept.
 - **PAPER-17** Until they are filled in, a paper shows the business's name
   only, and the Owner is reminded on the Overview.
+- **PAPER-18** The logo is a PNG or a JPEG file, checked like an item's photo
+  (STOCK-17). The system makes its own PNG from it, at most 800 by 400
+  pixels, with sharp edges, and its clear parts stay clear. Nothing else of
+  the file is kept. Every role may see it, because it stands on every paper.

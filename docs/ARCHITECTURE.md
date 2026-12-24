@@ -326,8 +326,9 @@ bookings/
   is picked from a fixed list in the code, with a note box for anything
   more. A list can be counted and checked; a typed reason cannot.
 - **What a person typed** is tidied with `tidy()` (`apps/core/text.py`)
-  before it is saved: extra spaces go, and so does what nobody can see.
-- **A photo:** its box is a `PictureFormField` (`apps/core/pictures.py`),
+  before it is saved: extra spaces go, and so does what nobody can see. A box
+  of several lines, like an address, uses `tidy_lines()`.
+- **A photo or a logo:** its box is a `PictureFormField` (`apps/core/pictures.py`),
   which gives the picture itself, checked and the right way up. The file is
   never kept: the service makes new pictures from it (ADR-0022).
 - **Phone numbers** (`apps/core/phones.py`): kept in one form, like

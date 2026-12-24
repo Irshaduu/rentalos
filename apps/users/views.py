@@ -1,5 +1,5 @@
-"""The pages of users: signing in and out, the start page, and the Users screen. Thin: from the
-request to a form, a service and the answer (docs/ARCHITECTURE.md).
+"""The pages of users: signing in and out, the start page, the Users screen and Business details.
+Thin: from the request to a form, a service and the answer (docs/ARCHITECTURE.md).
 
 Signing in is one page with one box (SIGN-36). A code of 8 letters signs the device in there and
 then. An email goes on to the page for the 6 digits. Each step has its own address, and a form
@@ -13,6 +13,7 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import ValidationError
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -25,11 +26,17 @@ from django.views.decorators.debug import sensitive_post_parameters, sensitive_v
 from django.views.decorators.http import require_http_methods, require_safe
 
 from apps.core.forms import point_at_the_problem, refuse
-from apps.core.htmx import render_box, whole_page_to
+from apps.core.htmx import asks_for_a_part, render_box, whole_page_to
 from apps.core.text import tidy
 from apps.users import services
 from apps.users.decorators import page
-from apps.users.forms import EditUserForm, EmailCodeForm, NewUserForm, WhoForm
+from apps.users.forms import (
+    BusinessDetailsForm,
+    EditUserForm,
+    EmailCodeForm,
+    NewUserForm,
+    WhoForm,
+)
 from apps.users.menu import menu_of
 from apps.users.selectors import (
     CODE_GAP,
@@ -39,7 +46,9 @@ from apps.users.selectors import (
     WRONG_CODE_TIME,
     WRONG_CODES,
     WRONG_CODES_ON_A_BROWSER,
+    details_of,
     email_code_tries_left,
+    logo_bytes,
     next_page,
     people_of,
     plain_code,
@@ -478,3 +487,44 @@ def _list_address():
 
 def _address_of(person):
     return reverse("users:user", args=[person.pk])
+
+
+# ---------------------------------------------------------------------------
+# Business details: what every paper prints at its top and foot
+
+DETAILS_PAGE = "users/business_details.html"
+
+
+@page("users.edit_business_details")
+@require_http_methods(["GET", "POST"])
+def business_details(request):
+    """The details, in one form (PAPER-16). Refused, only the form comes back when htmx asks."""
+    details = details_of(request.business)
+    if request.method == "GET":
+        form = BusinessDetailsForm(details=details)
+        return render(request, DETAILS_PAGE, {"details": details, "form": form})
+    form = BusinessDetailsForm(request.POST, request.FILES, details=details)
+    if form.is_valid():
+        changes = form.changes()
+        try:
+            services.save_business_details(request.business, request.user, changes=changes)
+        except ValidationError as refused:
+            refuse(form, refused)
+        else:
+            if changes:
+                messages.success(request, _("Saved. New papers print these details."))
+            else:
+                messages.info(request, _("Nothing changed, so nothing was saved."))
+            return whole_page_to(request, reverse("users:business_details"))
+    form.ask_again_for_the_logo()
+    point_at_the_problem(form)
+    part = "#details_form" if asks_for_a_part(request) else ""
+    context = {"details": details, "form": form}
+    return render(request, f"{DETAILS_PAGE}{part}", context, status=422)
+
+
+@page(every_member=True)
+@require_safe
+def logo(request, key):
+    """The logo of one save of the details. It stands on every paper, so no role is kept from it."""
+    return HttpResponse(logo_bytes(request.business, key), content_type="image/png")

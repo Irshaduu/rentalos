@@ -21,6 +21,7 @@ USERS_PERMISSIONS = {
     "users.sign_in_by_email": {Role.OWNER},
     "users.manage_users": {Role.OWNER},
     "users.make_sign_in_code": {Role.OWNER},
+    "users.edit_business_details": {Role.OWNER},
 }
 
 
@@ -44,7 +45,7 @@ def test_role_7_a_member_has_what_the_list_gives_their_role(see_money, role):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("role", Role.values)
-def test_role_38_and_role_41_the_users_permissions_go_to_the_owner_only(role):
+def test_role_38_role_41_and_role_47_the_users_permissions_go_to_the_owner_only(role):
     user = person(role)
 
     has = {name for name in PERMISSIONS if name.startswith("users.") and user.has_perm(name)}

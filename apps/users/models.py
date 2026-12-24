@@ -1,6 +1,7 @@
-"""The people who sign in, their place in the business, and the codes that let them in.
+"""The people who sign in, their place in the business, the codes that let them in, and what the
+papers print about the business.
 
-The rules: docs/rules/sign-in.md and docs/rules/roles.md.
+The rules: docs/rules/sign-in.md, docs/rules/roles.md and docs/rules/papers.md.
 """
 
 from django.contrib.auth.models import AbstractUser
@@ -9,8 +10,9 @@ from django.db import models
 from django.db.models.functions import Lower
 from django.utils.translation import gettext_lazy as _
 
-from apps.businesses.models import BranchModel
+from apps.businesses.models import BranchModel, Business, BusinessModel, WrittenOnce
 from apps.core.models import BaseModel
+from apps.core.phones import PhoneField, in_kept_form
 
 
 class User(BaseModel, AbstractUser):
@@ -182,3 +184,48 @@ class SignInCode(BaseModel):
                 violation_error_message=_("Only a code from an Owner says who made it."),
             ),
         ]
+
+
+class BusinessDetails(WrittenOnce, BusinessModel):
+    """What every paper prints about the business. Each save is a new row, with who and when
+    (PAPER-16), so a paper made last month keeps the details of its day (PAPER-3). The newest row
+    counts: details_of().
+
+    It is here and not in `businesses`, because it keeps who saved it.
+    """
+
+    name = models.CharField(
+        _("name on the papers"), max_length=Business._meta.get_field("name").max_length
+    )
+    # The one text with several lines.
+    address = models.CharField(_("address"), max_length=300, blank=True)
+    phone = PhoneField(_("phone"), blank=True)
+    second_phone = PhoneField(_("second phone"), blank=True)
+    # A PNG that the server made (PAPER-18), or nothing.
+    logo = models.BinaryField(_("logo"), blank=True, default=b"")
+    how_to_pay = models.CharField(_("how to pay"), max_length=300, blank=True)
+    estimate_note = models.CharField(
+        _("line at the foot of an estimate"), max_length=300, blank=True
+    )
+    bill_note = models.CharField(_("line at the foot of a bill"), max_length=300, blank=True)
+    made_by = models.ForeignKey(
+        User, on_delete=models.PROTECT, related_name="+", verbose_name=_("made by")
+    )
+    made_at = models.DateTimeField(_("made at"))
+
+    class Meta(BusinessModel.Meta):
+        verbose_name = _("business details")
+        verbose_name_plural = _("business details")
+        constraints = [
+            *BusinessModel.Meta.constraints,
+            models.CheckConstraint(
+                condition=in_kept_form("phone"), name="users_businessdetails_phone_kept_form"
+            ),
+            models.CheckConstraint(
+                condition=in_kept_form("second_phone"),
+                name="users_businessdetails_second_phone_kept_form",
+            ),
+        ]
+
+    def __str__(self):
+        return self.name

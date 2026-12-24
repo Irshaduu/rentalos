@@ -325,6 +325,55 @@
     resize: vertical;
   }
 
+  /* A file: the browser's own box, which says what is chosen */
+  .field__input[type="file"] {
+    padding: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+  }
+
+  .field__input::file-selector-button {
+    min-height: var(--file-button);
+    margin-inline-end: var(--space-3);
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-sunken);
+    color: var(--color-text);
+    font: inherit;
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+  }
+
+  /* Two short boxes side by side, or one under the other on a phone */
+  .field-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--field-min-width)), 1fr));
+    gap: var(--space-4);
+  }
+
+  /* A yes or no: a box to tick, and its words. The whole line takes the tap, and
+     a little more before the small box, so a thumb finds it from every side. */
+  .tick {
+    --before: calc((var(--tap-min) - var(--tick-size)) / 2);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--tap-min);
+    margin-inline-start: calc(-1 * var(--before));
+    padding-inline-start: var(--before);
+    font-size: var(--text-16);
+    cursor: pointer;
+  }
+
+  .tick input {
+    flex: none;
+    width: var(--tick-size);
+    height: var(--tick-size);
+    accent-color: var(--color-primary);
+    cursor: pointer;
+  }
+
   /* Money and counts: a text box with a number keypad (inputmode), never
      type="number", right-aligned so the digits line up. */
   .field__input--number {

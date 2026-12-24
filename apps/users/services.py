@@ -1,8 +1,9 @@
 """Changes to users: rules that change data (docs/ARCHITECTURE.md).
 
-The rules: docs/rules/sign-in.md and docs/rules/roles.md.
+The rules: docs/rules/sign-in.md, docs/rules/roles.md and docs/rules/papers.md.
 """
 
+import io
 import logging
 import secrets
 import uuid
@@ -18,17 +19,27 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.debug import sensitive_variables
+from PIL import Image
 
 from apps.businesses.models import Branch, Business, Godown
 from apps.businesses.services import save_once
-from apps.core.text import tidy
-from apps.users.models import LETTER_KINDS, CodeKind, Membership, Role, SignInCode, User
+from apps.core.text import tidy, tidy_lines
+from apps.users.models import (
+    LETTER_KINDS,
+    BusinessDetails,
+    CodeKind,
+    Membership,
+    Role,
+    SignInCode,
+    User,
+)
 from apps.users.selectors import (
     CODE_LENGTH,
     CODE_LETTERS,
     CODE_TIME,
     LOCK_TIME,
     WRONG_CODES,
+    details_of,
     is_locked,
     may_ask_for_code,
     membership_of,
@@ -43,6 +54,22 @@ logger = logging.getLogger(__name__)
 
 #: How often a visit is written down while a person works (SIGN-39).
 VISIT_GAP = timedelta(minutes=5)
+
+#: What save_business_details() may change.
+DETAILS = [
+    "name",
+    "address",
+    "phone",
+    "second_phone",
+    "logo",
+    "how_to_pay",
+    "estimate_note",
+    "bill_note",
+]
+
+#: The most pixels a logo keeps, across and down. A paper prints it at most 56 mm by 20 mm, so this
+#: is sharp on any printer.
+LOGO_SIZE = (800, 400)
 
 
 # ---------------------------------------------------------------------------
@@ -77,7 +104,7 @@ def add_user(business, branch, key, *, by, name, role, email=""):
     the first person of a new business.
     """
     # One change of a business's people at a time, so a second send finds the first.
-    _lock_people(business)
+    _lock_business(business)
     if by is not None:
         _refuse_if_turned_off(business, by)
     saved = people_of(business).filter(pk=key).first()
@@ -104,7 +131,7 @@ def edit_user(business, key, *, by, name=None, role=None):
     `by` is the user who does it. Only what they changed is given, and None stays as it is
     in the database, so two Owners never undo each other's work.
     """
-    _lock_people(business)
+    _lock_business(business)
     _refuse_if_turned_off(business, by)
     membership = get_object_or_404(people_of(business), pk=key)
     if name is not None:
@@ -132,7 +159,7 @@ def turn_off(business, key, *, by):
     each other off at one moment meet at the lock: the second is refused, because the
     first already turned them off. So someone who can let people in always stays (SIGN-38).
     """
-    _lock_people(business)
+    _lock_business(business)
     membership = get_object_or_404(people_of(business), pk=key)
     if membership.user_id == by.pk:
         raise ValidationError(_("You cannot turn yourself off."))
@@ -156,7 +183,7 @@ def turn_on(business, key, *, by):
     """Lets a person who was turned off use the system again. Every device of theirs
     then needs a new code (SIGN-38). `by` is the user who does it, never someone who was
     just turned off: they would let themselves in again."""
-    _lock_people(business)
+    _lock_business(business)
     _refuse_if_turned_off(business, by)
     membership = get_object_or_404(people_of(business), pk=key)
     membership.is_active = True
@@ -173,14 +200,15 @@ def note_visit(membership):
         membership.save(update_fields=["last_here_at"])
 
 
-def _lock_people(business):
-    """Two changes of one business's people at the same moment run one after the other."""
+def _lock_business(business):
+    """Two changes of one business's people, or of its details, at the same moment run one after
+    the other."""
     Business.objects.select_for_update(no_key=True).get(pk=business.pk)
 
 
 def _refuse_if_turned_off(business, by):
     """Refuses a change by someone who was turned off a moment ago, after their page opened.
-    Asked after _lock_people(), so the answer stays true until the change is saved."""
+    Asked after _lock_business(), so the answer stays true until the change is saved."""
     if not people_of(business).filter(user=by, is_active=True).exists():
         raise PermissionDenied
 
@@ -190,6 +218,54 @@ def _person_name(typed):
     if not name:
         raise ValidationError({"name": _("Type the person's name.")})
     return name
+
+
+# ---------------------------------------------------------------------------
+# What the papers print about the business
+
+
+@transaction.atomic
+def save_business_details(business, by, *, changes):
+    """Keeps the business's details with these changes, as a new row (PAPER-16).
+
+    `changes` holds only the boxes this person changed, so two Owners never undo each other's
+    work. A new logo is a picture as read_picture() gives it (apps/core/pictures.py), and None
+    takes the logo away. What is the same as the last save adds no row, like a form sent twice.
+    Answers with the row that counts now.
+    """
+    if unknown := changes.keys() - set(DETAILS):
+        raise ValueError(f"The details have no {', '.join(sorted(unknown))}.")
+    changes = {name: _kept_detail(name, value) for name, value in changes.items()}
+    _lock_business(business)
+    _refuse_if_turned_off(business, by)
+    last = details_of(business)
+    kept = {name: getattr(last, name) for name in DETAILS}
+    new = BusinessDetails(business=business, made_by=by, made_at=timezone.now(), **kept | changes)
+    # It also puts a phone number in its kept form.
+    new.full_clean()
+    if all(getattr(new, name) == kept[name] for name in DETAILS):
+        return last
+    new.save()
+    return new
+
+
+def _kept_detail(name, value):
+    """What a changed box is kept as."""
+    if name == "logo":
+        return logo_from(value) if value else b""
+    return tidy_lines(value) if name == "address" else tidy(value)
+
+
+def logo_from(picture):
+    """The logo made from a picture, as a PNG (PAPER-18): it keeps a logo's sharp edges and its
+    clear parts. Nothing else of its file is in it."""
+    logo = picture.copy()
+    logo.thumbnail(LOGO_SIZE, Image.Resampling.LANCZOS)
+    # Pillow would write the file's own notes again.
+    logo.info = {}
+    file = io.BytesIO()
+    logo.save(file, "PNG", optimize=True)
+    return file.getvalue()
 
 
 # ---------------------------------------------------------------------------
@@ -426,7 +502,7 @@ def make_sign_in_code(business, key, new_key, *, by):
     answer only, so a repeat never ends it and never shows one (SIGN-18).
     """
     # One new code at a time for a person, and never beside a Turn off, of them or of `by`.
-    _lock_people(business)
+    _lock_business(business)
     membership = get_object_or_404(people_of(business), pk=key)
     _refuse_if_turned_off(business, by)
     person = membership.user

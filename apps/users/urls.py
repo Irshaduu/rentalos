@@ -18,4 +18,7 @@ urlpatterns = [
     path("users/<uuid:key>/code/<uuid:new_key>/", views.make_code, name="code"),
     path("users/<uuid:key>/turn-off/", views.turn_off, name="turn_off"),
     path("users/<uuid:key>/turn-on/", views.turn_on, name="turn_on"),
+    path("business-details/", views.business_details, name="business_details"),
+    # The key is that of one save of the details.
+    path("business-details/<uuid:key>/logo/", views.logo, name="logo"),
 ]

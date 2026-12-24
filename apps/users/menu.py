@@ -42,6 +42,7 @@ SECTIONS: dict[str, list[Row]] = {
 #: What a tap on the person's name opens, the same list for every role.
 ACCOUNT = [
     Row("users:users", _("Users"), "users"),
+    Row("users:business_details", _("Business details"), "file-text"),
     Row("users:sign_out", _("Sign out"), "log-out"),
 ]
 

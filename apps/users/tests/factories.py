@@ -10,10 +10,11 @@ import factory
 from django.utils import timezone
 from factory.django import DjangoModelFactory, Password
 
-from apps.businesses.tests.factories import BranchRecordFactory
-from apps.users.models import CodeKind, Membership, Role, SignInCode, User
+from apps.businesses.tests.factories import BranchRecordFactory, BusinessFactory
+from apps.core.tests.photos import two_colours
+from apps.users.models import BusinessDetails, CodeKind, Membership, Role, SignInCode, User
 from apps.users.selectors import CODE_TIME
-from apps.users.services import code_hash
+from apps.users.services import code_hash, logo_from
 
 #: The password of every developer that DeveloperFactory makes.
 PASSWORD = "test-password"
@@ -75,3 +76,22 @@ class SignInCodeFactory(DjangoModelFactory):
     code_hash = factory.LazyAttribute(lambda made: code_hash(made.code))
     created_at = factory.LazyFunction(timezone.now)
     ends_at = factory.LazyAttribute(lambda made: made.created_at + CODE_TIME)
+
+
+class BusinessDetailsFactory(DjangoModelFactory):
+    """One save of what the papers print, with a logo and every box filled in."""
+
+    class Meta:
+        model = BusinessDetails
+
+    business = factory.SubFactory(BusinessFactory)
+    name = factory.Sequence(lambda n: f"Sample Rentals {n}")
+    address = "12 Market Road\nSample Town 600001"
+    phone = "+919000000001"
+    second_phone = "+919000000002"
+    logo = factory.LazyFunction(lambda: logo_from(two_colours(200, 80)))
+    how_to_pay = "UPI: sample@bank"
+    estimate_note = "This estimate is good for 15 days."
+    bill_note = "Thank you."
+    made_by = factory.SubFactory(UserFactory)
+    made_at = factory.LazyFunction(timezone.now)

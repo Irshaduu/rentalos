@@ -82,7 +82,11 @@ def test_role_8_a_row_shows_only_to_the_roles_its_page_lets_in(menu_at):
 
 
 def test_role_8_only_the_owner_has_users_under_their_name_and_everyone_sign_out(menu_at):
-    assert words(menu_at(Role.OWNER, []).account) == ["Users", "Sign out"]
+    assert words(menu_at(Role.OWNER, []).account) == [
+        "Users",
+        "Business details",
+        "Sign out",
+    ]
     for role in [Role.ACCOUNTANT, Role.OFFICE_STAFF, Role.GODOWN_MANAGER]:
         assert words(menu_at(role, []).account) == ["Sign out"]
 

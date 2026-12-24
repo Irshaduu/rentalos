@@ -21,7 +21,11 @@ from apps.users.decorators import page
 from apps.users.models import Role
 from apps.users.roles import PERMISSIONS
 from apps.users.services import turn_off
-from apps.users.tests.factories import DeveloperFactory, MembershipFactory
+from apps.users.tests.factories import (
+    BusinessDetailsFactory,
+    DeveloperFactory,
+    MembershipFactory,
+)
 
 #: Addresses that are not pages of the app, and why.
 NOT_PAGES = {
@@ -78,6 +82,9 @@ MATRIX: dict[str, dict] = {
     "users:code": row(owner=USERS, accountant=403, office=403, godown=403),
     "users:turn_off": row(owner=200, accountant=403, office=403, godown=403),
     "users:turn_on": row(owner=USERS, accountant=403, office=403, godown=403),
+    # ROLE-47. The logo stands on every paper, so no role is kept from it.
+    "users:business_details": row(owner=200, accountant=403, office=403, godown=403),
+    "users:logo": row(owner=200, accountant=200, office=200, godown=200),
     "stock:stock": row(owner=200, accountant=200, office=200, godown=200),
     "stock:item": row(owner=200, accountant=200, office=200, godown=200),
     "stock:new_item": row(owner=200, accountant=403, office=200, godown=200),
@@ -95,7 +102,8 @@ MATRIX: dict[str, dict] = {
 }
 
 #: Addresses that answer with a picture, never with a page to read or to measure.
-PICTURES = {"stock:small_photo", "stock:big_photo"}
+PHOTOS = {"stock:small_photo", "stock:big_photo"}
+PICTURES = PHOTOS | {"users:logo"}
 
 #: Each page whose address holds a record's key: how to make such a record for a business.
 RECORD_PAGES = (
@@ -106,7 +114,8 @@ RECORD_PAGES = (
     | dict.fromkeys(
         ["stock:item", "stock:edit_item", "stock:count", "stock:set_photo"], ItemFactory
     )
-    | dict.fromkeys(PICTURES, ItemPhotoFactory)
+    | dict.fromkeys(PHOTOS, ItemPhotoFactory)
+    | {"users:logo": BusinessDetailsFactory}
     | dict.fromkeys(["bookings:customer", "bookings:edit_customer"], CustomerFactory)
 )
 
