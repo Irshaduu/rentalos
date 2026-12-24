@@ -38,8 +38,9 @@ if (typeof document !== "undefined") {
   const form = () => document.getElementById("estimate");
   const boxInUse = () => form()?.querySelector(":is(input, select, textarea):focus") ?? null;
 
-  // The box that had the keyboard at the tap of each ask, and the one an answer gave it to.
-  const atTheTap = new WeakMap();
+  // Of each ask: the box that had the keyboard at its tap, and the one that its answer wants.
+  const asks = new WeakMap();
+  // The box that an answer gave the keyboard to, until somebody types in it.
   let given = null;
 
   // An ask that waits looks up its line (hx-sync) again when its turn comes. The button of a second
@@ -48,7 +49,7 @@ if (typeof document !== "undefined") {
   document.addEventListener("htmx:config:request", ({ detail: { ctx } }) => {
     if (ctx.request.form === form() && ctx.sourceElement !== form()) {
       ctx.sourceElement.setAttribute("hx-sync", "#estimate:queue all");
-      atTheTap.set(ctx, boxInUse());
+      asks.set(ctx, { boxAtTheTap: boxInUse() });
     }
   });
   document.addEventListener("htmx:before:request", ({ detail: { ctx } }) => {
@@ -57,18 +58,23 @@ if (typeof document !== "undefined") {
     }
   });
 
-  // htmx gives the keyboard to what has autofocus in an answer. On a weak signal the answer about a
-  // tapped venue can come while the next box is typed in. A refused save is no ask: its first wrong
-  // box always gets the keyboard.
+  // htmx gives the keyboard to what has autofocus in an answer, and Safari does it as soon as that
+  // stands on the page. On a weak signal the answer about a tapped venue can come while the next box
+  // is typed in. So an ask gives it here, as the last thing, and only when nobody has gone on. A
+  // refused save is no ask: its first wrong box always gets the keyboard.
   document.addEventListener("htmx:before:swap", ({ detail: { ctx, tasks } }) => {
-    if (!atTheTap.has(ctx)) {
-      return;
+    const ask = asks.get(ctx);
+    if (ask) {
+      const boxes = tasks.flatMap(({ fragment }) => [...fragment.querySelectorAll("[autofocus]")]);
+      boxes.forEach((box) => box.removeAttribute("autofocus"));
+      ask.boxWanted = boxes[0];
     }
-    const wanted = tasks.flatMap(({ fragment }) => [...fragment.querySelectorAll("[autofocus]")]);
-    if (hasGoneOn(boxInUse(), atTheTap.get(ctx), given)) {
-      wanted.forEach((box) => box.removeAttribute("autofocus"));
-    } else {
-      given = wanted[0] ?? given;
+  });
+  document.addEventListener("htmx:after:swap", ({ detail: { ctx } }) => {
+    const { boxAtTheTap, boxWanted } = asks.get(ctx) ?? {};
+    if (boxWanted && !hasGoneOn(boxInUse(), boxAtTheTap, given)) {
+      boxWanted.focus();
+      given = boxWanted;
     }
   });
 
