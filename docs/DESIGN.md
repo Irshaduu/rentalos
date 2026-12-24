@@ -173,14 +173,17 @@ in its rules (`docs/rules/`).
   numbers. Save stays in reach of a thumb, and opens once every line is
   counted.
 - **Missing and broken, borrowed items:** two cards on the booking's page, each
-  row with the one thing to do about it: Came back, or Given back. What was
-  done stands under them, with its undo. The Godown page lists them last, for
-  every booking. The Missing & Damage bill is sent from the first card's head
-  (`docs/design/damage-bill.md`).
+  row with the one thing to do about it: Came back, or Given back, and after the
+  final bill Found. What was done stands under them, with its undo. The Godown
+  page lists them last, for every booking. The Missing & Damage bill is sent from
+  the first card's head (`docs/design/damage-bill.md`).
 - **Accounts:** the money work that waits, in the order to do it, under one
   fact: how much there is to collect.
 - **Final bill:** one column that adds up downwards, the total the biggest
-  thing on it. Once made: the balance, the payments, and the paper.
+  thing on it. The server adds up while a person types, and touches no box. Make
+  the final bill asks first, with every sum. Once made: the balance, the
+  payments, and the paper. Cancel stands last, as plain red words. Why it looks
+  like this: `docs/design/final-bill.md`.
 - **Overview:** what needs the Owner first, then the month in money, then
   the items that earn most.
 - **Business details:** one column in the order of a paper: the name, the

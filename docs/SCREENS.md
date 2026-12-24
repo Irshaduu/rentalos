@@ -81,12 +81,15 @@ role's menu comes from this list. Who may do what on a screen:
 | Undo Out box | Owner, Godown Manager | Asks before a wrong Mark Out is undone | 5 |
 | Return check | Owner, Godown Manager | The count, in the Loading Sheet's order | 5 |
 | Came back box | Owner, Godown Manager | Missing pieces that came back, whole or broken; and undo it | 5 |
+| Found box | Owner, Godown Manager | Charged pieces that came back after the final bill; and undo it | 6 |
 | Given back box | Owner, Godown Manager | How many borrowed pieces went back to their owner | 5 |
 | Price of a borrowed piece box | Owner, Accountant | What one costs when it is missing or broken | 5 |
 | Missing & Damage bill | Owner, Office Staff, Accountant | The missing and broken pieces with their charges, to print or share | 5 |
 | Accounts | Owner, Accountant | Money to give back, keep or move, final bills to make, balances due, and the payments of the last 7 days | 6 |
 | All payments | Owner, Accountant | The payments of one month, with how much came each way | 6 |
-| Final bill | Owner, Accountant | The extra charges, the discount and the round-off; the bill to print or share; cancel it, with why | 6 |
+| Final bill | Owner, Accountant | The extra charges, from the booking on; the discount and the round-off once it is Back. Once made: its balance, its payments, and the bill to print or share | 6 |
+| Make the bill box | Owner, Accountant | Asks before a final bill is made, with everything it adds up to | 6 |
+| Cancelled bill | Owner, Accountant | A final bill that was cancelled, with why, and its paper | 6 |
 | Add payment box | Owner, Accountant | Money received: the amount, the date and how it was paid, with one line for each way when it is mixed (`docs/MODULES.md`, point 19) | 6 |
 | Correct a payment box | Owner, Accountant | Mark a wrong payment, with why, and type the right one | 6 |
 | Cancel the bill box | Owner, Accountant | Cancel a final bill, with why, so it can be made again | 6 |
@@ -172,6 +175,10 @@ flowchart LR
     accounts --> bill["Final bill"]
     accounts --> booking
     bill --> pay("Add payment box")
+    bill --> make("Make the bill box")
+    bill --> cancelbill("Cancel the bill box")
+    bill --> cancelled["Cancelled bill"]
+    booking --> found("Found box")
     booking --> pay
     booking --> giveback("Give back or keep box")
     accounts --> giveback

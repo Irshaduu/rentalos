@@ -73,7 +73,7 @@ The Owner may do every step. Screens: `docs/SCREENS.md`. Who may do what:
 | 12 | Check any difference again, and save the final count. The Missing & Damage list is made from it | Godown Manager | Return check | Back |
 | 13 | Send the Missing & Damage list and its bill to the customer | Office Staff | Missing & Damage bill | Back |
 | 14 | A missing piece brought back, or collected by our staff, is marked Recovered once it is in the godown, and taken off the bill | Godown Manager | The booking | Back |
-| 15 | Add the extra charges; give a discount, if any; choose the round-off | Accountant | Final bill | Back |
+| 15 | Add the extra charges, also earlier when they are known; give a discount, if any; choose the round-off | Accountant | Final bill | Back |
 | 16 | Make the final bill: rent, plus extra charges, plus missing and damage, minus the discount, plus or minus the round-off. Missing and broken pieces still open are charged, and leave the stock | Accountant | Final bill | Billed |
 | 17 | Payments, in any pattern, until the balance is 0 | Accountant | Final bill, or the booking: Add payment | Billed, then Paid |
 

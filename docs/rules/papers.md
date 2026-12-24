@@ -66,8 +66,12 @@ How they are made: ADR-0023. Look: `docs/DESIGN.md`, Printing.
 - **PAPER-14** The final bill: its number and day, the booking's number, the
   customer, the event, every line of the frozen copy (BILL-11), the
   discount, the round-off, the total, each payment, the balance, and how to
-  pay.
-- **PAPER-15** A cancelled bill's paper says Cancelled across its top.
+  pay. Each line has its pieces, the price of one and the amount. What was
+  borrowed stands as Other items, as on the estimate (PAPER-10). Its lines are
+  those of the day it was made; the payments and the balance are those of the
+  day it is printed. How to pay is left out once nothing is to pay.
+- **PAPER-15** A cancelled bill's paper says Cancelled across its top. It has
+  no payment and no balance, because nobody owes it.
 
 ## Business details
 

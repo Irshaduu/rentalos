@@ -106,14 +106,16 @@ Base       users
   upper app creates, the upper app's service passes it down: Mark Out and its
   undo (`godown`) hand the loaded pieces to a service in `bookings`, which
   keeps them on the line in the same save, and a test holds that they equal
-  the sum of the Outs that count.
+  the sum of the Outs that count. The final bill (`bills`) hands down in the same
+  way: `godown` marks what it charges and `stock` counts it out, in its one save.
 - When a lower app's page or count needs it, the lower app keeps a short list
   of sources, and each upper app adds one function to it from its `ready()`
   (ADR-0021): what holds pieces (`stock`), the cards of a booking's page
   (`card_sources`, `apps/bookings/cards.py`), what was paid on a booking
-  (`paid_sources`, `apps/bookings/paid.py`) and later its balance. A source
-  only reads. One that hands down something to show checks the permission
-  itself; `paid_so_far()` gives plain amounts, so whoever asks checks first.
+  (`paid_sources`, `apps/bookings/paid.py`) and its balance once it is billed
+  (`balance_sources`, `apps/bookings/balance.py`). A source only reads. One that
+  hands down something to show checks the permission itself; `paid_so_far()` and
+  `balances_of()` give plain amounts, so whoever asks checks first.
 - `staff` sits above `bookings`, because staff are given work on a booking.
   Release 2 then adds its app without changing Release 1.
 - The row order lives in the `import-linter` settings in `pyproject.toml`,
@@ -264,11 +266,12 @@ flowchart LR
 | Out | `godown` | Yes | A load leaving the godown: who, when, and the pieces loaded on each line. A second trip is a second Out (`docs/MODULES.md`, point 11) |
 | Return check | `godown` | Yes | The count of what came back: on each line, the pieces sent, back and broken. Counted again, the one before is kept and marked |
 | Gone pieces | `godown` | Yes | Pieces of one line from a return check, of an item or of a borrowed item, missing or broken, with the price of one that day. Written once: how many are open now is worked out from it and its steps (`gone_now()`) |
-| Step of gone pieces | `godown` | Yes | What happened to them after the count: came back whole or broken, how many, who and when. One that was undone is kept and marked |
+| Step of gone pieces | `godown` | Yes | What happened to them after the count: came back whole or broken, charged on the final bill, or found after it; how many, who and when. One that was undone is kept and marked |
 | Price of a borrowed piece | `godown` | Yes | What one piece of a borrowed item costs when it is missing or broken: who typed it and when. The newest one counts |
 | Given back | `godown` | Yes | Pieces of a borrowed item given back to their owner: how many, who and when. One row each time. It is here and not in `bookings`, because only the return check knows how many came back |
-| Extra charge | `bills` | Yes | One typed total for a booking: transport, loading and unloading, washing, setup, or service staff |
-| Final bill | `bills` | Yes | Its number, per branch and financial year, ready for GST bills later; its lines as they were printed; the discount, the round-off, who made it and when; and its cancel, if any (ADR-0024) |
+| Extra charge | `bills` | Yes | One typed total for a booking: transport, loading and unloading, washing, setup, or service staff. It can change until the final bill, which keeps its own copy |
+| Bill counter | `bills` | Yes | The last number given to a final bill in a branch, in one financial year. Locked while a new one is taken |
+| Final bill | `bills` | Yes | Its number, per branch and financial year, ready for GST bills later; its lines as they were printed; the customer, the event and the venue in words; the discount, the round-off, who made it and when; and its cancel, if any (ADR-0024) |
 | Payment | `bills` | Yes | Money received for a booking, given back, kept after a cancel, or moved to another booking of the same customer: the amount, the date, how it was paid, and who recorded it. A mixed payment is one row per way. A wrong one is marked, never changed |
 
 **Where Release 2 joins.** The `staff` app links down to Release 1 and

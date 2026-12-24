@@ -28,10 +28,10 @@ project, then checked again for this system before they were written here.
 | [0018](0018-javascript-unit-tests-with-node.md) | JavaScript unit tests with Node's own test runner | Accepted |
 | [0019](0019-sign-in-with-codes.md) | Sign-in: a code by email for the Owner, a code from the Owner for everyone else | Proposed |
 | [0020](0020-roles-and-permissions.md) | Roles: each app lists its permissions, and every page asks for one | Accepted |
-| [0021](0021-availability-read-from-the-bookings.md) | Availability is read from the bookings, and an upper app adds its part through a source | Proposed |
+| [0021](0021-availability-read-from-the-bookings.md) | Availability is read from the bookings, and an upper app adds its part through a source | Accepted |
 | [0022](0022-item-photos-in-postgresql.md) | Item photos: made small on the phone, kept in PostgreSQL | Accepted |
 | [0023](0023-papers-made-by-the-server.md) | Papers: one sheet for the screen and its PDF, made by the server | Proposed |
-| [0024](0024-money-is-only-added-to.md) | Money is only added to: corrected payments, a frozen final bill, and no general history | Proposed |
+| [0024](0024-money-is-only-added-to.md) | Money is only added to: corrected payments, a frozen final bill, and no general history | Accepted |
 | [0025](0025-browser-tests-with-playwright.md) | Browser tests with Playwright, in Chrome's and Safari's engines | Accepted |
 | [0026](0026-hosting-on-render-from-a-dockerfile.md) | Hosting: Render in Singapore, from a Dockerfile in the repo | Proposed |
 | [0027](0027-error-tracking-without-customer-data.md) | Errors and uptime: told at once, with no customer data | Proposed |
