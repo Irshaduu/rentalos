@@ -48,6 +48,8 @@ def test_a_customer_is_found_added_and_never_added_twice(owners_page, business, 
     assert Customer.objects.for_business(business).count() == 3
 
     # Editing opens over the page, and comes back to it.
+    # The page after a save is a new one. Until htmx runs there, Edit is a plain link to the box.
+    page.wait_for_load_state()
     page.get_by_role("link", name="Edit").click()
     box = page.get_by_role("dialog", name="Edit the customer")
     box.get_by_label("Phone").fill("90000 00002")
