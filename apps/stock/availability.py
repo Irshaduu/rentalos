@@ -94,6 +94,15 @@ class TripLook:
     #: Short even when everything comes back.
     short_anyway: int
 
+    @property
+    def held_by(self):
+        """What holds the item at the busiest moment, a load past its day first, because the way
+        out is with that one (AVAIL-13)."""
+        return sorted(
+            self.standing.held_by,
+            key=lambda hold: (not hold.is_past_its_day, hold.back_at, hold.number),
+        )
+
 
 def standing_at(owned, holds, moment):
     """How the pieces stand at one moment."""

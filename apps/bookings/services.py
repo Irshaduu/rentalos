@@ -1,16 +1,650 @@
-"""Changes to the venues: rules that change data (docs/ARCHITECTURE.md).
+"""Changes to the estimates and bookings, and to the venues: rules that change data
+(docs/ARCHITECTURE.md).
 
-The rules: docs/rules/bookings.md, Venues.
+The rules: docs/rules/bookings.md and docs/rules/availability.md. A service that looks at the clock
+or writes a time takes `now`; with none it reads the clock after its lock, so a save that waited
+never decides with an old time. Locks are taken in one order for the whole system
+(CONTRIBUTING.md).
 """
 
-from django.core.exceptions import ValidationError
-from django.db import IntegrityError
+from collections import defaultdict
+from datetime import timedelta
+from typing import Any, NamedTuple
+
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
+from django.db import IntegrityError, transaction
+from django.shortcuts import get_object_or_404
+from django.template.defaultfilters import floatformat
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from apps.bookings.models import Venue
-from apps.bookings.selectors import same_venue
+from apps.bookings.models import (
+    Booking,
+    BookingChange,
+    BookingCounter,
+    BookingLine,
+    BorrowedItem,
+    FollowUp,
+    Status,
+    StatusChange,
+    Venue,
+    What,
+)
+from apps.bookings.selectors import (
+    look_at_bookings,
+    same_venue,
+    saved_booking,
+    venues_for,
+)
+from apps.bookings.times import whole_minute, with_moved_times
 from apps.businesses.services import save_once
 from apps.core.text import tidy
+from apps.customers.services import lock_customers, mark_typed_twice
+from apps.stock.selectors import DAYS_AHEAD
+from apps.stock.services import lock_items
+
+#: What a person types about a booking, in the order of its form, and so what change_booking() may
+#: change. Its changes are kept in this order too.
+TYPED = (
+    What.CUSTOMER,
+    What.EVENT,
+    What.FIRST_DAY,
+    What.LAST_DAY,
+    What.VENUE,
+    What.LOADING,
+    What.SETUP,
+    What.BACK,
+    What.SITE_MANAGER,
+    What.SERVICE_STAFF,
+    What.CONTACT_NAME,
+    What.CONTACT_PHONE,
+    What.NOTE,
+)
+WORDS = {What.EVENT, What.SITE_MANAGER, What.CONTACT_NAME, What.NOTE}
+TIMES = {What.LOADING, What.SETUP, What.BACK}
+
+#: What a person types about a borrowed item.
+TYPED_BORROWED = {What.NAME, What.LENDER, What.PIECES, What.RENT, What.COST}
+
+#: When the first call about an estimate is, and how near an event brings it forward (FOLLOW-1).
+FIRST_CALL = timedelta(days=2)
+A_NEAR_EVENT = timedelta(days=7)
+TOMORROW = timedelta(days=1)
+
+
+# ---------------------------------------------------------------------------
+# The one place that decides whether a booking may take its pieces
+
+
+class PiecesShort(ValidationError):
+    """A booking cannot have all its pieces over its trip (AVAIL-13), and nothing was saved.
+
+    `short` is the lines that are short, each with how its item stands and what holds it, so the
+    page can lead to those bookings.
+    """
+
+    def __init__(self, short):
+        super().__init__([_words_of(one) for one in short])
+        self.short = short
+
+
+def _words_of(one):
+    said = {"item": one.line.item.name, "pieces": floatformat(one.look.short, "0g")}
+    holders = list(
+        dict.fromkeys(
+            _("%(customer)s (booking %(number)s)")
+            % {"customer": hold.customer, "number": hold.number}
+            for hold in one.look.held_by
+        )
+    )
+    if not holders:
+        said["owned"] = floatformat(one.look.standing.owned, "0g")
+        return _("%(item)s: %(pieces)s short. You own %(owned)s.") % said
+    said["holders"] = ", ".join(holders)
+    return _("%(item)s: %(pieces)s short. Held by %(holders)s.") % said
+
+
+def _refuse_if_short(booking, now, *, only=None):
+    """Refuses to let a booking take its pieces when they are not free over its whole trip, from
+    now on (AVAIL-12, AVAIL-13). There is no way around it.
+
+    Every service that books, or asks for more on a booking, saves first and then comes here,
+    inside its transaction and with its items locked. So it looks at what was really saved, with
+    the count that every page shows, and a refusal takes the save back. `only` is the keys of the
+    items to look at, when the others did not ask for more (AVAIL-14).
+    """
+    if booking.back_at <= now:
+        raise ValidationError({"back_at": _("This time has passed. Type the new time back.")})
+    look = look_at_bookings(booking.business, booking.branch, [booking], now)[booking.pk]
+    short = [one for one in look.short if only is None or one.line.item_id in only]
+    if short:
+        raise PiecesShort(short)
+
+
+# ---------------------------------------------------------------------------
+# Making an estimate, or a booking at once
+
+
+@transaction.atomic
+def make_estimate(
+    business, branch, key, by, *, customer, pieces, borrowed=None, booked=False, now=None, **typed
+):
+    """Makes an estimate with its number, its lines and its first follow-up, under the key its form
+    was opened with (BOOK-1, BOOK-3). With `booked`, the customer said yes on the first call, and
+    it is a booking at once (BOOK-13).
+
+    `pieces` is how many of each item, by the item's key; each rent is copied from the stock
+    (BOOK-7). `borrowed` is the boxes of each borrowed item, by a key that the form made. `typed`
+    is the event's details.
+
+    Answers with the booking and whether this call saved it: the same form sent twice makes one,
+    and uses one number (BOOK-14).
+    """
+    customer = lock_customers(business, [customer.pk])[customer.pk]
+    counter = _lock_counter(business, branch)
+    # Asked after the lock: a second tap waits there, and then finds the first one.
+    if saved := saved_booking(business, branch, key):
+        return saved, False
+    pieces = {item: count for item, count in pieces.items() if count}
+    borrowed = {one: boxes for one, boxes in (borrowed or {}).items() if boxes["pieces"]}
+    items = lock_items(business, pieces)
+    now = now or timezone.now()
+    counter.last_number += 1
+    counter.save(update_fields=["last_number"])
+
+    booking = Booking(
+        id=key,
+        business=business,
+        branch=branch,
+        number=counter.last_number,
+        status=Status.BOOKED if booked else Status.ESTIMATE,
+        customer=customer,
+        **_cleaned(typed),
+    )
+    _check(booking, now, is_new=True, has_pieces=bool(pieces or borrowed))
+    booking, _saved_now = save_once(booking)
+
+    lines = [
+        BookingLine(
+            business=business,
+            branch=branch,
+            booking=booking,
+            item=items[item],
+            pieces=count,
+            rent=items[item].rent,
+        )
+        for item, count in pieces.items()
+    ]
+    BookingLine.objects.for_business(business).for_branch(branch).bulk_create(lines)
+    for one, boxes in borrowed.items():
+        _add_borrowed(booking, one, boxes)
+
+    _keep_status(booking, by, now)
+    if booked:
+        _refuse_if_short(booking, now)
+    else:
+        _open_first_call(booking, now)
+    return booking, True
+
+
+def _lock_counter(business, branch):
+    """The branch's counter of numbers, locked until the transaction ends. So two estimates never
+    take one number, and a save that fails uses none (BOOK-1)."""
+    counters = BookingCounter.objects.for_business(business).for_branch(branch)
+    counter, _made = counters.select_for_update(no_key=True).get_or_create(
+        business=business, branch=branch
+    )
+    return counter
+
+
+def _cleaned(typed):
+    """What a person typed about a booking, ready to save. Times are whole minutes."""
+    if unknown := typed.keys() - TYPED:
+        raise ValueError(f"A booking's {', '.join(sorted(unknown))} cannot be typed here.")
+    ways = dict.fromkeys(WORDS, tidy) | dict.fromkeys(TIMES, whole_minute)
+    return {box: ways[box](value) if box in ways else value for box, value in typed.items()}
+
+
+def _add_borrowed(booking, key, boxes):
+    """Adds a borrowed item under the key its form made (BORROW-1). Answers with it, and whether
+    this call saved it."""
+    return save_once(
+        BorrowedItem(
+            id=key,
+            business=booking.business,
+            branch=booking.branch,
+            booking=booking,
+            **_cleaned_borrowed(boxes),
+        ),
+        parent="booking",
+    )
+
+
+def _cleaned_borrowed(boxes):
+    if unknown := boxes.keys() - TYPED_BORROWED:
+        raise ValueError(f"A borrowed item's {', '.join(sorted(unknown))} cannot be typed here.")
+    words = {What.NAME, What.LENDER}
+    return {box: tidy(value) if box in words else value for box, value in boxes.items()}
+
+
+def _check(booking, now, *, is_new, has_pieces):
+    """Everything a booking must be before it is saved, but for its pieces. Every reason to refuse
+    comes at once, each beside its box."""
+    problems = defaultdict(list)
+    today = timezone.localdate(now)
+    last = today + timedelta(days=DAYS_AHEAD)
+    if is_new and booking.first_day < today:
+        problems["first_day"].append(_("This day has passed."))
+    if is_new and booking.loading_at < whole_minute(now):
+        problems["loading_at"].append(_("This time has passed."))
+    too_far = _("This is more than two years ahead.")
+    if booking.first_day > last:
+        problems["first_day"].append(too_far)
+    elif booking.last_day > last:
+        problems["last_day"].append(too_far)
+    elif timezone.localdate(booking.back_at) > last:
+        problems["back_at"].append(too_far)
+    if booking.venue_id and not _may_be_at(booking):
+        problems["venue"].append(_("This is the home of another customer."))
+    if not has_pieces:
+        problems[NON_FIELD_ERRORS].append(_("Add at least one item."))
+    try:
+        # The key is left to PostgreSQL (save_once).
+        booking.full_clean(exclude={"id", *problems})
+    except ValidationError as refused:
+        refused.update_error_dict(problems)
+    if problems:
+        raise ValidationError(dict(problems))
+
+
+def _may_be_at(booking):
+    """Whether this customer may be there: at any hall, and at their own home (VENUE-2). It is read
+    again, because a home can move to the right customer while a form is open (CUST-8)."""
+    venues = venues_for(booking.business, booking.customer)
+    return venues.filter(pk=booking.venue_id).exists()
+
+
+def _keep_status(booking, by, now, *, why="", note=""):
+    """The one place that writes what a booking became, who did it and when (BOOK-2)."""
+    change = StatusChange(
+        business=booking.business,
+        branch=booking.branch,
+        booking=booking,
+        status=booking.status,
+        why=why,
+        note=tidy(note),
+        made_by=by,
+        made_at=now,
+    )
+    change.full_clean()
+    change.save()
+
+
+# ---------------------------------------------------------------------------
+# From an estimate to a booking, or to nothing
+
+
+def _lock_booking(business, branch, key):
+    """This branch's booking, locked until the transaction ends."""
+    bookings = Booking.objects.for_business(business).for_branch(branch)
+    booking = get_object_or_404(bookings.select_for_update(no_key=True), pk=key)
+    # The same records, known already, so nobody reads them again.
+    booking.business, booking.branch = business, branch
+    return booking
+
+
+def _lines_of(booking):
+    """Its lines by the key of the item, those taken off too."""
+    lines = BookingLine.objects.for_business(booking.business).for_branch(booking.branch)
+    return {line.item_id: line for line in lines.filter(booking=booking)}
+
+
+@transaction.atomic
+def make_it_a_booking(business, branch, key, by, *, now=None):
+    """Turns an estimate into a booking, which holds its pieces from now on (BOOK-12). Answers with
+    it, and whether this call did it: a second tap finds a booking, and changes nothing."""
+    booking = _lock_booking(business, branch, key)
+    if booking.status == Status.CANCELLED:
+        raise ValidationError(_("It is cancelled. Make a copy of it."))
+    if booking.status != Status.ESTIMATE:
+        return booking, False
+    lock_items(business, _lines_of(booking))
+    now = now or timezone.now()
+    if booking.date_has_passed(now):
+        raise ValidationError({"first_day": _("This day has passed.")})
+    booking.status = Status.BOOKED
+    # From now on it needs its venue.
+    _check(booking, now, is_new=False, has_pieces=True)
+    booking.save(update_fields=["status"])
+    _keep_status(booking, by, now)
+    _close_call(booking, by, now)
+    _refuse_if_short(booking, now)
+    return booking, True
+
+
+@transaction.atomic
+def cancel_booking(business, branch, key, by, *, why, note="", now=None):
+    """Cancels an estimate, or a booking that has not gone Out, with a reason from the list
+    (BOOK-20). It is kept, and its pieces are free at once. Answers with it, and whether this call
+    did it."""
+    booking = _lock_booking(business, branch, key)
+    if booking.status == Status.CANCELLED:
+        return booking, False
+    if booking.status not in (Status.ESTIMATE, Status.BOOKED):
+        raise ValidationError(_("It has gone Out, so it cannot be cancelled."))
+    # A booking that waits for these pieces then sees them free.
+    lock_items(business, _lines_of(booking))
+    now = now or timezone.now()
+    booking.status = Status.CANCELLED
+    booking.save(update_fields=["status"])
+    _keep_status(booking, by, now, why=why, note=note)
+    _close_call(booking, by, now)
+    return booking, True
+
+
+@transaction.atomic
+def keep_sent_day(business, branch, key, *, now=None):
+    """Keeps the day the estimate went to the customer. Only the first one counts (BOOK-11)."""
+    booking = _lock_booking(business, branch, key)
+    if booking.sent_on is None:
+        booking.sent_on = timezone.localdate(now)
+        booking.save(update_fields=["sent_on"])
+    return booking
+
+
+# ---------------------------------------------------------------------------
+# Changing one
+
+
+class Edit(NamedTuple):
+    """One thing as this person's page opened with it, and as they left it. So a save knows when
+    somebody else changed the same thing meanwhile (BOOK-16)."""
+
+    was: Any
+    now: Any
+
+
+class ChangedMeanwhile(ValidationError):
+    """Somebody else changed the same line after this person's page opened (BOOK-16). Nothing was
+    saved. `there` is the lines and borrowed items as they are now."""
+
+    def __init__(self, there):
+        said = _("%(item)s: somebody else changed it meanwhile. It is %(pieces)s now.")
+        super().__init__(
+            [
+                said
+                % {
+                    "item": line.item.name if isinstance(line, BookingLine) else line.name,
+                    "pieces": floatformat(line.pieces, "0g"),
+                }
+                for line in there
+            ]
+        )
+        self.there = there
+
+
+@transaction.atomic
+def change_booking(
+    business, branch, key, by, *, changes=None, pieces=None, borrowed=None, now=None
+):
+    """Changes an estimate, or a booking that is Booked (BOOK-15), and keeps every change
+    (BOOK-17). Answers with it, and whether anything changed.
+
+    It is given only what this person changed (BOOK-16): `changes` is the event's details;
+    `pieces` an Edit of the count for each item, by its key, where an item not there yet was 0 and
+    one taken off is now 0 (BOOK-18); `borrowed` an Edit of the boxes of each borrowed item, by
+    its key, where a new one was {}.
+
+    A booking that asks for more is checked again: more pieces of an item, an earlier loading or a
+    later time back. Anything else is saved also while it is short (AVAIL-14).
+    """
+    changes, pieces, borrowed = dict(changes or {}), pieces or {}, borrowed or {}
+    if "customer" in changes:
+        customer = changes["customer"].pk
+        changes["customer"] = lock_customers(business, [customer])[customer]
+    booking = _lock_booking(business, branch, key)
+    if booking.status not in (Status.ESTIMATE, Status.BOOKED):
+        said = _("It is %(status)s now, so this cannot be changed.")
+        raise ValidationError(said % {"status": booking.get_status_display()})
+
+    lines = _lines_of(booking)
+    items = lock_items(business, lines.keys() | pieces.keys())
+    now = now or timezone.now()
+    kept = _Kept(business, by, now)
+
+    before = {box: getattr(booking, box) for box in TYPED}
+    for box, value in with_moved_times(booking, _cleaned(changes)).items():
+        setattr(booking, box, value)
+    changed = [box for box in TYPED if getattr(booking, box) != before[box]]
+    for box in changed:
+        kept.add(booking, box, before[box], getattr(booking, box))
+    asks_for = _change_lines(booking, lines, items, pieces, kept)
+    there = _change_borrowed(booking, borrowed, kept)
+
+    has_pieces = any(line.pieces for line in lines.values()) or any(one.pieces for one in there)
+    _check(booking, now, is_new=False, has_pieces=has_pieces)
+    if changed:
+        booking.save(update_fields=changed)
+    kept.save()
+
+    if booking.status == Status.ESTIMATE:
+        _bring_call_forward(booking)
+    else:
+        # What has passed cannot be asked for: only the time from now on counts (AVAIL-12).
+        earlier = max(booking.loading_at, now) < max(before["loading_at"], now)
+        if earlier or booking.back_at > before["back_at"]:
+            _refuse_if_short(booking, now)
+        elif asks_for:
+            _refuse_if_short(booking, now, only=asks_for)
+    return booking, bool(kept.rows)
+
+
+class _Kept:
+    """The rows that say what one save changed on its bookings (BOOK-17), written together."""
+
+    def __init__(self, business, by, now):
+        self.business, self.by, self.now = business, by, now
+        self.rows = []
+
+    def add(self, booking, what, was, is_now, **about):
+        self.rows.append(
+            BookingChange(
+                business=self.business,
+                branch_id=booking.branch_id,
+                booking=booking,
+                what=what,
+                old_value=BookingChange.kept(was),
+                new_value=BookingChange.kept(is_now),
+                made_by=self.by,
+                made_at=self.now,
+                **about,
+            )
+        )
+
+    def save(self):
+        # not for_branch: each row has the branch of its own booking.
+        BookingChange.objects.for_business(self.business).bulk_create(self.rows)
+
+
+def _change_lines(booking, lines, items, pieces, kept):
+    """Puts the new counts on the lines, in `lines` too. Answers with the keys of the items that
+    now have more pieces than before."""
+    new, changed, taken, more = [], [], [], set()
+    for item, edit in pieces.items():
+        line = lines.get(item) or BookingLine(
+            business=booking.business,
+            branch=booking.branch,
+            booking=booking,
+            item=items[item],
+            pieces=0,
+            rent=items[item].rent,
+        )
+        if line.pieces == edit.now:
+            # The same form sent twice, or two people who typed the same.
+            continue
+        if line.pieces != edit.was:
+            line.item = items[item]
+            taken.append(line)
+            continue
+        if item not in lines:
+            new.append(line)
+        else:
+            changed.append(line)
+            if not line.pieces and line.rent != items[item].rent:
+                # Put back after it was taken off: it is added again, at the rent of today (BOOK-7).
+                kept.add(booking, What.RENT, line.rent, items[item].rent, item=items[item])
+                line.rent = items[item].rent
+        if edit.now > line.pieces:
+            more.add(item)
+        kept.add(booking, What.PIECES, line.pieces, edit.now, item=items[item])
+        line.pieces = edit.now
+        lines[item] = line
+    if taken:
+        raise ChangedMeanwhile(taken)
+    rows = BookingLine.objects.for_business(booking.business).for_branch(booking.branch)
+    rows.bulk_create(new)
+    rows.bulk_update(changed, ["pieces", "rent"])
+    return more
+
+
+def _change_borrowed(booking, borrowed, kept):
+    """Adds and changes borrowed items. Answers with all of this booking's, as they are now."""
+    rows = BorrowedItem.objects.for_business(booking.business).for_branch(booking.branch)
+    there = {one.pk: one for one in rows.filter(booking=booking)}
+    taken = []
+    for key, edit in borrowed.items():
+        boxes = _cleaned_borrowed(edit.now)
+        one = there.get(key)
+        if one is None:
+            if not boxes["pieces"]:
+                # Taken off again before it was ever saved.
+                continue
+            there[key], _saved_now = _add_borrowed(booking, key, boxes)
+            kept.add(booking, What.PIECES, 0, there[key].pieces, borrowed=there[key])
+            continue
+        moved = {box: value for box, value in boxes.items() if getattr(one, box) != value}
+        if any(getattr(one, box) != edit.was.get(box) for box in moved):
+            taken.append(one)
+            continue
+        for box, value in moved.items():
+            kept.add(booking, box, getattr(one, box), value, borrowed=one)
+            setattr(one, box, value)
+        if moved:
+            one.full_clean()
+            one.save(update_fields=list(moved))
+    if taken:
+        raise ChangedMeanwhile(taken)
+    return list(there.values())
+
+
+# ---------------------------------------------------------------------------
+# Follow-ups
+
+
+def _open_first_call(booking, now):
+    """A new estimate gets its first follow-up by itself (FOLLOW-1)."""
+    today = timezone.localdate(now)
+    is_near = booking.first_day - today < A_NEAR_EVENT
+    call_on = today + (TOMORROW if is_near else FIRST_CALL)
+    _follow_up(booking, call_on=min(call_on, booking.first_day)).save()
+
+
+def _follow_up(booking, **values):
+    return FollowUp(business=booking.business, branch=booking.branch, booking=booking, **values)
+
+
+def _open_calls(booking):
+    follow_ups = FollowUp.objects.for_business(booking.business).for_branch(booking.branch)
+    return follow_ups.filter(booking=booking, done_at=None)
+
+
+def _close_call(booking, by, now, said=""):
+    """Closes the open follow-up of an estimate: after its call, or because it is booked or
+    cancelled (FOLLOW-4)."""
+    for follow_up in _open_calls(booking):
+        follow_up.said, follow_up.done_by, follow_up.done_at = said, by, now
+        follow_up.full_clean()
+        follow_up.save(update_fields=["said", "done_by", "done_at"])
+
+
+def _bring_call_forward(booking):
+    """When the event moves before the next call, that call comes on the event's day at the latest
+    (FOLLOW-1). After it, nobody would see the call any more (FOLLOW-5)."""
+    late = _open_calls(booking).filter(call_on__gt=booking.first_day)
+    late.update(call_on=booking.first_day)
+
+
+@transaction.atomic
+def call_again(business, branch, key, follow_up_key, by, *, call_on, said="", now=None):
+    """After a call: keeps what the customer said, and when to call again (FOLLOW-2). It closes the
+    open follow-up, and opens the next one under the key its form was opened with.
+
+    Answers with the next follow-up and whether this call saved it.
+    """
+    booking = _lock_booking(business, branch, key)
+    now = now or timezone.now()
+    follow_ups = FollowUp.objects.for_business(business).for_branch(branch)
+    if saved := follow_ups.filter(booking=booking, pk=follow_up_key).first():
+        return saved, False
+    if booking.status != Status.ESTIMATE:
+        no_call = _("It is %(status)s now, so there is no call to make.")
+        raise ValidationError(no_call % {"status": booking.get_status_display()})
+    if call_on < timezone.localdate(now):
+        raise ValidationError({"call_on": _("This day has passed.")})
+    if call_on > booking.first_day:
+        raise ValidationError({"call_on": _("Pick a day before the event, or its day.")})
+    _close_call(booking, by, now, said=tidy(said))
+    return save_once(_follow_up(booking, id=follow_up_key, call_on=call_on), parent="booking")
+
+
+# ---------------------------------------------------------------------------
+# A customer typed twice
+
+
+@transaction.atomic
+def put_together(business, key, right_key, by, *, now=None):
+    """Puts a customer that was typed twice together with the right one: all its bookings and homes
+    go to that one, whatever their status (CUST-8). Answers with the right one, and whether this
+    call did it.
+
+    A home that the right one has too, by the same name and town, is not moved: the bookings take
+    the right one's, and it takes the map link when it has none.
+    """
+    wrong, right, done_now = mark_typed_twice(business, key, right_key, by, now=now)
+    if not done_now:
+        return right, False
+    # not for_branch: a customer books in every branch.
+    bookings = Booking.objects.for_business(business).filter(customer=wrong).order_by("pk")
+    moved = list(bookings.select_for_update(no_key=True))
+    homes = Venue.objects.for_business(business).filter(customer=wrong).order_by("pk")
+    now_at = {home.pk: _home_of(right, home) for home in homes.select_for_update(no_key=True)}
+    kept = _Kept(business, by, wrong.put_together_at)
+    for booking in moved:
+        kept.add(booking, What.CUSTOMER, wrong, right)
+        booking.customer = right
+        # The other home reads the same, by its name and town, so no change is kept for it.
+        booking.venue_id = now_at.get(booking.venue_id, booking.venue_id)
+        booking.save(update_fields=["customer", "venue"])
+    kept.save()
+    return right, True
+
+
+def _home_of(right, home):
+    """The key of the home that the right customer has instead of this one of the wrong customer:
+    the same one, now theirs, or their own by the same name and town (VENUE-2)."""
+    home.customer = right
+    theirs = same_venue(home)
+    if theirs is None:
+        home.save(update_fields=["customer"])
+        return home.pk
+    if home.map_link and not theirs.map_link:
+        theirs.map_link = home.map_link
+        theirs.save(update_fields=["map_link"])
+    return theirs.pk
+
+
+# ---------------------------------------------------------------------------
+# The venues
 
 #: The two ways PostgreSQL refuses a second venue with the same name and town.
 SAME_VENUE = {"bookings_venue_once", "bookings_venue_home_once"}
@@ -27,6 +661,7 @@ class VenueTaken(ValidationError):
         self.venue = venue
 
 
+@transaction.atomic
 def add_venue(business, key, *, name, town, customer=None):
     """Adds a hall or a place, or this customer's own home (VENUE-1, VENUE-2), under the key its
     form was opened with.
@@ -34,6 +669,8 @@ def add_venue(business, key, *, name, town, customer=None):
     Answers with the venue and whether this call saved it: the same form sent twice adds one. The
     map link is added later, on the venue (VENUE-3).
     """
+    if customer is not None:
+        customer = lock_customers(business, [customer.pk])[customer.pk]
     venue = Venue(id=key, business=business, name=tidy(name), town=tidy(town), customer=customer)
     try:
         return save_once(venue, parent="customer")
