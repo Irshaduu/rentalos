@@ -87,7 +87,7 @@ def notices(response):
 # Who may do what
 
 
-def test_role_18_and_role_20_to_24_and_role_44_and_role_46_each_permission_has_its_roles():
+def test_role_18_and_role_20_to_24_and_role_44_to_46_each_permission_has_its_roles():
     assert PERMISSIONS == {
         "open_booking": EVERYONE,
         "see_bookings": SEE_MONEY,
@@ -95,6 +95,7 @@ def test_role_18_and_role_20_to_24_and_role_44_and_role_46_each_permission_has_i
         "save_estimate": SELLERS,
         "make_booking": SELLERS,
         "cancel_booking": SELLERS,
+        "give_time_back": {Role.OWNER, Role.OFFICE_STAFF, Role.GODOWN_MANAGER},
         "save_map_link": {Role.OWNER, Role.OFFICE_STAFF, Role.GODOWN_MANAGER},
     }
 

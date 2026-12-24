@@ -4,12 +4,14 @@ import re
 from datetime import timedelta
 
 from django import forms
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.bookings.models import PICK_WHY, FollowUp, StatusChange, Venue, WhyCancelled
 from apps.core.forms import ChangeForm, tall_box, text_box
 
 PICK_A_DAY = _("Pick a day.")
+PICK_A_TIME = _("Pick the day and the time.")
 TWO_DAYS = _("Two days were picked. Save again for this one, or empty it and pick another.")
 
 #: The usual days to call again, each so many days from today.
@@ -85,6 +87,22 @@ class CancelForm(forms.Form):
         required=False,
         widget=text_box(),
     )
+
+
+class TimeBackForm(forms.Form):
+    """When a load that is Out comes back now (GODOWN-10)."""
+
+    back_at = forms.DateTimeField(
+        label=_("Back, expected"),
+        widget=forms.DateTimeInput(
+            attrs={"class": "field__input", "type": "datetime-local"}, format="%Y-%m-%dT%H:%M"
+        ),
+        error_messages={"required": PICK_A_TIME, "invalid": PICK_A_TIME},
+    )
+
+    def __init__(self, *args, now, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["back_at"].widget.attrs["min"] = f"{timezone.localtime(now):%Y-%m-%dT%H:%M}"
 
 
 class MapLinkForm(ChangeForm):

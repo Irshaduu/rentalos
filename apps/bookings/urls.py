@@ -12,6 +12,7 @@ urlpatterns = [
     path("bookings/<uuid:key>/call-again/<uuid:new_key>/", views.follow_up, name="follow_up"),
     path("bookings/<uuid:key>/cancel/", views.cancel, name="cancel"),
     path("bookings/<uuid:key>/map-link/", views.map_link, name="map_link"),
+    path("bookings/<uuid:key>/time-back/", views.time_back, name="time_back"),
     path("customers/", views.customers, name="customers"),
     # A new key is made by the page that opens the form, so the same form sent twice saves once
     # (save_once()).

@@ -4,6 +4,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 import factory
+from django.db import transaction
 from django.utils import timezone
 from factory.django import DjangoModelFactory
 
@@ -19,6 +20,8 @@ from apps.bookings.models import (
     Venue,
     What,
 )
+from apps.bookings.selectors import lines_of, waiting_load
+from apps.bookings.services import LoadedPart, lines_leave, lines_never_left, lock_booking
 from apps.bookings.times import usual_times
 from apps.businesses.tests.factories import BranchRecordFactory, BusinessFactory
 from apps.customers.tests.factories import CustomerFactory
@@ -133,14 +136,24 @@ class BookingChangeFactory(OfABookingFactory):
 
 
 def move_to(booking, status, now):
-    """Moves a saved booking to a status whose service comes with the godown and the bills, with
-    the rows that service will write. Out: everything on it leaves at this moment."""
-    booking.status = status
-    booking.save(update_fields=["status"])
-    StatusChangeFactory(booking=booking, branch=booking.branch, status=status, made_at=now)
+    """Moves a saved booking to a status whose service is in an app above, or not built yet. Out,
+    everything on it leaves at this moment, and Booked again undoes that: both through the service
+    of this app that Mark Out and its undo use (apps/godown/services.py). For Back and Billed it
+    writes the rows that their service will write."""
+    place = (booking.business, booking.branch)
     if status == Status.OUT:
-        lines = BookingLine.objects.for_business(booking.business).for_branch(booking.branch)
-        for line in lines.filter(booking=booking):
-            line.pieces_out = line.pieces
-            line.save(update_fields=["pieces_out"])
+        with transaction.atomic():
+            saved = lock_booking(*place, booking.pk)
+            mark = waiting_load(*place, saved).mark
+            lines_leave(saved, UserFactory(), mark=mark, now=now)
+    elif status == Status.BOOKED and booking.status == Status.OUT:
+        lines = lines_of(*place, [booking])
+        with transaction.atomic():
+            parts = [LoadedPart(line, line.pieces_out, line.pieces_out) for line in lines]
+            lines_never_left(lock_booking(*place, booking.pk), UserFactory(), parts, now=now)
+    else:
+        booking.status = status
+        booking.save(update_fields=["status"])
+        StatusChangeFactory(booking=booking, branch=booking.branch, status=status, made_at=now)
+    booking.status = status
     return booking

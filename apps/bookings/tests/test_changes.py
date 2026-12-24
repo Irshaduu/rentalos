@@ -20,6 +20,14 @@ from apps.stock.services import edit_item
 
 pytestmark = pytest.mark.django_db
 
+BORROWED = {
+    "name": "Chocolate fountain",
+    "lender": "Another event group",
+    "pieces": 1,
+    "rent": Decimal("2500.00"),
+    "cost": Decimal("1500.00"),
+}
+
 
 @pytest.fixture
 def dish(office):
@@ -73,15 +81,105 @@ def test_book_15_an_estimate_and_a_booking_can_be_changed_in_everything(office, 
     assert len(kept(office, booking)) == len(changes) + 2
 
 
+#: What of the event's details can still change once it is Out, typed by hand from BOOK-15.
+ONCE_OUT = {
+    "event": "Nikah",
+    "site_manager": "Shaji",
+    "service_staff": 12,
+    "contact_name": "Sample Uncle",
+    "contact_phone": "+919000000003",
+    "note": "Bring the long table",
+    "back_at": at(22, 9),
+}
+
+
 @pytest.mark.parametrize("status", [Status.OUT, Status.BACK, Status.BILLED])
-def test_book_15_one_that_has_left_is_not_changed_here(office, booking, dish, status):
+def test_book_15_what_can_still_change_by_where_it_is(office, booking, dish, status):
+    move_to(booking, status, at(19, 14))
+    may_change = {
+        Status.OUT: set(ONCE_OUT),
+        Status.BACK: set(ONCE_OUT) - {"back_at"},
+        Status.BILLED: set(),
+    }[status]
+    every = ONCE_OUT | {
+        "customer": CustomerFactory(business=office.business),
+        "first_day": on(21),
+        "last_day": on(21),
+        "venue": VenueFactory(business=office.business),
+        "loading_at": at(19, 15),
+        "setup_at": at(19, 17),
+    }
+
+    changed = set()
+    for box, value in every.items():
+        try:
+            changed |= {box} if office.change(booking, changes={box: value})[1] else set()
+        except ValidationError as refused:
+            word = booking.get_status_display()
+            assert refused.messages == [f"It is {word} now, so this cannot be changed."]
+
+    assert changed == may_change
+    assert {what for what, _was, _is_now in kept(office, booking)} == may_change
+
+
+@pytest.mark.parametrize("status", [Status.BACK, Status.BILLED])
+def test_book_15_once_it_is_back_its_pieces_never_change(office, booking, dish, status):
     move_to(booking, status, at(19, 14))
 
-    for what in ({"changes": {"event": "Nikah"}}, {"pieces": {dish.pk: Edit(4, 5)}}):
+    for pieces in (3, 5):
         with pytest.raises(ValidationError):
-            office.change(booking, **what)
+            office.change(booking, pieces={dish.pk: Edit(4, pieces)})
+    with pytest.raises(ValidationError):
+        office.change(booking, borrowed={uuid.uuid7(): Edit({}, BORROWED)})
 
+    assert office.lines(booking) == {"Dish": 4}
     assert kept(office, booking) == []
+
+
+@pytest.mark.parametrize("status", [Status.OUT, Status.BACK, Status.BILLED])
+def test_book_15_of_a_borrowed_item_that_left_only_its_cost_can_change(office, dish, status):
+    key = uuid.uuid7()
+    booking = office.booked({dish: 4}, borrowed={key: BORROWED})
+    move_to(booking, Status.OUT, NOW)
+    if status != Status.OUT:
+        move_to(booking, status, NOW)
+
+    def change(box, value):
+        return office.change(booking, borrowed={key: Edit({box: BORROWED[box]}, {box: value})})
+
+    assert change("cost", Decimal("1200.00"))[1]
+    for box, value in {"name": "Ice stand", "lender": "Them", "rent": Decimal(1)}.items():
+        with pytest.raises(ValidationError, match="cannot be changed"):
+            change(box, value)
+    # One left already. A second one can be added only for a second trip.
+    with pytest.raises(ValidationError):
+        change("pieces", 0)
+    if status == Status.OUT:
+        assert change("pieces", 2)[1]
+    else:
+        with pytest.raises(ValidationError):
+            change("pieces", 2)
+
+
+def test_book_15_a_borrowed_item_added_for_a_second_trip_can_change_until_it_leaves(office, dish):
+    key = uuid.uuid7()
+    booking = move_to(office.booked({dish: 4}), Status.OUT, NOW)
+
+    assert office.change(booking, borrowed={key: Edit({}, BORROWED)})[1]
+    changed = {"name": "Ice stand", "pieces": 0}
+    was = {"name": BORROWED["name"], "pieces": 1}
+
+    assert office.change(booking, borrowed={key: Edit(was, changed)})[1]
+
+
+def test_avail_15_a_later_time_back_once_it_is_out_is_never_refused_for_another_booking(office):
+    dish = office.item(10)
+    out = office.out({dish: 8}, at(12, 9), at(14, 9))
+    other = office.trip({dish: 8}, at(15, 9), at(16, 9))
+
+    assert office.change(out, changes={"back_at": at(15, 12), "note": "They keep it"})[1]
+
+    assert office.short(other) == {dish.name: 6}
 
 
 def test_book_22_a_cancelled_one_is_never_opened_again(office, booking):

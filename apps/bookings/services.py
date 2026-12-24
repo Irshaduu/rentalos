@@ -17,6 +17,7 @@ from django.shortcuts import get_object_or_404
 from django.template.defaultfilters import floatformat
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from apps.bookings.models import (
     ABOUT_MONEY,
@@ -36,6 +37,7 @@ from apps.bookings.selectors import (
     same_venue,
     saved_booking,
     venues_for,
+    waiting_load,
 )
 from apps.bookings.times import whole_minute, with_moved_times
 from apps.businesses.services import save_once
@@ -66,6 +68,27 @@ TIMES = {What.LOADING, What.SETUP, What.BACK}
 
 #: What a person types about a borrowed item.
 TYPED_BORROWED = {What.NAME, What.LENDER, What.PIECES, What.RENT, What.COST}
+
+#: What of the event's details can still change, by where the booking is (BOOK-15).
+ONCE_BACK = {
+    What.EVENT,
+    What.SITE_MANAGER,
+    What.SERVICE_STAFF,
+    What.CONTACT_NAME,
+    What.CONTACT_PHONE,
+    What.NOTE,
+}
+MAY_CHANGE = {
+    Status.ESTIMATE: set(TYPED),
+    Status.BOOKED: set(TYPED),
+    Status.OUT: {*ONCE_BACK, What.BACK},
+    Status.BACK: ONCE_BACK,
+    Status.BILLED: set(),
+    Status.CANCELLED: set(),
+}
+#: Where its pieces can. Once it is Out only those that wait: they are added for a second trip, and
+#: can be lowered until they leave (GODOWN-11).
+TAKES_PIECES = (Status.ESTIMATE, Status.BOOKED, Status.OUT)
 
 #: When the first call about an estimate is, and how near an event brings it forward (FOLLOW-1).
 FIRST_CALL = timedelta(days=2)
@@ -287,7 +310,7 @@ def _keep_status(booking, by, now, *, why="", note=""):
 # From an estimate to a booking, or to nothing
 
 
-def _lock_booking(business, branch, key):
+def lock_booking(business, branch, key):
     """This branch's booking, locked until the transaction ends."""
     bookings = Booking.objects.for_business(business).for_branch(branch)
     booking = get_object_or_404(bookings.select_for_update(no_key=True), pk=key)
@@ -298,15 +321,14 @@ def _lock_booking(business, branch, key):
 
 def _lines_of(booking):
     """Its lines by the key of the item, those taken off too."""
-    lines = BookingLine.objects.for_business(booking.business).for_branch(booking.branch)
-    return {line.item_id: line for line in lines.filter(booking=booking)}
+    return {line.item_id: line for line in _rows_of_lines(booking)}
 
 
 @transaction.atomic
 def make_it_a_booking(business, branch, key, by, *, now=None):
     """Turns an estimate into a booking, which holds its pieces from now on (BOOK-12). Answers with
     it, and whether this call did it: a second tap finds a booking, and changes nothing."""
-    booking = _lock_booking(business, branch, key)
+    booking = lock_booking(business, branch, key)
     if booking.status == Status.CANCELLED:
         raise ValidationError(_("It is cancelled. Make a copy of it."))
     if booking.status != Status.ESTIMATE:
@@ -330,7 +352,7 @@ def cancel_booking(business, branch, key, by, *, why, note="", now=None):
     """Cancels an estimate, or a booking that has not gone Out, with a reason from the list
     (BOOK-20). It is kept, and its pieces are free at once. Answers with it, and whether this call
     did it."""
-    booking = _lock_booking(business, branch, key)
+    booking = lock_booking(business, branch, key)
     if booking.status == Status.CANCELLED:
         return booking, False
     if not booking.can_be_cancelled:
@@ -348,7 +370,7 @@ def cancel_booking(business, branch, key, by, *, why, note="", now=None):
 @transaction.atomic
 def keep_sent_day(business, branch, key, *, now=None):
     """Keeps the day the estimate went to the customer. Only the first one counts (BOOK-11)."""
-    booking = _lock_booking(business, branch, key)
+    booking = lock_booking(business, branch, key)
     if booking.sent_on is None:
         booking.sent_on = timezone.localdate(now)
         booking.save(update_fields=["sent_on"])
@@ -399,7 +421,7 @@ def _holds_now(box, value):
 def change_booking(
     business, branch, key, by, *, changes=None, pieces=None, borrowed=None, now=None
 ):
-    """Changes an estimate, or a booking that is Booked (BOOK-15), and keeps every change
+    """Changes an estimate or a booking, as far as it still can (BOOK-15), and keeps every change
     (BOOK-17). Answers with it, and whether anything changed.
 
     It is given only what this person changed (BOOK-16): `changes` is the event's details;
@@ -413,16 +435,19 @@ def change_booking(
 
     A booking that asks for more is checked again: more pieces of an item, an earlier loading or a
     later time back. Anything else is saved also while it is short (AVAIL-14). A new time back is
-    always still to come.
+    always still to come. Once it is Out, a later one is a fact, and is never refused because of
+    another booking (AVAIL-15).
     """
     changes, pieces, borrowed = dict(changes or {}), pieces or {}, borrowed or {}
     if "customer" in changes:
         customer = changes["customer"].pk
         changes["customer"] = lock_customers(business, [customer])[customer]
-    booking = _lock_booking(business, branch, key)
-    if booking.status not in (Status.ESTIMATE, Status.BOOKED):
-        said = _("It is %(status)s now, so this cannot be changed.")
-        raise ValidationError(said % {"status": booking.get_status_display()})
+    changes = _cleaned(changes)
+    booking = lock_booking(business, branch, key)
+    if changes.keys() - MAY_CHANGE[booking.status]:
+        raise _cannot_change(booking)
+    if pieces and booking.status not in TAKES_PIECES:
+        raise _cannot_change(booking)
 
     lines = _lines_of(booking)
     items = lock_items(business, lines.keys() | pieces.keys())
@@ -430,7 +455,7 @@ def change_booking(
     kept = _Kept(business, by, now)
 
     before = {box: getattr(booking, box) for box in TYPED}
-    for box, value in with_moved_times(booking, _cleaned(changes)).items():
+    for box, value in with_moved_times(booking, changes).items():
         setattr(booking, box, value)
     changed = [box for box in TYPED if getattr(booking, box) != before[box]]
     for box in changed:
@@ -451,11 +476,17 @@ def change_booking(
             _refuse_a_time_back_that_passed(booking, now)
         # What has passed cannot be asked for: only the time from now on counts (AVAIL-12).
         earlier = max(booking.loading_at, now) < max(before["loading_at"], now)
-        if earlier or booking.back_at > before["back_at"]:
+        more_time = earlier or booking.back_at > before["back_at"]
+        if more_time and booking.status == Status.BOOKED:
             _refuse_if_short(booking, now)
         elif asks_for:
             _refuse_if_short(booking, now, only=asks_for)
     return booking, bool(kept.rows)
+
+
+def _cannot_change(booking):
+    said = _("It is %(status)s now, so this cannot be changed.")
+    return ValidationError(said % {"status": booking.get_status_display()})
 
 
 class _Kept:
@@ -505,6 +536,7 @@ def _change_lines(booking, lines, items, pieces, kept):
             line.item = items[item]
             taken.append((line, [What.PIECES]))
             continue
+        _refuse_less_than_left(line, items[item].name, edit.now)
         if item not in lines:
             new.append(line)
         else:
@@ -526,10 +558,19 @@ def _change_lines(booking, lines, items, pieces, kept):
     return more
 
 
+def _refuse_less_than_left(one, name, pieces):
+    """The pieces that left are on the truck, so only those that wait can be taken off
+    (GODOWN-11)."""
+    if pieces < one.pieces_out:
+        said = _("%(item)s: %(pieces)s left the godown already, so it cannot be less.")
+        left = floatformat(one.pieces_out, "0g")
+        raise ValidationError(said % {"item": name, "pieces": left})
+
+
 def _change_borrowed(booking, borrowed, kept):
-    """Adds and changes borrowed items. Answers with all of this booking's, as they are now."""
-    rows = BorrowedItem.objects.for_business(booking.business).for_branch(booking.branch)
-    there = {one.pk: one for one in rows.filter(booking=booking)}
+    """Adds and changes borrowed items. Answers with all of this booking's, as they are now. Of one
+    that has left, or on a booking that is Back or over, only what BOOK-15 allows."""
+    there = {one.pk: one for one in _rows_of_borrowed(booking)}
     taken = []
     for key, edit in borrowed.items():
         boxes = _cleaned_borrowed(edit.now)
@@ -538,6 +579,8 @@ def _change_borrowed(booking, borrowed, kept):
             if not boxes["pieces"]:
                 # Taken off again before it was ever saved.
                 continue
+            if booking.status not in TAKES_PIECES:
+                raise _cannot_change(booking)
             there[key], _saved_now = _add_borrowed(booking, key, boxes)
             kept.add(booking, What.PIECES, 0, there[key].pieces, borrowed=there[key])
             continue
@@ -545,6 +588,9 @@ def _change_borrowed(booking, borrowed, kept):
         if clash := [box for box in moved if getattr(one, box) != edit.was.get(box)]:
             taken.append((one, clash))
             continue
+        if moved.keys() - _may_change_of(booking, one):
+            raise _cannot_change(booking)
+        _refuse_less_than_left(one, one.name, moved.get(What.PIECES, one.pieces))
         for box, value in moved.items():
             kept.add(booking, box, getattr(one, box), value, borrowed=one)
             setattr(one, box, value)
@@ -554,6 +600,148 @@ def _change_borrowed(booking, borrowed, kept):
     if taken:
         raise ChangedMeanwhile(taken)
     return list(there.values())
+
+
+def _may_change_of(booking, one):
+    """What of a borrowed item can still change (BOOK-15). Its cost to us is on no bill, so that one
+    always, but on a cancelled booking."""
+    if booking.status == Status.CANCELLED:
+        return set()
+    if booking.status not in TAKES_PIECES:
+        return {What.COST}
+    return {What.PIECES, What.COST} if one.pieces_out else TYPED_BORROWED
+
+
+@transaction.atomic
+def give_time_back(business, branch, key, by, *, back_at, now=None):
+    """Gives a load that is Out a new expected back time (GODOWN-10). It is a fact: never refused
+    because it leaves another booking short (AVAIL-15). Answers with the booking.
+
+    Only for one that is Out: the Godown Manager may do this, and may not change a booking that
+    waits (ROLE-45, ROLE-22)."""
+    if lock_booking(business, branch, key).status != Status.OUT:
+        raise ValidationError(_("It is not Out any more, so it needs no new time back."))
+    booking, _changed = change_booking(
+        business, branch, key, by, changes={"back_at": back_at}, now=now
+    )
+    # Also when it is the time that was there, on a page left open too long.
+    _refuse_a_time_back_that_passed(booking, now or timezone.now())
+    return booking
+
+
+# ---------------------------------------------------------------------------
+# What leaves the godown. Mark Out and its undo are in the godown, which keeps each load as a row
+# (apps/godown/services.py). Here is what they do to the booking, in the same save.
+
+
+NOTHING_LOADED = gettext_lazy("Nothing is loaded. Type at least one piece that left.")
+
+
+class LoadChanged(ValidationError):
+    """The booking changed after the page of its load was opened, and nothing was saved."""
+
+    def __init__(self):
+        super().__init__(
+            _("The booking was changed meanwhile, so nothing was saved. Look at the load again.")
+        )
+
+
+class LoadedPart(NamedTuple):
+    """The pieces of one line, or of one borrowed item, in a load."""
+
+    of: BookingLine | BorrowedItem
+    booked: int
+    loaded: int
+
+
+@transaction.atomic
+def lines_leave(booking, by, *, mark, loaded=None, now=None):
+    """Keeps on its lines what of a booking has left the godown, and makes it Out. `booking` is
+    locked by the caller (lock_booking()).
+
+    `mark` is what the person's page said the load holds (waiting_load()). `loaded` is the pieces
+    that really left, by the key of their line or borrowed item; one that is not named left in full.
+    The booking keeps those counts (GODOWN-7), and nothing waits after it. The truck is real, so it
+    is never refused because pieces are short (GODOWN-8).
+
+    Answers with the parts of the load and the moment it left. No part means that nothing waited:
+    the same tap sent twice.
+    """
+    load = waiting_load(booking.business, booking.branch, booking)
+    lock_items(booking.business, [line.item_id for line in load.lines])
+    now = now or timezone.now()
+    if booking.status not in (Status.BOOKED, Status.OUT):
+        said = _("It is %(status)s now, so it cannot be marked Out.")
+        raise ValidationError(said % {"status": booking.get_status_display()})
+    if not load.parts and booking.status == Status.OUT:
+        return [], now
+    if mark != load.mark:
+        raise LoadChanged
+    loaded = loaded or {}
+    parts = [
+        LoadedPart(part, booked=part.waiting, loaded=loaded.get(part.pk, part.waiting))
+        for part in load.parts
+    ]
+    if not any(part.loaded for part in parts):
+        raise ValidationError(NOTHING_LOADED)
+    _keep_loaded(booking, by, now, [(one, one.loaded - one.booked, one.loaded) for one in parts])
+    if booking.status == Status.BOOKED:
+        _move_on(booking, Status.OUT, by, now)
+    return parts, now
+
+
+@transaction.atomic
+def lines_never_left(booking, by, parts, *, now=None):
+    """Takes back what lines_leave() did for one load, which was marked Out by mistake (GODOWN-9).
+    `booking` is locked by the caller, and is Out. Its lines get their earlier pieces back, and what
+    was added since then stays. When nothing of it is out any more it is Booked again. It is never
+    refused because pieces are short (AVAIL-15). Answers with the moment."""
+    # All of its items, because Booked again it holds each of them over another time.
+    lock_items(booking.business, _lines_of(booking))
+    now = now or timezone.now()
+    _keep_loaded(booking, by, now, [(one, one.booked - one.loaded, -one.loaded) for one in parts])
+    lines, borrowed = _rows_of_lines(booking), _rows_of_borrowed(booking)
+    if not any(rows.filter(pieces_out__gt=0).exists() for rows in (lines, borrowed)):
+        _move_on(booking, Status.BOOKED, by, now)
+    return now
+
+
+def _keep_loaded(booking, by, now, moves):
+    """Changes the pieces of each part by this many, and those that are out by that many. A count
+    that is another one now is kept as a change (BOOK-17)."""
+    kept = _Kept(booking.business, by, now)
+    for part, more, more_out in moves:
+        one, before = part.of, part.of.pieces
+        one.pieces += more
+        one.pieces_out += more_out
+        if more:
+            about = {"item": one.item} if _is_line(one) else {"borrowed": one}
+            kept.add(booking, What.PIECES, before, one.pieces, **about)
+    counts = ["pieces", "pieces_out"]
+    parts = [part.of for part, _more, _more_out in moves]
+    _rows_of_lines(booking).bulk_update([one for one in parts if _is_line(one)], counts)
+    _rows_of_borrowed(booking).bulk_update([one for one in parts if not _is_line(one)], counts)
+    kept.save()
+
+
+def _is_line(part):
+    return isinstance(part, BookingLine)
+
+
+def _rows_of_lines(booking):
+    lines = BookingLine.objects.for_business(booking.business).for_branch(booking.branch)
+    return lines.filter(booking=booking)
+
+
+def _rows_of_borrowed(booking):
+    borrowed = BorrowedItem.objects.for_business(booking.business).for_branch(booking.branch)
+    return borrowed.filter(booking=booking)
+
+
+def _move_on(booking, status, by, now):
+    booking.status = status
+    booking.save(update_fields=["status"])
+    _keep_status(booking, by, now)
 
 
 # ---------------------------------------------------------------------------
@@ -600,7 +788,7 @@ def call_again(business, branch, key, follow_up_key, by, *, call_on, said="", no
 
     Answers with the next follow-up and whether this call saved it.
     """
-    booking = _lock_booking(business, branch, key)
+    booking = lock_booking(business, branch, key)
     now = now or timezone.now()
     follow_ups = FollowUp.objects.for_business(business).for_branch(branch)
     if saved := follow_ups.filter(booking=booking, pk=follow_up_key).first():
