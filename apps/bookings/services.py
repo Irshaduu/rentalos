@@ -609,9 +609,8 @@ def _change_borrowed(booking, borrowed, kept):
         if clash := [box for box in moved if getattr(one, box) != edit.was.get(box)]:
             taken.append((one, clash))
             continue
-        if moved.keys() - _may_change_of(booking, one):
+        if moved.keys() - may_change_of(booking, one):
             raise _cannot_change(booking)
-        _refuse_less_than_left(one, one.name, moved.get(What.PIECES, one.pieces))
         for box, value in moved.items():
             kept.add(booking, box, getattr(one, box), value, borrowed=one)
             setattr(one, box, value)
@@ -623,14 +622,14 @@ def _change_borrowed(booking, borrowed, kept):
     return list(there.values())
 
 
-def _may_change_of(booking, one):
-    """What of a borrowed item can still change (BOOK-15). Its cost to us is on no bill, so that one
-    always, but on a cancelled booking."""
+def may_change_of(booking, one):
+    """What of a borrowed item can still change (BOOK-15): once it left, only its cost to us. That
+    is on no bill, so it can always, but on a cancelled booking. The form asks this too."""
     if booking.status == Status.CANCELLED:
         return set()
-    if booking.status not in TAKES_PIECES:
+    if one.pieces_out or booking.status not in TAKES_PIECES:
         return {What.COST}
-    return {What.PIECES, What.COST} if one.pieces_out else TYPED_BORROWED
+    return TYPED_BORROWED
 
 
 @transaction.atomic
