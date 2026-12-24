@@ -57,6 +57,12 @@
     gap: var(--space-2);
   }
 
+  /* While a typed name is asked about, the answer still knows only the last pick. So nobody picks
+     another one in that moment. */
+  .right-ones.htmx-request {
+    pointer-events: none;
+  }
+
   .right-ones__under {
     display: block;
     color: var(--color-text-muted);

@@ -12,13 +12,14 @@ import pytest
 from django.contrib.messages import get_messages
 from django.urls import reverse
 
+from apps.bookings.services import put_together
 from apps.bookings.tests.factories import BookingFactory
 from apps.businesses.tests.factories import BusinessFactory
 from apps.core.tests.page_reader import boxes_of
 from apps.customers.models import Customer, Kind
 from apps.customers.tests.factories import CustomerFactory
 from apps.users.models import Role
-from apps.users.tests.factories import MembershipFactory
+from apps.users.tests.factories import MembershipFactory, UserFactory
 
 LIST = "/customers/"
 IN_A_BOX = {"HX-Request": "true"}
@@ -439,6 +440,53 @@ def test_cust_8_the_bookings_go_to_the_right_one_whose_page_opens(
     assert booking.customer == pearl
     assert "Perl Events" not in client.get(LIST).text
     assert client.get(page_of(perl)).status_code == 404
+
+
+def picks(html):
+    return dict(re.findall(r'name="right" value="([^"]*)"( checked)?', html))
+
+
+def test_cust_8_the_pick_stays_while_a_name_is_typed(client, office, business, pearl, perl):
+    grand = CustomerFactory(business=business, name="Grand Weddings")
+
+    def found(typed):
+        asked = {"q": typed, "right": pearl.pk}
+        return client.get(together_of(perl), asked, headers=IN_A_BOX).text
+
+    assert picks(found("pear")) == {str(pearl.pk): " checked"}
+    assert picks(found("grand")) == {str(pearl.pk): " checked", str(grand.pk): ""}
+    # With nobody found, only the pick is there, and the page still says so.
+    nobody = found("zzz")
+    assert picks(nobody) == {str(pearl.pk): " checked"}
+    assert 'No other customer matches "zzz".' in unescape(nobody)
+    # A pick below the ones that fit is shown, and counted once.
+    last = [CustomerFactory(business=business, name=f"Lotus {n}") for n in range(8)][-1]
+    many = client.get(together_of(perl), {"q": "lotus", "right": last.pk}, headers=IN_A_BOX).text
+    assert picks(many)[str(last.pk)] == " checked"
+    assert (len(picks(many)), "1 more matches." in many) == (7, True)
+
+
+def test_cust_8_a_refused_form_keeps_the_search(client, office, business, pearl, perl):
+    grand = CustomerFactory(business=business, name="Grand Weddings")
+    for headers in (IN_A_BOX, None):
+        no_pick = client.post(together_of(perl), {"q": "grand"}, headers=headers).text
+
+        assert "Pick the right one." in no_pick
+        assert re.search(r'type="search" name="q" value="grand"', no_pick)
+        assert '<input type="hidden" name="q" value="grand">' in no_pick
+        assert picks(no_pick) == {str(grand.pk): ""}
+
+
+def test_cust_8_one_put_together_with_another_meanwhile_is_said_on_the_list(
+    client, office, business, pearl, perl
+):
+    grand = CustomerFactory(business=business, name="Grand Weddings")
+    put_together(business, perl.pk, grand.pk, UserFactory())
+
+    response = client.post(together_of(perl), {"right": pearl.pk}, headers=IN_A_BOX)
+
+    assert response["HX-Redirect"] == LIST
+    assert notices(response) == ["Perl Events was put together with another customer already."]
 
 
 def test_cust_8_the_right_one_must_be_picked_and_be_ours(client, office, pearl, perl):

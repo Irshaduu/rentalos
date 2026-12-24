@@ -61,14 +61,20 @@ class ToPick:
     customers: list
     #: How many more match, so the page says to type more of the name.
     more: int
+    #: The one that is picked already, and that this search does not show.
+    kept: Customer | None
 
 
-def right_ones(business, customer, *, search=""):
+def right_ones(business, customer, *, search="", picked=""):
     """The customers to pick from, when this one was typed twice (CUST-8): those with nearly the
-    same name, until something is typed to find another."""
+    same name, until something is typed to find another. `picked` is the key of the one picked
+    already, which stays there whatever is typed."""
     others = list(_by_name(business).exclude(pk=customer.pk))
     found = _found_in(others, search) if tidy(search) else nearly_same(customer.name, others)
-    return ToPick(found[:RIGHT_ONES_SHOWN], more=len(found[RIGHT_ONES_SHOWN:]))
+    shown = found[:RIGHT_ONES_SHOWN]
+    kept = next((one for one in others if str(one.pk) == picked and one not in shown), None)
+    more = sum(one != kept for one in found[RIGHT_ONES_SHOWN:])
+    return ToPick(shown, more, kept)
 
 
 def find_customer(business, key):
