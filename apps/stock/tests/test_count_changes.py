@@ -254,6 +254,8 @@ def test_stock_11_the_changes_come_newest_first_with_the_pieces_after_each(
     business, branch, item, change
 ):
     change(12, Why.BOUGHT)
+    # Another item's change, in between, is not in this list and counts for nothing in it.
+    item_with(7, branch)
     change(5, Why.BROKEN)
 
     rows = count_changes(business, branch, item)

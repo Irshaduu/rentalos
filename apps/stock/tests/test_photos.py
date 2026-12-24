@@ -107,11 +107,14 @@ def test_stock_17_a_photo_is_saved_with_its_new_item(business, branch, person):
 
 def test_stock_23_a_new_photo_takes_the_place_of_the_old_at_a_new_address(business, item):
     old = ItemPhotoFactory(business=business, item=item)
+    of_another = ItemPhotoFactory(business=business)
 
     set_photo(business, item.pk, two_colours(600, 400))
 
-    new = photos(business).get()
+    new = photos(business).get(item=item)
     assert new.pk != old.pk
+    # Only this item's old photo went.
+    assert set(photos(business)) == {new, of_another}
     assert picture_in(new.big).size == (600, 400)
 
 
