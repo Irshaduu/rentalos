@@ -31,8 +31,9 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
   when the right one has none. When both have a home with the same name and
   town, the bookings take the right one's home, which takes the other's map
   link when it has none. The wrong one is marked, holds no number any more,
-  leaves every list, and takes no new booking. A bill already made keeps the
-  name it was printed with.
+  leaves every list, and takes no new booking. It is never put together a
+  second time, nor picked as a right one. A bill already made keeps the name it
+  was printed with.
 
 ## Venues
 
@@ -74,7 +75,8 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
   its rent once.
 - **BOOK-7** Each item is on a booking once, with its pieces. Its rent is
   copied from the stock when it is added, and is never typed or changed
-  there, so nobody can give a hidden discount.
+  there, so nobody can give a hidden discount. One that was taken off and is put
+  back is added again, at the rent of that day.
 - **BOOK-8** The form shows, for each item, how many are free over this
   booking's own trip, as soon as the pieces or the times change.
 - **BOOK-9** An estimate can be saved while an item is short. It says so,
@@ -90,10 +92,12 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
 ## Follow-ups
 
 - **FOLLOW-1** A new estimate gets a follow-up by itself: in 2 days, or
-  tomorrow when the event is less than 7 days away. An estimate has at most
-  one open follow-up.
-- **FOLLOW-2** After a call, the person says what the customer said, and
-  when to call again. That closes this follow-up and opens the next.
+  tomorrow when the event is less than 7 days away, and never after the event's
+  day. When the event moves nearer than the next call, that call moves to the
+  event's day. An estimate has at most one open follow-up.
+- **FOLLOW-2** After a call, the person says what the customer said, if
+  wanted, and when to call again: a day from today to the event's day. That
+  closes this follow-up and opens the next.
 - **FOLLOW-3** The calls due today or earlier stand first on Bookings,
   oldest first, for the roles that make estimates.
 - **FOLLOW-4** Making it a booking, or cancelling it, closes its follow-up.
@@ -103,8 +107,8 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
 ## Making a booking
 
 - **BOOK-12** An estimate becomes a booking in one step. Availability is
-  checked again under a lock (AVAIL-13, AVAIL-16). It needs a venue, and an
-  event date that has not passed.
+  checked again under a lock (AVAIL-13, AVAIL-16). It needs a venue, an event
+  date that has not passed, and a time back that is still to come.
 - **BOOK-13** When the customer says yes on the first call, the form saves
   it as a booking at once, with the same checks.
 - **BOOK-14** A double tap, or a save sent again on a weak signal, never
@@ -122,7 +126,9 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
   (BORROW-4), and its cost to us.
 - **BOOK-16** A save changes only what this person changed, so two people on
   one booking never undo each other's work. When both changed the same
-  line, the page says what was already there and saves neither by guess.
+  line, or the same box of a borrowed item, the page says what was already
+  there and saves neither by guess. When both changed the same box of the event's
+  details, the later one stays, and both are in the changes (BOOK-17).
 - **BOOK-17** Every change to a saved booking is kept: who, when, what it
   was and what it is now. The booking page shows them, behind one tap.
 - **BOOK-18** An item taken off stays on the record with 0 pieces, and shows

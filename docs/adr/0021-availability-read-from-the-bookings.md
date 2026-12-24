@@ -1,6 +1,8 @@
 # 0021: Availability is read from the bookings, and an upper app adds its part through a source
 
-**Status:** Proposed (2026-12-23). Accepted when it is built.
+**Status:** Proposed (2026-12-23). The bookings are a source, and every save
+meets at the items. Accepted when the missing pieces, the cards of a booking's
+page and its balance come through their lists too.
 
 ## Context
 
@@ -60,9 +62,9 @@
   stopped each other. Tried on PostgreSQL 18 on 2026-12-23: the plain lock
   ended in a deadlock, this one saved both. A test reads the code for it.
 - **One order of locks for the whole system,** so two saves never wait for each
-  other: customers by key, the booking counter, bookings by key, the final
-  bill, missing rows by key, items by key, the bill counter. It is a rule in
-  `CONTRIBUTING.md`, from the first service that locks two of them.
+  other: customers by key, the booking counter, bookings by key, venues by key,
+  the final bill, missing rows by key, items by key, the bill counter. It is a
+  rule in `CONTRIBUTING.md`.
 
 ## Consequences
 

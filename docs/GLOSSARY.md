@@ -57,10 +57,15 @@ the code (models, functions, files, addresses) and in the docs.
 | Booked | | confirmed | A booking that holds its pieces and has not gone Out yet |
 | Cancelled | | deleted, lost | An estimate or a booking called off before it went Out. Kept, with its reason; its pieces are free again |
 | Event details | | | On a booking: event date, venue, setup date and time, loading time, expected back, site manager, service staff needed |
+| Put together | `put_together` | merge | What the office does with a customer who was typed twice: all the bookings go to the right one, and the wrong one leaves every list |
+| Booking line | `BookingLine` | | The pieces of one item on an estimate or a booking, at the rent of the day it was added. Not shown on screen: a page says the item |
+| Status | `Status` | | Where a booking is: Estimate, Booked, Out, Back, Billed or Cancelled. Each change is a row (`StatusChange`), with who and when |
+| Changes | `BookingChange` | | What was changed on a saved booking: what it was, what it is, who and when |
 | Venue | `Venue` | hall, location | Where an event happens, with its map link. Typed once, picked after |
 | Loading time | `loading_at` | | When a booking's load is due to leave the godown. The booking holds its pieces from then |
 | Expected back | `back_at` | return date | When a booking's pieces are due back in the godown. The booking holds them until then, and until they are counted if they are late |
-| Hand-over | | | Pieces that come back from one booking and go out to another soon after. Worked out from the loading and back times; nobody types it |
+| Trip | | | A booking's way from its loading time to its expected back time. Its pieces are looked at over the whole of it, from now on |
+| Hand-over | `HandOver` | | Pieces that come back from one booking and go out to another soon after. Worked out from the loading and back times; nobody types it |
 
 ## Godown
 
