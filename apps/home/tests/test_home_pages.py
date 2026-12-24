@@ -811,15 +811,17 @@ def test_a_day_the_calendar_does_not_reach_shows_the_nearest(client, signed_in, 
 
 @pytest.mark.parametrize("role", Role)
 def test_home_1_no_role_finds_money_on_home_or_in_the_box_of_an_event(
-    client, signed_in, office, dish, role
+    client, signed_in, office, role
 ):
     signed_in(role)
+    # Amounts that no running number of a name, a booking or a phone reaches.
+    dish = office.item(10, name="Dish", rent=Decimal("98765"), purchase_price=Decimal("87654"))
     fountain = {
         "name": "Fountain",
         "lender": "Lotus",
         "pieces": 1,
-        "rent": Decimal("2500"),
-        "cost": Decimal("1500"),
+        "rent": Decimal("76543"),
+        "cost": Decimal("65432"),
     }
     booking = office.booked({dish: 3}, borrowed={uuid.uuid7(): fountain})
     office.out({dish: 3}, at(8, 9), at(10, 11))
@@ -835,7 +837,9 @@ def test_home_1_no_role_finds_money_on_home_or_in_the_box_of_an_event(
         # The digits of a record's key are no figure.
         inside = KEY.sub("", main_of(html) if "<main" in html else html)
         assert not re.search(
-            r"₹|&#8377;|\brent|money|amount|\bcost|\bpaid|balance|180|2,?500|1,?500", inside, re.I
+            r"₹|&#8377;|\brent|money|amount|\bcost|\bpaid|balance|98,?765|87,?654|76,?543|65,?432",
+            inside,
+            re.I,
         )
 
 
