@@ -8,9 +8,10 @@ from decimal import Decimal
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.http import Http404
 
-from apps.bills.models import TAKEN_OFF, Kind, Payment, Way, WhyCorrected
+from apps.bills.models import CORRECTION, TAKEN_OFF, Kind, Payment, Way, WhyCorrected
 from apps.bills.tests.conftest import Desk, cash, cheque, upi
 from apps.bills.tests.factories import PaymentFactory
 from apps.bookings.tests.conftest import at, on
@@ -187,6 +188,21 @@ def test_a_key_that_took_a_payment_off_is_used_up_too(desk, booking):
             again()
     assert desk.paid(booking) == desk.money(booking).so_far.paid == 200
     assert desk.money(booking).every == [notes, phone]
+
+
+def test_bill_19_the_mark_of_a_correction_is_written_once(desk, booking, wrong):
+    desk.correct(wrong, cash(500))
+    rows = Payment.objects.for_business(desk.business).for_branch(desk.branch)
+    # `wrong` was read before it was corrected, so it still holds no mark.
+    unmarked = {column: getattr(wrong, column) for column in CORRECTION}
+
+    for change in (
+        lambda: wrong.save(update_fields=CORRECTION),
+        lambda: rows.update(**unmarked),
+    ):
+        with pytest.raises(TypeError, match="corrected once"), transaction.atomic():
+            change()
+    assert desk.paid(booking) == 500
 
 
 def test_only_money_received_is_corrected_here(desk, booking):

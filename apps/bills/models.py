@@ -58,7 +58,7 @@ TAKEN_OFF = (WhyCorrected.CHEQUE_BACK, WhyCorrected.OTHER_BOOKING, WhyCorrected.
 
 PICK_WHY = _("Pick what was wrong.")
 
-#: The only columns of a saved payment that are ever written, all in one save.
+#: The only columns of a saved payment that are ever written, all in one save, and once.
 CORRECTION = (
     "corrected_at",
     "corrected_by",
@@ -68,10 +68,14 @@ CORRECTION = (
 )
 
 
-def _never_changed(columns):
-    """Changing a payment is a programmer's mistake, so it is a TypeError, as for WrittenOnce."""
+def _refuse_a_change(columns, marked):
+    """Changing a payment is a programmer's mistake, so it is a TypeError, as for WrittenOnce. So is
+    writing a correction again: without its mark, the wrong payment would count beside the right
+    one. `marked` is a query of those among them that are corrected already."""
     if not set(columns) <= set(CORRECTION):
         raise TypeError("A payment is never changed: correct it (correct_payment()).")
+    if marked.exists():
+        raise TypeError("A payment is corrected once, and its mark stays.")
 
 
 class PaymentQuerySet(BranchQuerySet):
@@ -87,8 +91,13 @@ class PaymentQuerySet(BranchQuerySet):
         return self.filter(corrected_at__isnull=False)
 
     def update(self, **kwargs):
-        _never_changed(kwargs)
+        _refuse_a_change(kwargs, self.corrected())
         return super().update(**kwargs)
+
+    def bulk_create(self, objs, *args, update_conflicts=False, **kwargs):
+        if update_conflicts:
+            raise TypeError("A payment is never changed: a row that is there already stays.")
+        return super().bulk_create(objs, *args, **kwargs)
 
 
 class Payment(BranchModel):
@@ -173,7 +182,9 @@ class Payment(BranchModel):
 
     def save(self, **kwargs):
         if not self._state.adding or kwargs.get("force_update"):
-            _never_changed(kwargs.get("update_fields") or ["every column"])
+            # not for_business: this one row, by its own key.
+            marked = Payment.objects.filter(pk=self.pk).corrected()
+            _refuse_a_change(kwargs.get("update_fields") or ["every column"], marked)
         super().save(**kwargs)
 
     @property
