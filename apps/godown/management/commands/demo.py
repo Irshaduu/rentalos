@@ -4,12 +4,14 @@ staging and the pictures in the README, never for a real business.
     uv run python manage.py demo
 
 Everything in it is invented, and is saved through the same services as the pages, so every rule
-holds. Run again, it changes nothing that is there: it only makes new sign-in codes. It is in
-godown, the lowest app that may use everything it fills (ADR-0007). The bookings are in
-apps/godown/management/demo_bookings.py.
+holds. Run again, it changes nothing that is there: it only makes new sign-in codes. The bookings
+stand around the day of the first run, so after some days many loads are late: README.md says how
+to begin again. They are in apps/godown/management/demo_bookings.py. The command is in godown, the
+lowest app that may use everything it fills (ADR-0007).
 """
 
 import uuid
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -113,13 +115,17 @@ ITEMS = {
     ),
 }
 
-#: What happened to some items since they were added, so their boxes have a past to show.
+#: How many days ago the items were added: before the first made-up booking.
+ADDED = 45
+#: What happened to some items since then, each with how many days ago, so their boxes have a past
+#: to show.
 COUNT_CHANGES = (
-    ("Serving spoon, steel, long", 50, Why.BOUGHT, "New box from the wholesaler"),
-    ("Serving spoon, steel, long", 14, Why.LOST, ""),
-    ("Napkin, maroon, 18 inch", 25, Why.BROKEN, "Stains that do not wash out"),
-    ("Folding table, 6 x 2 ft", 2, Why.FOUND, "Behind the counters"),
+    (41, "Serving spoon, steel, long", 50, Why.BOUGHT, "New box from the wholesaler"),
+    (38, "Serving spoon, steel, long", 14, Why.LOST, ""),
+    (36, "Napkin, maroon, 18 inch", 25, Why.BROKEN, "Stains that do not wash out"),
+    (33, "Folding table, 6 x 2 ft", 2, Why.FOUND, "Behind the counters"),
 )
+#: New today, after every booking was made. So the bookings keep the rent they had (BOOK-7).
 PRICE_CHANGES = (
     ("Tea urn, steel, 20 litre", {"rent": Decimal(350), "purchase_price": Decimal(5800)}),
     ("Chair cover, white", {"rent": Decimal(15)}),
@@ -159,7 +165,11 @@ class Command(BaseCommand):
                 raise CommandError(" ".join(refused.messages)) from refused
             self.stdout.write(f"{business} is ready. Everything in it is made up.")
         else:
-            self.stdout.write(f"{business} is here already. Nothing in it was changed.")
+            self.stdout.write(
+                f"{business} is here already. Nothing in it was changed. Its bookings stand around "
+                "the day it was made. For new ones, on your own machine: `manage.py flush` empties "
+                "the whole database, then run this command again."
+            )
         self.stdout.write("\nTo sign in, open the app and type one of these codes:\n\n")
         codes = codes_of(business)
         for member, code, _record in codes:
@@ -191,16 +201,20 @@ def make_demo():
         by_role[role] = member.user
     save_business_details(business, owner, changes=DETAILS | {"logo": made_up_logo()})
 
+    now = timezone.now()
     make_categories(business)
-    fill_the_stock(business, branch, by_role)
+    items = fill_the_stock(business, branch, by_role, now)
     for name, kind, phone, place in CUSTOMERS:
         add_customer(business, uuid.uuid7(), name=name, kind=kind, phone=phone, place=place)
-    make_bookings(business, branch, by_role, timezone.now())
+    make_bookings(business, branch, by_role, now)
+    for name, changes in PRICE_CHANGES:
+        edit_item(business, items[name].pk, by_role[Role.ACCOUNTANT], changes=changes)
     return business
 
 
-def fill_the_stock(business, branch, by_role):
-    """The items, and what happened to some of them, each by a person whose role may do it."""
+def fill_the_stock(business, branch, by_role, now):
+    """The items by their name, with what happened to the count of some of them, each by a person
+    whose role may do it."""
     categories = {one.name: one for one in Category.objects.for_business(business)}
     items = {}
     for category, rows in ITEMS.items():
@@ -215,8 +229,9 @@ def fill_the_stock(business, branch, by_role):
                 pieces=pieces,
                 rent=Decimal(rent),
                 purchase_price=None if purchase_price is None else Decimal(purchase_price),
+                now=now - timedelta(days=ADDED),
             )
-    for name, pieces, why, note in COUNT_CHANGES:
+    for days_ago, name, pieces, why, note in COUNT_CHANGES:
         change_count(
             business,
             branch,
@@ -226,9 +241,9 @@ def fill_the_stock(business, branch, by_role):
             pieces=pieces,
             why=why,
             note=note,
+            now=now - timedelta(days=days_ago),
         )
-    for name, changes in PRICE_CHANGES:
-        edit_item(business, items[name].pk, by_role[Role.ACCOUNTANT], changes=changes)
+    return items
 
 
 def made_up_logo():
