@@ -110,10 +110,23 @@ jobs:
           version: ${{ env.UV_VERSION }}
       - name: Install from uv.lock
         run: uv sync --locked
-      # No cache: Playwright's docs say that restoring one takes as long as the download.
+      # Up to 140 MB of system packages, and Ubuntu's store is very slow to some of GitHub's machines.
+      # Kept from the last run, only what is new there is asked for.
+      - name: Where the system packages are kept
+        run: |
+          mkdir -p ~/packages/partial
+          echo "Dir::Cache::Archives \"$HOME/packages\"; APT::Keep-Downloaded-Packages \"true\";" |
+            sudo tee /etc/apt/apt.conf.d/99-kept-packages
+      - name: The system packages of the last run
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/packages/*.deb
+          key: packages-${{ matrix.engine }}-${{ hashFiles('uv.lock') }}
+          restore-keys: packages-${{ matrix.engine }}-
+      # The engine itself is not kept: Playwright's docs say that this takes as long as its download.
       - name: The engine, with the system packages it needs
-        # Half a minute, as a rule. Now and then one of GitHub's machines gets its packages very
-        # slowly: then this part stops, and "gh run rerun <run> --failed" gives it another machine.
+        # Half a minute, as a rule. When it is very slow all the same it stops here, and
+        # "gh run rerun <run> --failed" gives it another machine.
         timeout-minutes: 5
         run: uv run playwright install --with-deps --only-shell ${{ matrix.engine }}
       - name: Pango, for the PDFs
