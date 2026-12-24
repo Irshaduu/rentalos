@@ -365,6 +365,13 @@ def test_cust_6_a_customers_page_shows_their_bookings_and_nobody_elses(
     assert "Housewarming" not in html
 
 
+def test_a_bill_to_make_is_said_on_a_customers_page_too(client, signed_in, books, pearl):
+    books(pearl, status="back")
+    signed_in(Role.ACCOUNTANT)
+
+    assert "Bill to make" in words(client.get(page_of(pearl)).text)
+
+
 def test_a_customer_with_no_booking_yet_says_so(client, office, pearl):
     assert "No bookings yet" in client.get(page_of(pearl)).text
 

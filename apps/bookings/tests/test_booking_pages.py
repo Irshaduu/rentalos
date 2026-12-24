@@ -669,6 +669,15 @@ def test_follow_2_the_same_call_sent_twice_is_one_and_an_old_page_saves_nothing(
     assert len(follow_ups(office, booking)) == 2
 
 
+def test_follow_5_an_estimate_whose_date_has_passed_opens_no_call(client, signed_in, office, dish):
+    signed_in()
+    old = office.make({dish: 1}, day=11, now=at(5, 9))
+
+    opened = client.get(address_of(old, "follow_up", uuid.uuid7()), headers=IN_A_BOX)
+
+    assert opened["HX-Redirect"] == address_of(old)
+
+
 def test_follow_4_a_booking_has_no_call_to_make(client, signed_in, call_box, office, dish):
     signed_in()
     booking = office.booked({dish: 1})
