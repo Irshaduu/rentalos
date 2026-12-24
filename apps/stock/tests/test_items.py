@@ -271,6 +271,13 @@ def test_stock_3_one_shared_word_of_many_is_not_nearly_the_same(business, typed)
     assert similar_items(business, typed) == []
 
 
+def test_stock_3_a_text_too_long_for_a_name_is_looked_at_only_as_far_as_a_name_goes(business):
+    ItemFactory(business=business, name="Chafing dish")
+
+    assert names(similar_items(business, "Chafing dish " + "a" * 5000)) == ["Chafing dish"]
+    assert similar_items(business, "a" * 100 + " Chafing dish") == []
+
+
 def test_stock_3_only_the_nearest_few_show(business):
     for size in range(5):
         ItemFactory(business=business, name=f"Brass uruli, {size} inch")

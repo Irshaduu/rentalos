@@ -42,6 +42,10 @@ HELD_ORDER = (HoldKind.OUT, HoldKind.BOOKED, HoldKind.MISSING, HoldKind.BROKEN)
 SIMILAR_SHOWN = 3
 SMALL_WORDS = {"and", "with", "the", "for"}
 
+#: The longest name an item can have. What stands after it in a longer text is not looked at: each
+#: word is compared with every item, so a long text would keep the server busy for seconds.
+NAME_LENGTH = Item._meta.get_field("name").max_length
+
 
 # ---------------------------------------------------------------------------
 # The Stock list
@@ -189,7 +193,8 @@ def similar_items(business, name):
     (STOCK-3). A word counts when it is part of the item's name, or a slip away from a word
     of it. Two of the typed words must count, or the only one: half the stock is steel. Words of
     one or two letters, like the 6 and the ft of a size, say nothing alone."""
-    words = [word for word in words_of(name) if len(word) > 2 and word not in SMALL_WORDS]
+    typed = words_of(name[:NAME_LENGTH])
+    words = [word for word in typed if len(word) > 2 and word not in SMALL_WORDS]
     if not words:
         return []
 
