@@ -178,7 +178,7 @@ def test_the_box_of_a_late_load_opens_with_the_usual_time_of_tomorrow(client, la
         ("", "Pick the day and the time."),
         ("soon", "Pick the day and the time."),
         ("2026-12-12T09:00", "This time has passed. Type the new time back."),
-        ("0001-01-01T00:00", "The pieces come back after the setup."),
+        ("0001-01-01T00:00", "The time back must be after the setup."),
         ("9999-12-31T23:59", "This is more than two years ahead."),
         ("2029-01-01T09:00", "This is more than two years ahead."),
     ],
