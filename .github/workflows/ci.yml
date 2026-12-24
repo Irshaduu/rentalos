@@ -69,9 +69,6 @@ jobs:
     name: Browser tests (${{ matrix.part }})
     # By its name, not ubuntu-latest: Playwright must support it (ADR-0025).
     runs-on: ubuntu-26.04
-    # Loose on purpose: a slow download of the browsers is no fault of ours. The tests have
-    # their own strict limit below.
-    timeout-minutes: 40
     strategy:
       # When one part fails, the others still end.
       fail-fast: false
@@ -105,6 +102,9 @@ jobs:
         run: uv sync --locked
       # No cache: Playwright's docs say that restoring one takes as long as the download.
       - name: The engine, with the system packages it needs
+        # Half a minute, as a rule. Now and then one of GitHub's machines gets its packages very
+        # slowly: then this part stops, and "gh run rerun <run> --failed" gives it another machine.
+        timeout-minutes: 5
         run: uv run playwright install --with-deps --only-shell ${{ matrix.engine }}
       - name: Browser tests
         # A part that hangs or gets slow fails here. Every page is the longest one, and it grows,
