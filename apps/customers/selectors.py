@@ -37,7 +37,9 @@ def customer_list(business, *, search=""):
 
 
 def _customers(business):
-    return Customer.objects.for_business(business)
+    """Every customer to pick from. One that was typed twice, and put together with the right one,
+    is on no list and takes no booking (CUST-8)."""
+    return Customer.objects.for_business(business).filter(right_one=None)
 
 
 def _is_found(customer, words):
