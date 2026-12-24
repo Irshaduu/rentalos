@@ -650,9 +650,10 @@ def give_time_back(business, branch, key, by, *, back_at, now=None):
 
 
 # ---------------------------------------------------------------------------
-# What leaves the godown and comes back. Mark Out, its undo and the return check are in the
-# godown, which keeps each load and each count as a row (apps/godown/services.py). Here is what they
-# do to the booking, in the same save.
+# What leaves the godown, comes back and is billed. Mark Out, its undo and the return check are in
+# the godown, which keeps each load and each count as a row (apps/godown/services.py), and the final
+# bill is in the bills (apps/bills/services.py). Here is what they do to the booking, in the same
+# save.
 
 
 NOTHING_LOADED = gettext_lazy("Nothing is loaded. Type at least one piece that left.")
@@ -731,6 +732,18 @@ def comes_back(booking, by, *, now):
     """Makes a booking Back, because everything that left was counted (GODOWN-15). From now on it
     holds nothing itself (AVAIL-3). `booking` and its items are locked by the caller, and it is
     Out."""
+    _move_on(booking, Status.BACK, by, now)
+
+
+def is_billed(booking, by, *, now):
+    """Makes a booking Billed, because its final bill was made (BILL-7). `booking` is locked by the
+    caller, and it is Back."""
+    _move_on(booking, Status.BILLED, by, now)
+
+
+def is_back_again(booking, by, *, now):
+    """Makes a booking Back again, because its final bill was cancelled (BILL-13). `booking` is
+    locked by the caller, and it is Billed."""
     _move_on(booking, Status.BACK, by, now)
 
 
