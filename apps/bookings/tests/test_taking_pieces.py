@@ -291,6 +291,41 @@ def test_avail_14_a_booking_whose_time_back_has_passed_needs_a_new_one_for_more_
     assert office.lines(booking) == {dish.name: 3}
 
 
+@pytest.mark.parametrize(
+    "changes",
+    [
+        pytest.param({"last_day": on(11), "back_at": at(11, 23)}, id="on an earlier day"),
+        pytest.param({"back_at": at(12, 9)}, id="earlier today"),
+        pytest.param({"back_at": NOW}, id="this very minute"),
+        pytest.param({"last_day": on(11)}, id="moved back with the last day"),
+    ],
+)
+def test_avail_14_a_new_time_back_that_has_passed_is_refused(office, changes):
+    """It would hold the pieces until midnight, or with no end (AVAIL-4), and leave the next
+    booking short without a word."""
+    dish = office.item(10)
+    days = {"first_day": on(10), "last_day": on(12), "now": at(9, 9)}
+    booking = office.booked({dish: 8}, back_at=at(12, 14), **days)
+    today = office.trip({dish: 8}, at(12, 16), at(13, 11), now=at(9, 9))
+    later = office.booked({dish: 8})
+
+    with pytest.raises(ValidationError) as refused:
+        office.change(booking, changes=changes)
+
+    assert set(refused.value.message_dict) == {"back_at"}
+    assert office.saved(booking).back_at == at(12, 14)
+    assert office.short(today) == office.short(later) == {}
+
+
+def test_avail_14_a_time_back_that_passed_stops_no_other_change(office):
+    booking = office.booked({office.item(): 2})
+
+    # Nobody marked it Out. The site manager is no matter of its time back.
+    office.change(booking, now=at(22), changes={"site_manager": "Sample Manager"})
+
+    assert office.saved(booking).site_manager == "Sample Manager"
+
+
 def test_an_estimate_may_ask_for_anything(office):
     dish = office.item(10, name="Dish")
     office.booked({dish: 8})
