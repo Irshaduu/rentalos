@@ -2,13 +2,16 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
+from runpy import run_path
 
 import pytest
+from django.conf import settings as project
 from django.core import mail
 from django.core.cache import cache
 from django.test import Client, RequestFactory
 from django.utils import timezone
 
+from apps.users import addresses
 from apps.users.addresses import TRIES, count_try, tries_end_at
 from apps.users.tests.factories import MembershipFactory, SignInCodeFactory
 from config.settings import base
@@ -173,3 +176,34 @@ def test_sign_21_a_slip_counts_nothing_for_the_address(clock):
         words = types("BCDF-GHJ", STRANGER).text
 
     assert DOES_NOT_WORK in words
+
+
+# ---------------------------------------------------------------------------
+# The proof on staging (tests/image/try_address_limit.py)
+
+
+@pytest.fixture
+def proof(live_server, settings):
+    """Runs it against this app. By number, because Windows looks for "localhost" for 2 seconds each
+    time."""
+    settings.ALLOWED_HOSTS = ["127.0.0.1"]
+    main = run_path(str(project.BASE_DIR / "tests/image/try_address_limit.py"))["main"]
+    return lambda: main(live_server.url.replace("localhost", "127.0.0.1"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_sign_21_the_proof_asks_for_a_second_connection(proof, monkeypatch, capsys):
+    """A proxy that writes one address for everybody passes the first half too."""
+    monkeypatch.setattr(addresses, "_address_of", lambda request: STRANGER)
+
+    proof()
+
+    said = capsys.readouterr().out
+    assert "Good: after" in said
+    assert "from another connection" in said
+
+
+@pytest.mark.django_db(transaction=True)
+def test_sign_21_the_proof_fails_where_a_visitor_writes_the_header(proof):
+    with pytest.raises(SystemExit, match="No wait after"):
+        proof()
