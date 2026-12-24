@@ -9,7 +9,7 @@ with no word that it is borrowed or whose it is, and never with its cost to us (
   <dl class="paper__facts">
     <div><dt>{% translate "For" %}</dt><dd>{{ shown.booking.customer.name }}</dd></div>
     <div><dt>{% translate "Event" %}</dt><dd>{{ shown.booking.event }}</dd></div>
-    <div><dt>{% translate "Date" %}</dt><dd>{% if shown.booking.last_day == shown.booking.first_day %}{{ shown.booking.first_day|date:"D j M Y" }}{% else %}{% blocktranslate with first=shown.booking.first_day|date:"D j M Y" last=shown.booking.last_day|date:"D j M Y" %}{{ first }} to {{ last }}{% endblocktranslate %}{% endif %}</dd></div>
+    <div><dt>{% translate "Date" %}</dt><dd>{% include "components/paper_days.html" with first=shown.booking.first_day last=shown.booking.last_day %}</dd></div>
     {% if shown.booking.venue %}<div><dt>{% translate "Venue" %}</dt><dd>{{ shown.booking.venue }}</dd></div>{% endif %}
   </dl>
   <table>

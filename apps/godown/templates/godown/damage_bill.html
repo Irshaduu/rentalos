@@ -8,7 +8,8 @@ word that it is borrowed or whose it is (BORROW-6).
   {% translate "Missing & Damage" as what %}{% blocktranslate asvar which with number=shown.booking.number day=shown.day|date %}Booking {{ number }}, {{ day }}{% endblocktranslate %}{% include "components/letterhead.html" %}
   <dl class="paper__facts">
     <div><dt>{% translate "Customer" %}</dt><dd>{{ shown.booking.customer.name }}</dd></div>
-    <div><dt>{% translate "Event" %}</dt><dd>{{ shown.booking.event }}, {% if shown.booking.last_day != shown.booking.first_day %}{{ shown.booking.first_day|date:"D j M" }} {% translate "to" %} {% endif %}{{ shown.booking.last_day|date:"D j M Y" }}</dd></div>
+    <div><dt>{% translate "Event" %}</dt><dd>{{ shown.booking.event }}</dd></div>
+    <div><dt>{% translate "Date" %}</dt><dd>{% include "components/paper_days.html" with first=shown.booking.first_day last=shown.booking.last_day %}</dd></div>
     <div><dt>{% translate "Venue" %}</dt><dd>{{ shown.booking.venue }}</dd></div>
   </dl>
   <table>

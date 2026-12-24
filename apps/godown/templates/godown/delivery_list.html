@@ -8,7 +8,7 @@ DeliveryList.
   {% include "components/letterhead.html" %}
   <dl class="paper__facts">
     <div><dt>{% translate "Customer" %}</dt><dd>{{ booking.customer.name }}</dd></div>
-    <div><dt>{% translate "Event" %}</dt><dd>{{ booking.event }}, {% if booking.last_day != booking.first_day %}{{ booking.first_day|date:"D j M" }} {% translate "to" %} {% endif %}{{ booking.last_day|date:"D j M Y" }}</dd></div>
+    <div><dt>{% translate "Event" %}</dt><dd>{{ booking.event }}, {% include "components/paper_days.html" with first=booking.first_day last=booking.last_day %}</dd></div>
     <div><dt>{% translate "Venue" %}</dt><dd>{{ booking.venue.name }}, {{ booking.venue.town }}</dd></div>
     <div><dt>{% translate "Site manager" %}</dt><dd>{% if booking.site_manager %}{{ booking.site_manager }}{% else %}<span class="paper__line"></span>{% endif %}</dd></div>
   </dl>

@@ -141,7 +141,7 @@ def test_paper_13_the_bill_says_what_is_gone_with_its_price_and_the_total(
     assert said == (
         f"{details.name} 12 Market Road Sample Town 600001 90000 00001 , 90000 00002 "
         f"Missing & Damage Booking {out.number}, 12 Dec 2026 "
-        f"Customer {yard.customer.name} Event Wedding, Mon 14 Dec 2026 "
+        f"Customer {yard.customer.name} Event Wedding Date Mon 14 Dec 2026 "
         f"Venue {yard.venue.name}, Sample Town "
         "Item What happened Pieces Price, ₹ Amount, ₹ "
         "Dish Did not come back 2 3,200.50 6,401.00 "
@@ -171,7 +171,7 @@ def test_paper_13_an_event_of_several_days(client, signed_in, yard, dish):
 
     said = words(paper_in(client.get(page_of(booking)).text))
 
-    assert "Event Wedding, Mon 14 Dec to Wed 16 Dec 2026 Venue" in said
+    assert "Event Wedding Date Mon 14 Dec to Wed 16 Dec 2026 Venue" in said
 
 
 def test_paper_13_its_day_is_the_day_it_is_made(client, signed_in, yard, out, clock):

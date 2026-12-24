@@ -157,6 +157,18 @@ def is_a(box, name):
     return box.element is not None and name in (box.element.get("class") or "").split()
 
 
+def test_paper_2_a_date_never_breaks_in_two(yard, booking):
+    """Also beside other words in a narrow column, like the event's name."""
+    papers = [*sheet_paper(yard, booking)]
+    yard.leaves(booking)
+    papers += delivery_paper(yard, booking)
+
+    assert len(papers) == 2
+    for page in papers:
+        lines = [words_in(box) for box in boxes(page, "LineBox")]
+        assert [line for line in lines if "Mon 14 Dec 2026" in line], lines
+
+
 def test_paper_11_what_is_not_known_yet_is_a_line_to_write_on(yard, booking):
     """The site manager's name, the contact, the vehicle and the driver."""
     (page,) = sheet_paper(yard, booking)

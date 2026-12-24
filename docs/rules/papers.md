@@ -13,7 +13,7 @@ How they are made: ADR-0023. Look: `docs/DESIGN.md`, Printing.
 - **PAPER-1** A paper looks the same on the screen and in its file: both come
   from one template, and its figures from one selector.
 - **PAPER-2** It is A4, black on white, in large type, and needs no colour
-  printer.
+  printer. A date, a phone number or an amount never breaks over two lines.
 - **PAPER-3** Its top shows the business's name, address and phone numbers,
   and its logo when there is one. They come from Business details, as they
   were when the paper was made: a bill made last month never changes.

@@ -1,0 +1,3 @@
+{% load i18n %}{% comment %}
+The days of an event on a paper (docs/rules/papers.md): give it `first` and `last`. No day breaks in two.
+{% endcomment %}{% if last != first %}<span class="paper__whole">{{ first|date:"D j M" }}</span> {% translate "to" %} {% endif %}<span class="paper__whole">{{ last|date:"D j M Y" }}</span>
