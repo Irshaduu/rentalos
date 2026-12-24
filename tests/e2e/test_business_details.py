@@ -11,6 +11,7 @@ from playwright.sync_api import expect
 from apps.core.tests.photos import file_of, picture_in
 from apps.users.models import BusinessDetails
 from apps.users.selectors import details_of
+from config.refusals import MAX_SEND_BYTES
 
 
 @pytest.fixture
@@ -64,6 +65,30 @@ def test_the_owner_fills_in_the_details_once(owners_page, business, logo, send_t
     expect(page.get_by_text("Saved. New papers print these details.")).to_be_visible()
     expect(shown).to_have_count(0)
     assert not details_of(business).logo
+
+
+def test_a_file_that_is_too_big_to_send_says_so_and_keeps_what_was_typed(owners_page, business):
+    """Refused before the form is read (config/refusals.py), so the form has no words for it."""
+    page = owners_page
+    page.goto(reverse("users:business_details"))
+    page.get_by_label("Address").fill("12 Market Road")
+    too_big = {"name": "logo.png", "mimeType": "image/png", "buffer": b"x" * (MAX_SEND_BYTES + 1)}
+    page.get_by_label("Logo, if any").set_input_files(too_big)
+    page.get_by_role("button", name="Save").click()
+
+    expect(page.get_by_text("Not saved: the file is too big.")).to_be_visible()
+    expect(page.get_by_label("Address")).to_have_value("12 Market Road")
+    assert not BusinessDetails.objects.for_business(business).exists()
+
+
+def test_the_same_file_with_no_script_gets_a_page_that_says_so(plain_page):
+    page = plain_page
+    page.goto(reverse("users:business_details"))
+    too_big = {"name": "logo.png", "mimeType": "image/png", "buffer": b"x" * (MAX_SEND_BYTES + 1)}
+    page.get_by_label("Logo, if any").set_input_files(too_big)
+    page.get_by_role("button", name="Save").click()
+
+    expect(page.get_by_role("heading", name="This is too big to send")).to_be_visible()
 
 
 def test_the_details_are_saved_with_no_script(plain_page, business):

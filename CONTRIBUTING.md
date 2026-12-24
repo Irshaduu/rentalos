@@ -143,6 +143,12 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   one by one, and hands the list over from its `ready()`. A name never starts
   with `add_`, `change_`, `delete_` or `view_`: those are Django's. Tests read
   the code for both (`apps/users/tests/test_roles.py`).
+- **What the site refuses before a page is asked lives in `config/refusals.py`:** a
+  send over 12 MB, and the pages for a request that cannot be read. Those pages
+  never look at the request: Django's own read its form again, and break on it.
+- **A box that comes back hidden can hold anything.** What a page sent along, like an
+  opening value or a key, is read as if a stranger wrote it: a value that cannot be
+  gets the page again with a word, never an error.
 - **A function that holds a sign-in code or a password carries
   `@sensitive_variables()`,** above `@transaction.atomic`, so an error report
   never shows it.

@@ -262,6 +262,7 @@ it. A screen is not done until it handles every state that can happen on it.
 | Permission denied | That this role cannot open the page. None of its data is shown. |
 | Form open too long | That nothing was saved, and to load the page again. A form sent from a page opened before someone signed in again, often on a shared laptop. |
 | Request that cannot be read | That nothing was saved, with a way back. |
+| Send that is too big | That nothing was saved, and how big a picture may be. A form that a script sends stays as it is, with a notice that says so. |
 | Session expired | The full sign-in page, never inside part of a page, saying what was not saved. |
 | Offline | That there is no internet. A save says "Not saved", and nothing is sent again later by itself. |
 

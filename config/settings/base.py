@@ -47,6 +47,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
+    # Above everything that may read what was sent.
+    "config.refusals.SendLimitMiddleware",
     # A signed-in page is never kept by the browser, so Back after signing out
     # shows nothing private. Above the sessions, because it has the last word on
     # what they say to the browser's cache.

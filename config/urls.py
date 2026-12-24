@@ -16,5 +16,9 @@ urlpatterns = [
     path("", include("apps.bills.urls")),
 ]
 
+handler400 = "config.refusals.bad_request"
+handler404 = "config.refusals.not_found"
+handler500 = "config.refusals.server_error"
+
 if settings.ADMIN_IS_ON:
     urlpatterns.append(path("admin/", admin.site.urls))
