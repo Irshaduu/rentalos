@@ -320,6 +320,10 @@ def test_home_3_the_words_of_a_day_for_each_role(client, signed_in, office, dish
     assert said(Role.GODOWN_MANAGER, 11) == "11 Dec"
 
 
+#: What the roles that see money hear about a day whose event is Back.
+TO_MAKE = "11 Dec, 1 event, a final bill is still to make 1"
+
+
 @pytest.mark.parametrize(
     ("role", "ninth", "tenth", "eleventh"),
     [
@@ -327,10 +331,10 @@ def test_home_3_the_words_of_a_day_for_each_role(client, signed_in, office, dish
             Role.OWNER,
             "9 Dec, 0 events, a load is not marked Out",
             "10 Dec, 1 event, a load is not back yet, a load is not marked Out 1",
-            "11 Dec, 1 event 1",
+            TO_MAKE,
         ),
-        (Role.ACCOUNTANT, "9 Dec, 0 events", "10 Dec, 1 event 1", "11 Dec, 1 event 1"),
-        (Role.OFFICE_STAFF, "9 Dec, 0 events", "10 Dec, 1 event 1", "11 Dec, 1 event 1"),
+        (Role.ACCOUNTANT, "9 Dec, 0 events", "10 Dec, 1 event 1", TO_MAKE),
+        (Role.OFFICE_STAFF, "9 Dec, 0 events", "10 Dec, 1 event 1", TO_MAKE),
         (
             Role.GODOWN_MANAGER,
             "9 Dec, 1 load not marked Out 1",
@@ -350,17 +354,21 @@ def test_home_4_what_is_still_open_on_a_past_day_for_each_role(
 
     html = client.get("/").text
 
-    marked = {9, 10} if role in (Role.OWNER, Role.GODOWN_MANAGER) else set()
+    signs = {9: "truck", 10: "truck"} if role in (Role.OWNER, Role.GODOWN_MANAGER) else {}
+    if role != Role.GODOWN_MANAGER:
+        signs[11] = "indian-rupee"
     for day, said in ((9, ninth), (10, tenth), (11, eleventh)):
         one = re.search(rf'<a href="/events/\?day=2026-12-{day:02}".*?</a>', html, re.S)[0]
         assert words(one) == said
-        assert ("calendar__day--open" in one, "#truck" in one) == (day in marked, day in marked)
+        assert ("calendar__day--open" in one) == (day in signs)
+        assert re.findall(r"icons\.svg#([\w-]+)", one) == ([signs[day]] if day in signs else [])
         assert "calendar__day--past" in one
 
 
 def test_home_4_the_calendar_of_availability_has_no_sign(client, signed_in, office, dish):
     signed_in(Role.OWNER)
     office.out({dish: 1}, at(8, 9), at(10, 11))
+    office.counted(office.out({dish: 1}, at(8, 9), at(9, 9)), now=at(9, 9))
 
     html = client.get(reverse("home:availability")).text
 
