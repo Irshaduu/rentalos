@@ -48,7 +48,7 @@ to the search's form, which sends them with no script.
 <h1 class="sr-only">{% translate "Availability" %}</h1>
 <div id="day-calendar">{% include "home/_calendar.html" %}</div>
 <div class="day-line" id="day-line">{% partial day_line %}</div>
-<div class="day-short" id="day-short">{% partial short %}</div>
+<div class="stack day-short" id="day-short">{% partial short %}</div>
 {% if listed.item_count %}
   <div class="stock-tools">
     {% translate "Find an item" as find %}{% include "components/search.html" with label=find asked=listed.search kept_name="category" kept=picked part="day-list" along="#day-kept" %}
