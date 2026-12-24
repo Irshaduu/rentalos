@@ -132,6 +132,30 @@ def test_a_payment_that_did_not_go_stays_as_it_was_typed(accountants_page, desk,
     assert rows_of(desk, booking) == [(Way.BANK_TRANSFER, Decimal("1250.50"), False)]
 
 
+def test_bill_16_on_a_box_left_open_past_midnight_the_new_day_can_be_picked(
+    accountants_page, desk, booking
+):
+    page = accountants_page
+    today = timezone.localdate()
+    page.get_by_role("link", name="Add payment").click()
+    box = page.get_by_role("dialog", name="Add payment")
+    box.get_by_label("Amount, in rupees").fill("2000")
+    # As the box is when it was opened yesterday.
+    box.locator("form").evaluate(
+        """(form, day) => {
+            form.elements.opened_on.value = day;
+            form.elements.paid_on.value = form.elements.paid_on.max = day;
+        }""",
+        f"{today - DAY:%Y-%m-%d}",
+    )
+
+    box.get_by_label("Date").fill(f"{today:%Y-%m-%d}")
+    box.get_by_role("button", name="Save payment").click()
+
+    expect(page.get_by_text("Saved. UPI ₹2,000.")).to_be_visible()
+    assert [row.paid_on for row in desk.payments(booking)] == [today]
+
+
 def test_book_21_the_office_cancels_and_is_told_what_was_paid(page, sign_in, desk, booking):
     desk.pay(booking, Part(Way.CASH, Decimal(2000)), now=None, day=1)
     office = MembershipFactory(branch=desk.branch, role=Role.OFFICE_STAFF)
