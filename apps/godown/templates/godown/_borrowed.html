@@ -1,0 +1,25 @@
+{% load i18n icons %}
+{% comment %}
+What was borrowed for a booking and came back whole, until its owner has it again (BORROW-4), then each
+time that some went back, with its undo. `card` is a BorrowedPart.
+{% endcomment %}
+<section class="card" aria-labelledby="borrowed-title">
+  <div class="card__head"><h2 class="card__title" id="borrowed-title">{% if card.waiting %}{% translate "Borrowed items to give back" %}{% else %}{% translate "Borrowed items" %}{% endif %}</h2></div>
+  {% for one in card.waiting %}
+    <div class="lines__one">
+      <span class="tile tile--small">{% icon "undo-2" %}</span>
+      <div class="lines__what"><p class="lines__name">{{ one.pieces|floatformat:"0g" }} {{ one.borrowed.name }}</p><p class="lines__under">{% blocktranslate with lender=one.borrowed.lender %}To {{ lender }}{% endblocktranslate %}</p></div>
+      {% if perms.godown.give_back %}{% url "godown:give_back" one.borrowed.pk card.new_key as give_address %}<a class="btn" href="{{ give_address }}" hx-get="{{ give_address }}" hx-target="#box">{% translate "Given back" %}</a>{% endif %}
+    </div>
+  {% endfor %}
+  {% if card.times %}
+    <h3 class="lines__group">{% translate "Given back to their owner" %}</h3>
+    {% for one in card.times %}
+      <div class="lines__one">
+        <span class="tile tile--small">{% icon "check" %}</span>
+        <div class="lines__what"><p class="lines__name">{{ one.pieces|floatformat:"0g" }} {{ one.borrowed.name }}</p><p class="lines__under">{% blocktranslate with lender=one.borrowed.lender %}To {{ lender }}{% endblocktranslate %}. {{ one.made_at|date:"D j M, g:i A" }}, {{ one.made_by.shown_name }}</p></div>
+        {% if perms.godown.give_back %}{% url "godown:undo_give_back" one.pk as undo_address %}<a class="btn" href="{{ undo_address }}" hx-get="{{ undo_address }}" hx-target="#box">{% translate "Undo" %}</a>{% endif %}
+      </div>
+    {% endfor %}
+  {% endif %}
+</section>

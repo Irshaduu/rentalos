@@ -1,0 +1,28 @@
+{% load i18n icons %}
+{% comment %}
+The Missing & Damage list of a booking (GODOWN-20): what is still missing or broken, then what came back
+later, each with its undo (GODOWN-24). `card` is a GonePart. The amounts are only for a role that sees
+money (ROLE-18), and each role gets only its own doors (ROLE-8).
+{% endcomment %}
+<section class="card" aria-labelledby="gone-title">
+  <div class="card__head"><h2 class="card__title" id="gone-title">{% translate "Missing and broken" %}</h2></div>
+  {% for one in card.gone.rows %}
+    <div class="lines__one">
+      {% if one.row.line %}{% include "components/tile.html" with item=one.row.line.item size="small" %}{% else %}<span class="tile tile--small">{% icon "undo-2" %}</span>{% endif %}
+      <div class="lines__what"><p class="lines__name">{{ one.pieces|floatformat:"0g" }} {{ one.name }}</p>
+        <p class="lines__under">{% if one.kind == "missing" %}{% translate "Did not come back" %}{% else %}{% translate "Came back broken" %}{% endif %}{% if one.row.borrowed %}. {% blocktranslate with lender=one.row.borrowed.lender %}From {{ lender }}{% endblocktranslate %}{% endif %}{% if perms.bookings.see_money %}. {% if one.price %}&#8377;{{ one.amount|floatformat:"-2g" }}{% else %}{% translate "No price yet" %}{% endif %}{% endif %}</p>
+        {% if one.row.borrowed and card.can_change and perms.godown.set_borrowed_price %}{% url "godown:borrowed_price" one.row.borrowed.pk as price_address %}<a class="tap-link" href="{{ price_address }}" hx-get="{{ price_address }}" hx-target="#box">{% if one.price %}{% translate "Change what one costs" %}{% else %}{% translate "Type what one costs" %}{% endif %}</a>{% endif %}</div>
+      {% if one.kind == "missing" and card.can_change and perms.godown.mark_came_back %}{% url "godown:came_back" one.row.pk card.new_key as back_address %}<a class="btn" href="{{ back_address }}" hx-get="{{ back_address }}" hx-target="#box">{% translate "Came back" %}</a>{% else %}<span class="badge badge--danger">{{ one.kind.label }}</span>{% endif %}
+    </div>
+  {% endfor %}
+  {% if card.came_back %}
+    <h3 class="lines__group">{% translate "Came back later" %}</h3>
+    {% for one in card.came_back %}
+      <div class="lines__one">
+        <span class="tile tile--small">{% icon "check" %}</span>
+        <div class="lines__what"><p class="lines__name">{{ one.name }}</p><p class="lines__under">{% include "godown/_whole_and_broken.html" with pieces=one.pieces %}</p><p class="lines__under">{{ one.first.made_at|date:"D j M, g:i A" }}, {{ one.first.made_by.shown_name }}</p></div>
+        {% if card.can_change and perms.godown.mark_came_back %}{% url "godown:undo_came_back" one.first.pk as undo_address %}<a class="btn" href="{{ undo_address }}" hx-get="{{ undo_address }}" hx-target="#box">{% translate "Undo" %}</a>{% endif %}
+      </div>
+    {% endfor %}
+  {% endif %}
+</section>

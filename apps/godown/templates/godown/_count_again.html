@@ -1,0 +1,7 @@
+{% load i18n icons %}
+{% comment %}
+A booking that is Back: it can be counted again until the final bill (GODOWN-17). `card` is the count that
+counts. The step above says who counted it first.
+{% endcomment %}
+{% if card.is_again %}<span class="steps__label">{% blocktranslate with when=card.made_at|date:"D j M, g:i A" who=card.made_by.shown_name %}Counted again {{ when }}, {{ who }}{% endblocktranslate %}</span>{% endif %}
+<div class="button-row"><a class="btn" href="{% url 'godown:return_check' booking.pk %}">{% icon "square-check-big" %}{% translate "Count again" %}</a></div>

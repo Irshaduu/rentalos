@@ -2,8 +2,9 @@
 {% load i18n static icons %}
 {% comment %}
 Godown: the timetable of the loads (GODOWN-1). What is late first, in red, then each day once, its
-loads in the order of the clock, going out and coming back. A tap opens the booking, with the next
-step at its place. No money.
+loads in the order of the clock, going out and coming back. Then the pieces that are missing or broken,
+and the borrowed ones that their owner waits for (BORROW-4). A tap opens the booking, with the next step
+at its place. No money.
 {% endcomment %}
 {% block title %}{% translate "Godown" %}{% endblock %}
 {% block page_name %}{% translate "Godown" %}{% endblock %}
@@ -21,5 +22,13 @@ step at its place. No money.
     <section class="godown-day" aria-labelledby="day-{{ day.date|date:'Y-m-d' }}"><h2 class="day-heading" id="day-{{ day.date|date:'Y-m-d' }}">{{ day.date|date:"D j M" }}{% if forloop.first %}, {% translate "today" %}{% elif forloop.counter == 2 %}, {% translate "tomorrow" %}{% endif %}</h2>
       <div class="card ledger ledger--moves">{% if day.moves %}<ul class="ledger__rows" role="list">{% for move in day.moves %}{% include "godown/_move.html" %}{% endfor %}</ul>{% else %}<p class="ledger__none">{% translate "Nothing goes out or comes back." %}</p>{% endif %}</div></section>
   {% endfor %}
+  {% if gone %}
+    <section class="card ledger ledger--gone" aria-labelledby="gone-title"><div class="ledger__head"><span class="tile tile--small">{% icon "triangle-alert" %}</span><div class="ledger__titles"><h2 class="ledger__title" id="gone-title">{% translate "Missing and broken" %}</h2></div><span class="ledger__column" aria-hidden="true">{% translate "Pieces" %}</span></div>
+      <ul class="ledger__rows" role="list">{% for one in gone %}<li><a class="ledger__row" href="{% url 'bookings:booking' one.booking.pk %}">{% if one.row.line %}{% include "components/tile.html" with item=one.row.line.item %}{% else %}<span class="tile">{% icon "undo-2" %}</span>{% endif %}<span class="ledger__main"><span class="ledger__name">{{ one.name }}</span><span class="ledger__under">{% blocktranslate with who=one.booking.customer.name number=one.booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}</span></span><span class="ledger__number" aria-hidden="true">{{ one.pieces|floatformat:"0g" }}</span><span class="ledger__status"><span class="badge badge--danger">{% if one.kind == "missing" %}{% blocktranslate with n=one.pieces|floatformat:"0g" %}{{ n }} missing{% endblocktranslate %}{% else %}{% blocktranslate with n=one.pieces|floatformat:"0g" %}{{ n }} broken{% endblocktranslate %}{% endif %}</span></span></a></li>{% endfor %}</ul></section>
+  {% endif %}
+  {% if to_give_back %}
+    <section class="card ledger ledger--gone" aria-labelledby="give-back-title"><div class="ledger__head"><span class="tile tile--small">{% icon "undo-2" %}</span><div class="ledger__titles"><h2 class="ledger__title" id="give-back-title">{% translate "Borrowed items to give back" %}</h2></div><span class="ledger__column" aria-hidden="true">{% translate "Pieces" %}</span></div>
+      <ul class="ledger__rows" role="list">{% for one in to_give_back %}<li><a class="ledger__row" href="{% url 'bookings:booking' one.booking.pk %}"><span class="tile">{% icon "undo-2" %}</span><span class="ledger__main"><span class="ledger__name">{{ one.borrowed.name }}</span><span class="ledger__under">{% blocktranslate with lender=one.borrowed.lender %}To {{ lender }}{% endblocktranslate %}</span><span class="ledger__under">{% blocktranslate with who=one.booking.customer.name number=one.booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}</span></span><span class="ledger__number" aria-hidden="true">{{ one.pieces|floatformat:"0g" }}</span><span class="ledger__status"><span class="badge">{% blocktranslate with n=one.pieces|floatformat:"0g" %}{{ n }} to give back{% endblocktranslate %}</span></span></a></li>{% endfor %}</ul></section>
+  {% endif %}
 </div>
 {% endblock %}

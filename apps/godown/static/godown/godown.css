@@ -1,5 +1,5 @@
 /*
- * The Godown's timetable and its boxes (docs/DESIGN.md, The screens). Work done standing up: big
+ * The Godown's timetable and the return check (docs/DESIGN.md, The screens). Work done standing up: big
  * numbers, big buttons, very little typing. The rows are the shared ledger.
  * Needs tokens.css, base.css and components.css first.
  */
@@ -48,5 +48,158 @@
     .ledger--moves .ledger__status {
       display: grid;
     }
+  }
+
+  /* What is missing or broken, and what is borrowed: on a phone the badge says how many */
+  .ledger--gone {
+    --ledger-columns: var(--ledger-lead) minmax(0, 1fr) var(--ledger-number) var(--ledger-status);
+  }
+
+  .ledger--gone .ledger__row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .ledger--gone .ledger__number {
+    display: none;
+  }
+
+  @container ledger (min-width: 680px) {
+    .ledger--gone .ledger__row {
+      grid-template-columns: var(--ledger-columns);
+    }
+
+    .ledger--gone .ledger__number {
+      display: block;
+      text-align: right;
+    }
+  }
+
+  /* The return check: one card for each line, in the Loading Sheet's order */
+  .count {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .count__top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .count__what {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .count__name {
+    font-size: var(--text-18);
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-snug);
+  }
+
+  .count__sent {
+    display: grid;
+    justify-items: end;
+    line-height: 1;
+  }
+
+  .count__sent b {
+    font-family: var(--font-display);
+    font-size: var(--text-30);
+  }
+
+  .count__sent span {
+    color: var(--color-text-faint);
+    font-size: var(--text-12);
+  }
+
+  .count__ways {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .count__ways label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--stepper-large);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .count__ways input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .count__ways label:has(input:checked) {
+    border-color: var(--color-success);
+    background: var(--color-success-soft);
+    color: var(--color-success-text);
+  }
+
+  .count__ways label:has(input[value="differs"]:checked) {
+    border-color: var(--color-danger);
+    background: var(--color-danger-soft);
+    color: var(--color-danger-text);
+  }
+
+  .count__ways label:has(input:focus-visible) {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* The two numbers show only when the line differs, with no script */
+  .count__numbers {
+    display: none;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--stat-min-width)), 1fr));
+    gap: var(--space-3);
+  }
+
+  .count:has(input[value="differs"]:checked) .count__numbers {
+    display: grid;
+  }
+
+  .count__result {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    align-self: end;
+    min-height: var(--stepper-large);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-danger-soft);
+    color: var(--color-danger-text);
+    font-weight: var(--weight-semibold);
+  }
+
+  .count__result b {
+    font-family: var(--font-display);
+    font-size: var(--text-30);
+    line-height: 1;
+  }
+
+  /* Hidden with no script, when nobody counts the lines */
+  .count-tally {
+    display: block;
   }
 }

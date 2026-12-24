@@ -34,7 +34,16 @@ from apps.bookings.tests.factories import (
 from apps.businesses.models import Branch
 from apps.businesses.tests.factories import BranchFactory
 from apps.customers.tests.factories import CustomerFactory
-from apps.godown.tests.factories import OutFactory, SheetPrintFactory
+from apps.godown.models import GoneKind
+from apps.godown.tests.factories import (
+    GivenBackFactory,
+    GonePiecesFactory,
+    GoneStepFactory,
+    OutFactory,
+    ReturnCheckFactory,
+    ReturnLineFactory,
+    SheetPrintFactory,
+)
 from apps.stock.tests.factories import (
     CountChangeFactory,
     ItemFactory,
@@ -81,6 +90,12 @@ NO_ROWS = {
     # One booking, and one payment of it.
     "bills:add_payment",
     "bills:correct_payment",
+    # Each is about one line, or one borrowed item.
+    "godown:came_back",
+    "godown:undo_came_back",
+    "godown:give_back",
+    "godown:undo_give_back",
+    "godown:borrowed_price",
 }
 
 
@@ -152,6 +167,33 @@ def bookings(member):
         FollowUpFactory(branch=member.branch, booking=booking, call_on=timezone.localdate())
 
     return reverse("bookings:bookings"), add_row
+
+
+def add_what_came_back(booking, count):
+    """One more line of a count, with a missing piece that came back later and one that did not, a
+    broken one, and a borrowed item with some pieces given back. Each by another person."""
+    place = {"branch": booking.branch}
+    line = BookingLineFactory(**place, booking=booking, pieces_out=12)
+    ItemPhotoFactory(business=booking.business, item=line.item)
+    ReturnLineFactory(**place, count=count, line=line)
+    missing = GonePiecesFactory(**place, count=count, line=line)
+    GoneStepFactory(**place, gone=missing)
+    GonePiecesFactory(**place, count=count, line=line, kind=GoneKind.BROKEN)
+    borrowed = BorrowedItemFactory(**place, booking=booking, pieces=3, pieces_out=3)
+    about = {"line": None, "borrowed": borrowed}
+    ReturnLineFactory(**place, count=count, **about, sent=3, back=3, broken=0)
+    GonePiecesFactory(**place, count=count, **about, kind=GoneKind.BROKEN, price=None)
+    GivenBackFactory(**place, borrowed=borrowed)
+
+
+def what_came_back(member):
+    """The page of a booking that is Back: what is missing and broken, and what is borrowed."""
+    count = ReturnCheckFactory(branch=member.branch)
+
+    def add_row():
+        add_what_came_back(count.booking, count)
+
+    return reverse("bookings:booking", args=[count.booking.pk]), add_row
 
 
 def lines_of_a_booking(member):
@@ -248,8 +290,8 @@ def customers_with_nearly_one_name(member):
 
 
 def loads(member):
-    """The timetable: one more load to go today, one that is late, and one that is out with a second
-    load that waits."""
+    """The timetable: one more load to go today, one that is late, one out with a second trip
+    that waits, and one that is counted, with what is gone and what was borrowed."""
     now = timezone.now()
 
     def add_row():
@@ -273,6 +315,8 @@ def loads(member):
                 StatusChangeFactory(
                     branch=member.branch, booking=booking, status=status, made_at=day
                 )
+        count = ReturnCheckFactory(branch=member.branch)
+        add_what_came_back(count.booking, count)
 
     return reverse("godown:godown"), add_row
 
@@ -326,6 +370,24 @@ def that_list_as_a_file(member):
     return f"{address}file/", add_row
 
 
+def lines_to_count(member):
+    """The return check: one more item that is out, and a borrowed one."""
+    booking = BookingFactory(branch=member.branch, status=Status.OUT)
+
+    def add_row():
+        line = BookingLineFactory(branch=member.branch, booking=booking, pieces_out=12)
+        ItemPhotoFactory(business=member.business, item=line.item)
+        BorrowedItemFactory(branch=member.branch, booking=booking, pieces_out=1)
+
+    return reverse("godown:return_check", args=[booking.pk]), add_row
+
+
+def lines_with_a_key(member):
+    """The same page, opened by the address its count is sent to."""
+    address, add_row = lines_to_count(member)
+    return f"{address}{uuid.uuid7()}/", add_row
+
+
 def changes_under_its_photo(member):
     """The same box, opened by the address its photo is sent to."""
     address, add_row = changes_of_an_item(member)
@@ -357,7 +419,12 @@ WITH_ROWS = {
     "godown:delivery_file": that_list_as_a_file,
     "godown:mark_out": lines_to_load,
     "home:availability": items_on_a_day,
+    "godown:return_check": lines_to_count,
+    "godown:save_count": lines_with_a_key,
 }
+
+#: Pages that show other rows in another state, by a name of their own.
+IN_ANOTHER_STATE = {"bookings:booking that is Back": what_came_back}
 
 
 def queries_of(client, address):
@@ -393,12 +460,12 @@ def test_every_page_says_whether_it_shows_rows():
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("name", sorted(WITH_ROWS))
+@pytest.mark.parametrize("name", sorted(WITH_ROWS | IN_ANOTHER_STATE))
 def test_a_longer_list_means_no_more_queries(client, name):
     member = MembershipFactory(owner=True)
     client.force_login(member.user)
 
-    address, add_row = WITH_ROWS[name](member)
+    address, add_row = (WITH_ROWS | IN_ANOTHER_STATE)[name](member)
 
     assert_same_queries(client, address, add_row)
 

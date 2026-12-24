@@ -21,7 +21,7 @@ from apps.bookings.selectors import booking_changes
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import VenueFactory, move_to
-from apps.core.tests.page_reader import boxes_of
+from apps.core.tests.page_reader import boxes_of, without_made_up_names
 from apps.customers.tests.factories import CustomerFactory
 from apps.users.models import Role
 
@@ -312,7 +312,7 @@ def test_role_18_the_godown_manager_gets_no_word_about_money(client, signed_in, 
         # record's key are no figure.
         assert not re.search(
             r"₹|&#8377;|rent|money|amount|cost|paid|final bill|to make|balance|180|2,?500|1,?500",
-            KEY.sub("", html),
+            KEY.sub("", without_made_up_names(html)),
             re.I,
         )
 

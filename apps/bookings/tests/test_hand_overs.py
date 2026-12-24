@@ -250,10 +250,10 @@ def test_avail_18_the_numbers_of_many_bookings_come_with_the_same_queries(
         for start in (at(14, 14), at(15, 14), at(16, 14), at(17, 14))
     ]
 
-    # The lines, the pieces owned, and the one source.
-    with django_assert_num_queries(3):
+    # The lines, the pieces owned, and the two sources: the bookings, and what is gone.
+    with django_assert_num_queries(4):
         found = look_at_bookings(*office.place, bookings, NOW)
 
     assert [len(found[booking.pk].lines) for booking in bookings] == [4] * 4
-    with django_assert_num_queries(3):
+    with django_assert_num_queries(4):
         look_at_bookings(*office.place, bookings[:1], NOW)

@@ -1,5 +1,5 @@
-"""Reading the godown's work: its Loading Sheets, the loads that left, what it does next, and its
-timetable (docs/ARCHITECTURE.md).
+"""Reading the godown's work: its Loading Sheets, the loads that left, what it does next, its
+timetable, what came back, and what is missing or broken (docs/ARCHITECTURE.md).
 
 The rules: docs/rules/godown.md.
 """
@@ -9,12 +9,14 @@ import json
 from collections import Counter
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from enum import StrEnum
 from functools import cached_property
 from itertools import groupby
 from typing import NamedTuple
 
-from django.db.models import Q, Sum
+from django.db.models import Exists, F, OuterRef, Q, Subquery, Sum
+from django.db.models.functions import Coalesce, Lower
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -26,9 +28,22 @@ from apps.bookings.selectors import (
     borrowed_of,
     lines_of,
     shown_status,
+    waiting_load,
     waiting_loads,
 )
-from apps.godown.models import Out, OutLine, SheetPrint
+from apps.godown.models import (
+    BorrowedPrice,
+    GivenBack,
+    GoneKind,
+    GonePieces,
+    GoneStep,
+    Out,
+    OutLine,
+    ReturnCheck,
+    ReturnLine,
+    SheetPrint,
+    Step,
+)
 from apps.stock.availability import standing_at, start_of
 from apps.stock.holds import holds_of
 from apps.stock.models import Item
@@ -443,3 +458,401 @@ def _move(booking, way, at, pieces, days_late, status, now):
     if days_late:
         status = shown_status(booking, now, with_money=False)
     return Move(booking, way, at, pieces, days_late, status)
+
+
+# ---------------------------------------------------------------------------
+# The return check
+
+
+class Counted(NamedTuple):
+    """The count of one line: how many went out, how many came back, and how many of those are
+    broken (GODOWN-12)."""
+
+    sent: int
+    back: int
+    broken: int
+
+    @property
+    def missing(self):
+        return self.sent - self.back
+
+
+@dataclass(frozen=True)
+class LoadToCount:
+    """Everything of a booking that was marked Out, together (GODOWN-11), in the order of its
+    Loading Sheet (GODOWN-4)."""
+
+    lines: list
+    borrowed: list
+    #: The count that counts now. None before the first one.
+    last: ReturnCheck | None
+
+    @property
+    def parts(self):
+        return [*self.lines, *self.borrowed]
+
+    @property
+    def after(self):
+        """Says which count was the last one when a page was opened. A save that comes with another
+        one knows that somebody else counted meanwhile."""
+        return str(self.last.pk) if self.last else ""
+
+
+def load_to_count(business, branch, booking):
+    return LoadToCount(
+        lines=[line for line in lines_of(business, branch, [booking]) if line.pieces_out],
+        borrowed=[one for one in borrowed_of(business, branch, booking) if one.pieces_out],
+        last=last_check(business, branch, booking),
+    )
+
+
+def last_check(business, branch, booking):
+    """The count that counts, or None. One that was done again counts no more (GODOWN-17).
+    `is_again` says whether another one was there before it."""
+    checks = ReturnCheck.objects.for_business(business).for_branch(branch).filter(booking=booking)
+    replaced = Exists(checks.filter(replaced_at__isnull=False))
+    return (
+        checks.filter(replaced_at=None)
+        .annotate(is_again=replaced)
+        .select_related("made_by")
+        .first()
+    )
+
+
+def saved_check(business, branch, booking, key):
+    """The count of this booking that a page already saved, or None (docs/ARCHITECTURE.md, Saving
+    once)."""
+    checks = ReturnCheck.objects.for_business(business).for_branch(branch)
+    return checks.filter(booking=booking, pk=key).first()
+
+
+def counts_of(business, branch, check):
+    """What was counted on each line, by the key of its line or its borrowed item."""
+    lines = ReturnLine.objects.for_business(business).for_branch(branch).filter(count=check)
+    return {
+        line.line_id or line.borrowed_id: Counted(line.sent, line.back, line.broken)
+        for line in lines
+    }
+
+
+def why_no_count(business, branch, booking):
+    """Why a booking cannot be counted now, in words, or nothing when it can: when it is Out, and
+    then again until the final bill (GODOWN-17)."""
+    if booking.status == Status.OUT:
+        if waiting_load(business, branch, booking).parts:
+            return _(
+                "Some pieces still wait for a second trip. Mark them Out, or take them off, then "
+                "count."
+            )
+        return ""
+    if booking.status != Status.BACK:
+        said = _("It is %(status)s now, so it cannot be counted.")
+        return said % {"status": booking.get_status_display()}
+    if _steps_that_count(business, branch).filter(gone__count__booking=booking).exists():
+        return _(
+            "Some missing pieces are marked as come back, so it cannot be counted again. Undo that "
+            "first."
+        )
+    return ""
+
+
+# ---------------------------------------------------------------------------
+# Missing and broken
+
+
+@dataclass(frozen=True)
+class GoneNow:
+    """One row of gone pieces, and how many of them are still missing, or broken, now. A missing one
+    that came back broken is broken (GODOWN-19)."""
+
+    row: GonePieces
+    missing: int
+    broken: int
+
+
+def _steps_that_count(business, branch):
+    """What happened to gone pieces after the count, without what was undone (GODOWN-24)."""
+    return GoneStep.objects.for_business(business).for_branch(branch).filter(undone_at=None)
+
+
+def gone_now(business, branch, *, with_prices=False, **which):
+    """The gone pieces of every count that counts, as they stand now, with one query. This is the
+    one place that takes the steps off, so the holds, the lists and the bills all say the same.
+    `which` narrows it, like `count__booking`.
+
+    `with_prices` puts the price of one on each row, as `price_now`: the one of that day, or the one
+    set later (GODOWN-16); of a borrowed piece, the one a person typed last (GODOWN-23). Only for a
+    role that sees money.
+    """
+    steps = _steps_that_count(business, branch).filter(gone=OuterRef("pk"))
+
+    def pieces_that(step):
+        of_it = steps.filter(step=step).order_by().values("gone").annotate(n=Sum("pieces"))
+        return Coalesce(Subquery(of_it.values("n")), 0)
+
+    rows = (
+        GonePieces.objects.for_business(business)
+        .for_branch(branch)
+        .filter(count__replaced_at=None, **which)
+        .select_related("line__item__category", "borrowed", "count__booking__customer")
+        .defer("price", "line__item__purchase_price")
+        .annotate(
+            photo_key=F("line__item__photo__pk"),
+            whole=pieces_that(Step.CAME_BACK_WHOLE),
+            came_broken=pieces_that(Step.CAME_BACK_BROKEN),
+        )
+        # Borrowed ones last, and what is missing of a line before what is broken.
+        .order_by(
+            "count__made_at",
+            "count__booking__number",
+            "line__item__category__place",
+            Lower("line__item__name"),
+            "line__item_id",
+            "borrowed_id",
+            "-kind",
+        )
+    )
+    if with_prices:
+        typed = BorrowedPrice.objects.for_business(business).for_branch(branch)
+        newest = typed.filter(borrowed=OuterRef("borrowed")).order_by("-made_at", "-pk")
+        rows = rows.annotate(
+            price_now=Coalesce(
+                "price", "line__item__purchase_price", Subquery(newest.values("price")[:1])
+            )
+        )
+    return [_as_it_stands(row) for row in rows]
+
+
+def _as_it_stands(row):
+    if row.line:
+        # Where components/tile.html looks for it.
+        row.line.item.photo_key = row.photo_key
+    if row.kind == GoneKind.BROKEN:
+        return GoneNow(row, missing=0, broken=row.pieces)
+    return GoneNow(row, missing=row.pieces - row.whole - row.came_broken, broken=row.came_broken)
+
+
+@dataclass(frozen=True)
+class OpenGone:
+    """The pieces of one line that are missing now, or that are broken."""
+
+    #: The row they come from. On the row of missing pieces a person marks what came back.
+    row: GonePieces
+    kind: GoneKind
+    pieces: int
+    #: Of one piece. None when it is not known yet, or for a role that sees no money.
+    price: Decimal | None
+
+    @property
+    def booking(self):
+        return self.row.count.booking
+
+    @property
+    def name(self):
+        return self.row.line.item.name if self.row.line else self.row.borrowed.name
+
+    @property
+    def amount(self):
+        return None if self.price is None else self.pieces * self.price
+
+
+@dataclass(frozen=True)
+class Gone:
+    """The Missing & Damage list of a booking: what is still open of it (GODOWN-20)."""
+
+    rows: list
+
+    @property
+    def missing(self):
+        return self._pieces(GoneKind.MISSING)
+
+    @property
+    def broken(self):
+        return self._pieces(GoneKind.BROKEN)
+
+    def _pieces(self, kind):
+        return sum(one.pieces for one in self.rows if one.kind == kind)
+
+    @property
+    def amount(self):
+        """Of those whose price is known."""
+        return sum((one.amount for one in self.rows if one.amount is not None), Decimal("0"))
+
+    @property
+    def names_with_no_price(self):
+        """No bill can be made before each of these has its price (GODOWN-22, BILL-9). For a role
+        that sees money: for another one no price was read."""
+        return list(dict.fromkeys(one.name for one in self.rows if one.price is None))
+
+
+def gone_of(business, branch, booking, *, with_prices=False):
+    """The missing and broken pieces of a booking that are still open, in the order of its Loading
+    Sheet. The booking's page and both bills read them here."""
+    return Gone(all_gone(business, branch, with_prices=with_prices, count__booking=booking))
+
+
+def all_gone(business, branch, *, with_prices=False, **which):
+    """The same of every booking, or as `which` narrows it, the first one counted first. Each kind
+    of a line stands once: the broken ones of the count, and those that came back broken later,
+    together. Both have the price of one day."""
+    rows = gone_now(business, branch, with_prices=with_prices, **which)
+    found = []
+    for _key, of_it in groupby(rows, key=lambda gone: (gone.row.count_id, gone.row.part)):
+        of_it = list(of_it)
+        for kind, pieces in (
+            (GoneKind.MISSING, sum(gone.missing for gone in of_it)),
+            (GoneKind.BROKEN, sum(gone.broken for gone in of_it)),
+        ):
+            if pieces:
+                row = of_it[0].row
+                found.append(OpenGone(row, kind, pieces, getattr(row, "price_now", None)))
+    return found
+
+
+def find_gone(business, branch, key):
+    """A row of gone pieces, also of a count that was done again since, or not found."""
+    rows = GonePieces.objects.for_business(business).for_branch(branch)
+    return get_object_or_404(
+        rows.select_related("line__item", "borrowed", "count__booking__customer"), pk=key
+    )
+
+
+def still_missing(business, branch, row):
+    """How many pieces of this row nobody has found yet. None when it was counted again since."""
+    return next((gone.missing for gone in gone_now(business, branch, pk=row.pk)), None)
+
+
+@dataclass(frozen=True)
+class CameBack:
+    """What one save marked as come back, of one row: some whole, some broken (GODOWN-19)."""
+
+    steps: list
+
+    @property
+    def first(self):
+        """Its key is in the address of the undo."""
+        return self.steps[0]
+
+    @property
+    def name(self):
+        gone = self.first.gone
+        return gone.line.item.name if gone.line else gone.borrowed.name
+
+    @property
+    def pieces(self):
+        """How many of each: {"whole": 2, "broken": 0}."""
+        of_step = {one.step: one.pieces for one in self.steps}
+        return {
+            "whole": of_step.get(Step.CAME_BACK_WHOLE, 0),
+            "broken": of_step.get(Step.CAME_BACK_BROKEN, 0),
+        }
+
+
+def came_back_of(business, branch, booking):
+    """Every save that marked missing pieces of this booking as come back, the first one first."""
+    steps = _with_what_it_is_about(_steps_that_count(business, branch))
+    steps = steps.filter(gone__count__booking=booking).order_by("made_at", "send_key", "-step")
+    return [CameBack(list(of_it)) for _key, of_it in groupby(steps, key=lambda one: one.send_key)]
+
+
+def steps_sent_with(business, branch, send_key):
+    """The steps that one form saved, also when they were undone. Empty when it saved none."""
+    steps = _with_what_it_is_about(GoneStep.objects.for_business(business).for_branch(branch))
+    return list(steps.filter(send_key=send_key).order_by("-step"))
+
+
+def find_step(business, branch, key):
+    """One step of gone pieces, also one that was undone, or not found."""
+    steps = GoneStep.objects.for_business(business).for_branch(branch)
+    return get_object_or_404(_with_what_it_is_about(steps), pk=key)
+
+
+def _with_what_it_is_about(steps):
+    return steps.select_related(
+        "made_by", "gone__line__item", "gone__borrowed", "gone__count__booking__customer"
+    ).defer("gone__price", "gone__line__item__purchase_price")
+
+
+# ---------------------------------------------------------------------------
+# Borrowed items that go back to their owner
+
+
+@dataclass(frozen=True)
+class ToGiveBack:
+    """A borrowed item that came back whole, and how many of its pieces are not given back to their
+    owner yet. Missing and broken ones are not waited for (BORROW-4)."""
+
+    borrowed: BorrowedItem
+    booking: Booking
+    came_back: int
+    given_back: int
+
+    @property
+    def pieces(self):
+        return self.came_back - self.given_back
+
+
+def _given_back(business, branch):
+    """Every time that pieces were given back, without what was undone."""
+    return GivenBack.objects.for_business(business).for_branch(branch).filter(undone_at=None)
+
+
+def to_give_back(business, branch, **which):
+    """Every borrowed item that was counted, the first one counted first, also those that are all
+    given back. `which` narrows it, like `count__booking`."""
+    given = _given_back(business, branch).filter(borrowed=OuterRef("borrowed"))
+    later = _steps_that_count(business, branch).filter(
+        gone__borrowed=OuterRef("borrowed"),
+        gone__count=OuterRef("count"),
+        step=Step.CAME_BACK_WHOLE,
+    )
+
+    def pieces_of(rows, by):
+        of_it = rows.order_by().values(by).annotate(n=Sum("pieces"))
+        return Coalesce(Subquery(of_it.values("n")), 0)
+
+    lines = (
+        ReturnLine.objects.for_business(business)
+        .for_branch(branch)
+        .filter(count__replaced_at=None, borrowed__isnull=False, **which)
+        .select_related("borrowed", "count__booking__customer")
+        .annotate(given=pieces_of(given, "borrowed"), later=pieces_of(later, "gone__borrowed"))
+        .order_by("count__made_at", "count__booking__number", "borrowed_id")
+    )
+    return [
+        ToGiveBack(
+            line.borrowed, line.count.booking, line.back - line.broken + line.later, line.given
+        )
+        for line in lines
+    ]
+
+
+def times_given_back(business, branch, booking):
+    """Each time that borrowed pieces of this booking were given back, the first one first."""
+    times = _given_back(business, branch).filter(borrowed__booking=booking)
+    return list(times.select_related("made_by", "borrowed").order_by("made_at", "pk"))
+
+
+def saved_given_back(business, branch, borrowed, key):
+    """What a form already saved, or None (docs/ARCHITECTURE.md, Saving once)."""
+    times = GivenBack.objects.for_business(business).for_branch(branch)
+    return times.filter(borrowed=borrowed, pk=key).first()
+
+
+def find_given_back(business, branch, key):
+    """One time that pieces were given back, also one that was undone, or not found."""
+    times = GivenBack.objects.for_business(business).for_branch(branch)
+    return get_object_or_404(times.select_related("made_by", "borrowed__booking__customer"), pk=key)
+
+
+def find_borrowed(business, branch, key):
+    """A borrowed item of a booking, or not found."""
+    borrowed = BorrowedItem.objects.for_business(business).for_branch(branch)
+    return get_object_or_404(borrowed.select_related("booking__customer"), pk=key)
+
+
+def price_of_borrowed(business, branch, borrowed):
+    """What one piece of a borrowed item costs, as it was typed last, or None (GODOWN-23)."""
+    typed = BorrowedPrice.objects.for_business(business).for_branch(branch)
+    newest = typed.filter(borrowed=borrowed).order_by("-made_at", "-pk").first()
+    return newest.price if newest else None

@@ -5,9 +5,11 @@ chance, so most of these run a few times.
 """
 
 import uuid
+from decimal import Decimal
 from functools import partial
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
@@ -18,7 +20,12 @@ from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.test_at_once import ORDER, split, tables_locked
 from apps.core.tests.at_once import at_once
 from apps.godown.selectors import loading_sheet
-from apps.godown.services import print_sheet
+from apps.godown.services import (
+    CountedMeanwhile,
+    print_sheet,
+    set_borrowed_price,
+    undo_give_back,
+)
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -126,6 +133,129 @@ def prints(yard, booking, now=None):
     return print_sheet(*yard.place, booking.pk, uuid.uuid7(), yard.person, now=now)
 
 
+# The return check, and what comes back later
+
+
+FOUNTAIN = {"name": "Fountain", "lender": "Another event group", "pieces": 3, "rent": Decimal(9)}
+
+
+def out_and_borrowed(yard, dish, pieces=8):
+    booking = yard.trip({dish: pieces}, at(12, 14), at(14, 11), borrowed={uuid.uuid7(): FOUNTAIN})
+    yard.leaves(booking)
+    return booking
+
+
+def test_godown_15_a_double_tap_at_one_moment_makes_one_count(yard):
+    for _ in range(TIMES):
+        dish = yard.item(10)
+        booking, key = out_and_borrowed(yard, dish), uuid.uuid7()
+        sent = {"counts": yard.counts(booking, {dish.name: (6, 1)}), "after": "", "key": key}
+
+        answers = at_once(*[partial(yard.counted, booking, **sent)] * 3)
+
+        assert sorted(saved_now for _check, saved_now in answers) == [False, False, True]
+        assert yard.gone(booking) == {(dish.name, "missing"): 2, (dish.name, "broken"): 1}
+        yard.assert_everything_agrees()
+
+
+def test_godown_17_two_people_who_count_at_one_moment_never_both_count(yard):
+    for _ in range(TIMES):
+        dish = yard.item(10)
+        booking = out_and_borrowed(yard, dish)
+
+        answers = at_once(
+            *[
+                partial(
+                    yard.counted,
+                    booking,
+                    counts=yard.counts(booking, {dish.name: (back, 0)}),
+                    after="",
+                )
+                for back in (7, 5)
+            ]
+        )
+
+        saved, refused = split(answers)
+        assert len(saved) == 1
+        assert [type(one) for one in refused] == [CountedMeanwhile]
+        yard.assert_everything_agrees()
+
+
+def test_godown_15_a_count_and_an_undo_of_the_load_at_one_moment_are_one_story(yard):
+    """Either it never left, or it is counted: never both."""
+    for _ in range(TIMES):
+        dish = yard.item(10)
+        booking = out_and_borrowed(yard, dish)
+        out, counts = yard.last_out(booking), yard.counts(booking)
+
+        answers = at_once(
+            partial(yard.undo, booking, out=out),
+            partial(yard.counted, booking, counts=counts, after=""),
+        )
+
+        assert len(split(answers)[1]) == 1
+        assert yard.saved(booking).status in (Status.BOOKED, Status.BACK)
+        yard.assert_everything_agrees()
+
+
+def test_godown_19_two_who_mark_the_same_pieces_never_mark_more_than_are_missing(yard):
+    for _ in range(TIMES):
+        dish = yard.item(10)
+        booking = out_and_borrowed(yard, dish)
+        yard.counted(booking, {dish.name: (6, 0)})
+        row = yard.missing_row(booking, dish.name)
+
+        answers = at_once(*[partial(yard.came_back, booking, "", whole=2, row=row)] * 2)
+
+        assert len(split(answers)[1]) == 1
+        assert yard.gone(booking) == {}
+        yard.assert_everything_agrees()
+
+
+def test_godown_17_a_new_count_and_a_piece_that_comes_back_at_one_moment_are_one_story(yard):
+    """Whichever comes second sees the first one, and is refused."""
+    for _ in range(TIMES):
+        dish = yard.item(10)
+        booking = out_and_borrowed(yard, dish)
+        yard.counted(booking, {dish.name: (6, 0)})
+        row, last = yard.missing_row(booking, dish.name), yard.last_check(booking)
+
+        answers = at_once(
+            partial(yard.came_back, booking, "", whole=1, row=row),
+            partial(yard.counted, booking, counts=yard.counts(booking), after=str(last.pk)),
+        )
+
+        assert [type(one) for one in split(answers)[1]] == [ValidationError]
+        yard.assert_everything_agrees()
+
+
+def test_borrow_4_two_who_give_back_never_give_more_than_came_back(yard):
+    for _ in range(TIMES):
+        booking = out_and_borrowed(yard, yard.item(10))
+        yard.counted(booking)
+
+        answers = at_once(*[partial(yard.give_back, booking, "Fountain", 2)] * 2)
+
+        assert len(split(answers)[1]) == 1
+        assert yard.owed(booking) == {"Fountain": 1}
+
+
+def test_avail_16_an_undo_and_a_new_booking_at_one_moment_see_each_other(yard):
+    """The undo is a fact and never refused, so when the booking comes second it is."""
+    for _ in range(TIMES):
+        dish = yard.item(10)
+        booking = out_and_borrowed(yard, dish)
+        yard.counted(booking, {dish.name: (4, 0)})
+        (step,), _now = yard.came_back(booking, dish.name, whole=4)
+        estimate = yard.make({dish: 10})
+
+        answers = at_once(partial(yard.undo_came_back, step), partial(yard.book, estimate))
+
+        assert all(isinstance(refused, PiecesShort) for refused in split(answers)[1])
+        # Booked first, it is short now, and its page says so.
+        assert yard.short(estimate) == {dish.name: 4}
+
+
 # The order of the locks, and the clock
 
 
@@ -140,8 +270,23 @@ def acts(yard):
     to_leave, to_undo, to_wait, to_print = booking(), booking(), booking(), booking()
     out, _now = yard.leaves(to_undo)
     yard.leaves(to_wait)
+    to_count, counted, came, given = (out_and_borrowed(yard, dish, 9) for _ in range(4))
+    for one in (counted, came, given):
+        yard.counted(one, {dish.name: (6, 0)})
+    (step,), _now = yard.came_back(came, dish.name, whole=1)
+    time, _now = yard.give_back(given, "Fountain", 1)
+    fountain = yard.borrowed(given, "Fountain")
     return {
         "print": lambda: prints(yard, to_print),
+        "count": lambda: yard.counted(to_count, now=None),
+        "count again": lambda: yard.counted(counted, now=None),
+        "came back": lambda: yard.came_back(given, dish.name, whole=1, now=None),
+        "undo came back": lambda: yard.undo_came_back(step, now=None),
+        "give back": lambda: yard.give_back(given, "Fountain", 1, now=None),
+        "undo give back": lambda: undo_give_back(*yard.place, time.pk, yard.person),
+        "price": lambda: set_borrowed_price(
+            *yard.place, fountain.pk, yard.person, price=Decimal(9000)
+        ),
         "mark out": lambda: yard.leaves(to_leave, now=None),
         "undo": lambda: yard.undo(to_undo, out=out, now=None),
         "time back": lambda: give_time_back(
@@ -164,6 +309,14 @@ def test_avail_16_every_service_of_a_load_takes_its_locks_in_the_one_order(acts,
         "undo": ["bookings_booking", "stock_item"],
         # The status is looked at first, under the same lock.
         "time back": ["bookings_booking", "bookings_booking", "stock_item"],
+        "count": ["bookings_booking", "stock_item"],
+        "count again": ["bookings_booking", "stock_item"],
+        "came back": ["bookings_booking", "stock_item"],
+        "undo came back": ["bookings_booking", "stock_item"],
+        # A borrowed item is never stock (BORROW-2).
+        "give back": ["bookings_booking"],
+        "undo give back": ["bookings_booking"],
+        "price": ["bookings_booking"],
     }
     for tables in seen.values():
         assert tables == sorted(tables, key=ORDER.index)

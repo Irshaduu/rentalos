@@ -1,0 +1,22 @@
+{% extends "box_page.html" %}
+{% load i18n static icons %}
+{% comment %}Borrowed pieces that went back to their owner (BORROW-4). It opens with all that is left.{% endcomment %}
+{% block title %}{% translate "Given back" %}{% endblock %}
+{% block page_name %}{% translate "Given back" %}{% endblock %}
+{% block page_js %}<script src="{% static 'js/stepper.js' %}" type="module"></script>{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% translate "Given back" as title %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% url "bookings:booking" booking.pk as back %}
+{% include "components/box_head.html" %}
+{% url "godown:give_back" borrowed.pk key as address %}
+<form class="stack" id="give-back" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+  {% csrf_token %}
+  {% include "components/form_problem.html" %}
+  <dl class="pairs"><div><dt>{{ borrowed.name }}</dt><dd>{% blocktranslate with n=left|floatformat:"0g" %}{{ n }} to give back{% endblocktranslate %}</dd></div><div><dt>{% translate "Its owner" %}</dt><dd>{{ borrowed.lender }}</dd></div></dl>
+  {% with field=form.pieces %}
+    <div class="field"><label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {% include "components/stepper.html" with large=True %}
+      {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}</div>
+  {% endwith %}
+  <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Save" %}</button>
+</form>
+{% endpartialdef %}{% endblock %}

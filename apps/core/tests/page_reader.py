@@ -4,6 +4,12 @@ import re
 from html import unescape
 
 
+def without_made_up_names(html):
+    """A page without the numbers that the factories give their names, like Sample Events 180. So a
+    test that looks for a figure never finds one of those."""
+    return re.sub(r"\b(Sample Events|Sample Hall|Person|Category|Item) \d+", r"\1", html)
+
+
 def boxes_of(html, form_id):
     """What this form would send back untouched, its hidden boxes included. So a page test sends
     what the page really holds, and a box missing from the page is never sent by accident."""
