@@ -221,6 +221,8 @@
     --calendar-day-padding: 6px 7px;
     --calendar-day-padding-wide: 8px 10px;
     --calendar-day-radius-wide: 10px;
+    --calendar-mark: 14px;
+    --calendar-mark-right: 9px;
     --calendar-gap: 3px;
     --calendar-gap-wide: 6px;
     --calendar-gap-widest: 8px;

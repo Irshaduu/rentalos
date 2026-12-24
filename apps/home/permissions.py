@@ -12,6 +12,6 @@ PERMISSIONS = {
     # HOME-3 and HOME-6: Home's calendar and its days hold the events. For a role without it, whose
     # work is in the godown, they hold the loads that go out or come back.
     "see_events_by_day": {Role.OWNER, Role.ACCOUNTANT, Role.OFFICE_STAFF},
-    # HOME-6: with the events of a day, each load that was due back then and is not here yet.
-    "see_late_loads": {Role.OWNER},
+    # HOME-4 and HOME-6: a past day says which loads were due on it and are still open.
+    "see_late_loads": {Role.OWNER, Role.GODOWN_MANAGER},
 }

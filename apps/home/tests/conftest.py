@@ -3,9 +3,10 @@ Saturday 12 December 2026, at 10 in the morning."""
 
 import pytest
 
-from apps.bookings.tests.conftest import Office
+from apps.godown.tests.conftest import Yard
 
 
 @pytest.fixture
 def office(db):
-    return Office()
+    """The office, with the loads of its godown."""
+    return Yard()

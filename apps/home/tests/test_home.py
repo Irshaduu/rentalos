@@ -10,9 +10,11 @@ from datetime import date
 import pytest
 
 from apps.bookings.models import Status
+from apps.bookings.services import Edit, give_time_back
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import BookingFactory, move_to
 from apps.businesses.tests.factories import BranchFactory
+from apps.godown.selectors import timetable
 from apps.home.selectors import (
     coming_events,
     day_box,
@@ -372,6 +374,123 @@ def test_home_3_and_home_4_the_calendar_counts_loads_and_leaves_a_past_day_plain
     assert {day.date.day: day.count for day in calendar.days if day.count} == {12: 2, 14: 1}
 
 
+# ---------------------------------------------------------------------------
+# What is still open on a past day
+
+
+def signs(office, now=NOW, asked=12, **more):
+    """The days of the month with a sign, each with its loads not back yet, and not marked Out."""
+    calendar = month_calendar(
+        *office.place,
+        on(asked),
+        now=now,
+        first=month_away(on(12), -6),
+        last=month_away(on(12), 6),
+        **{"with_late_loads": True} | more,
+    )
+    return {
+        day.date: (day.not_back, day.not_marked_out)
+        for day in calendar.days
+        if day.sign or day.not_back or day.not_marked_out
+    }
+
+
+def test_home_4_a_load_not_back_yet_marks_the_day_it_was_due(office, tray):
+    office.out({tray: 1}, at(5, 9), at(9, 11))
+    office.out({tray: 1}, at(6, 9), at(9, 23, 59))
+    booking = office.out({tray: 1}, at(7, 9), at(11, 0))
+
+    assert signs(office) == {on(9): (2, 0), on(11): (1, 0)}
+    # Counted, nothing of it is open any more.
+    office.counted(booking)
+    assert signs(office) == {on(9): (2, 0)}
+
+
+def test_home_4_a_load_that_nobody_marked_out_marks_the_day_it_was_due_to_leave(office, tray):
+    booking = office.trip({tray: 1}, at(10, 14), at(14, 11), now=at(9, 9))
+    assert signs(office) == {on(10): (0, 1)}
+
+    # It left after all. Then it is open again from the day after it was due back.
+    office.leaves(booking)
+    assert signs(office) == {}
+    assert signs(office, now=at(15, 0)) == {on(14): (1, 0)}
+
+
+def test_home_4_a_load_whose_day_is_today_marks_nothing_yet(office, tray):
+    office.out({tray: 1}, at(8, 9), at(12, 9))
+    office.trip({tray: 1}, at(12, 9), at(14, 11), now=at(9, 9))
+
+    assert signs(office) == {}
+    assert signs(office, now=at(13, 0)) == {on(12): (1, 1)}
+
+
+def test_home_4_and_godown_10_a_new_time_back_takes_the_sign_off(office, tray):
+    booking = office.out({tray: 1}, at(8, 9), at(10, 11))
+    assert signs(office) == {on(10): (1, 0)}
+
+    give_time_back(*office.place, booking.pk, office.person, back_at=at(13, 11), now=NOW)
+
+    assert signs(office) == {}
+    assert signs(office, now=at(14, 9)) == {on(13): (1, 0)}
+
+
+def test_home_4_and_godown_11_a_late_load_keeps_its_sign_while_a_second_trip_waits(office, tray):
+    booking = office.trip({tray: 4}, at(8, 9), at(10, 11), now=at(7, 9))
+    office.leaves(booking, now=at(8, 9))
+    office.change(booking, now=at(9, 9), pieces={tray.pk: Edit(4, 6)})
+
+    assert signs(office) == {on(10): (1, 0)}
+
+
+@pytest.mark.parametrize("of_loads", [False, True])
+def test_home_4_the_calendar_marks_just_the_loads_that_godown_calls_late(office, tray, of_loads):
+    office.out({tray: 1}, at(1, 9), at(3, 11))
+    office.out({tray: 1}, at(8, 9), at(12, 9))
+    office.trip({tray: 1}, at(4, 14), at(14, 11), now=at(3, 9))
+    # Its time back has passed too, and still it is open once: nobody marked it Out.
+    office.trip({tray: 1}, at(5, 14), at(6, 11), now=at(3, 9))
+    office.counted(office.out({tray: 1}, at(2, 9), at(4, 11)))
+
+    late = timetable(*office.place, NOW).late
+    assert len(late) == 3
+    assert sorted(signs(office, of_loads=of_loads)) == sorted(move.at.date() for move in late)
+
+
+def test_home_4_with_the_loads_a_past_day_counts_the_ones_still_open(office, tray):
+    office.out({tray: 1}, at(8, 9), at(10, 11))
+    office.trip({tray: 1}, at(10, 14), at(14, 11), now=at(9, 9))
+    office.counted(office.out({tray: 1}, at(9, 9), at(10, 9)), now=at(10, 9))
+
+    days = month(office, of_loads=True, with_late_loads=True).days
+
+    # A past day stays plain gold or none: only its sign says that something is open.
+    assert [(day.date.day, day.count, day.heat, day.sign) for day in days if day.count] == [
+        (10, 2, 0, "truck"),
+        (14, 1, 1, ""),
+    ]
+
+
+def test_home_4_a_role_that_is_not_told_gets_a_plain_day(office, tray):
+    office.out({tray: 1}, at(8, 9), at(10, 11))
+
+    assert signs(office, with_late_loads=False) == {}
+
+
+def test_home_4_a_past_month_has_its_signs_and_a_later_one_none(office, tray):
+    office.out({tray: 1}, at(-12, 9), at(-9, 11))
+
+    assert signs(office, asked=-5) == {on(-9): (1, 0)}
+    assert signs(office, asked=40) == {}
+
+
+def test_home_4_a_load_of_another_branch_or_business_marks_nothing(office):
+    for branch in (BranchFactory(business=office.business), BranchFactory()):
+        BookingFactory(branch=branch, status=Status.OUT, first_day=on(8))
+        BookingFactory(branch=branch, status=Status.BOOKED, first_day=on(8))
+
+    assert signs(office) == {}
+
+
 def test_home_7_the_calendar_of_home_goes_six_months_each_way(office):
     assert month(office).before == date(2026, 11, 1)
     assert month_away(on(12), -6) == date(2026, 6, 1)
@@ -428,22 +547,41 @@ def left_for(office, pieces, event_day, back_at):
 
 def test_home_6_the_owner_also_gets_a_load_that_was_due_back_then(office, tray):
     late = left_for(office, {tray: 1}, 9, at(11, 11))
-    # Due back then too, but nobody marked it Out: no load of it is anywhere.
+    # Due back then too, but nobody marked it Out: it was due to leave the day before its event.
     never_left = office.booked({tray: 1}, day=10, back_at=at(11, 11), now=at(8, 9))
 
     assert rows(box(office, on(11))) == []
     owners = box(office, on(11), with_late_loads=True)
     assert rows(owners) == [(late.number, "Not back yet")]
     assert owners.has_late_load
-    # On the day of its event it stands once, for everybody.
-    assert rows(box(office, on(9), with_late_loads=True)) == [(late.number, "Not back yet")]
+    # On the day of its event it stands once, for everybody. The other one was due to leave then,
+    # and is still open.
+    assert rows(box(office, on(9))) == [(late.number, "Not back yet")]
+    assert rows(box(office, on(9), with_late_loads=True)) == [
+        (late.number, "Not back yet"),
+        (never_left.number, "Not marked Out"),
+    ]
     of_the_other = box(office, on(10), with_late_loads=True)
     assert rows(of_the_other) == [(never_left.number, "Not marked Out")]
     assert not of_the_other.has_late_load
 
 
+def test_home_6_the_owner_finds_in_the_box_what_the_sign_of_a_day_stands_for(office, tray):
+    left_for(office, {tray: 1}, 9, at(11, 11))
+    office.trip({tray: 1}, at(10, 14), at(14, 11), now=at(9, 9))
+    office.trip({tray: 1}, at(11, 14), at(14, 11), now=at(9, 9))
+
+    for of_loads in (False, True):
+        for day, (not_back, not_marked_out) in signs(office, of_loads=of_loads).items():
+            shown = box(office, day, of_loads=of_loads, with_late_loads=True)
+            said = [row.status.word for row in shown.rows]
+            assert said.count("Not back yet") == not_back
+            assert said.count("Not marked Out") == not_marked_out
+
+
 def test_home_6_a_load_due_back_today_is_not_late_yet(office, tray):
     left_for(office, {tray: 1}, 9, at(12, 9))
+    office.trip({tray: 1}, at(12, 9), at(14, 11), now=at(9, 9))
 
     assert rows(box(office, on(12), with_late_loads=True)) == []
 
