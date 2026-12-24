@@ -5,6 +5,9 @@
 //
 // A link to close it goes to the page it came from, for a box opened as a page of its own
 // (templates/box_page.html). In a box over its page the same link only closes it.
+//
+// A form on a page has no box around it, like Business details. When it is refused, its first wrong
+// box is brought into view here too.
 
 // Whether a tap on the dialog itself landed beside its box, on the shade. A tap on the box's own
 // padding has the dialog as its target too, and must not close a box someone is typing in.
@@ -17,6 +20,12 @@ export function onTheShade(edges, x, y) {
 // a refused form (422) opens a closed box again, or nobody would know that it was not saved.
 export function comesTooLate(isReplaced, isClosed, status) {
   return isReplaced || (isClosed && status !== 422);
+}
+
+// Brings the part that asks for the eye, like the first wrong box of a refused form, to the middle.
+// The browser alone would put it right under the page's top bar, with its label behind the bar.
+function showWhatAsks(place) {
+  place.querySelector("[autofocus]")?.scrollIntoView({ block: "center" });
 }
 
 if (typeof document !== "undefined") {
@@ -51,17 +60,22 @@ if (typeof document !== "undefined") {
   document.addEventListener("htmx:after:swap", ({ detail }) => {
     // An error page is never swapped in (the htmx-config in templates/app.html), and still says
     // so here.
-    if (detail.ctx.target !== box || detail.ctx.swap === "none") {
+    if (detail.ctx.swap === "none") {
+      return;
+    }
+    if (detail.ctx.target !== box) {
+      if (detail.ctx.response.status === 422) {
+        showWhatAsks(document.getElementById("main"));
+      }
       return;
     }
     // On a page of its own the box is a card of the page, already there.
     if (box instanceof HTMLDialogElement && !box.open) {
       box.showModal();
     }
-    // From its top, unless one part of it asks for the eye, like the first wrong box of a refused
-    // form.
+    // From its top, unless one part of it asks for the eye.
     box.scrollTop = 0;
-    box.querySelector("[autofocus]")?.scrollIntoView({ block: "center" });
+    showWhatAsks(box);
   });
 
   document.addEventListener("click", (event) => {

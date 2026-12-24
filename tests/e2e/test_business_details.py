@@ -1,6 +1,8 @@
 """Business details in a real browser (docs/rules/papers.md, PAPER-16 to PAPER-18): filled in once,
 refused with everything typed still there, and saved once however often the button is tapped."""
 
+import itertools
+
 import pytest
 from django.urls import reverse
 from PIL import Image
@@ -72,3 +74,23 @@ def test_the_details_are_saved_with_no_script(plain_page, business):
 
     expect(page.get_by_text("Saved. New papers print these details.")).to_be_visible()
     assert details_of(business).address == "12 Market Road\nSample Town"
+
+
+def test_a_refused_box_shows_with_its_label(owners_page):
+    """On a phone the top bar stays over the page. Both phone boxes have the same words when they
+    are wrong, so the label must show."""
+    page = owners_page
+    wrong = {"Name on the papers": " ", "Phone": "12", "Second phone, if any": "12"}
+    for height, (name, typed) in itertools.product([667, 800], wrong.items()):
+        page.set_viewport_size({"width": 375, "height": height})
+        page.goto(reverse("users:business_details"))
+        box = page.get_by_label(name, exact=True)
+        box.fill(typed)
+        page.get_by_role("button", name="Save").click()
+
+        expect(page.locator(".field__error")).to_be_visible()
+        expect(box).to_be_focused()
+        label = box.evaluate("(box) => box.labels[0].getBoundingClientRect().toJSON()")
+        bar = page.locator(".topbar").bounding_box()
+        assert label["top"] >= bar["y"] + bar["height"], (name, height)
+        assert label["bottom"] <= height, (name, height)
