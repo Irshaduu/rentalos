@@ -25,6 +25,7 @@ from apps.stock.models import (
     CountChange,
     Item,
     ItemPhoto,
+    NameChange,
     Price,
     PriceChange,
     Why,
@@ -119,18 +120,28 @@ def edit_item(business, key, by, *, changes):
 
     `changes` holds only the boxes this person changed, so two people never undo each other's
     work. A form holds only the boxes its role may change (ROLE-9). A new rent or purchase
-    price keeps what it was, who and when (STOCK-14), and touches no saved line (STOCK-13).
+    price keeps what it was, who and when (STOCK-14), and touches no saved line (STOCK-13). So
+    does a new name (STOCK-24).
     """
     if unknown := changes.keys() - EDITABLE:
         raise ValueError(f"An item's {', '.join(sorted(unknown))} cannot be changed here.")
     item = lock_items(business, [key])[key]
-    old = {price: getattr(item, price) for price in Price.values}
+    old = {column: getattr(item, column) for column in ["name", *Price.values]}
     for column, value in changes.items():
         setattr(item, column, tidy(value) if column == "name" else value)
     item.full_clean()
     item.save(update_fields=list(changes))
 
     now = timezone.now()
+    if item.name != old["name"]:
+        NameChange(
+            business=business,
+            item=item,
+            old_name=old["name"],
+            new_name=item.name,
+            made_by=by,
+            made_at=now,
+        ).save()
     for price in Price.values:
         if getattr(item, price) != old[price]:
             PriceChange(

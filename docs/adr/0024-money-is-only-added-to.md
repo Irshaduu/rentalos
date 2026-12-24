@@ -30,9 +30,9 @@
   discount, plus or minus the round-off, worked out when it is read.
 - **The balance is worked out from the rows** each time, never stored.
 - **Each kind of change has its own rows, so there is no general history
-  app:** status changes and booking changes in `bookings`, count changes and
-  price changes in `stock`, corrections on the payment, the cancel on the
-  bill, each save of the business's details in `users`.
+  app:** status changes and booking changes in `bookings`, count changes,
+  price changes and name changes in `stock`, corrections on the payment, the
+  cancel on the bill, each save of the business's details in `users`.
 - **Rows that are written once** (a status change, a count change, a price
   change, a line of a bill) come from one base that refuses to be updated or
   deleted (`WrittenOnce`, `apps/businesses/models.py`).

@@ -23,6 +23,7 @@ from apps.stock.tests.factories import (
     CountChangeFactory,
     ItemFactory,
     ItemPhotoFactory,
+    NameChangeFactory,
     PriceChangeFactory,
 )
 from apps.users.tests.factories import MembershipFactory
@@ -78,12 +79,14 @@ def items(member):
 
 
 def changes_of_an_item(member):
-    """An item's box: one more change of its count and of its price, each by another person."""
+    """An item's box: one more change of its count, its price and its name, each by another
+    person."""
     item = ItemFactory(business=member.business)
 
     def add_row():
         CountChangeFactory(branch=member.branch, item=item)
         PriceChangeFactory(business=member.business, item=item)
+        NameChangeFactory(business=member.business, item=item)
 
     return reverse("stock:item", args=[item.pk]), add_row
 

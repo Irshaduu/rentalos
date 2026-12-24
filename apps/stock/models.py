@@ -230,3 +230,31 @@ class PriceChange(WrittenOnce, BusinessModel):
 
     def __str__(self):
         return f"{self.get_price_display()}: {self.old_amount}, {self.new_amount}"
+
+
+class NameChange(WrittenOnce, BusinessModel):
+    """One change of an item's name (STOCK-24)."""
+
+    item = models.ForeignKey(
+        Item, on_delete=models.PROTECT, related_name="+", verbose_name=_("item")
+    )
+    old_name = models.CharField(_("what it was"), max_length=100)
+    new_name = models.CharField(_("what it is"), max_length=100)
+    made_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name=_("made by"),
+    )
+    made_at = models.DateTimeField(_("made at"))
+
+    class Meta(BusinessModel.Meta):
+        verbose_name = _("name change")
+        verbose_name_plural = _("name changes")
+        constraints = [
+            *BusinessModel.Meta.constraints,
+            SameBusiness("item", name="stock_namechange_item_same_business"),
+        ]
+
+    def __str__(self):
+        return f"{self.old_name}, {self.new_name}"

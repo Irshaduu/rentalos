@@ -25,7 +25,16 @@ from apps.stock.availability import (
     standing_on,
 )
 from apps.stock.holds import HoldKind, holds_of
-from apps.stock.models import Category, CountChange, Item, ItemPhoto, Price, PriceChange, Why
+from apps.stock.models import (
+    Category,
+    CountChange,
+    Item,
+    ItemPhoto,
+    NameChange,
+    Price,
+    PriceChange,
+    Why,
+)
 
 #: How many days the item box shows: whole weeks, from a Monday.
 DAYS_SHOWN = 21
@@ -240,6 +249,7 @@ class ItemBox:
     days: list
     count_changes: list
     price_changes: list
+    name_changes: list
 
 
 def find_item(business, key, *, with_prices=False):
@@ -290,6 +300,7 @@ def item_box(business, branch, key, *, now, day=None, with_prices=False):
         days=days_from(owned, holds, monday, DAYS_SHOWN, now),
         count_changes=count_changes(business, branch, item),
         price_changes=price_changes(business, item, with_prices=with_prices),
+        name_changes=name_changes(business, item),
     )
 
 
@@ -331,6 +342,12 @@ def price_changes(business, item, *, with_prices=False):
     changes = PriceChange.objects.for_business(business).filter(item=item)
     if not with_prices:
         changes = changes.filter(price=Price.RENT)
+    return list(changes.select_related("made_by").order_by("-made_at", "-pk"))
+
+
+def name_changes(business, item):
+    """Every change of the item's name, newest first (STOCK-24)."""
+    changes = NameChange.objects.for_business(business).filter(item=item)
     return list(changes.select_related("made_by").order_by("-made_at", "-pk"))
 
 

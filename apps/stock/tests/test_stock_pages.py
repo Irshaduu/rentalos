@@ -362,6 +362,25 @@ def test_stock_14_every_price_change_shows_with_who_and_what_it_was(
     assert "Not set was &#8377;3,217" in said
 
 
+def test_stock_24_the_owner_sees_an_old_name_that_was_used_again_at_a_lower_rent(
+    client, signed_in, business, categories, dish
+):
+    # Office Staff may not lower a saved rent (ROLE-15), but may rename an item and add another.
+    staff = signed_in(OFFICE)
+    opened = boxes_of(client.get(address("edit_item", dish)).text, "edit-item")
+    client.post(address("edit_item", dish), {**opened, "name": "Old dish"})
+    boxes = {"name": "Chafing dish, steel", "category": dish.category_id, "pieces": "1"}
+    client.post(reverse("stock:new_item", args=[uuid.uuid7()]), {**boxes, "rent": "1"})
+    signed_in(OWNER)
+
+    said = words(client.get(address("item", dish)).text)
+
+    assert Item.objects.for_business(business).count() == 2
+    today = date_format(timezone.localdate())
+    named = f"Name changes Old dish was Chafing dish, steel {staff.first_name}, {today}"
+    assert named in said
+
+
 @pytest.mark.parametrize("name", ["item", "edit_item", "count", "new_item"])
 def test_a_box_is_only_its_part_for_htmx_and_a_page_by_its_address(client, signed_in, dish, name):
     signed_in()
