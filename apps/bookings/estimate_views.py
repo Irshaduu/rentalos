@@ -188,7 +188,7 @@ def _changed(request, changed, is_changed, asked_for, short_before):
     messages.success(request, _("Saved. What changed is kept under Changes."))
     if changed.status != Status.OUT:
         return
-    if asked_for["pieces"] or asked_for["borrowed"]:
+    if asked_for["pieces"] or any("pieces" in edit.now for edit in asked_for["borrowed"].values()):
         _say_what_waits(request, changed)
     if short_before is not None:
         warn_left_short(request, changed, timezone.now(), before=short_before)

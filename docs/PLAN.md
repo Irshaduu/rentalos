@@ -292,7 +292,8 @@ tests in the same pull request.
 
 - [x] The Godown timetable, Mark Out with its undo and a second trip, and a new
       time back for a load that is Out (`docs/rules/godown.md`)
-- [ ] Edit on a booking that is Out, with only what BOOK-15 allows
+- [x] Edit on a booking that is Out, Back or Billed, with only what BOOK-15 allows:
+      also the way to add a second trip
 - [x] The Loading Sheet, with a word when it changed after its last print, and the
       delivery list
 - [x] The return check, counted again too, with what is typed kept on the phone;
