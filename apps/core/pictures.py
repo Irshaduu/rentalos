@@ -43,7 +43,9 @@ NOT_A_PICTURE = _("This file is not a photo we can open. Choose a JPEG or PNG ph
 
 
 class PictureFormField(forms.FileField):
-    """A box for a picture. It gives the picture itself, or None for an empty box."""
+    """A box for a picture. It gives the picture itself, or None for an empty box. Its words speak
+    of a photo: a box for another picture says its own in error_messages, for "too_big" and
+    "too_many_pixels" too."""
 
     widget = forms.FileInput
     default_error_messages = dict.fromkeys(["invalid", "missing", "empty"], NOT_A_PICTURE)
@@ -54,7 +56,13 @@ class PictureFormField(forms.FileField):
 
     def to_python(self, data):
         file = super().to_python(data)
-        return read_picture(file) if file else None
+        if not file:
+            return None
+        try:
+            return read_picture(file)
+        except ValidationError as refused:
+            refused.message = self.error_messages.get(refused.code, refused.message)
+            raise
 
 
 def read_picture(file):
@@ -62,7 +70,9 @@ def read_picture(file):
     A file that is not a whole picture, or is too big, raises ValidationError in words that say what
     to choose instead."""
     if file.size > MAX_FILE_BYTES:
-        raise ValidationError(_("This photo is over 10 MB. Choose a smaller copy of it."))
+        raise ValidationError(
+            _("This photo is over 10 MB. Choose a smaller copy of it."), code="too_big"
+        )
     # A cut file is refused. The PDF tool of ADR-0023 turns this on for the whole process, so it is
     # turned off again before each read.
     ImageFile.LOAD_TRUNCATED_IMAGES = False
@@ -71,13 +81,14 @@ def read_picture(file):
         with Image.open(file, formats=READERS) as image:
             if image.width * image.height > MAX_PIXELS:
                 raise ValidationError(
-                    _("This photo is over 16 million pixels. Choose a smaller copy of it.")
+                    _("This photo is over 16 million pixels. Choose a smaller copy of it."),
+                    code="too_many_pixels",
                 )
             image.load()
             return _in_srgb(_the_right_way_up(image))
     except OSError, SyntaxError, ValueError, EOFError, Image.DecompressionBombError:
         # Not a JPEG or a PNG, or a broken one: Pillow says so in one of these.
-        raise ValidationError(NOT_A_PICTURE) from None
+        raise ValidationError(NOT_A_PICTURE, code="invalid") from None
 
 
 def _the_right_way_up(picture):

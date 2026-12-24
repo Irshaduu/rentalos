@@ -12,6 +12,13 @@ def boxes_of(html, form_id):
     for box in re.findall(r"<input[^>]*>", form):
         name = re.search(r'\bname="([^"]*)"', box).group(1)
         value = re.search(r'\bvalue="([^"]*)"', box)
-        if 'type="radio"' not in box or " checked" in box:
+        # A file box is sent empty, and one that is not picked or not ticked is not sent.
+        is_left_out = re.search(r'type="(radio|checkbox)"', box) and " checked" not in box
+        if not is_left_out and 'type="file"' not in box:
             sent[name] = unescape(value.group(1)) if value else ""
+    # A browser leaves out the line end that stands first in a tall box.
+    for name, text in re.findall(
+        r'<textarea[^>]*name="([^"]*)"[^>]*>\n?(.*?)</textarea>', form, re.S
+    ):
+        sent[name] = unescape(text)
     return sent
