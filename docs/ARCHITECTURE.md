@@ -62,7 +62,7 @@ Each comes with the step that first needs it (`docs/PLAN.md`): `locale/`
 
 | App | Holds | Built in |
 |---|---|---|
-| `core` | shared tools: the base model that gives every model its UUID7 key (ADR-0008), the icon tag (ADR-0016), money, Indian formats, phone numbers, reading a photo, the answers to htmx, what every form shares, the words of a search, the paper tool (ADR-0023), and the list of sources (ADR-0021). No business rules | step 0, then each stage |
+| `core` | shared tools: the base model that gives every model its UUID7 key (ADR-0008), the icon tag (ADR-0016), money, Indian formats, phone numbers, reading a photo, the answers to htmx, what every form shares, a day named in an address, the words of a search, the paper tool (ADR-0023), and the list of sources (ADR-0021). No business rules | step 0, then each stage |
 | `users` | users, their memberships (each with its role), sign-in, and the business's details for the papers, because each save keeps who made it | step 0 (the user), step 1 |
 | `businesses` | the business, its branches and godowns; the base of every business record; saving once | step 1 |
 | `stock` | items, categories, item photos, how many pieces each item has, and how many are available: it owns the question, and asks the apps above for what holds pieces (ADR-0021) | step 3, step 4 |

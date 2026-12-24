@@ -11,7 +11,7 @@ return, final bills and payments.
 base, users and roles, Stock, the pages of Bookings and the Godown's timetable with
 Mark Out, its Loading Sheet and its delivery list are built: each role signs
 in with a code, the Owner has the Users screen and Business details, and the menu
-has Bookings, Godown and Stock. The office makes, copies and changes an estimate or a booking in one form,
+has Availability, Bookings, Godown and Stock. The office makes, copies and changes an estimate or a booking in one form,
 and sends an estimate as a paper, and a booking's payments are taken on its page.
 Every part's rules, every screen's design and every open decision are written. The Django project exists (`manage.py`, `config/`) with
 code checks, tests and CI. The apps so far: `core` (the base model, the icon
@@ -25,8 +25,9 @@ counts, prices and photos, what is available, and the Stock pages), `customers`
 (the customers), `bookings` (the venues, the records and rules of estimates
 and bookings, their list, the page of one, the form that makes and changes them,
 the estimate's paper, the customers' pages, and the command `demo`, which fills a database with a made-up business),
-`godown` (the timetable, the Loading Sheet and the delivery list, and a load that goes Out) and `bills` (the payments, their
-corrections, and the Money card of a booking's page).
+`godown` (the timetable, the Loading Sheet and the delivery list, and a load that goes Out), `bills` (the payments, their
+corrections, and the Money card of a booking's page) and `home` (the pages that
+look across every part: Availability, with the month calendar).
 The design system is in `static/`, with its lab in `design/lab/system/`; the
 base page, the app's frame, its shared components and the state pages are in
 `templates/`. Run every command through `uv run` (see `README.md`). Every new

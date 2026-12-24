@@ -11,10 +11,10 @@ Owner has the Users screen and the business details for the papers, the
 stock list can be filled, with photos, and one command fills an empty
 database with a made-up business to try it with. Of stage 2, every rule under
 the bookings is built, with their list, the page of one booking, the form
-that makes and changes them, the paper that goes to the customer, and the
-customers' pages. Of stage 3, the godown has its timetable, prints its Loading
-Sheet and marks a load Out, and a booking's payments are taken and corrected on
-its page.
+that makes and changes them, the paper that goes to the customer, the
+customers' pages, and Availability. Of stage 3, the godown has its timetable,
+prints its Loading Sheet and marks a load Out, and a booking's payments are taken
+and corrected on its page.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -268,7 +268,8 @@ tests in the same pull request.
       hand-overs. What is available is read from the bookings, and two saves
       never take the same pieces (ADR-0013, ADR-0021). What waits for the godown
       comes in step 5
-- [ ] The page Availability
+- [x] The page Availability, with the calendar that Home shows too
+      (`docs/rules/availability.md`)
 - [x] Customers with their list, page and box, and venues with their map link
       (`docs/rules/bookings.md`)
 - [x] The list of bookings with its calls, the page of an estimate or a booking,
@@ -280,8 +281,8 @@ tests in the same pull request.
       (`docs/rules/bookings.md`)
 - [x] The estimate's paper, with its page to share, download or print it, and the
       day it was first sent (ADR-0023)
-- [ ] Home, with the calendar, the event cards and the details box
-- [ ] Stock finished with real bookings: STOCK-9, STOCK-10, and who has the
+- [ ] Home, with its marks on the calendar, the event cards and the details box
+- [x] Stock finished with real bookings: STOCK-9, STOCK-10, and who has the
       pieces on the item box
 
 ### Step 5: Godown out and return
