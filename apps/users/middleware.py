@@ -130,7 +130,8 @@ class NoStoreMiddleware:
 
     It stands above SessionMiddleware, which tells the browser that every answer depends on
     its cookies ("Vary: Cookie"). A photo does not, and one new cookie, like the one of the
-    first form, would make the browser ask for every photo again. The answer comes back
+    first form, would make the browser ask for every photo again. Nor does a kept answer hold a
+    cookie: the person's session would lie in the browser's cache with it. The answer comes back
     through here last, when AuthenticationMiddleware has long set request.user.
     """
 
@@ -145,6 +146,7 @@ class NoStoreMiddleware:
             if response.status_code == 200 and may_be_kept(request):
                 patch_cache_control(response, private=True, max_age=A_YEAR, immutable=True)
                 del response["Vary"]
+                response.cookies.clear()
             else:
                 add_never_cache_headers(response)
         return response

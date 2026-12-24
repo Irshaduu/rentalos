@@ -5,11 +5,12 @@ from datetime import timedelta
 
 import pytest
 from django.contrib import admin
+from django.contrib.auth import login
 from django.contrib.auth.decorators import login_not_required
 from django.contrib.messages import get_messages
 from django.contrib.sessions.models import Session
 from django.http import HttpResponse
-from django.test import Client
+from django.test import Client, RequestFactory
 from django.urls import path
 from django.utils import timezone
 
@@ -47,7 +48,15 @@ def public_page(request):
     return HttpResponse(" ".join([str(request.business), *map(str, get_messages(request))]))
 
 
+# Public: it keeps something for a visitor, as the sign-in page does.
+@login_not_required
+def typed_page(request):
+    request.session["typed"] = "something"
+    return HttpResponse("kept")
+
+
 urlpatterns = [
+    path("typed/", typed_page),
     path("everyone/", every_members_page),
     path("money/", money_page),
     path("unknown/", unknown_permission_page),
@@ -174,6 +183,48 @@ def test_sign_25_a_session_lasts_until_30_days_after_the_last_visit(client, sett
     assert response.cookies[settings.SESSION_COOKIE_NAME]["max-age"] == 30 * 24 * 60 * 60
     ends = Session.objects.get().expire_date
     assert timedelta(days=29, hours=23) < ends - timezone.now() <= timedelta(days=30)
+
+
+def test_sign_41_the_session_of_a_visitor_ends_after_a_day(client, settings):
+    response = client.get("/typed/")
+
+    assert response.cookies[settings.SESSION_COOKIE_NAME]["max-age"] == 24 * 60 * 60
+    ends = Session.objects.get().expire_date
+    assert timedelta(hours=23) < ends - timezone.now() <= timedelta(days=1)
+
+
+def test_sign_25_a_visitors_session_lasts_30_days_from_the_moment_they_sign_in(client, settings):
+    client.get("/typed/")
+    request = RequestFactory().post("/")
+    request.session = client.session
+
+    login(request, MembershipFactory().user)
+    request.session.save()
+
+    ends = Session.objects.get().expire_date
+    assert ends - timezone.now() > timedelta(days=29, hours=23)
+
+
+#: Cookies that Django itself never makes, written as a browser sends them.
+ODD_KEYS = {
+    "a NUL": '"aaaaaaaa\\000"',
+    "a line break": '"aaaaaaaa\\012b"',
+    "no letter at all": '"aaaaaaaa\\355\\240\\200"',
+    "capitals": "A" * 32,
+    "far too long": "a" * 5000,
+}
+
+
+@pytest.mark.parametrize("cookie", ODD_KEYS.values(), ids=ODD_KEYS)
+@pytest.mark.parametrize("address", ["/public/", "/everyone/", "/nowhere/", "/admin/"])
+def test_a_session_key_that_cannot_be_is_no_session(client, settings, address, cookie):
+    """PostgreSQL takes no text with a NUL, so asking it for that key broke every page."""
+    settings.DEBUG = False
+    usual = client.get(address)
+
+    odd = client.get(address, headers={"Cookie": f"{settings.SESSION_COOKIE_NAME}={cookie}"})
+
+    assert (odd.status_code, odd.get("Location")) == (usual.status_code, usual.get("Location"))
 
 
 def test_sign_28_a_visitor_goes_to_sign_in_and_back_to_the_page_after_it(client, settings):

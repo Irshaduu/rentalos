@@ -129,6 +129,8 @@ def test_stock_18_a_page_that_may_be_kept_is_kept_for_a_year_by_this_browser_onl
     assert parts == {"private", "max-age=31536000", "immutable"}
     # Or a new cookie would make the browser ask for every photo again.
     assert "Vary" not in answer
+    # Or the browser would keep the key of this person's session for a year, beside the photo.
+    assert not answer.cookies
 
 
 @pytest.mark.django_db

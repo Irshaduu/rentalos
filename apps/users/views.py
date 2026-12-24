@@ -39,9 +39,11 @@ from apps.users.forms import (
     WhoForm,
 )
 from apps.users.selectors import (
+    CODE_DAY,
     CODE_GAP,
     CODE_HOUR,
     CODE_TIME,
+    CODES_PER_DAY,
     CODES_PER_HOUR,
     WRONG_CODE_TIME,
     WRONG_CODES,
@@ -66,7 +68,7 @@ START = "home:home"
 # the step of the 6 digits it also holds "step", the code's key ("code"), when it was asked for,
 # and the wrong tries.
 PENDING = "sign_in"
-# When this browser asked for a code by email, in the last hour (SIGN-10).
+# When this browser asked for a code by email, in the last day (SIGN-10).
 ASKED = "sign_in_codes_asked"
 # When this browser typed a wrong code of 8 letters, in the last 15 minutes (SIGN-21).
 WRONG = "sign_in_wrong_codes"
@@ -152,19 +154,21 @@ def sign_in_code(request):
 
 
 def _with_email(request, form, next_address):
-    """Sends a code, unless this browser asked too often (SIGN-10), and goes on to the page for
-    the 6 digits, with the same answer for any email (SIGN-4)."""
+    """Sends a code, and goes on to the page for the 6 digits, with the same answer for any email
+    (SIGN-4). None when the box shows again, because this browser asked too often (SIGN-10)."""
     email = form.cleaned_data["who"]
     pending = request.session.get(PENDING, {})
     asked_before = pending.get("step") == "code" and pending["who"].lower() == email.lower()
     wait = _ask_wait(request)
-    if wait:
+    if wait and asked_before:
+        # The code this browser waits for still works.
         messages.warning(request, wait)
-        # For the same email, the code this browser waits for still works.
-        if asked_before:
-            return redirect("users:sign_in_code")
-        request.session[PENDING] = {"who": email, "next": next_address}
-        return redirect("users:sign_in")
+        return redirect("users:sign_in_code")
+    if wait:
+        # Said at the box, and kept nowhere: a stranger who keeps no cookie would leave a session
+        # with each send, also while their address waits (SIGN-41).
+        form.add_error("who", wait)
+        return None
     try:
         record = services.send_sign_in_code(email, _form_key(request))
     except services.CodeNotSent:
@@ -186,7 +190,7 @@ def _with_email(request, form, next_address):
             ),
         )
         return redirect("users:sign_in")
-    _keep_times(request, ASKED, [*_times(request, ASKED, CODE_HOUR), timezone.now()])
+    _keep_times(request, ASKED, [*_times(request, ASKED, CODE_DAY), timezone.now()])
     count_try(request)
     request.session[PENDING] = {
         "who": email,
@@ -258,15 +262,19 @@ def _ask_wait(request):
     """What to say while this browser, or its internet address, may not ask for a code by email;
     None when it may (SIGN-10, SIGN-21). It counts every email alike, so it never tells who has an
     email here."""
-    asked = _times(request, ASKED, CODE_HOUR)
-    waits = [wait_ends_at(asked, 1, CODE_GAP), wait_ends_at(asked, CODES_PER_HOUR, CODE_HOUR)]
+    asked = _times(request, ASKED, CODE_DAY)
+    waits = [
+        wait_ends_at(asked, 1, CODE_GAP),
+        wait_ends_at(asked, CODES_PER_HOUR, CODE_HOUR),
+        wait_ends_at(asked, CODES_PER_DAY, CODE_DAY),
+    ]
     ends = max(filter(None, waits), default=None)
     if ends is None:
         return _address_wait(request)
     return _(
         "A code was asked for on this device a short time ago. You can ask for another after "
         "%(time)s."
-    ) % {"time": time_format(shown_until(ends))}
+    ) % {"time": _end_of_wait(ends)}
 
 
 def _code_wait(request):
@@ -277,7 +285,7 @@ def _code_wait(request):
     if ends is None:
         return _address_wait(request)
     return _("Too many wrong codes on this device. Try again after %(time)s.") % {
-        "time": time_format(shown_until(ends))
+        "time": _end_of_wait(ends)
     }
 
 
@@ -288,7 +296,15 @@ def _address_wait(request):
         return None
     return _(
         "Too many tries to sign in from this internet connection. Try again after %(time)s."
-    ) % {"time": time_format(shown_until(ends))}
+    ) % {"time": _end_of_wait(ends)}
+
+
+def _end_of_wait(ends):
+    """The time a wait ends, as a page says it. It is never more than a day away."""
+    until = shown_until(ends)
+    time = time_format(until)
+    is_today = until.date() == timezone.localdate()
+    return time if is_today else _("%(time)s tomorrow") % {"time": time}
 
 
 def _times(request, key, within):

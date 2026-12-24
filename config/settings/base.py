@@ -87,6 +87,8 @@ AUTHENTICATION_BACKENDS = ["apps.users.backends.SignInBackend"]
 
 # A person stays signed in on a device until 30 days after their last visit there: each
 # visit starts the 30 days again, and closing the browser ends nothing (SIGN-25).
+# One that nobody has signed in with ends after a day (SIGN-41).
+SESSION_ENGINE = "apps.users.sessions"
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
