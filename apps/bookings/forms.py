@@ -293,6 +293,14 @@ class BorrowedForm(ChangeForm):
     rent = MoneyFormField(label=_("Rent for one piece"))
     cost = MoneyFormField(label=_("Cost to us for one, if known"), allow_zero=True, required=False)
 
+    def __init__(self, *args, is_new=False, **kwargs):
+        """One that is not saved yet sends no hidden opening values: nothing of it is there to
+        compare with, and all of it is saved."""
+        super().__init__(*args, **kwargs)
+        self.is_new = is_new
+        for field in self.fields.values():
+            field.show_hidden_initial = not is_new
+
     def clean(self):
         typed = super().clean()
         if self.is_taken_off:

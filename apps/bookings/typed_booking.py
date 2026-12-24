@@ -202,7 +202,7 @@ class TypedBooking:
         self.venue = self._venue_picked()
         self.lines = self._read_lines()
         self.borrowed = [
-            TypedBorrowed(key, self._quietly(BorrowedForm(self.data, prefix=f"borrowed-{key}")))
+            TypedBorrowed(key, self._borrowed_form(f"borrowed-{key}"))
             for key in _keys_in(self.data, BORROWED)
         ]
         for row in [*self.lines, *self.borrowed]:
@@ -264,6 +264,10 @@ class TypedBooking:
             for key in keys
             if key in items
         ]
+
+    def _borrowed_form(self, prefix):
+        is_new = f"initial-{prefix}-pieces" not in self.data
+        return self._quietly(BorrowedForm(self.data, prefix=prefix, is_new=is_new))
 
     def _part_form(self, form_class, prefix):
         """The boxes that add a customer or a venue in place, while they stand open."""
@@ -659,8 +663,7 @@ class TypedBooking:
         }
 
     def _borrowed_edit(self, one):
-        if one.form.add_initial_prefix("pieces") not in self.data:
-            # Added on this page.
+        if one.form.is_new:
             return None if one.is_taken_off else Edit({}, one.form.cleaned_data)
         if not one.form.changed_data:
             return None
@@ -713,9 +716,10 @@ class TypedBooking:
         for name in names:
             opened = self.data.get(f"initial-{name}")
             if name not in there:
-                # Somebody took the row off.
+                # Somebody took the row off. One that opened with 0 was added on this page and set
+                # back to 0, so it goes with no word.
                 if name.rpartition("-")[0] not in touched_rows:
-                    changed = True
+                    changed = changed or opened != "0"
                     del self.data[name], self.data[f"initial-{name}"]
                 continue
             if name not in touched:
@@ -813,9 +817,7 @@ def _saved_borrowed_boxes(one):
 
 
 def _new_borrowed_boxes(key, boxes):
-    """With no hidden opening value: that says it is not saved yet."""
-    form = BorrowedForm(prefix=f"borrowed-{key}", initial=boxes)
-    return {box.html_name: _as_sent(box, box.value()) for box in form}
+    return _boxes_of(BorrowedForm(prefix=f"borrowed-{key}", initial=boxes, is_new=True))
 
 
 def _ask_first(form):
