@@ -157,7 +157,9 @@ What a booking may take from the stock:
   cancelled, always with a reason from a list, and a note if wanted. It is
   kept and marked, and its pieces are free at once.
 - **BOOK-21** Money already paid on it waits in Accounts for the Owner or
-  the Accountant (BILL-22). The person who cancels is told so.
+  the Accountant (BILL-22). The person who cancels is told so. The booking's page
+  then never says that something is to pay: its rent and its extra charges stand
+  as what they were before it was cancelled.
 - **BOOK-22** A cancelled one is never opened again. A copy makes a new one
   (BOOK-10).
 

@@ -30,6 +30,8 @@ from test_permissions import (
 )
 from test_query_counts import FEW, WITH_ROWS
 
+from apps.bills.models import Charge
+from apps.bills.services import save_charges
 from apps.bills.tests.conftest import Desk, Till, cash, cheque, upi
 from apps.bookings.models import Status
 from apps.bookings.services import Edit
@@ -772,6 +774,8 @@ def test_the_money_of_a_booking_in_every_state(page, sign_in, owner, business, m
     page.get_by_role("link", name="Cancel this booking").click()
     expect(box.get_by_text("was paid on it.")).to_be_visible()
     measured("a cancel of a booking that was paid on")
+    charges = {Charge.TRANSPORT: Decimal("9999999999.99")}
+    save_charges(*desk.place, cancelled.pk, charges=charges)
     desk.cancel(cancelled, now=now)
     open_page(cancelled)
     expect(page.get_by_text("Paid on it")).to_be_visible()

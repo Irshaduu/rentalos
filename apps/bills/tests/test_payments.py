@@ -180,7 +180,7 @@ def test_the_rows_of_the_card_add_up_to_its_sum_also_when_the_booking_is_cancell
     def added_up():
         money = desk.money(desk.saved(booking))
         rows = [-row.payment.amount if row.with_minus else row.payment.amount for row in money.rows]
-        return money.owes_no_rent, sum(rows)
+        return money.is_cancelled, sum(rows)
 
     # From the rent of 10,000 to the 6,000 still to pay.
     assert added_up() == (False, -4000)
