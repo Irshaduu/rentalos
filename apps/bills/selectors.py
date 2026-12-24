@@ -344,6 +344,11 @@ class BillPaper:
         return self.bill.cancelled_at is None and self.so_far.to_pay > 0
 
     @property
+    def is_open(self):
+        """Whether its money still has a next step: something to pay, or to give back."""
+        return self.is_due or self.so_far.above > 0
+
+    @property
     def categories(self):
         """Each category with its lines, in the order they were printed."""
         rent = [line for line in self.sums.lines if line.kind == LineKind.RENT]
@@ -391,8 +396,15 @@ def paid_on_each(business, branch, bookings):
 def balance_on_each(business, branch, bookings):
     """The balance of each of these bookings that has a final bill, by its key (BILL-17): the bill,
     less what was paid, with two queries however many there are. Below 0 is money to give back
-    (BILL-21). PostgreSQL adds up the lines, because a list has many; a test holds that it equals
-    the bill's own page."""
+    (BILL-21)."""
+    billed = billed_on_each(business, branch, bookings)
+    paid = paid_on_each(business, branch, bookings)
+    return {booking: total - paid.get(booking, Decimal(0)) for booking, total in billed.items()}
+
+
+def billed_on_each(business, branch, bookings):
+    """The total of the final bill of each of these bookings that has one, by its key. PostgreSQL
+    adds up the lines, because a list has many; a test holds that it equals the bill's own page."""
     keys = [booking.pk for booking in bookings]
     bills = FinalBill.objects.for_business(business).for_branch(branch).counted()
     lines = FinalBillLine.objects.for_business(business).for_branch(branch)
@@ -401,10 +413,8 @@ def balance_on_each(business, branch, bookings):
         .values_list("bill__booking", "bill__discount", "bill__round_off")
         .annotate(Sum("amount"))
     )
-    paid = paid_on_each(business, branch, bookings)
     return {
-        booking: amount - discount + round_off - paid.get(booking, Decimal(0))
-        for booking, discount, round_off, amount in billed
+        booking: amount - discount + round_off for booking, discount, round_off, amount in billed
     }
 
 
@@ -453,7 +463,22 @@ def paid_by(payments):
 def payments_of(business, branch, booking):
     """The payments of a booking that count, by the day they were paid."""
     payments = Payment.objects.for_business(business).for_branch(branch).counted()
-    return list(payments.filter(booking=booking).order_by("paid_on", "made_at", "pk"))
+    rows = list(payments.filter(booking=booking).order_by("paid_on", "made_at", "pk"))
+    return _with_the_other_booking(business, branch, booking, rows)
+
+
+def _with_the_other_booking(business, branch, booking, payments):
+    """The same rows of this booking. Each that was moved knows the booking on its other side."""
+    moves = [one for one in payments if one.kind in (Kind.MOVED_OUT, Kind.MOVED_IN)]
+    if not moves:
+        return payments
+    # with corrected: both rows of a move are marked together, and the page shows a marked one too.
+    rows = Payment.objects.for_business(business).for_branch(branch)
+    others = rows.filter(send_key__in=[one.send_key for one in moves]).exclude(booking=booking)
+    with_it = {one.send_key: one.booking for one in others.select_related("booking")}
+    for one in moves:
+        one.moved_with = with_it.get(one.send_key)
+    return payments
 
 
 @dataclass(frozen=True)
@@ -495,6 +520,124 @@ def _sums_so_far(business, branch, booking, bill):
         return sums_of_bill(business, branch, bill)
     charges = saved_charges(business, branch, booking)
     return Sums(draft_lines(business, branch, booking, charges))
+
+
+# ---------------------------------------------------------------------------
+# What waits to be done about it
+
+
+@dataclass(frozen=True)
+class OpenBalance:
+    """A Billed booking that is not paid to the last rupee: something is still to pay, or there is
+    money to give back."""
+
+    booking: Booking
+    billed: Decimal
+    paid: Decimal
+
+    @property
+    def balance(self):
+        return self.billed - self.paid
+
+
+def open_balances(business, branch):
+    """Every such booking of this branch, the oldest event first. Most bookings are paid, so only
+    the others are read whole."""
+    bookings = Booking.objects.for_business(business).for_branch(branch)
+    every = list(bookings.filter(status=Status.BILLED).only("pk"))
+    billed = billed_on_each(business, branch, every)
+    paid = paid_on_each(business, branch, every)
+    still_open = [key for key, total in billed.items() if total != paid.get(key, Decimal(0))]
+    return [
+        OpenBalance(booking, billed[booking.pk], paid.get(booking.pk, Decimal(0)))
+        for booking in _with_customer(bookings.filter(pk__in=still_open))
+    ]
+
+
+def _with_customer(bookings):
+    return bookings.select_related("customer").order_by("first_day", "number")
+
+
+def balances_due(balances):
+    """Those of open_balances() where something is still to pay (BILL-24)."""
+    return [one for one in balances if one.balance > 0]
+
+
+@dataclass(frozen=True)
+class WaitingMoney:
+    """A booking with money that waits until all of it is given back, kept or moved (BILL-21,
+    BILL-22)."""
+
+    booking: Booking
+    amount: Decimal
+
+    @property
+    def can_be_kept(self):
+        return can_be_kept(self.booking)
+
+
+def can_be_kept(booking):
+    """Money paid above a final bill is the customer's, so it is never kept (BILL-21)."""
+    return booking.status == Status.CANCELLED
+
+
+def money_to_give_back(business, branch, balances=None):
+    """The bookings of this branch with money to give back, keep or move, the oldest event first,
+    each with how much still waits. Accounts and the Overview both ask here. `balances` is what
+    open_balances() said, when the caller knows it already."""
+    if balances is None:
+        balances = open_balances(business, branch)
+    above = [WaitingMoney(one.booking, -one.balance) for one in balances if one.balance < 0]
+    paid_on = Payment.objects.for_business(business).for_branch(branch).counted().values("booking")
+    bookings = Booking.objects.for_business(business).for_branch(branch)
+    cancelled = list(
+        _with_customer(bookings.filter(status=Status.CANCELLED, pk__in=paid_on)),
+    )
+    paid = paid_on_each(business, branch, cancelled)
+    left = [WaitingMoney(one, paid[one.pk]) for one in cancelled if paid[one.pk] > 0]
+    return sorted([*above, *left], key=lambda one: (one.booking.first_day, one.booking.number))
+
+
+def waits_on(business, branch, booking):
+    """How much of the money on one booking waits to be given back, kept or moved: what is left on a
+    cancelled one, or what was paid above a final bill. 0 on every other booking, because nothing is
+    final yet."""
+    if booking.status == Status.CANCELLED:
+        paid = paid_on_each(business, branch, [booking]).get(booking.pk, Decimal(0))
+        return max(paid, Decimal(0))
+    balance = balance_on_each(business, branch, [booking]).get(booking.pk, Decimal(0))
+    return max(-balance, Decimal(0))
+
+
+@dataclass(frozen=True)
+class TakesMoney:
+    """A booking that money can be moved to."""
+
+    booking: Booking
+    #: What is still to pay on its final bill. None before it: then it takes any amount.
+    balance: Decimal | None
+
+
+def bookings_that_take_money(business, branch, booking, now):
+    """The other bookings of this customer that money of this one can be moved to, the oldest event
+    first (BILL-21, BILL-22): not a cancelled one, nor one that is paid (BILL-18), nor an estimate
+    whose date has passed."""
+    bookings = Booking.objects.for_business(business).for_branch(branch)
+    others = [
+        one
+        for one in _with_customer(
+            bookings.filter(customer=booking.customer_id)
+            .exclude(pk=booking.pk)
+            .exclude(status=Status.CANCELLED)
+        )
+        if one.status != Status.ESTIMATE or not one.date_has_passed(now)
+    ]
+    balances = balance_on_each(business, branch, others)
+    return [
+        TakesMoney(one, balances.get(one.pk))
+        for one in others
+        if one.pk not in balances or balances[one.pk] > 0
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -544,14 +687,28 @@ class MoneyOfABooking:
     def corrected_count(self):
         return sum(payment.corrected_at is not None for payment in self.every)
 
+    @property
+    def has_left(self):
+        """Whether some of what was paid was given back, kept or moved."""
+        return any(row.payment.takes for row in self.rows)
+
+    @property
+    def waits(self):
+        """How much of what was paid on a cancelled booking still waits to be given back, kept or
+        moved (BILL-22). The next step of a Billed one says what waits on it."""
+        return max(self.so_far.paid, Decimal(0)) if self.is_cancelled else Decimal(0)
+
 
 def money_of(business, branch, booking):
     # with corrected: the page shows the wrong ones too, marked. What counts is picked below.
     payments = Payment.objects.for_business(business).for_branch(branch)
-    every = _with_the_right_one_after(
+    typed = (
         payments.filter(booking=booking)
         .select_related("made_by", "corrected_by")
         .order_by("made_at", "pk")
+    )
+    every = _with_the_right_one_after(
+        _with_the_other_booking(business, branch, booking, list(typed))
     )
     counted = [payment for payment in every if payment.corrected_at is None]
     is_cancelled = booking.status == Status.CANCELLED
@@ -604,7 +761,8 @@ def payments_of_form(business, branch, booking, key):
     Saving once)."""
     # with corrected: a form is used up also when what it saved was wrong.
     payments = Payment.objects.for_business(business).for_branch(branch)
-    return list(payments.filter(booking=booking, send_key=key).order_by("pk"))
+    saved = list(payments.filter(booking=booking, send_key=key).order_by("pk"))
+    return _with_the_other_booking(business, branch, booking, saved)
 
 
 def find_payment(business, branch, key):
@@ -616,3 +774,38 @@ def find_payment(business, branch, key):
         pk=key,
         kind=Kind.RECEIVED,
     )
+
+
+def find_taken(business, branch, key):
+    """Money that was given back, kept or moved, whether it was corrected or not. Of a move, either
+    of its two rows."""
+    # with corrected: as in find_payment().
+    payments = Payment.objects.for_business(business).for_branch(branch)
+    return get_object_or_404(
+        payments.exclude(kind=Kind.RECEIVED).select_related(
+            "booking__customer", "made_by", "corrected_by"
+        ),
+        pk=key,
+    )
+
+
+def with_the_other_booking(business, branch, payment):
+    """One row of find_taken(). Of a move it knows the booking on its other side."""
+    return _with_the_other_booking(business, branch, payment.booking, [payment])[0]
+
+
+def rows_of_the_same_save(business, branch, payment):
+    """This row of find_taken(), and of a move the other one too: they are saved and corrected
+    together (BILL-23, BILL-26)."""
+    # with corrected: both are marked in one save, and a second tap finds them so.
+    payments = Payment.objects.for_business(business).for_branch(branch)
+    return list(
+        payments.filter(send_key=payment.send_key)
+        .select_related("booking", "corrected_by")
+        .order_by("pk")
+    )
+
+
+def taken_from(business, branch, booking):
+    """What was given back, kept or moved out of a booking and counts, by its day."""
+    return [one for one in payments_of(business, branch, booking) if one.takes]

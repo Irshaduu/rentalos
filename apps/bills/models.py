@@ -6,6 +6,7 @@ from the rows each time.
 """
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import F, Q
 from django.template.defaultfilters import floatformat
@@ -103,7 +104,7 @@ class Way(models.TextChoices):
 
 
 class WhyCorrected(models.TextChoices):
-    """Why a payment was corrected, picked from a list (BILL-19)."""
+    """Why a row of money was corrected, picked from a list (BILL-19, BILL-26)."""
 
     AMOUNT = "amount", _("The amount was wrong")
     WAY = "way", _("It was paid another way")
@@ -112,10 +113,21 @@ class WhyCorrected(models.TextChoices):
     CHEQUE_BACK = "cheque_back", _("The cheque came back")
     OTHER_BOOKING = "other_booking", _("It was for another booking")
     TYPED_TWICE = "typed_twice", _("It was typed twice")
+    DECIDED = "decided", _("It was decided otherwise")
 
 
 #: After these the money is not on this booking, so no right payment stands beside the wrong one.
 TAKEN_OFF = (WhyCorrected.CHEQUE_BACK, WhyCorrected.OTHER_BOOKING, WhyCorrected.TYPED_TWICE)
+
+#: What can be wrong with each kind of money. Money that was given back, kept or moved has no right
+#: row beside the wrong one: it waits again, and is given back, kept or moved once more (BILL-26).
+WHY_WRONG = {
+    Kind.RECEIVED: tuple(why for why in WhyCorrected if why != WhyCorrected.DECIDED),
+    Kind.GIVEN_BACK: tuple(WhyCorrected),
+} | dict.fromkeys(
+    (Kind.KEPT, Kind.MOVED_OUT, Kind.MOVED_IN),
+    (WhyCorrected.DECIDED, WhyCorrected.AMOUNT, WhyCorrected.OTHER_BOOKING),
+)
 
 PICK_WHY = _("Pick what was wrong.")
 
@@ -142,6 +154,9 @@ class Payment(MarkedOnce):
     MARK = CORRECTION
     NEVER_CHANGED = "A payment is never changed: correct it (correct_payment())."
     MARKED_ONCE = "A payment is corrected once, and its mark stays."
+
+    #: The other booking of money that was moved. A selector that shows payments fills it in.
+    moved_with = None
 
     booking = models.ForeignKey(
         Booking, on_delete=models.PROTECT, related_name="+", verbose_name=_("booking")
@@ -218,6 +233,21 @@ class Payment(MarkedOnce):
 
     def __str__(self):
         return f"{self.get_way_display() or self.get_kind_display()} ₹{self.shown_amount}"
+
+    def clean(self):
+        super().clean()
+        if self.corrected_why and self.corrected_why not in WHY_WRONG[self.kind]:
+            raise ValidationError({"corrected_why": PICK_WHY})
+
+    @property
+    def kind_in_words(self):
+        """What it is, before its day: like Paid, or Moved to booking 118."""
+        if self.moved_with is None:
+            return self.get_kind_display()
+        number = {"number": self.moved_with.number}
+        if self.takes:
+            return _("Moved to booking %(number)s") % number
+        return _("Moved from booking %(number)s") % number
 
     @property
     def shown_amount(self):

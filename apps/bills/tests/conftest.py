@@ -13,13 +13,18 @@ from apps.bills.selectors import (
     money_of,
     paid_on_each,
     sums_of_bill,
+    waits_on,
 )
 from apps.bills.services import (
     Part,
     add_payment,
     cancel_final_bill,
     correct_payment,
+    correct_taken,
+    give_money_back,
+    keep_money,
     make_final_bill,
+    move_money,
     save_charges,
 )
 from apps.bookings.tests.conftest import NOW, Office, on
@@ -69,6 +74,27 @@ class Desk(Office):
             now=now,
             **more,
         )
+
+    def give_back(self, booking, part, *, key=None, day=12, now=NOW):
+        """Money that went back to the customer on this day of December."""
+        asked = (*self.place, booking.pk, key or uuid.uuid7(), self.person)
+        return give_money_back(*asked, part=part, paid_on=on(day), now=now)
+
+    def keep(self, booking, amount, *, key=None, now=NOW):
+        asked = (*self.place, booking.pk, key or uuid.uuid7(), self.person)
+        return keep_money(*asked, amount=Decimal(amount), now=now)
+
+    def move(self, booking, to, amount, *, key=None, now=NOW):
+        asked = (*self.place, booking.pk, key or uuid.uuid7(), self.person)
+        return move_money(*asked, amount=Decimal(amount), to_key=to.pk, now=now)
+
+    def take_back(self, row, *, why="amount", key=None, now=NOW, **more):
+        """Corrects money that was given back, kept or moved."""
+        asked = (*self.place, row.pk, key or uuid.uuid7(), self.person)
+        return correct_taken(*asked, why=why, now=now, **more)
+
+    def waits(self, booking):
+        return waits_on(*self.place, self.saved(booking))
 
     def payments(self, booking):
         """Every row of this booking, in the order they were typed."""
