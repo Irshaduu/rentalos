@@ -33,6 +33,11 @@
 - **It reads only JPEG and PNG,** of at most 10 MB and 16 million pixels. The
   pixels are counted before the picture is unpacked, so a small file cannot
   fill the server's memory. A phone's other kinds become a JPEG on the phone.
+- **The server makes a big picture small before any other step, and reads one
+  at a time in each process,** because every step makes a copy. The biggest
+  allowed file then needs about 100 MB for half a second, and about 165 MB
+  when it has clear parts (measured on 2026-12-24). It needed 220 MB before,
+  and twice that for two at once.
 - **Both are kept in PostgreSQL,** in their own model, `ItemPhoto`, never
   read with the item itself.
 - **A signed-in address serves them.** Its key changes with each new photo,
@@ -51,6 +56,8 @@
 - No new account, cost or key.
 - The database grows with the photos, and so does each backup. The limits
   above keep that small.
+- The server needs about 165 MB of free memory for each of its processes
+  (ADR-0026).
 - If photos ever become many (several for each item, or many businesses on
   one server), the same model can point to object storage instead. Nothing
   else changes, because every page asks the same address.

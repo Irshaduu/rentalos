@@ -6,6 +6,7 @@ here.
 """
 
 import io
+from threading import Lock
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -18,8 +19,17 @@ MAX_FILE_BYTES = 10 * 1024 * 1024
 
 #: The most pixels a file may hold. They are counted from its first bytes, before anything is
 #: unpacked, so a small file that unpacks into a huge picture never fills the server's memory:
-#: 4,000 by 4,000 unpack into 64 MB.
+#: 4,000 by 4,000 unpack into 64 MB, and each step of the work on them needs as much again.
 MAX_PIXELS = 16_000_000
+
+#: The longest side a picture keeps, as on the phone (static/js/photo.js). It is made that small
+#: before anything else, so the steps after it need little memory. Every copy that is saved is
+#: smaller still.
+LONGEST_SIDE = 1600
+
+#: Two big pictures at one moment could fill a small server. So each process reads one at a time:
+#: the second waits a moment.
+ONE_AT_A_TIME = Lock()
 
 #: The two readers a file may reach. A JPEG with more pictures behind its first, like many an
 #: iPhone's, is one too: only the first is read.
@@ -66,9 +76,9 @@ class PictureFormField(forms.FileField):
 
 
 def read_picture(file):
-    """The picture in this file: the right way up, in sRGB, as RGB, or RGBA when it has clear parts.
-    A file that is not a whole picture, or is too big, raises ValidationError in words that say what
-    to choose instead."""
+    """The picture in this file: the right way up, in sRGB, as RGB, or RGBA when it has clear parts,
+    and at most LONGEST_SIDE long. A file that is not a whole picture, or is too big, raises
+    ValidationError in words that say what to choose instead."""
     if file.size > MAX_FILE_BYTES:
         raise ValidationError(
             _("This photo is over 10 MB. Choose a smaller copy of it."), code="too_big"
@@ -78,17 +88,28 @@ def read_picture(file):
     ImageFile.LOAD_TRUNCATED_IMAGES = False
     file.seek(0)
     try:
-        with Image.open(file, formats=READERS) as image:
+        with ONE_AT_A_TIME, Image.open(file, formats=READERS) as image:
             if image.width * image.height > MAX_PIXELS:
                 raise ValidationError(
                     _("This photo is over 16 million pixels. Choose a smaller copy of it."),
                     code="too_many_pixels",
                 )
             image.load()
-            return _in_srgb(_in_8_bits(_the_right_way_up(image)))
+            return _in_srgb(_the_right_way_up(_made_small(_in_8_bits(image))))
     except OSError, SyntaxError, ValueError, EOFError, Image.DecompressionBombError:
         # Not a JPEG or a PNG, or a broken one: Pillow says so in one of these.
         raise ValidationError(NOT_A_PICTURE, code="invalid") from None
+
+
+def _made_small(picture):
+    """The same picture, at most LONGEST_SIDE long."""
+    if max(picture.size) > LONGEST_SIDE:
+        if picture.mode in ("1", "P") or "transparency" in picture.info:
+            # Its pixels are numbers of colours, or one of its colours means clear. Nobody can mix
+            # those.
+            picture = picture.convert("RGBA" if picture.has_transparency_data else "RGB")
+        picture.thumbnail((LONGEST_SIDE, LONGEST_SIDE), Image.Resampling.LANCZOS)
+    return picture
 
 
 def _the_right_way_up(picture):
