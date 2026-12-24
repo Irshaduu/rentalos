@@ -1,0 +1,52 @@
+/*
+ * The Godown's timetable and its boxes (docs/DESIGN.md, The screens). Work done standing up: big
+ * numbers, big buttons, very little typing. The rows are the shared ledger.
+ * Needs tokens.css, base.css and components.css first.
+ */
+
+@layer page {
+  .godown-day {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .ledger--moves {
+    --ledger-columns: var(--ledger-time) minmax(0, 1fr) var(--ledger-number) var(--ledger-status);
+  }
+
+  .ledger--moves .ledger__row {
+    grid-template-columns: var(--ledger-time) minmax(0, 1fr) auto;
+  }
+
+  /* On a phone the way and the red words say it */
+  .ledger--moves .ledger__status {
+    display: none;
+  }
+
+  .ledger--late {
+    border-color: var(--color-danger);
+  }
+
+  .ledger__way {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--color-text-faint);
+    font-size: var(--text-13);
+  }
+
+  .ledger__none {
+    padding: var(--space-5);
+    color: var(--color-text-faint);
+  }
+
+  @container ledger (min-width: 680px) {
+    .ledger--moves .ledger__row {
+      grid-template-columns: var(--ledger-columns);
+    }
+
+    .ledger--moves .ledger__status {
+      display: grid;
+    }
+  }
+}

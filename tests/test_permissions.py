@@ -14,10 +14,12 @@ from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponse
 from django.urls import URLPattern, URLResolver, get_resolver, include, path, reverse
 
-from apps.bookings.tests.factories import BookingFactory
+from apps.bookings.models import Status
+from apps.bookings.tests.factories import BookingFactory, BookingLineFactory
 from apps.businesses.models import Branch
 from apps.businesses.tests.factories import BranchFactory, BusinessFactory
 from apps.customers.tests.factories import CustomerFactory
+from apps.godown.tests.factories import OutFactory
 from apps.stock.tests.factories import ItemFactory, ItemPhotoFactory
 from apps.users.decorators import page
 from apps.users.models import Role
@@ -61,14 +63,15 @@ def row(*, owner, accountant, office, godown):
     }
 
 
-START, USERS, STOCK, BOOKINGS = "/", "/users/", "/stock/", "/bookings/"
+START, USERS, BOOKINGS = "/", "/users/", "/bookings/"
+GODOWN_PAGE = "/godown/"
 
 #: Each page's row, by its address name, like "users:users". Typed by hand. A public page
 #: writes its whole row, without row(). An address that only saves sends a GET to a page that
 #: shows something, because a person whose session ended while they saved comes back with a GET.
 MATRIX: dict[str, dict] = {
     # The first section of each role's menu, until Home is built.
-    "users:start": row(owner=BOOKINGS, accountant=BOOKINGS, office=BOOKINGS, godown=STOCK),
+    "users:start": row(owner=BOOKINGS, accountant=BOOKINGS, office=BOOKINGS, godown=GODOWN_PAGE),
     # Someone already signed in goes to the start page (SIGN-26), which then refuses the
     # developer.
     "users:sign_in": dict.fromkeys(VISITORS, START) | {SIGNED_OUT: 200, TURNED_OFF: 200},
@@ -105,12 +108,18 @@ MATRIX: dict[str, dict] = {
     "bookings:cancel": row(owner=200, accountant=403, office=200, godown=403),
     # ROLE-46
     "bookings:map_link": row(owner=200, accountant=403, office=200, godown=200),
+    # ROLE-45
+    "bookings:time_back": row(owner=200, accountant=403, office=200, godown=200),
     # ROLE-44 and ROLE-19.
     "bookings:customers": row(owner=200, accountant=200, office=200, godown=403),
     "bookings:customer": row(owner=200, accountant=200, office=200, godown=403),
     "bookings:new_customer": row(owner=200, accountant=403, office=200, godown=403),
     "bookings:edit_customer": row(owner=200, accountant=403, office=200, godown=403),
     "bookings:put_together": row(owner=200, accountant=403, office=200, godown=403),
+    "godown:godown": row(owner=200, accountant=403, office=403, godown=200),
+    # ROLE-27
+    "godown:mark_out": row(owner=200, accountant=403, office=403, godown=200),
+    "godown:undo_out": row(owner=200, accountant=403, office=403, godown=200),
 }
 
 #: Addresses that answer with a picture, never with a page to read or to measure.
@@ -118,12 +127,32 @@ PHOTOS = {"stock:small_photo", "stock:big_photo"}
 PICTURES = PHOTOS | {"users:logo"}
 
 
-def booking_in(business=None):
-    """An estimate of this business, in the branch of its people."""
+def branch_of(business=None):
+    """The branch of the people of this business, or a branch of another one."""
     if business is None:
-        return BookingFactory()
+        return BranchFactory()
     branch = Branch.objects.for_business(business).order_by("pk").first()
-    return BookingFactory(branch=branch or BranchFactory(business=business))
+    return branch or BranchFactory(business=business)
+
+
+def booking_in(business=None, status=Status.ESTIMATE):
+    """An estimate of this business, in the branch of its people."""
+    return BookingFactory(branch=branch_of(business), status=status)
+
+
+def load_to_go(business=None):
+    """A booking whose load has not left yet."""
+    booking = booking_in(business, Status.BOOKED)
+    BookingLineFactory(branch=booking.branch, booking=booking)
+    return booking
+
+
+def load_that_left(business=None):
+    return booking_in(business, Status.OUT)
+
+
+def out_in(business=None):
+    return OutFactory(branch=branch_of(business))
 
 
 #: Each page whose address holds a record's key: how to make such a record for a business.
@@ -141,6 +170,11 @@ RECORD_PAGES = (
         [f"bookings:{page}" for page in ("booking", "book", "follow_up", "cancel", "map_link")],
         booking_in,
     )
+    | {
+        "bookings:time_back": load_that_left,
+        "godown:mark_out": load_to_go,
+        "godown:undo_out": out_in,
+    }
     | dict.fromkeys(
         ["bookings:customer", "bookings:edit_customer", "bookings:put_together"], CustomerFactory
     )

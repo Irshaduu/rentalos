@@ -6,7 +6,7 @@ page (ROLE-8). So a row joins its lists in the same pull request as its page, at
 docs/SCREENS.md; reverse() fails on a page that does not exist.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from django.urls import resolve, reverse
 from django.utils.translation import gettext_lazy as _
@@ -31,14 +31,16 @@ class Row:
 
 # The customers are reached from it (docs/SCREENS.md).
 BOOKINGS = Row("bookings:bookings", _("Bookings"), "clipboard-list", also=("bookings:customers",))
+GODOWN = Row("godown:godown", _("Godown"), "truck")
 STOCK = Row("stock:stock", _("Stock"), "package")
 
 #: The sections of each role, in their order.
 SECTIONS: dict[str, list[Row]] = {
-    Role.OWNER: [BOOKINGS, STOCK],
+    Role.OWNER: [BOOKINGS, GODOWN, STOCK],
     Role.ACCOUNTANT: [BOOKINGS, STOCK],
     Role.OFFICE_STAFF: [BOOKINGS, STOCK],
-    Role.GODOWN_MANAGER: [STOCK],
+    # This role comes to a booking from its loads, and has no list of the bookings.
+    Role.GODOWN_MANAGER: [replace(GODOWN, also=("bookings:bookings",)), STOCK],
 }
 
 #: What a tap on the person's name opens, the same list for every role.

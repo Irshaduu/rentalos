@@ -1,5 +1,6 @@
 """The cards that the apps above add to a booking's page (ADR-0021): what is missing or broken from
-the godown, and the payments from the bills.
+the godown, and the payments from the bills. Also the next step, which stands at its place in Where
+it is.
 
 A function takes the booking, the person who looks and the moment, and gives back Cards. It only
 reads. It checks itself what this person may see (ROLE-18): the page shows every card it gets.
@@ -16,6 +17,8 @@ class Card:
 
     template: str
     shows: object
+    #: Stands at the step where the booking is now, and not under the steps.
+    at_the_step: bool = False
 
 
 card_sources = Sources()

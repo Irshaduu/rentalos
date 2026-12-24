@@ -1,0 +1,25 @@
+{% extends "app.html" %}
+{% load i18n static icons %}
+{% comment %}
+Godown: the timetable of the loads (GODOWN-1). What is late first, in red, then each day once, its
+loads in the order of the clock, going out and coming back. A tap opens the booking, with the next
+step at its place. No money.
+{% endcomment %}
+{% block title %}{% translate "Godown" %}{% endblock %}
+{% block page_name %}{% translate "Godown" %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'godown/godown.css' %}">{% endblock %}
+
+{% block content %}
+<div class="page-head"><div class="page-head__titles"><h1>{% translate "Godown" %}</h1>
+  <p class="page-head__sub">{% translate "Today:" %} {% blocktranslate count n=timetable.today.going_out %}{{ n }} load goes out{% plural %}{{ n }} loads go out{% endblocktranslate %}, {% blocktranslate count n=timetable.today.coming_back %}{{ n }} comes back{% plural %}{{ n }} come back{% endblocktranslate %}.</p></div></div>
+<div class="ledgers">
+  {% if timetable.late %}
+    <section class="godown-day" aria-labelledby="late"><h2 class="day-heading is-none" id="late">{% translate "Late" %}</h2>
+      <div class="card ledger ledger--moves ledger--late"><ul class="ledger__rows" role="list">{% for move in timetable.late %}{% include "godown/_move.html" %}{% endfor %}</ul></div></section>
+  {% endif %}
+  {% for day in timetable.days %}
+    <section class="godown-day" aria-labelledby="day-{{ day.date|date:'Y-m-d' }}"><h2 class="day-heading" id="day-{{ day.date|date:'Y-m-d' }}">{{ day.date|date:"D j M" }}{% if forloop.first %}, {% translate "today" %}{% elif forloop.counter == 2 %}, {% translate "tomorrow" %}{% endif %}</h2>
+      <div class="card ledger ledger--moves">{% if day.moves %}<ul class="ledger__rows" role="list">{% for move in day.moves %}{% include "godown/_move.html" %}{% endfor %}</ul>{% else %}<p class="ledger__none">{% translate "Nothing goes out or comes back." %}</p>{% endif %}</div></section>
+  {% endfor %}
+</div>
+{% endblock %}

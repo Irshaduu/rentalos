@@ -18,13 +18,6 @@ NO_FRAME = {"users:sign_out": "one card with two buttons, which asks a question"
 )
 
 
-#: Pages that a role may open and has no row for, and why. Nothing is lit there.
-NO_ROW = dict.fromkeys(
-    [("bookings:booking", GODOWN), ("bookings:map_link", GODOWN)],
-    "the Godown Manager comes to a booking from an item, and later from Home and the Godown",
-)
-
-
 def framed_pages():
     """Each page with the frame, with each role that may open it."""
     return [
@@ -47,7 +40,6 @@ def lit(html):
 
 def test_what_has_no_frame_names_real_pages():
     assert NO_FRAME.keys() <= PAGES.keys()
-    assert NO_ROW.keys() <= set(framed_pages())
 
 
 @pytest.mark.django_db
@@ -63,10 +55,9 @@ def test_role_8_every_page_stands_in_the_frame_and_lights_its_own_row(client, na
     assert html.count('<main class="main"') == 1
     assert html.count('id="not-sent"') == 1
     assert member.user.shown_name() in part(html, "aside", "sidebar")
-    has_a_row = (name, role) not in NO_ROW
-    assert lit(part(html, "aside", "sidebar")) == has_a_row
+    assert lit(part(html, "aside", "sidebar")) == 1
     # The account's own pages have no tab.
-    assert lit(part(html, "nav", "tabbar")) == (has_a_row and not name.startswith("users:"))
+    assert lit(part(html, "nav", "tabbar")) == (not name.startswith("users:"))
 
 
 @pytest.mark.django_db

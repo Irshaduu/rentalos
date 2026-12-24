@@ -61,12 +61,15 @@ NO_ROWS = {
     "stock:count",
     "stock:small_photo",
     "stock:big_photo",
-    # One booking has one follow-up, one reason and one venue.
+    # One booking has one follow-up, one reason, one venue and one time back.
     "bookings:follow_up",
     "bookings:cancel",
     "bookings:map_link",
+    "bookings:time_back",
     "bookings:new_customer",
     "bookings:edit_customer",
+    # It says how many pieces left, and names none.
+    "godown:undo_out",
 }
 
 
@@ -176,6 +179,41 @@ def customers_with_nearly_one_name(member):
     return reverse("bookings:put_together", args=[customer.pk]), add_row
 
 
+def loads(member):
+    """The timetable: one more load to go today, one that is late, and one that is out with a second
+    load that waits."""
+    now = timezone.now()
+
+    def add_row():
+        for status, days in ((Status.BOOKED, 0), (Status.BOOKED, -2), (Status.OUT, -4)):
+            day = now + timedelta(days=days)
+            booking = BookingFactory(
+                branch=member.branch,
+                status=status,
+                first_day=timezone.localdate(day),
+                loading_at=day,
+                setup_at=day + timedelta(hours=1),
+                back_at=day + timedelta(days=1),
+            )
+            left = {"pieces": 12, "pieces_out": 5 if status == Status.OUT else 0}
+            BookingLineFactory(branch=member.branch, booking=booking, **left)
+            BorrowedItemFactory(branch=member.branch, booking=booking)
+
+    return reverse("godown:godown"), add_row
+
+
+def lines_to_load(member):
+    """The box Mark Out: one more item, and a borrowed one."""
+    booking = BookingFactory(branch=member.branch, status=Status.BOOKED)
+
+    def add_row():
+        line = BookingLineFactory(branch=member.branch, booking=booking)
+        ItemPhotoFactory(business=member.business, item=line.item)
+        BorrowedItemFactory(branch=member.branch, booking=booking)
+
+    return reverse("godown:mark_out", args=[booking.pk]), add_row
+
+
 def changes_under_its_photo(member):
     """The same box, opened by the address its photo is sent to."""
     address, add_row = changes_of_an_item(member)
@@ -196,6 +234,8 @@ WITH_ROWS = {
     "bookings:customers": customers,
     "bookings:customer": bookings_of_a_customer,
     "bookings:put_together": customers_with_nearly_one_name,
+    "godown:godown": loads,
+    "godown:mark_out": lines_to_load,
 }
 
 

@@ -1,0 +1,171 @@
+"""The godown in a real browser (docs/rules/godown.md): a load is found on the timetable and marked
+Out, with counts that are typed on a weak signal; a second trip; an undo; and a new time back."""
+
+import uuid
+from datetime import timedelta
+from decimal import Decimal
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+from playwright.sync_api import expect
+
+from apps.bookings.models import Status
+from apps.bookings.services import Edit
+from apps.customers.tests.factories import CustomerFactory
+from apps.godown.tests.conftest import Yard
+from apps.users.models import Role
+from apps.users.tests.factories import MembershipFactory
+
+DAY = timedelta(days=1)
+FOUNTAIN = {
+    "name": "Fountain",
+    "lender": "Another event group",
+    "pieces": 3,
+    "rent": Decimal("2500.00"),
+}
+
+
+@pytest.fixture
+def yard(owner):
+    return Yard(branch=owner.branch)
+
+
+@pytest.fixture
+def godown_page(page, sign_in, yard):
+    """A page with the Godown Manager signed in."""
+    person = MembershipFactory(branch=yard.branch, role=Role.GODOWN_MANAGER)
+    sign_in(page.context, person.user)
+    return page
+
+
+@pytest.fixture
+def trip_of(yard):
+    """A booking whose load leaves tonight, or on another day."""
+
+    def make(name, pieces, *, starts=0, days=2, **more):
+        tonight = timezone.localtime().replace(hour=23, minute=59, second=0, microsecond=0)
+        leaves = tonight + starts * DAY
+        made = min(leaves, timezone.now()) - DAY
+        customer = CustomerFactory(business=yard.business, name=name)
+        return yard.trip(pieces, leaves, leaves + days * DAY, now=made, customer=customer, **more)
+
+    return make
+
+
+def test_the_godown_marks_a_load_out_a_second_trip_and_undoes_a_wrong_tap(
+    godown_page, yard, trip_of, send_twice
+):
+    page = godown_page
+    dish = yard.item(20, name="Chafing dish")
+    booking = trip_of("Pearl Events", {dish: 8})
+    page.goto("/")
+    expect(page.get_by_role("heading", name="Godown")).to_be_visible()
+
+    today = page.get_by_role("region", name="today")
+    today.get_by_role("link", name="Pearl Events").click()
+    page.get_by_role("link", name="Mark Out").click()
+    box = page.get_by_role("dialog", name="Mark Out")
+    expect(box.get_by_text("Did all 8 pieces in 1 item load?")).to_be_visible()
+    sent = send_twice(page, box.get_by_role("button", name="Yes, everything loaded"))
+    expect(page.get_by_text("It is Out, with 8 pieces.")).to_be_visible()
+    assert len(sent) == 1
+    assert len(yard.outs(booking)) == 1
+
+    # The office adds two, and they are a second load.
+    yard.change(booking, now=None, pieces={dish.pk: Edit(8, 10)})
+    page.goto(reverse("godown:godown"))
+    today.get_by_role("link", name="Second trip").click()
+    page.get_by_role("link", name="Mark Out").click()
+    box.get_by_role("button", name="Yes, everything loaded").click()
+    expect(page.get_by_text("The second trip is Out, with 2 pieces.")).to_be_visible()
+
+    # Neither left: a wrong tap.
+    page.wait_for_load_state()
+    page.get_by_role("link", name="Undo Out").click()
+    box = page.get_by_role("dialog", name="Undo this Out?")
+    box.get_by_role("link", name="Keep it Out").click()
+    expect(box).to_be_hidden()
+    for said in ("The second load waits again.", "It is Booked again."):
+        page.wait_for_load_state()
+        page.get_by_role("link", name="Undo Out").click()
+        box.get_by_role("button", name="Undo Out").click()
+        expect(page.get_by_text(said)).to_be_visible()
+    assert yard.parts(booking) == {"Chafing dish": (10, 0)}
+
+
+def test_counts_typed_in_the_godown_are_kept_when_the_signal_goes_and_enter_sends_only_them(
+    godown_page, yard, trip_of
+):
+    page = godown_page
+    booking = trip_of(
+        "Pearl Events",
+        {yard.item(20, name="Chafing dish"): 8},
+        borrowed={uuid.uuid7(): FOUNTAIN},
+    )
+    page.goto(reverse("bookings:booking", args=[booking.pk]))
+    page.get_by_role("link", name="Mark Out").click()
+    box = page.get_by_role("dialog", name="Mark Out")
+    everything = box.get_by_role("button", name="Yes, everything loaded")
+    expect(everything).to_be_visible()
+
+    box.get_by_text("Some lines loaded differently").click()
+    # Now only the counts can be sent.
+    expect(everything).to_be_hidden()
+    dishes = box.get_by_role("textbox", name="Loaded, Chafing dish")
+    dishes.fill("12")
+    fountain = box.get_by_role("group", name="Loaded, Fountain")
+    fountain.get_by_role("button", name="One less").click()
+    page.context.set_offline(True)
+    box.get_by_role("button", name="Mark Out with these counts").click()
+    expect(box.locator("#not-sent")).to_be_visible()
+    expect(dishes).to_have_value("12")
+    page.context.set_offline(False)
+    dishes.press("Enter")
+
+    expect(page.get_by_text("It is Out, with 14 pieces.")).to_be_visible()
+    assert yard.parts(booking) == {"Chafing dish": (12, 12), "Fountain": (2, 2)}
+
+
+def test_the_office_books_after_a_late_load_got_a_new_time_back(
+    page, sign_in, yard, trip_of, listening
+):
+    office = MembershipFactory(branch=yard.branch, role=Role.OFFICE_STAFF)
+    sign_in(page.context, office.user)
+    dish = yard.item(10, name="Chafing dish")
+    late = trip_of("Lotus", {dish: 8}, starts=-5)
+    yard.leaves(late, now=late.loading_at)
+    waits = trip_of("Pearl Events", {dish: 9}, starts=4, booked=False)
+    page.goto(reverse("bookings:booking", args=[waits.pk]))
+    expect(page.get_by_role("button", name="Make it a booking")).to_be_disabled()
+
+    page.get_by_role("link", name="New time back").click()
+    box = listening(page.get_by_role("dialog", name="New time back"))
+    tomorrow = timezone.localtime() + DAY
+    box.get_by_label("Back, expected").fill(f"{tomorrow:%Y-%m-%d}T09:30")
+    box.get_by_role("button", name="Save").click()
+
+    expect(page.get_by_text(f"Booking {late.number} is expected back on")).to_be_visible()
+    page.get_by_role("button", name="Make it a booking").click()
+    expect(page.get_by_text("It is booked.")).to_be_visible()
+    assert yard.saved(waits).status == Status.BOOKED
+
+
+def test_with_no_script_a_load_goes_out_with_its_counts_and_is_undone(plain_page, yard, trip_of):
+    page = plain_page
+    booking = trip_of("Pearl Events", {yard.item(20, name="Chafing dish"): 8})
+    page.goto(reverse("godown:godown"))
+    page.get_by_role("link", name="Pearl Events").first.click()
+
+    page.get_by_role("link", name="Mark Out").click()
+    page.get_by_text("Some lines loaded differently").click()
+    page.get_by_role("textbox", name="Loaded, Chafing dish").fill("6")
+    page.get_by_role("button", name="Mark Out with these counts").click()
+    expect(page.get_by_text("It is Out, with 6 pieces.")).to_be_visible()
+    page.get_by_role("link", name="New time back").click()
+    page.get_by_role("button", name="Save").click()
+    expect(page.get_by_text(f"Booking {booking.number} is expected back on")).to_be_visible()
+    page.get_by_role("link", name="Undo Out").click()
+    page.get_by_role("button", name="Undo Out").click()
+    expect(page.get_by_text("It is Booked again.")).to_be_visible()
+    assert yard.parts(booking) == {"Chafing dish": (8, 0)}

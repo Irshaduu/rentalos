@@ -55,7 +55,7 @@ containers = ["apps"]
 layers = [
     "(home)",
     "(bills)",
-    "(godown) | (staff)",
+    "godown | (staff)",
     "bookings",
     "stock | customers",
     "users",
