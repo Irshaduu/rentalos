@@ -1,6 +1,6 @@
 """One booking from the first call to a balance of 0, in a real browser (docs/MODULES.md, One
 booking, start to finish). Each step is done by the person whose step it is, on the device they
-have, and after it every page that shows the booking says the same pieces and the same rupees.
+have, and after it each page where something changed says the same pieces and the same rupees.
 
 Each step's own rules have their tests elsewhere. This one holds that the parts fit together."""
 
@@ -95,11 +95,15 @@ def test_one_booking_from_the_first_call_to_a_balance_of_0(
         booking = Booking.objects.for_business(till.business).get()
         addresses = {
             "home": f"{reverse('home:home')}?month={event:%Y-%m}",
+            "day": f"{reverse('home:day')}?day={event}",
+            "event": reverse("home:event", args=[booking.pk]),
             "availability": f"{reverse('home:availability')}?day={event}",
             "booking": reverse("bookings:booking", args=[booking.pk]),
             "bookings": f"{reverse('bookings:bookings')}?show={booking.status}",
             "customer": reverse("bookings:customer", args=[booking.customer_id]),
             "customers": reverse("bookings:customers"),
+            "delivery": reverse("godown:delivery_list", args=[booking.pk]),
+            "damage": reverse("godown:damage_bill", args=[booking.pk]),
             "stock": reverse("stock:stock"),
             "item": reverse("stock:item", args=[dish.pk]),
             "accounts": reverse("bills:accounts"),
@@ -173,6 +177,8 @@ def test_one_booking_from_the_first_call_to_a_balance_of_0(
     expect(page.get_by_text("It is booked. Its pieces are held from")).to_be_visible()
     everywhere(
         home=[on_the_calendar, "Lotus Events", "100 pieces"],
+        day=["Lotus Events", "Booked"],
+        event=["Booking 1001", "100 in 2 items"],
         booking=["Booking 1001", "Rent ₹12,400"],
         bookings=["100 pieces Rent ₹12,400 Booked"],
         customer=["100 pieces Rent ₹12,400 Booked"],
@@ -212,6 +218,9 @@ def test_one_booking_from_the_first_call_to_a_balance_of_0(
     expect(page.get_by_text("It is Out, with 100 pieces.")).to_be_visible()
     everywhere(
         home=[on_the_calendar, "100 pieces"],
+        day=["Lotus Events", "Out"],
+        event=["100 in 2 items"],
+        delivery=["Chafing dish 40", "Tray 60", "Pieces in all 100"],
         bookings=["100 pieces Rent ₹12,400 Out"],
         availability=["100 owned 40 out 60 available", "200 owned 60 out 140 available"],
         item=["Available 60 Out at events 40 Owned 100"],
@@ -232,6 +241,7 @@ def test_one_booking_from_the_first_call_to_a_balance_of_0(
     expect(page.get_by_text("Counted: 3 missing.")).to_be_visible()
     everywhere(
         home=[f"{on_the_calendar}, a final bill is still to make"],
+        day=["Lotus Events", "Bill to make"],
         booking=["3 Chafing dish Did not come back. ₹9,600", "To pay so far ₹7,400"],
         bookings=["100 pieces Rent ₹12,400 Bill to make"],
         availability=["3 missing 100 owned 97 available", "200 owned 200 available"],
@@ -262,6 +272,7 @@ def test_one_booking_from_the_first_call_to_a_balance_of_0(
     expect(page.get_by_text("Saved: 2 came back whole")).to_be_visible()
     everywhere(
         booking=["1 Chafing dish Did not come back. ₹3,200"],
+        damage=["Did not come back 1 3,200.00 3,200.00", "Total, ₹ 3,200.00"],
         availability=["1 missing 100 owned 99 available"],
         item=["Available 99 Missing or broken 1 Owned 100"],
     )
@@ -287,6 +298,7 @@ def test_one_booking_from_the_first_call_to_a_balance_of_0(
     expect(page.get_by_text("is made.")).to_be_visible()
     everywhere(
         home=[f"{on_the_calendar}, a balance is due"],
+        day=["Balance due ₹12,070"],
         booking=[
             "₹12,070 is still to pay.",
             "Rent ₹12,400 Extra charges ₹1,975 Missing and broken ₹3,200 Discount −₹502",
@@ -334,6 +346,7 @@ def test_one_booking_from_the_first_call_to_a_balance_of_0(
 
     everywhere(
         home=[on_the_calendar],
+        day=["Lotus Events", "Paid"],
         booking=["Everything is paid.", "Balance ₹0"],
         bill=["Paid in full", "Balance, ₹ 0.00"],
         bookings=["100 pieces Rent ₹12,400 Paid"],
