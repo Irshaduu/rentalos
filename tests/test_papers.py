@@ -21,8 +21,10 @@ from sample_paper import SAMPLE, sample_context
 
 from apps.core import pdf
 from apps.core.pdf import ORIGIN, lay_out, pdf_answer, render_pdf
+from apps.core.tests.photos import two_colours
 from apps.users.models import BusinessDetails
 from apps.users.selectors import details_of, letterhead_files, logo_bytes
+from apps.users.services import logo_from
 from apps.users.tests.factories import BusinessDetailsFactory, MembershipFactory
 
 pytestmark = pytest.mark.usefixtures("sample_paper")
@@ -59,10 +61,15 @@ def rows(page):
     return found
 
 
+def words_in(part):
+    """The words printed in one part of a page, like a cell."""
+    return "".join(box.text for box in part.descendants() if type(box).__name__ == "TextBox")
+
+
 def foot(page):
     """The two texts at the foot of a page."""
     return [
-        "".join(box.text for box in margin.descendants() if type(box).__name__ == "TextBox")
+        words_in(margin)
         for margin in boxes(page, "MarginBox")
         if margin.at_keyword in ("@bottom-left", "@bottom-right")
     ]
@@ -187,11 +194,16 @@ def test_paper_17_until_the_details_are_filled_in_only_the_name_shows():
     assert len(laid_out(details).pages) == 1
 
 
-def test_paper_18_the_logo_is_at_most_56_mm_wide_and_20_mm_high(details):
+@pytest.mark.parametrize(
+    ("size", "printed"),
+    # The first reaches its height first, and the second, a long and low one, its width.
+    [((200, 80), (50, 20)), ((800, 100), (56, 7))],
+)
+def test_paper_18_the_logo_is_at_most_56_mm_wide_and_20_mm_high(details, size, printed):
+    details.logo = logo_from(two_colours(*size))
     (logo,) = boxes(laid_out(details).pages[0], "BlockReplacedBox")
 
-    # The sample's is 200 by 80, so its height reaches the limit first.
-    assert (round(logo.width * MM), round(logo.height * MM)) == (50, 20)
+    assert (round(logo.width * MM), round(logo.height * MM)) == printed
 
 
 # ---------------------------------------------------------------------------
@@ -231,12 +243,30 @@ def test_paper_4_a_row_is_never_cut_in_two(details):
 
 
 @pytest.mark.parametrize("template", PAPERS, ids=lambda template: template.name)
-def test_paper_5_an_amount_on_a_paper_has_two_decimals(template):
+def test_paper_5_every_figure_on_a_paper_has_a_style(template):
     """The two styles a paper has (docs/DESIGN.md, Numbers and dates): "2g" for an amount, "0g" for
-    pieces. Not "-2g", which drops the paise of a whole amount."""
-    used = re.findall(r'floatformat(:"[^"]*")?', template.read_text(encoding="utf-8"))
+    pieces. Not "-2g", which drops the paise of a whole amount. Which of the two a cell needs, the
+    test of each paper says from what it prints, as the next one does."""
+    html = template.read_text(encoding="utf-8")
+    used = re.findall(r'floatformat(:"[^"]*")?', html)
+    cells = re.findall(r'<td class="paper__number">(.*?)</td>', html, re.DOTALL)
+    figures = [figure for cell in cells for figure in re.findall(r"{{(.*?)}}", cell)]
 
     assert set(used) <= {':"2g"', ':"0g"'}
+    assert [figure for figure in figures if "|floatformat:" not in figure] == []
+
+
+def test_paper_5_an_amount_is_printed_with_two_decimals(details):
+    (page,) = laid_out(details, {"Vessels": 2}).pages
+    cells = [words_in(cell) for cell in boxes(page, "TableCellBox")]
+
+    assert cells == [
+        *("Item", "Pieces", "Rent, \u20b9", "Amount, \u20b9"),
+        "Vessels",
+        *("Vessels 1", "1,200", "17.50", "21,000.00"),
+        *("Vessels 2", "1,200", "17.50", "21,000.00"),
+        *("Rent in all, \u20b9", "42,000.00"),
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -368,16 +398,21 @@ def test_paper_8_no_business_gets_the_logo_of_another():
 
 
 def test_only_one_pdf_is_made_at_a_time(details, monkeypatch):
-    real, held = pdf.lay_out, []
+    """From the first page laid out until the last byte is written: both use the shared fonts."""
+    held = {}
+
+    class Document:
+        def write_pdf(self):
+            held["writing"] = pdf.ONE_AT_A_TIME.locked()
 
     def lay_out_and_look(*args):
-        held.append(pdf.ONE_AT_A_TIME.locked())
-        return real(*args)
+        held["laying out"] = pdf.ONE_AT_A_TIME.locked()
+        return Document()
 
     monkeypatch.setattr(pdf, "lay_out", lay_out_and_look)
-    render_pdf(SAMPLE, sample_context(details), letterhead_files(details))
+    render_pdf(SAMPLE, sample_context(details))
 
-    assert held == [True]
+    assert held == {"laying out": True, "writing": True}
     assert not pdf.ONE_AT_A_TIME.locked()
 
 
