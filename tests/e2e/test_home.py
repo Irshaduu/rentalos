@@ -10,16 +10,10 @@ from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import expect
 
-from apps.bookings.tests.conftest import Office
 from apps.customers.tests.factories import CustomerFactory
 
 HOME = reverse("home:home")
 MAP = "https://maps.app.goo.gl/sample"
-
-
-@pytest.fixture
-def office(owner):
-    return Office(branch=owner.branch)
 
 
 @pytest.fixture

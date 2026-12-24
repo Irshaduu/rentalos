@@ -10,17 +10,11 @@ from django.utils import timezone
 from playwright.sync_api import expect
 
 from apps.bookings.models import FollowUp, Status
-from apps.bookings.tests.conftest import Office
 from apps.customers.tests.factories import CustomerFactory
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
 
 DAY = timedelta(days=1)
-
-
-@pytest.fixture
-def office(owner):
-    return Office(branch=owner.branch)
 
 
 @pytest.fixture
