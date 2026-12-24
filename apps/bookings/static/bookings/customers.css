@@ -19,9 +19,13 @@
     display: none;
   }
 
-  /* The columns of a wide screen: the letter, the name and the bookings */
+  /* The columns of a wide screen: the letter, the name, the bookings and the balance */
   .ledger--customers {
-    --ledger-columns: var(--tile-line) minmax(0, 1fr) var(--ledger-money);
+    --ledger-columns: var(--tile-line) minmax(0, 1fr) var(--ledger-money) var(--ledger-money);
+  }
+
+  .ledger--customers .ledger__money {
+    text-align: right;
   }
 
   .ledger--customers .ledger__fact--wide {

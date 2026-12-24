@@ -659,6 +659,18 @@ def how_many_bookings(business, branch):
     return Counter(bookings.exclude(status=Status.CANCELLED).values_list("customer_id", flat=True))
 
 
+def owed_by_customers(business, branch):
+    """What each customer still owes over all their final bills, by the customer's key (CUST-6).
+    Money to give back on another booking is not taken off: it waits until somebody moves it."""
+    bookings = Booking.objects.for_business(business).for_branch(branch)
+    billed = list(bookings.filter(status=Status.BILLED).only("status", "customer"))
+    balances = balances_of(business, branch, billed)
+    owed = defaultdict(Decimal)
+    for booking in billed:
+        owed[booking.customer_id] += max(balances.get(booking.pk, Decimal(0)), Decimal(0))
+    return owed
+
+
 def _has_passed(booking, now):
     return booking.status == Status.ESTIMATE and booking.date_has_passed(now)
 

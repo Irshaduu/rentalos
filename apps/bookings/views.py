@@ -446,10 +446,12 @@ def customers(request):
     """Every customer, by name. Its address keeps the search. An ask from inside the page, like the
     search as it is typed, gets only what changes."""
     listed = customer_selectors.customer_list(request.business, search=request.GET.get("q", ""))
-    counts = selectors.how_many_bookings(request.business, request.branch)
+    place = (request.business, request.branch)
+    counts = selectors.how_many_bookings(*place)
+    owed = selectors.owed_by_customers(*place) if request.user.has_perm(SEE_MONEY) else {}
     context = {
         "listed": listed,
-        "rows": [(customer, counts[customer.pk]) for customer in listed.customers],
+        "rows": [(one, counts[one.pk], owed.get(one.pk)) for one in listed.customers],
         "new_key": uuid.uuid7(),
     }
     if asks_for_a_part(request):
@@ -475,7 +477,13 @@ def customer(request, key):
         now=timezone.now(),
         with_money=request.user.has_perm(SEE_MONEY),
     )
-    context = {"customer": found, "months": months, "new_key": uuid.uuid7()}
+    context = {
+        "customer": found,
+        "months": months,
+        # The balances that its rows show, so the two never differ (CUST-6).
+        "owes": sum(row.status.to_pay or 0 for month in months for row in month.rows),
+        "new_key": uuid.uuid7(),
+    }
     return render(request, "bookings/customer.html", context)
 
 

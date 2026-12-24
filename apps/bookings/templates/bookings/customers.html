@@ -1,8 +1,8 @@
 {% extends "app.html" %}
 {% load i18n static icons searches %}
 {% comment %}
-Every customer, in one card, by name, with their place: two may have the same name (CUST-3). A tap
-opens the customer's page. The search as it is typed changes the list, and by hx-swap-oob the line
+Every customer, in one card, by name, with their place: two may have the same name (CUST-3), and with
+what they still owe (CUST-6). A tap opens the customer's page. The search as it is typed changes the list, and by hx-swap-oob the line
 that says how many are shown.
 {% endcomment %}
 {% block title %}{% translate "Customers" %}{% endblock %}
@@ -35,9 +35,9 @@ that says how many are shown.
 <div class="ledgers" id="customer-list">{% partialdef customer_list inline %}
   {% if listed.customers %}
     <section class="card ledger ledger--customers" aria-labelledby="customers-name">
-      <div class="ledger__head"><span class="tile tile--small">{% icon "users" %}</span><div class="ledger__titles"><h2 class="ledger__title" id="customers-name">{% translate "Name" %}</h2></div><span class="ledger__column" aria-hidden="true">{% translate "Bookings" %}</span></div>
+      <div class="ledger__head"><span class="tile tile--small">{% icon "users" %}</span><div class="ledger__titles"><h2 class="ledger__title" id="customers-name">{% translate "Name" %}</h2></div><span class="ledger__column" aria-hidden="true">{% translate "Bookings" %}</span>{% if perms.bookings.see_money %}<span class="ledger__column" aria-hidden="true">{% translate "Balance" %}</span>{% endif %}</div>
       <ul class="ledger__rows" role="list">
-        {% for customer, bookings in rows %}
+        {% for customer, bookings, owes in rows %}
           <li><a class="ledger__row" href="{% url 'bookings:customer' customer.pk %}">
             <span class="tile tile--small letter" aria-hidden="true">{{ customer.name|first|upper }}</span>
             <span class="ledger__main">
@@ -45,6 +45,7 @@ that says how many are shown.
               {% if customer.place or customer.kind == "party" %}<span class="ledger__under">{% if customer.place %}<span>{{ customer.place }}</span>{% endif %}{% if customer.kind == "party" %} <span>{{ customer.get_kind_display }}</span>{% endif %}</span>{% endif %}
             </span>
             <span class="ledger__fact ledger__fact--wide">{{ bookings|floatformat:"0g" }}<span class="ledger__word"> {% blocktranslate count n=bookings %}booking{% plural %}bookings{% endblocktranslate %}</span></span>
+            {% if perms.bookings.see_money %}<span class="ledger__money">{% if owes %}<span class="ledger__word">{% translate "Balance" %} </span>&#8377;{{ owes|floatformat:"-2g" }}{% endif %}</span>{% endif %}
           </a></li>
         {% endfor %}
       </ul>
