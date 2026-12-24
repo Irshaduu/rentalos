@@ -19,6 +19,7 @@ from django.contrib.staticfiles import finders
 from django.core.exceptions import SuspiciousFileOperation
 from django.http import HttpResponse
 from django.template.loader import render_to_string
+from django.utils._os import safe_join
 from django.utils.http import content_disposition_header
 
 #: The site's address, as the PDF tool sees it. No name that ends in .invalid ever exists
@@ -149,8 +150,10 @@ def static_file(url):
     if ".." in name.parts or "\\" in str(name) or name.suffix not in FILE_KINDS:
         return None
     try:
-        # Where the app keeps them. Once their names carry a hash, on the server, this must look in
-        # STATIC_ROOT first (docs/PLAN.md, step 2).
+        # On a server the names carry a hash, and only the collected files have those names.
+        if settings.STATIC_ROOT:
+            collected = Path(safe_join(settings.STATIC_ROOT, str(name)))
+            return collected if collected.is_file() else None
         found = finders.find(str(name))
     except SuspiciousFileOperation:
         return None

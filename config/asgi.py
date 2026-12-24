@@ -1,7 +1,6 @@
 """The entry point for an ASGI server.
 
-It points to the production settings, which come with going live
-(docs/PLAN.md), so a server that is not told otherwise never runs with a
+It points to the production settings, so a server that is not told otherwise never runs with a
 developer's settings.
 """
 

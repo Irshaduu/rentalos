@@ -21,6 +21,10 @@ DEBUG = False
 
 ALLOWED_HOSTS: list[str] = []
 
+# Whether the Django admin has its page. The developer's machine and the tests turn it on; a server
+# only in an emergency (SIGN-35, ADR-0026).
+ADMIN_IS_ON = False
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

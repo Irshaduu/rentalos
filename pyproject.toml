@@ -4,9 +4,11 @@ version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
     "django>=6.1,<6.2",
+    "gunicorn>=27.0.1",
     "pillow>=13.0.0",
     "psycopg[binary]>=3.2",
     "weasyprint>=70.0",
+    "whitenoise>=6.12.0",
 ]
 
 [dependency-groups]
@@ -38,6 +40,8 @@ select = ["E", "W", "F", "I", "UP", "B", "DJ", "S", "DTZ", "RUF032"]
 # Tests check with assert, and sign in with a password made for tests.
 "**/tests/**" = ["S101", "S105", "S106"]
 "tests/**" = ["S101", "S105", "S106"]
+# It starts Docker, by name.
+"tests/image/**" = ["S603", "S607"]
 # Django writes migrations; their help texts make long lines.
 "**/migrations/**" = ["E501"]
 
