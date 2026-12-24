@@ -166,8 +166,8 @@ The host keeps the database of the last days by itself. Each night one more copy
 goes to a bucket outside the host, in case its account is ever lost. Before the
 real server is used:
 
-1. `age-keygen -o private-key.txt` on your own machine
-   ([age](https://github.com/FiloSottile/age)). It prints the public key: that one
+1. `age-keygen -o ~/rentalos-key.txt` on your own machine
+   ([age](https://github.com/FiloSottile/age)), outside this folder. It prints the public key: that one
    goes into `BACKUP_RECIPIENT`. The file opens every copy, and without it nobody
    can. Keep it in two places, never at the host and never in this repo.
 2. A private bucket, at another company than the host. Lock it, so that nobody can
@@ -178,12 +178,14 @@ real server is used:
 3. Run the job once by hand at the host, and see the copy in the bucket.
 
 Then, and each month, bring the newest copy back on your own machine. Its date also
-says that the job still runs:
+says that the job still runs. Save it outside this folder too. It needs age and
+PostgreSQL's own tools. On Windows, use Git Bash, not PowerShell, and type
+`export PATH="/c/Program Files/PostgreSQL/18/bin:$PATH"` first:
 
 ```
 createdb -U postgres --owner rentalos rentalos_restored
 export PGHOST=localhost PGUSER=rentalos PGPASSWORD=... PGDATABASE=rentalos_restored
-bash deploy/backup/restore.sh rentalos-2027-01-15T203000Z.dump.age private-key.txt
+bash deploy/backup/restore.sh ~/rentalos-2027-01-15T203000Z.dump.age ~/rentalos-key.txt
 ```
 
 With `DB_NAME=rentalos_restored`, the app then shows it. It is the real business:

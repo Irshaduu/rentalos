@@ -160,6 +160,10 @@ def main():
     again = bring_back(copy, key, RESTORED)
     hold(again.returncode != 0 and "is not empty" in again.stderr, "a full database is refused")
     hold(rows_of(RESTORED) == after, "and stays as it was")
+    nowhere = bring_back(copy, key, "not_there")
+    print(nowhere.stderr)
+    said = '"not_there" does not exist' in nowhere.stderr and "not empty" not in nowhere.stderr
+    hold(nowhere.returncode != 0 and said, "a database that is not there is not called full")
     for changed, said in (
         ({"PGPASSWORD": "wrong"}, "password authentication failed"),
         ({"RCLONE_S3_SECRET_ACCESS_KEY": "wrong"}, "Forbidden"),

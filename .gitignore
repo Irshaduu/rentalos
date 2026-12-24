@@ -15,6 +15,7 @@ media/
 .env
 .env.*
 !.env.example
+*-key.txt
 
 # Tests and tools
 .coverage
@@ -31,6 +32,7 @@ node_modules/
 # Data that must never be committed
 backups/
 *.dump
+*.age
 *.sql
 
 # Editors and OS

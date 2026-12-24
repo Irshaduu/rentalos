@@ -1,6 +1,7 @@
 """The files a server is made from (ADR-0026), held to the files that say the same thing."""
 
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +29,24 @@ def test_the_nightly_copy_is_made_with_the_databases_own_version():
 
     assert set(databases) == {version}
     assert in_file(".github/actions/postgres/action.yml", r"library/postgres:(\d+)\"") == version
+
+
+def test_git_never_takes_a_copy_of_the_database_or_its_key():
+    """The repo is public. The README asks for both files outside it, and one of them may still
+    end up here."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    key = re.search(r"age-keygen -o ~/(\S+?)`", readme)[1]
+    copy = re.search(r"restore\.sh ~/(\S+)", readme)[1]
+    files = [key, "private-key.txt", copy, f"deploy/backup/{copy}"]
+
+    ignored = subprocess.run(  # noqa: S603
+        ["git", "check-ignore", *files],  # noqa: S607
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+
+    assert ignored.stdout.split() == files, ignored.stderr
 
 
 def test_every_setting_of_the_nightly_copy_is_named_with_the_servers():
