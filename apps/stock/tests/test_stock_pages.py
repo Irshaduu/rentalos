@@ -288,6 +288,23 @@ def test_avail_9_and_10_the_box_says_where_the_pieces_are_in_words_too(
     assert held.index("68 Out") < held.index("90 Booked") < held.index("1 Broken")
 
 
+def test_who_has_them_says_both_days_of_a_trip_and_one_day_once(
+    client, signed_in, dish, hold_pieces
+):
+    signed_in()
+    leaves = timezone.localtime().replace(hour=9, minute=0) + timedelta(days=1)
+    day_after = leaves + timedelta(days=1)
+    hold_pieces(dish, 5, HoldKind.BOOKED, starts=leaves, ends=leaves + timedelta(hours=8))
+    hold_pieces(dish, 7, HoldKind.BOOKED, starts=leaves, ends=day_after)
+
+    said = words(client.get(address("item", dish), {"day": f"{leaves:%Y-%m-%d}"}).text)
+
+    held = said.split("Who has them")[1]
+    first, last = (f"{day:%a} {day.day} {day:%b}" for day in (leaves, day_after))
+    assert f"Booking 1001 {first} 5 Booked" in held
+    assert f"Booking 1001 {first} to {last} 7 Booked" in held
+
+
 def test_avail_9_a_short_day_says_so_in_red(client, signed_in, dish, hold_pieces):
     signed_in()
     hold_pieces(dish, 165, HoldKind.BOOKED)
