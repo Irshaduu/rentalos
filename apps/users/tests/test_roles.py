@@ -152,11 +152,14 @@ def test_role_6_no_page_checks_a_role_by_its_name():
     files = [
         *APPS.glob("*/*views.py"),
         *APPS.glob("*/*forms.py"),
+        # These two also decide what a page shows.
+        *APPS.glob("*/selectors.py"),
+        *APPS.glob("*/templatetags/*.py"),
         *APPS.glob("*/templates/**/*.html"),
         *(Path(settings.BASE_DIR) / "templates").glob("**/*.html"),
     ]
     # A floor, so a scan that read nothing cannot pass for clean.
-    assert files
+    assert {"views.py", "forms.py", "selectors.py", "menu.py"} <= {path.name for path in files}
 
     found = lines_with(ROLE_CHECK, files)
 
