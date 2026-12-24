@@ -271,6 +271,13 @@ def items_by_key(business, keys):
     return {item.pk: item for item in _items(business, with_prices=False).filter(pk__in=keys)}
 
 
+def items_with_no_price(business):
+    """The items whose purchase price is not known yet, in the one order of every list. A broken
+    piece of one cannot be charged (BILL-9)."""
+    items = _items(business, with_prices=True).filter(purchase_price=None)
+    return list(items.order_by("category__place", Lower("name"), "pk"))
+
+
 def categories_of(business):
     """The categories in the order of every list (STOCK-4)."""
     return list(Category.objects.for_business(business).order_by("place"))

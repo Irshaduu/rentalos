@@ -1739,6 +1739,12 @@
     text-align: right;
   }
 
+  /* In the place of the rows, when there is none */
+  .ledger__none {
+    padding: var(--space-5);
+    color: var(--color-text-faint);
+  }
+
   @container ledger (max-width: 420px) {
     .ledger__head,
     .ledger__row {

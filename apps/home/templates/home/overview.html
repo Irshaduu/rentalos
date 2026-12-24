@@ -1,0 +1,71 @@
+{% extends "app.html" %}
+{% load i18n static icons %}
+{% comment %}
+Overview, for the Owner alone (docs/rules/overview.md): what needs them first, the worst first, then one
+month in money, the items that earn most in it, and the last months side by side. `shown` is an Overview.
+
+Another month, and a save in an item's box over this page, bring all of it again in its place, so nothing
+jumps. #overview-kept holds the month for such a save: htmx reads what stands inside it. With no script
+each arrow opens the page at its month.
+{% endcomment %}
+{% block title %}{% translate "Overview" %}{% endblock %}
+{% block page_name %}{% translate "Overview" %}{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{% static 'stock/stock.css' %}">
+  <link rel="stylesheet" href="{% static 'home/overview.css' %}">
+{% endblock %}
+{% block page_js %}
+  <script src="{% static 'js/stepper.js' %}" type="module"></script>
+  <script src="{% static 'js/photo.js' %}" type="module"></script>
+{% endblock %}
+
+{% block content %}
+{% url "home:overview" as overview_address %}
+<div class="page-head"><div class="page-head__titles"><h1>{% translate "Overview" %}</h1></div></div>
+<div class="ledgers" id="overview" hx-get="{{ overview_address }}" hx-trigger="stock-changed from:body" hx-include="#overview-kept" hx-swap="innerMorph" hx-sync="this:replace">{% partialdef answer inline %}{% with month=shown.month %}
+  <div id="overview-kept" hidden><input type="hidden" name="month" value="{{ month.first|date:'Y-m' }}"></div>
+  <section class="card ledger ledger--needs" aria-labelledby="needs-title">
+    <div class="ledger__head"><span class="tile tile--small">{% icon "triangle-alert" %}</span><div class="ledger__titles"><h2 class="ledger__title" id="needs-title">{% translate "Needs you" %}</h2></div></div>
+    {% if shown.needs %}<ul class="ledger__rows" role="list">
+      {% for need in shown.needs %}
+        {% for one in need.first %}{% include "home/_need.html" with one=one what=need.what only %}{% endfor %}
+        {% if need.rest %}
+          <li><details class="fold needs-more"><summary class="fold__toggle">{% include "home/_more_needs.html" with what=need.what n=need.rest|length only %}{% icon "chevron-down" %}</summary>
+            <ul class="ledger__rows" role="list">{% for one in need.rest %}{% include "home/_need.html" with one=one what=need.what only %}{% endfor %}</ul></details></li>
+        {% endif %}
+      {% endfor %}
+    </ul>{% else %}<p class="ledger__none">{% translate "Nothing needs you today." %}</p>{% endif %}
+  </section>
+
+  <section aria-labelledby="month-title">
+    <div class="month-line"><h2 id="month-title">{{ month.first|date:"YEAR_MONTH_FORMAT" }}</h2>
+      <div class="month-line__moves">
+        {% if not month.is_now %}<a class="btn" href="{{ overview_address }}#month-title" hx-get="{{ overview_address }}" hx-target="#overview" hx-swap="innerMorph">{% icon "rotate-ccw" %}{% translate "This month" %}</a>{% endif %}
+        {% if month_before %}<a class="btn" id="month-before" href="{{ month_before }}#month-title" hx-get="{{ month_before }}" hx-target="#overview" hx-swap="innerMorph">{% icon "chevron-left" %}{{ month.before|date:"F" }}</a>{% endif %}
+        {% if month_after %}<a class="btn" id="month-after" href="{{ month_after }}#month-title" hx-get="{{ month_after }}" hx-target="#overview" hx-swap="innerMorph">{{ month.after|date:"F" }}{% icon "chevron-right" %}</a>{% endif %}
+      </div>
+    </div>
+    <div class="stats">
+      {% with name=month.first|date:"F" %}
+        <div class="stat"><span class="stat__label">{% translate "Rent booked" %}</span><span class="stat__value">&#8377;{{ month.rent|floatformat:"0g" }}</span><span class="stat__note">{% blocktranslate %}events of {{ name }}{% endblocktranslate %}</span></div>
+        <div class="stat"><span class="stat__label">{% translate "Received" %}</span><span class="stat__value">{% if month.received < 0 %}&minus;{% endif %}&#8377;{{ month.received|floatformat:"0g"|cut:"-" }}</span><span class="stat__note">{% blocktranslate %}payments of {{ name }}{% endblocktranslate %}</span></div>
+      {% endwith %}
+      <div class="stat"><span class="stat__label">{% translate "To collect" %}</span><span class="stat__value">&#8377;{{ shown.to_collect|floatformat:"0g" }}</span><span class="stat__note">{% translate "on bills made, today" %}</span></div>
+    </div>
+  </section>
+
+  <section class="card ledger ledger--earn" aria-labelledby="earn-title">
+    <div class="ledger__head"><span class="tile tile--small">{% icon "package" %}</span><div class="ledger__titles"><h2 class="ledger__title" id="earn-title">{% translate "Items that earn most" %}</h2></div><span class="ledger__column" aria-hidden="true">{% translate "Events" %}</span><span class="ledger__column" aria-hidden="true">{% translate "Rent" %}</span></div>
+    {% if month.items %}<ul class="ledger__rows" role="list">
+      {% for one in month.items %}{% url "stock:item" one.item.pk as address %}
+        <li><a class="ledger__row" href="{{ address }}" hx-get="{{ address }}" hx-target="#box">{% include "components/tile.html" with item=one.item only %}<span class="ledger__main"><span class="ledger__name">{{ one.item.name }}</span></span><span class="ledger__fact">{{ one.events|floatformat:"0g" }} <span class="ledger__word">{% blocktranslate count n=one.events %}event{% plural %}events{% endblocktranslate %}</span></span><span class="ledger__money">&#8377;{{ one.rent|floatformat:"-2g" }}</span></a></li>
+      {% endfor %}
+    </ul>{% else %}<p class="ledger__none">{% blocktranslate with month=month.first|date:"YEAR_MONTH_FORMAT" %}No item is booked for {{ month }}.{% endblocktranslate %}</p>{% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="months-title">
+    <div class="card__head"><h2 class="card__title" id="months-title">{% translate "Rent, month by month" %}</h2></div>
+    <ul class="months" role="list">{% for one in shown.months %}<li class="months__one"><span>{{ one.first|date:"M Y" }}</span><svg class="months__bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ one.width }}" height="1"></rect></svg><b class="num">&#8377;{{ one.rent|floatformat:"0g" }}</b></li>{% endfor %}</ul>
+  </section>
+{% endwith %}{% endpartialdef %}</div>
+{% endblock %}

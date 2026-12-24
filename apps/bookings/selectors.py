@@ -12,7 +12,7 @@ from decimal import Decimal
 from itertools import groupby
 from typing import NamedTuple
 
-from django.db.models import F, OuterRef, Q, Subquery, Sum, Value
+from django.db.models import Count, F, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -37,7 +37,8 @@ from apps.core.searches import asked_words, is_found
 from apps.core.text import named_file, one_spelling, tidy, words_of
 from apps.stock.availability import TripLook, look_at_trip
 from apps.stock.holds import Hold, holds_of
-from apps.stock.selectors import pieces_owned
+from apps.stock.models import Item
+from apps.stock.selectors import items_by_key, pieces_owned
 from apps.users.models import BusinessDetails
 from apps.users.selectors import details_of
 
@@ -716,6 +717,28 @@ def sums_of(business, branch, bookings):
             pieces[key] += count
             rent[key] += amount
     return {key: Sums(pieces[key], rent[key]) for key in keys}
+
+
+class Earned(NamedTuple):
+    """What one item earned on some bookings, and to how many of them it went."""
+
+    item: Item
+    events: int
+    rent: Decimal
+
+
+def items_that_earn(business, branch, bookings, *, most):
+    """The items with the highest rent on these bookings, the highest first, at most this many
+    (OVER-4). What was borrowed is no item of the business, so it is not among them (BORROW-2)."""
+    lines = BookingLine.objects.for_business(business).for_branch(branch)
+    earned = list(
+        lines.filter(booking__in=[booking.pk for booking in bookings], pieces__gt=0)
+        .values_list("item")
+        .annotate(events=Count("pk"), earned=Sum(F("pieces") * F("rent")))
+        .order_by("-earned", Lower("item__name"))[:most]
+    )
+    items = items_by_key(business, [key for key, _events, _rent in earned])
+    return [Earned(items[key], events, rent) for key, events, rent in earned]
 
 
 # ---------------------------------------------------------------------------

@@ -169,6 +169,8 @@ MATRIX: dict[str, dict] = {
     "bills:cancel_final_bill": row(owner=200, accountant=200, office=403, godown=403),
     # ROLE-43
     "home:availability": row(owner=200, accountant=403, office=200, godown=200),
+    # ROLE-39
+    "home:overview": row(owner=200, accountant=403, office=403, godown=403),
     # ROLE-28
     "godown:return_check": row(owner=200, accountant=403, office=403, godown=200),
     "godown:save_count": row(owner=200, accountant=403, office=403, godown=200),
