@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import expect
 
+from apps.bookings.tests.factories import VenueFactory
 from apps.customers.tests.factories import CustomerFactory
 from apps.godown.tests.conftest import Yard
 from apps.users.models import Role
@@ -201,3 +202,29 @@ def test_home_works_with_no_script(plain_page, event_in):
     expect(page.get_by_text("Nothing on this day.")).to_be_visible()
     page.get_by_role("link", name="Close").click()
     expect(page.locator(".event")).to_have_count(1)
+
+
+def test_the_box_of_a_day_breaks_the_longest_names(owners_page, office):
+    """A name or a place can be one word with no space, as long as its box takes."""
+    page = owners_page
+    page.set_viewport_size({"width": 320, "height": 700})
+    day = timezone.localdate() + timedelta(days=5)
+    office.booked(
+        {office.item(5): 1},
+        first_day=day,
+        now=timezone.now(),
+        event="E" * 100,
+        venue=VenueFactory(business=office.business, name="V" * 100, town="T" * 100),
+        customer=CustomerFactory(business=office.business, name="C" * 100),
+    )
+    address = f"{reverse('home:day')}?day={day.isoformat()}"
+    too_wide = "one => one.scrollWidth - one.clientWidth"
+
+    page.goto(address)
+    assert page.evaluate(f"({too_wide})(document.documentElement)") <= 0
+
+    page.goto(f"{HOME}?month={day:%Y-%m}")
+    page.locator(f'a[href="{address}"]').click()
+    box = page.get_by_role("dialog")
+    expect(box.get_by_text("E" * 100)).to_be_visible()
+    assert box.evaluate(too_wide) <= 0
