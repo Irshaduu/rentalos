@@ -152,6 +152,7 @@ jobs:
       SMTP_USERNAME: ci-only
       SMTP_PASSWORD: ci-only
       DEFAULT_FROM_EMAIL: codes@rentalos.example
+      SENTRY_DSN: https://made-up@errors.invalid/1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/postgres
