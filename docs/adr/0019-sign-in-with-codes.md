@@ -158,7 +158,8 @@ checked on the client's iPhone on staging: the last point below.
   device out (measured there). Here that means a new code for everyone. So
   `docs/RUNBOOK.md` says: change the secret key only with the old one in
   `DJANGO_SECRET_KEY_FALLBACKS`, unless the old one got out; on a server move, keep the address, the key and
-  the sessions; after a restore, check who is turned off.
+  the sessions; after a restore, check who is turned off, and end the sessions when a
+  phone was lost since.
 - `SignInCode` belongs to a user, not to a business, so it joins the user
   on the list of models that do not build on `BusinessModel`
   (`tests/test_business_records.py`).

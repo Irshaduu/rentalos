@@ -1,5 +1,7 @@
 """The health check (config/health.py): hosts and uptime monitors call it."""
 
+from pathlib import Path
+
 import pytest
 from django.db import OperationalError, connection
 
@@ -25,7 +27,10 @@ def test_health_check_says_unavailable_when_the_database_does_not_answer(
 
     assert response.status_code == 503
     assert response.json() == {"status": "unavailable"}
-    assert "the database did not answer" in caplog.text
+    # On a bad day the developer looks for this line in the log.
+    (line,) = [record.message for record in caplog.records if record.name == "config.health"]
+    runbook = Path(__file__).resolve().parent.parent / "docs/RUNBOOK.md"
+    assert f"`{line}`" in runbook.read_text(encoding="utf-8")
 
 
 @pytest.mark.django_db

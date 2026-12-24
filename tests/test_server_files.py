@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from django.contrib.sessions.models import Session
 from django.test import Client
 
 from apps.users.models import Role
@@ -129,14 +130,15 @@ def test_every_step_the_runbook_links_to_is_there():
 
 
 @pytest.mark.django_db
-def test_the_lines_the_runbook_types_in_the_shell_work(capsys):
+def test_the_lines_the_runbook_types_in_the_shell_work(capsys, settings):
     """They name our own code, and on a bad day somebody pastes them as they are."""
     runbook = (ROOT / "docs/RUNBOOK.md").read_text(encoding="utf-8")
-    lines = re.findall(r'^uv run .* shell --verbosity 0 --command "(.+)"$', runbook, re.MULTILINE)
-    count, sign_out = lines
+    lines = re.findall(r'^ *uv run .* shell --verbosity 0 --command "(.+)"$', runbook, re.MULTILINE)
+    everybody_out, count, sign_out = lines
     owner = MembershipFactory(role=Role.OWNER, user__email="anjali@example.com").user
     phone = Client()
     phone.force_login(owner)
+    session = Session.objects.get()
 
     exec(count, {})  # noqa: S102
     assert capsys.readouterr().out == "0 0\n"
@@ -144,4 +146,14 @@ def test_the_lines_the_runbook_types_in_the_shell_work(capsys):
 
     exec(sign_out, {})  # noqa: S102
     assert capsys.readouterr().out == "Signed out everywhere\n"
+    assert phone.get("/").status_code == 302
+
+    # A restore brings back the database from before that, and with it the lost phone.
+    owner.save(update_fields=["password"])
+    session.save()
+    phone.cookies[settings.SESSION_COOKIE_NAME] = session.pk
+    assert phone.get("/").status_code == 200
+
+    exec(everybody_out, {})  # noqa: S102
+    assert capsys.readouterr().out == "Everybody is signed out\n"
     assert phone.get("/").status_code == 302
