@@ -2,8 +2,8 @@
 file, the business at the top, pages that break well, and nothing read from outside.
 
 The papers come from their own apps, so a small one stands in for them here (sample_paper.py). What
-each paper says, and who may open it, is tested in its app. Each PDF takes about half a second, so
-only what needs one makes one.
+each paper says, and who may open it, is tested in its app. Making a PDF is slow, so only what
+needs one makes one.
 """
 
 import gc
