@@ -51,8 +51,14 @@ def render_pdf(paper, context, files=None):
     site that the paper names, with the bytes and their kind. The page gives them, from the
     database. Nothing is read because an address says so (PAPER-9).
     """
-    with ONE_AT_A_TIME:
-        return lay_out(paper, context, files).write_pdf()
+    from weasyprint.urls import FatalURLFetchingError
+
+    try:
+        with ONE_AT_A_TIME:
+            return lay_out(paper, context, files).write_pdf()
+    except FatalURLFetchingError as error:
+        # No ordinary exception, so it would go past Django: no error page, and nothing in the log.
+        raise RuntimeError(f"The paper {paper} was not made. {error}") from error
 
 
 def lay_out(paper, context, files=None):

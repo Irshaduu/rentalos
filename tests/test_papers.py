@@ -18,7 +18,6 @@ from django.template.loader import render_to_string
 from django.test import RequestFactory
 from django.urls import reverse
 from sample_paper import SAMPLE, sample_context
-from weasyprint.urls import FatalURLFetchingError
 
 from apps.core import pdf
 from apps.core.pdf import ORIGIN, lay_out, pdf_answer, render_pdf
@@ -323,7 +322,7 @@ def test_paper_9_a_paper_that_names_another_address_is_not_made(tmp_path, asked,
     settings.TEMPLATES[0]["DIRS"].append(tmp_path)
     Path(tmp_path, "wrong.html").write_text(f'<img src="{address}">', encoding="utf-8")
 
-    with pytest.raises(FatalURLFetchingError):
+    with pytest.raises(RuntimeError, match="wrong.html was not made"):
         render_pdf("wrong.html", {"file_name": "Wrong"})
 
 
@@ -332,12 +331,28 @@ def test_paper_9_the_logo_comes_from_the_database_and_not_from_its_address(detai
     page: with nothing given, it is not made."""
     context = sample_context(details)
 
-    with pytest.raises(FatalURLFetchingError, match="logo"):
+    with pytest.raises(RuntimeError, match="logo"):
         render_pdf(SAMPLE, context)
 
     ((address, (body, kind)),) = letterhead_files(details).items()
     assert address == reverse("users:logo", args=[details.pk])
     assert (body, kind) == (bytes(details.logo), "image/png")
+
+
+@pytest.mark.django_db
+def test_a_paper_that_is_not_made_gives_the_error_page_and_is_reported(client, monkeypatch):
+    member = MembershipFactory(owner=True)
+    BusinessDetailsFactory(business=member.business)
+    client.force_login(member.user)
+    client.raise_request_exception = False
+    monkeypatch.setattr("sample_paper.letterhead_files", lambda details: {})
+
+    answer = client.get(reverse("sample_pdf"))
+
+    assert answer.status_code == 500
+    assert "500.html" in [template.name for template in answer.templates]
+    # What Django told whoever listens for errors.
+    assert answer.exc_info[0] is RuntimeError
 
 
 @pytest.mark.django_db
