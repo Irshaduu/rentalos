@@ -92,9 +92,10 @@ def test_avail_9_a_row_says_where_the_pieces_are_on_the_day(client, office, dish
 
 
 def test_avail_8_a_day_shows_its_busiest_moment(client, office, dish):
-    # One is back at 11:00, and the other leaves at 11:00: they share the pieces.
-    office.trip({dish: 100}, at(18, 9), at(20, 11))
-    office.trip({dish: 90}, at(20, 11), at(21, 11))
+    # One is back at 11:00, and the other leaves at 11:00: they share the pieces. The
+    # one that leaves takes more, so the day does not begin with its busiest moment.
+    office.trip({dish: 90}, at(18, 9), at(20, 11))
+    office.trip({dish: 100}, at(20, 11), at(21, 11))
 
     html = client.get(PAGE, {"day": "2026-12-20"}).text
 
