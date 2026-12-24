@@ -196,11 +196,13 @@ What a booking may take from the stock:
   every event that is Booked or Out and whose last day is today or later, by
   its first day. One that has already begun stands under today. No money.
 - **HOME-2** The events come in parts of 2 weeks. A button says how many
-  more there are, and loads the next part.
+  more there are, and loads the next part. A part with no event in it is passed
+  over.
 - **HOME-3** On the calendar a day counts each event that is on that day, so
   an event over several days counts on each of them. Estimates and cancelled
   ones never count. For the Godown Manager a day on Home counts the loads that
-  go out or come back.
+  go out or come back. A load that has left stands on the day it left, and one
+  that is counted on the day it came back; the others on the day they are due.
 - **HOME-4** A past day is plain, unless something is still open for this
   role: a load not back yet, on the day it was due (the Owner and the Godown
   Manager), or a bill to make or a balance, on the event's day (the roles that

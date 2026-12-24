@@ -9,7 +9,7 @@ and payments.
 > Tools, code checks, CI, the safe Django base, the business base, the page
 > base (the design system, its lab and the state pages), signing in, the four
 > roles, the Users screen, the business details for the papers,
-> [Stock](docs/design/stock.md), [Availability](docs/design/availability.md), the
+> [Home](docs/design/home.md), [Stock](docs/design/stock.md), [Availability](docs/design/availability.md), the
 > [bookings](docs/design/bookings.md) with their
 > [payments](docs/design/payments.md) and the
 > [estimate as a paper](docs/design/estimate-paper.md), the

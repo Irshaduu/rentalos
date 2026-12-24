@@ -137,5 +137,5 @@ the code (models, functions, files, addresses) and in the docs.
 | Sign-in code | `SignInCode` | password, PIN | A code that lets one device in, once: sent to an Owner's email, made by an Owner for one person on the Users screen, or made by the developer for an Owner whom no email reaches, a code by phone (`docs/rules/sign-in.md`) |
 | Sign out | | log out | End the session on this device |
 | Turn off | | delete, block | Stop a person's use of the system: every device of theirs is signed out, and no code works for them. Their past work stays. Turn on lets them use it again, with a new code |
-| Start page | | home page | Where a person lands after signing in, and where a state page's button leads: Home, once it is built; until then, the first part that is live (`docs/SCREENS.md`) |
+| Start page | | home page | Where a person lands after signing in, and where a state page's button leads: Home, for every role (`docs/SCREENS.md`) |
 | More | `more` | menu, hamburger | The fifth tab on a phone, for a role with more than five sections: a short list of the rest (`docs/SCREENS.md`) |

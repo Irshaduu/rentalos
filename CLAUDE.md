@@ -10,8 +10,8 @@ return, final bills and payments.
 3 have begun** (`docs/PLAN.md`, The four stages). The setup, the business base, the page
 base, users and roles, Stock, the pages of Bookings and the Godown's timetable, Mark
 Out, the Loading Sheet, the delivery list and the return check are built: each role signs
-in with a code, the Owner has the Users screen and Business details, and the menu
-has Availability, Bookings, Godown and Stock. The office makes, copies and changes an estimate or a booking in one form,
+in with a code and lands on Home, the Owner has the Users screen and Business details, and the menu
+has Home, Availability, Bookings, Godown and Stock. The office makes, copies and changes an estimate or a booking in one form,
 and sends an estimate as a paper, and a booking's payments are taken on its page.
 Every part's rules, every screen's design and every open decision are written. The Django project exists (`manage.py`, `config/`) with
 code checks, tests and CI. The apps so far: `core` (the base model, the icon
@@ -28,7 +28,7 @@ the estimate's paper, the customers' pages, and the command `demo`, which fills 
 `godown` (the timetable, the Loading Sheet and the delivery list, a load that goes Out, the return check, and
 what is missing, broken or borrowed), `bills` (the payments, their
 corrections, and the Money card of a booking's page) and `home` (the pages that
-look across every part: Availability, with the month calendar).
+look across every part: Home with the month calendar, the box of an event and of a day, and Availability).
 The design system is in `static/`, with its lab in `design/lab/system/`; the
 base page, the app's frame, its shared components and the state pages are in
 `templates/`. What a server needs is in the repo too, tried in CI, and no server runs yet:

@@ -43,8 +43,7 @@ role's menu comes from this list. Who may do what on a screen:
   menu. Their pages light the row of Bookings.
 - The Godown Manager comes to a booking from an item, from Home and from the
   Godown, and has no list of them. So a booking lights their row of Godown.
-- Until Home is built (step 4), signing in opens the first part that is
-  live.
+- Signing in opens Home, the start page of every role.
 
 ## Every screen
 
@@ -71,7 +70,7 @@ role's menu comes from this list. Who may do what on a screen:
 | Customer | Owner, Office Staff, Accountant | One customer's details, bookings and what they owe, and the way to put them together with another (CUST-8) | 4 |
 | Customer box | Owner, Office Staff | Add or change a customer | 4 |
 | Put together box | Owner, Office Staff | A customer typed twice: pick the right one, from those with nearly the same name or by typing (CUST-8) | 4 |
-| Map link box | Owner, Office Staff, Godown Manager | The Google Maps link of a venue, once, and a new one when it was wrong | 4 |
+| Map link box | Owner, Office Staff, Godown Manager | The Google Maps link of a venue, once, and a new one when it was wrong. Opened from a booking, or from the event details box, which comes back after it | 4 |
 | Follow-up box | Owner, Office Staff | What the customer said, and when to call again | 4 |
 | Cancel box | Owner, Office Staff | Cancel an estimate or a booking, with why | 4 |
 | Godown | Owner, Godown Manager | The timetable: what is late, then each day's loads by the clock, the missing and broken pieces, and the borrowed items to give back | 5 |
@@ -131,6 +130,8 @@ flowchart LR
     daybox --> booking
     home --> evbox("Event details box")
     evbox --> booking
+    evbox --> maplink
+    daybox --> avail
     evbox --> sheet
     evbox --> markout
     evbox --> returncheck

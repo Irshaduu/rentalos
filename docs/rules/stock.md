@@ -56,7 +56,8 @@ box. What is free on a day:
   pieces owned, less those out at events and those missing or broken.
 - **STOCK-10** Taking out pieces that leave a booking short is allowed,
   because the pieces are really gone. Before the save, a red warning names
-  the first day that is short, and by how many. A save sent before the warning
+  the first day that is short, and by how many. It says that Home shows it in
+  red only when an event there will be red (AVAIL-17). A save sent before the warning
   could show, like a quick tap on a weak signal, or because another person
   changed the count meanwhile, comes back with it and saves nothing; the next
   tap saves.
