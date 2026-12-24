@@ -1,0 +1,652 @@
+"""Accounts, all payments and the file of a month (docs/rules/bills.md, BILL-24 and BILL-25), and
+the pages of money to give back (BILL-21 to BILL-23, BILL-26).
+
+The rules of that money are tested at its services (test_money_to_give_back.py). It is Saturday
+12 December 2026, 10 in the morning.
+"""
+
+import csv
+import re
+import uuid
+from html import unescape
+from io import StringIO
+
+import pytest
+from django.contrib.messages import get_messages
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.bills.accounts import accounts_page, month_as_csv, payments_of_month
+from apps.bills.models import Kind, Way
+from apps.bills.selectors import money_so_far, money_to_give_back
+from apps.bills.tests.conftest import Desk, cash, upi
+from apps.bookings.tests.conftest import NOW, at, on
+from apps.businesses.tests.factories import BranchFactory
+from apps.core.tests.page_reader import boxes_of
+from apps.customers.tests.factories import CustomerFactory
+from apps.users.models import Role
+from apps.users.tests.factories import MembershipFactory
+
+IN_A_BOX = {"HX-Request": "true"}
+ACCOUNTS = "/accounts/"
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def that_morning(monkeypatch):
+    """Every page looks at the clock at the moment of these tests."""
+    monkeypatch.setattr(timezone, "now", lambda: NOW)
+
+
+@pytest.fixture
+def signed_in(client, till):
+    """Signs this browser in as a person of this branch with this role."""
+
+    def sign_in(role=Role.ACCOUNTANT):
+        member = MembershipFactory(branch=till.branch, role=role)
+        client.force_login(member.user)
+        return member.user
+
+    return sign_in
+
+
+@pytest.fixture
+def dish(till):
+    return till.item(1000, name="Chafing dish", rent=250)
+
+
+@pytest.fixture
+def cancelled(till, dish):
+    """A cancelled booking with 5,000 on it."""
+    booking = till.booked({dish: 40})
+    till.pay(booking, cash(5000), day=5, now=at(5, 11))
+    till.cancel(booking)
+    return till.saved(booking)
+
+
+def billed(till, dish, day, *paid):
+    """A final bill of 1,000 for an event on this day, with what was paid on it."""
+    booking = till.back({dish: 4}, day=day)
+    till.bill(booking)
+    for amount in paid:
+        till.pay(booking, upi(amount))
+    return till.saved(booking)
+
+
+def words(html):
+    return unescape(" ".join(re.sub(r"<[^>]+>", " ", html).split()))
+
+
+def card(html, title):
+    """The words of the card with this title."""
+    start = html.index(f'aria-labelledby="{title}"')
+    return words(html[html.rindex("<section", 0, start) : html.index("</section>", start)])
+
+
+def notices(response):
+    return [str(message) for message in get_messages(response.wsgi_request)]
+
+
+def page_of(booking):
+    return reverse("bookings:booking", args=[booking.pk])
+
+
+# ---------------------------------------------------------------------------
+# Accounts
+
+
+def test_bill_24_accounts_lists_the_work_that_waits_the_oldest_event_first(till, dish, cancelled):
+    newer, older = billed(till, dish, 18, 300), billed(till, dish, 15)
+    billed(till, dish, 14, 1000)
+    counted_later, counted = till.back({dish: 2}, day=17), till.back({dish: 1}, day=13)
+
+    shown = accounts_page(*till.place, now=NOW)
+
+    assert [(one.booking, one.amount) for one in shown.to_give_back] == [(cancelled, 5000)]
+    assert [(one.booking, one.rent) for one in shown.to_make] == [
+        (counted, 250),
+        (counted_later, 500),
+    ]
+    assert all(one.back_on for one in shown.to_make)
+    assert [(one.booking, one.billed, one.paid, one.balance) for one in shown.due] == [
+        (older, 1000, 0, 1000),
+        (newer, 1000, 300, 700),
+    ]
+    assert shown.to_collect == 1700
+
+
+def test_bill_24_a_balance_is_the_one_of_the_booking_itself(till, dish):
+    """Accounts adds up in the database, and a booking's page row by row."""
+    paid = {13: [1], 14: [], 15: [999]}
+    bookings = [billed(till, dish, day, *amounts) for day, amounts in paid.items()]
+
+    shown = accounts_page(*till.place, now=NOW)
+
+    assert [(one.billed, one.paid) for one in shown.due] == [
+        (so_far.sums.total, so_far.paid)
+        for so_far in (money_so_far(*till.place, one) for one in bookings)
+    ]
+
+
+def test_bill_13_and_24_a_booking_whose_bill_was_cancelled_is_to_make_again(till, dish):
+    booking = billed(till, dish, 15)
+    till.cancel_bill(till.the_bill(booking))
+
+    shown = accounts_page(*till.place, now=NOW)
+
+    assert [one.booking for one in shown.to_make] == [booking]
+    assert shown.due == []
+
+
+def listed(payments):
+    return [(day.date, [one.amount for one in day.rows]) for day in payments.days]
+
+
+def sums(way_sums):
+    return [(one.way, one.amount) for one in way_sums]
+
+
+def test_bill_24_the_last_7_days_go_by_the_day_typed_so_a_late_one_is_not_missed(till, dish):
+    booking = till.booked({dish: 40}, now=at(1, 9))
+    till.pay(booking, cash(1), day=5, now=at(5, 23, 59))
+    till.pay(booking, cash(2), day=6, now=at(6, 0))
+    # Paid long ago, and typed only today.
+    till.pay(booking, upi(3), day=-20, now=at(12, 9))
+    till.pay(booking, cash(4), day=12, now=at(12, 8))
+
+    shown = accounts_page(*till.place, now=NOW).payments
+
+    assert listed(shown) == [(on(12), [3, 4]), (on(6), [2])]
+    assert sums(shown.received) == [("Cash", 6), ("UPI", 3)]
+
+
+def test_bill_23_and_25_only_money_that_changed_hands_is_on_the_lists(till, dish, cancelled):
+    """Kept and moved money stands on its bookings, and is in no sum of money received."""
+    other = till.booked({dish: 1})
+    till.give_back(cancelled, upi(700))
+    till.keep(cancelled, 800)
+    till.move(cancelled, other, 900)
+    (wrong,), _now = till.pay(other, cash(60))
+    till.correct(wrong, cash(50))
+
+    for shown in (
+        accounts_page(*till.place, now=NOW).payments,
+        payments_of_month(*till.place, on(1)),
+    ):
+        assert sums(shown.given_back) == [("UPI", 700)]
+        assert ("Cash", 50 if shown.total_received == 50 else 5050) in sums(shown.received)
+        assert {one.kind for day in shown.days for one in day.rows} <= {
+            Kind.RECEIVED,
+            Kind.GIVEN_BACK,
+        }
+
+
+def test_role_49_and_bill_24_the_page_says_it_in_words(client, signed_in, till, dish, cancelled):
+    signed_in()
+    billed(till, dish, 15, "200.50")
+    till.back({dish: 1}, day=13)
+    too_much = till.back({dish: 4}, day=14)
+    till.pay(too_much, cash(1100))
+    till.bill(too_much)
+
+    html = client.get(ACCOUNTS).text
+
+    who = till.customer.name
+    assert "₹799.50 to collect, from 1 booking." in words(html)
+    assert (
+        f"14 Dec {who} Wedding . Paid too much Paid too much ₹100 "
+        f"20 Dec {who} Wedding . Cancelled Cancelled ₹5,000"
+    ) in card(html, "give-back-title")
+    assert f"13 Dec {who} Wedding . Back" in card(html, "make-title")
+    assert f"15 Dec {who} Wedding Bill ₹1,000 Paid ₹200.50 Balance ₹799.50" in card(
+        html, "due-title"
+    )
+    paid = card(html, "paid-title")
+    assert paid.startswith("Payments, last 7 days Cash ₹1,100, UPI ₹200.50")
+    # In the order to do it.
+    titles = re.findall(r'<h2 class="ledger__title" id="([\w-]+)"', html)
+    assert titles == ["give-back-title", "make-title", "due-title", "paid-title"]
+
+
+def test_bill_24_with_no_work_the_page_says_so(client, signed_in):
+    signed_in()
+
+    html = client.get(ACCOUNTS).text
+
+    said = words(html)
+    for one in (
+        "Nothing to collect.",
+        "No bills to make.",
+        "Nothing is due.",
+        "No payment in the last 7 days.",
+    ):
+        assert one in said
+    assert "give-back-title" not in html
+
+
+def test_accounts_of_another_branch_are_its_own(till, dish, cancelled):
+    elsewhere = Desk(branch=BranchFactory(business=till.business))
+
+    shown = accounts_page(*elsewhere.place, now=NOW)
+
+    assert (shown.to_give_back, shown.to_make, shown.due, shown.payments.days) == ([], [], [], [])
+
+
+# ---------------------------------------------------------------------------
+# All payments, and the file
+
+
+def test_bill_25_a_month_shows_each_day_once_by_the_day_it_was_paid(till, dish):
+    booking = till.booked({dish: 400}, now=at(-20, 9))
+    # The first and the last day of the month, and the days beside them.
+    for day, amount in ((0, 1), (1, 2), (3, 4), (12, 8)):
+        till.pay(booking, cash(amount), day=day)
+    till.pay(booking, upi(16), day=3)
+
+    december, november = (payments_of_month(*till.place, on(day)) for day in (1, -29))
+
+    assert listed(december) == [(on(12), [8]), (on(3), [16, 4]), (on(1), [2])]
+    assert sums(december.received) == [("Cash", 14), ("UPI", 16)]
+    assert december.total_received == 30
+    assert listed(november) == [(on(0), [1])]
+
+
+def test_bill_25_the_page_goes_from_the_first_payment_to_this_month(client, signed_in, till, dish):
+    signed_in()
+    till.pay(till.booked({dish: 40}, now=at(-60, 9)), cash(70), day=-40, now=at(-39, 9))
+
+    now = client.get("/accounts/payments/").text
+    first = client.get("/accounts/payments/?month=2026-10").text
+
+    assert "₹0 received in December 2026." in words(now)
+    assert 'href="/accounts/payments/?month=2026-11"' in now
+    # There is no later month, and nothing to save.
+    assert "payments/file/" not in now
+    assert "₹70 received in October 2026." in words(first)
+    assert 'href="/accounts/payments/file/?month=2026-10&amp;download"' in first
+    # A month that has no page shows the nearest one.
+    for asked, month in (("2020-01", "October"), ("2030-01", "December"), ("what", "December")):
+        assert f"received in {month} 2026." in words(
+            client.get(f"/accounts/payments/?month={asked}").text
+        )
+
+
+def cells(written):
+    return list(csv.reader(StringIO(written.decode("utf-8-sig"))))
+
+
+def test_bill_25_the_file_has_the_month_with_what_came_and_what_went_back(
+    client, signed_in, till, dish
+):
+    signed_in()
+    malayalam = CustomerFactory(business=till.business, name="ഓണം ഇവന്റ്സ്")
+    booking = till.booked({dish: 40}, customer=malayalam)
+    till.pay(booking, cash("1250.50", "Slip, 4"), upi(3000), day=11)
+    till.cancel(booking)
+    till.give_back(booking, upi(200), day=12)
+    till.keep(booking, 100)
+
+    response = client.get("/accounts/payments/file/?month=2026-12&download")
+
+    assert response["Content-Type"] == "text/csv; charset=utf-8"
+    assert response["Content-Disposition"] == 'attachment; filename="Payments 2026-12.csv"'
+    # Excel reads it as UTF-8 only with this mark.
+    assert response.content.startswith(b"\xef\xbb\xbf")
+    same = [str(booking.number), "ഓണം ഇവന്റ്സ്", "Wedding"]
+    assert cells(response.content) == [
+        ["Date", "Booking", "Customer", "Event", "How", "Reference", "Received", "Given back"],
+        ["2026-12-11", *same, "Cash", "Slip, 4", "1250.50", ""],
+        ["2026-12-11", *same, "UPI", "", "3000.00", ""],
+        ["2026-12-12", *same, "UPI", "", "", "200.00"],
+    ]
+
+
+@pytest.mark.parametrize("sign", ["=", "+", "-", "@", " =", "＝", "＋"])
+def test_bill_25_no_cell_of_the_file_starts_a_formula(till, dish, sign):
+    name = f'{sign}HYPERLINK("http://example.com";"Pearl")'
+    who = CustomerFactory(business=till.business, name=name)
+    booking = till.booked({dish: 40}, customer=who, event=f"{sign}1+1")
+    till.pay(booking, cash(5, f"{sign}2"))
+
+    written = month_as_csv(*till.place, on(1))
+
+    _head, row = cells(written)
+    assert [row[2], row[3], row[5]] == [f"'{name}", f"'{sign.strip()}1+1", f"'{sign.strip()}2"]
+    # Every cell stands in quotes, so a ";" inside a name never begins another one.
+    assert all(
+        re.fullmatch(r'("([^"]|"")*",){7}"([^"]|"")*"', line)
+        for line in written.decode("utf-8-sig").splitlines()
+    )
+
+
+# ---------------------------------------------------------------------------
+# The box for money that waits
+
+
+def box_address(booking, key=None, way_back=""):
+    address = reverse("bills:money_to_give_back", args=[booking.pk, key or uuid.uuid7()])
+    return f"{address}{way_back}"
+
+
+#: What the box sends when nothing in it was touched yet.
+OPENED = {
+    "opened_on": "2026-12-12",
+    "amount": "5000",
+    "way": "upi",
+    "reference": "",
+    "paid_on": "2026-12-12",
+    "to": "",
+}
+
+
+def test_the_box_opens_with_all_that_waits_and_no_choice_made_for_anybody(
+    client, signed_in, till, cancelled
+):
+    signed_in()
+
+    html = client.get(box_address(cancelled), headers=IN_A_BOX).text
+
+    boxes = boxes_of(html, "waiting-money")
+    boxes.pop("csrfmiddlewaretoken")
+    boxes.setdefault("to", "")
+    assert boxes == OPENED
+    said = words(html)
+    assert "Left on a cancelled booking ₹5,000" in said
+    assert "Give it back Keep it Move it" in said
+    assert "This customer has no other booking that takes money." in said
+
+
+def test_bill_21_money_above_a_bill_can_not_be_kept_on_the_page(client, signed_in, till, dish):
+    signed_in()
+    booking = till.back({dish: 4})
+    till.pay(booking, cash(1500))
+    till.bill(booking)
+
+    html = client.get(box_address(booking), headers=IN_A_BOX).text
+    refused = client.post(box_address(booking), OPENED | {"amount": "500", "choice": "keep"})
+
+    assert "Paid above the final bill ₹500" in words(html)
+    assert "Keep it" not in words(html)
+    assert refused.status_code == 422
+    assert "Pick what happens to it." in words(refused.text)
+    assert till.waits(booking) == 500
+
+
+@pytest.mark.parametrize(
+    ("typed", "said", "row"),
+    [
+        (
+            {"choice": "give_back", "amount": "2000", "way": "cash", "reference": "A1"},
+            "₹2,000 is given back, Cash. ₹3,000 still waits.",
+            (Kind.GIVEN_BACK, Way.CASH, 2000, "A1"),
+        ),
+        (
+            # What the other choices ask for is hidden, so nothing in it counts.
+            {"choice": "keep", "way": "gold", "paid_on": "", "reference": "x" * 200},
+            "₹5,000 is kept, as a cancellation charge.",
+            (Kind.KEPT, "", 5000, ""),
+        ),
+    ],
+)
+def test_bill_22_and_23_the_page_saves_what_was_picked(
+    client, signed_in, till, cancelled, typed, said, row
+):
+    person = signed_in()
+
+    response = client.post(box_address(cancelled), OPENED | typed)
+
+    assert response.url == page_of(cancelled)
+    assert notices(response) == [said]
+    saved = till.payments(cancelled)[-1]
+    assert (saved.kind, saved.way, saved.amount, saved.reference) == row
+    assert saved.made_by == person
+
+
+def test_bill_23_the_page_moves_it_to_a_booking_that_was_picked(
+    client, signed_in, till, dish, cancelled
+):
+    signed_in()
+    due, booked = billed(till, dish, 14, 400), till.booked({dish: 1}, day=25)
+
+    html = client.get(box_address(cancelled), headers=IN_A_BOX).text
+    address = box_address(cancelled)
+    typed = OPENED | {"choice": "move", "to": str(due.pk), "amount": "600"}
+    response = client.post(address, typed)
+
+    assert (
+        f"{due.number}, Wedding, 14 Dec 2026, balance ₹600 {booked.number}, Wedding, 25 Dec 2026"
+    ) in words(html)
+    assert notices(response) == [f"₹600 is moved to booking {due.number}. ₹4,400 still waits."]
+    assert till.balance(due) == 0
+    # The same tap sent twice gets the same answer, though that booking takes no more by now.
+    assert notices(client.post(address, typed))[-1] == notices(response)[0]
+    assert till.waits(cancelled) == 4400
+
+
+@pytest.mark.parametrize(
+    ("typed", "problem"),
+    [
+        ({}, "Pick what happens to it."),
+        ({"choice": "keep", "amount": ""}, "Type an amount."),
+        ({"choice": "keep", "amount": "5000.01"}, "Only ₹5,000 waits, so it cannot be more."),
+        ({"choice": "give_back", "way": ""}, "Pick how it was paid."),
+        ({"choice": "give_back", "paid_on": "2026-12-13"}, "This day is still to come."),
+        ({"choice": "move"}, "Pick the booking it goes to."),
+        ({"choice": "move", "to": str(uuid.uuid7())}, "Pick the booking it goes to."),
+        ({"choice": "move", "to": "x"}, "Pick the booking it goes to."),
+    ],
+)
+def test_what_is_wrong_in_the_box_comes_back_and_nothing_is_saved(
+    client, signed_in, till, dish, cancelled, typed, problem
+):
+    signed_in()
+    till.booked({dish: 1})
+
+    response = client.post(box_address(cancelled), OPENED | typed, headers=IN_A_BOX)
+
+    assert response.status_code == 422
+    assert problem in words(response.text)
+    assert till.waits(cancelled) == 5000
+
+
+def test_bill_16_a_box_left_open_past_midnight_asks_for_the_day_again(
+    client, signed_in, till, cancelled
+):
+    signed_in()
+    yesterday = {"opened_on": "2026-12-11", "paid_on": "2026-12-11", "choice": "give_back"}
+
+    asked = client.post(box_address(cancelled), OPENED | yesterday, headers=IN_A_BOX)
+    # Money that is kept has no day to pick, so nothing is asked.
+    kept = client.post(box_address(cancelled), OPENED | yesterday | {"choice": "keep"})
+
+    assert asked.status_code == 422
+    assert "This page was opened on 11 Dec 2026. Today is 12 Dec 2026." in words(asked.text)
+    assert notices(kept) == ["₹5,000 is kept, as a cancellation charge."]
+
+
+def test_bill_20_an_old_box_brought_back_by_back_says_that_it_saved_nothing(
+    client, signed_in, till, cancelled
+):
+    signed_in()
+    address = box_address(cancelled)
+    typed = OPENED | {"choice": "give_back", "amount": "2000"}
+    client.post(address, typed)
+
+    for other in ({"amount": "700"}, {"choice": "keep"}, {"way": "cash"}, {"choice": ""}):
+        response = client.post(address, typed | other)
+        assert notices(response)[-1].startswith("Nothing new was saved")
+    till.take_back(till.payments(cancelled)[-1])
+    assert notices(client.post(address, typed))[-1].startswith("Nothing new was saved")
+    assert client.get(address).url == page_of(cancelled)
+    assert till.waits(cancelled) == 5000
+
+
+def test_the_box_leads_away_once_nothing_waits(client, signed_in, till, cancelled):
+    signed_in()
+    till.keep(cancelled, 5000)
+
+    assert client.get(box_address(cancelled)).url == page_of(cancelled)
+    refused = client.post(box_address(cancelled), OPENED | {"choice": "keep", "amount": "1"})
+    assert refused.status_code == 422
+    assert "Nothing waits on this booking any more." in words(refused.text)
+
+
+# ---------------------------------------------------------------------------
+# From Accounts and back
+
+
+def test_from_accounts_every_box_leads_back_to_accounts(client, signed_in, till, dish, cancelled):
+    signed_in()
+    due = billed(till, dish, 14)
+
+    html = client.get(ACCOUNTS).text
+    door = re.search(rf"/bookings/{cancelled.pk}/money-to-give-back/[^\"]+", html)[0]
+    bill = re.search(rf"/bookings/{due.pk}/final-bill/[^\"]+", html)[0]
+    bill_page = client.get(bill).text
+    pay = re.search(rf"/bookings/{due.pk}/add-payment/[^\"]+", bill_page)[0]
+
+    for address in (door, bill, pay):
+        assert address.endswith("?from=accounts")
+    # Close leads there too, when the box is a page of its own.
+    assert f'<a class="btn btn--icon" href="{ACCOUNTS}"' in client.get(pay).text
+    paid = OPENED | {"amount": "1000", "more_amount": ""}
+    assert client.post(pay, paid).url == ACCOUNTS
+    assert client.post(door, OPENED | {"choice": "keep"}).url == ACCOUNTS
+    assert till.balance(due) == till.waits(cancelled) == 0
+
+
+def test_the_way_back_is_one_known_word_and_never_an_address(client, signed_in, till, cancelled):
+    signed_in()
+
+    response = client.post(
+        box_address(cancelled, way_back="?from=//example.com"), OPENED | {"choice": "keep"}
+    )
+
+    assert response.url == page_of(cancelled)
+
+
+# ---------------------------------------------------------------------------
+# On the booking's page
+
+
+def money_card(client, booking):
+    html = client.get(page_of(booking)).text
+    start = html.index('aria-labelledby="money-title"')
+    return html[html.rindex("<section", 0, start) : html.index("</section>", start)]
+
+
+def test_bill_22_and_23_a_cancelled_booking_adds_up_to_nothing_once_all_is_done(
+    client, signed_in, till, dish, cancelled
+):
+    signed_in()
+    other = till.booked({dish: 1})
+    before = money_card(client, cancelled)
+    till.give_back(cancelled, cash(1000), day=11)
+    till.move(cancelled, other, 1500)
+    till.keep(cancelled, 2500)
+
+    after = money_card(client, cancelled)
+
+    assert "Paid on it ₹5,000" in words(before)
+    assert "Give back, keep or move" in words(before)
+    assert "/money-to-give-back/" in before
+    assert (
+        "Paid 5 Dec, Cash , correct it ₹5,000 Given back 11 Dec, Cash , correct it −₹1,000 "
+        f"Moved to booking {other.number} 12 Dec , correct it −₹1,500 "
+        "Cancellation charge 12 Dec , correct it −₹2,500 Left on it ₹0"
+    ) in words(after)
+    assert "/money-to-give-back/" not in after
+    assert f"Moved from booking {cancelled.number} 12 Dec , correct it −₹1,500" in words(
+        money_card(client, other)
+    )
+
+
+def test_role_40_the_office_sees_that_it_waits_and_has_no_door(client, signed_in, cancelled):
+    signed_in(Role.OFFICE_STAFF)
+
+    html = money_card(client, cancelled)
+
+    assert "It waits in Accounts for the Owner or the Accountant." in words(html)
+    assert "<a " not in html
+
+
+def test_bill_21_a_booking_that_was_paid_too_much_leads_to_its_money(client, signed_in, till, dish):
+    signed_in()
+    booking = till.back({dish: 4})
+    till.pay(booking, cash(1500))
+    till.bill(booking)
+
+    for address in (page_of(booking), reverse("bills:final_bill", args=[booking.pk])):
+        html = client.get(address).text
+        assert "/money-to-give-back/" in html
+        assert "Give back or move" in words(html)
+    html = client.get(page_of(booking)).text
+    assert f'href="{ACCOUNTS}">Accounts</a>, to give back or to move.' in html
+
+
+# ---------------------------------------------------------------------------
+# Correct it
+
+
+def correct_address(row, key=None):
+    return reverse("bills:correct_taken", args=[row.pk, key or uuid.uuid7()])
+
+
+def test_bill_26_what_was_kept_is_corrected_on_the_page(client, signed_in, till, cancelled):
+    person = signed_in()
+    (row,), _now = till.keep(cancelled, 5000)
+
+    html = client.get(correct_address(row), headers=IN_A_BOX).text
+    address = correct_address(row)
+    missing = client.post(address, {"note": ""}, headers=IN_A_BOX)
+    response = client.post(address, {"why": "decided", "note": "They asked"})
+    again = client.post(address, {"why": "decided", "note": "They asked"})
+    late = client.post(correct_address(row), {"why": "decided", "note": ""})
+
+    said = words(html)
+    assert "Saved as Cancellation charge, ₹5,000, 12 Dec 2026" in said
+    # A cheque never came back from money that was kept.
+    assert "The cheque came back" not in said
+    assert missing.status_code == 422
+    assert "Pick what was wrong." in words(missing.text)
+    for answer in (response, again):
+        assert answer.url == page_of(cancelled)
+        assert notices(answer)[-1] == "Corrected. It counts no more, and is kept with why."
+    assert notices(late)[-1].startswith("Nothing was saved. ")
+    marked = till.payments(cancelled)[-1]
+    assert (marked.corrected_by, marked.corrected_note) == (person, "They asked")
+    assert [one.amount for one in money_to_give_back(*till.place)] == [5000]
+    card_words = words(money_card(client, cancelled))
+    assert "Corrected. It was decided otherwise. They asked" in card_words
+
+
+def test_bill_26_a_move_is_corrected_from_either_booking(client, signed_in, till, dish, cancelled):
+    signed_in()
+    other = till.booked({dish: 1})
+    till.move(cancelled, other, 1500)
+    (arrived,) = till.payments(other)
+
+    html = client.get(correct_address(arrived), headers=IN_A_BOX).text
+    response = client.post(correct_address(arrived), {"why": "amount", "note": ""})
+
+    assert f"Saved as Moved from booking {cancelled.number}, ₹1,500" in words(html)
+    assert "It counts no more on either booking." in words(html)
+    assert response.url == page_of(other)
+    assert (till.waits(cancelled), till.paid(other)) == (5000, 0)
+
+
+def test_bill_27_the_page_names_what_to_correct_first(client, signed_in, till, cancelled):
+    signed_in()
+    till.give_back(cancelled, cash(2000))
+    (payment, _given) = till.payments(cancelled)
+
+    response = client.post(
+        reverse("bills:correct_payment", args=[payment.pk, uuid.uuid7()]),
+        {"why": "cheque_back"},
+        headers=IN_A_BOX,
+    )
+
+    assert response.status_code == 422
+    assert "Correct that first: Given back 12 Dec, ₹2,000." in words(response.text)
+    assert till.waits(cancelled) == 3000

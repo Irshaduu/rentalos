@@ -1,10 +1,13 @@
 """Checks what was typed about a payment, and about a final bill."""
 
+import uuid
 from datetime import date
 from decimal import Decimal
 from typing import NamedTuple
 
 from django import forms
+from django.db import models
+from django.template.defaultfilters import floatformat
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -13,13 +16,14 @@ from apps.bills.models import (
     PICK_WHY,
     PICK_WHY_CANCELLED,
     TAKEN_OFF,
+    WHY_WRONG,
     Charge,
     FinalBill,
+    Kind,
     Payment,
     RoundTo,
     Way,
     WhyBillCancelled,
-    WhyCorrected,
 )
 from apps.bills.services import Part, part_of
 from apps.core.forms import ChangeForm, text_box
@@ -45,6 +49,25 @@ def _reference_box(label):
     return forms.CharField(
         label=label,
         max_length=Payment._meta.get_field("reference").max_length,
+        required=False,
+        widget=text_box(),
+    )
+
+
+def _why_box(kind):
+    """What can have been wrong with money of this kind, to pick from."""
+    return forms.ChoiceField(
+        label=gettext_lazy("What was wrong"),
+        choices=[(why.value, why.label) for why in WHY_WRONG[kind]],
+        widget=forms.RadioSelect,
+        error_messages={"required": PICK_WHY, "invalid_choice": PICK_WHY},
+    )
+
+
+def _note_box():
+    return forms.CharField(
+        label=gettext_lazy("Note, if you want"),
+        max_length=Payment._meta.get_field("corrected_note").max_length,
         required=False,
         widget=text_box(),
     )
@@ -157,18 +180,8 @@ class CorrectForm(PaymentForm):
     #: The reasons with no right payment, for the template.
     taken_off = TAKEN_OFF
 
-    why = forms.ChoiceField(
-        label=gettext_lazy("What was wrong"),
-        choices=WhyCorrected.choices,
-        widget=forms.RadioSelect,
-        error_messages={"required": PICK_WHY, "invalid_choice": PICK_WHY},
-    )
-    note = forms.CharField(
-        label=gettext_lazy("Note, if you want"),
-        max_length=Payment._meta.get_field("corrected_note").max_length,
-        required=False,
-        widget=text_box(),
-    )
+    why = _why_box(Kind.RECEIVED)
+    note = _note_box()
 
     field_order = ["why"]
 
@@ -199,6 +212,117 @@ class CorrectForm(PaymentForm):
         if self.takes_off:
             return not payments
         return super().is_saved_as(payments)
+
+
+class Choice(models.TextChoices):
+    """What can happen to money that waits (BILL-21, BILL-22)."""
+
+    GIVE_BACK = "give_back", gettext_lazy("Give it back")
+    KEEP = "keep", gettext_lazy("Keep it")
+    MOVE = "move", gettext_lazy("Move it")
+
+
+PICK_A_CHOICE = gettext_lazy("Pick what happens to it.")
+PICK_A_BOOKING = gettext_lazy("Pick the booking it goes to.")
+
+
+#: What each choice writes.
+WRITES = {
+    Choice.GIVE_BACK: Kind.GIVEN_BACK,
+    Choice.KEEP: Kind.KEPT,
+    Choice.MOVE: Kind.MOVED_OUT,
+}
+
+
+class WaitingMoneyForm(PaymentForm):
+    """What happens to money that waits, all of it or a part. How and when are asked only of money
+    that is given back, and to which booking only of money that is moved: the page hides the other
+    boxes, so nothing in them counts."""
+
+    more_amount = more_way = more_reference = None
+    amount = MoneyFormField(label=gettext_lazy("How much of it"), required=False)
+    choice = forms.ChoiceField(
+        label=gettext_lazy("What happens to it"),
+        widget=forms.RadioSelect,
+        error_messages={"required": PICK_A_CHOICE, "invalid_choice": PICK_A_CHOICE},
+    )
+    to = forms.TypedChoiceField(
+        label=gettext_lazy("Move it to"),
+        coerce=uuid.UUID,
+        empty_value=None,
+        required=False,
+        widget=forms.Select(attrs={"class": "field__input"}),
+        error_messages={"invalid_choice": PICK_A_BOOKING},
+    )
+
+    field_order = ["amount", "choice", "to"]
+
+    #: The boxes that only one choice asks for.
+    ONLY_FOR = {
+        "way": Choice.GIVE_BACK,
+        "reference": Choice.GIVE_BACK,
+        "paid_on": Choice.GIVE_BACK,
+        "to": Choice.MOVE,
+    }
+
+    def __init__(self, *args, waits, may_keep, takes, today, **kwargs):
+        """`waits` is how much waits, and `takes` the bookings it can be moved to."""
+        super().__init__(*args, today=today, **kwargs)
+        self.initial["amount"] = waits
+        self.fields["choice"].choices = [
+            (one.value, one.label) for one in Choice if may_keep or one != Choice.KEEP
+        ]
+        self.fields["to"].choices = [("", PICK_A_BOOKING)] + [
+            (str(one.booking.pk), _in_the_list(one)) for one in takes
+        ]
+        if len(takes) == 1:
+            self.initial["to"] = str(takes[0].booking.pk)
+
+    def clean(self):
+        picked = self.cleaned_data.get("choice")
+        for box, choice in self.ONLY_FOR.items():
+            if picked != choice:
+                self.errors.pop(box, None)
+        if picked == Choice.GIVE_BACK:
+            return super().clean()
+        self._need("amount", TYPE_AN_AMOUNT)
+        if picked == Choice.MOVE:
+            self._need("to", PICK_A_BOOKING)
+        return self.cleaned_data
+
+    def is_saved_as(self, payments):
+        typed, saved = self.cleaned_data, payments[0]
+        if saved.kind != WRITES[typed["choice"]]:
+            return False
+        if saved.kind == Kind.GIVEN_BACK:
+            return super().is_saved_as(payments)
+        is_the_same_way = saved.kind == Kind.KEPT or saved.moved_with.pk == typed["to"]
+        return is_the_same_way and saved.amount == typed["amount"]
+
+
+def _in_the_list(takes):
+    """A booking to pick, with what is still to pay on its bill."""
+    said = _("%(number)s, %(event)s, %(day)s")
+    words = {
+        "number": takes.booking.number,
+        "event": takes.booking.event,
+        "day": date_format(takes.booking.first_day, "j M Y"),
+    }
+    if takes.balance is not None:
+        said = _("%(number)s, %(event)s, %(day)s, balance ₹%(balance)s")
+        words["balance"] = floatformat(takes.balance, "-2g")
+    return said % words
+
+
+class CorrectTakenForm(forms.Form):
+    """What was wrong with money that was given back, kept or moved (BILL-26)."""
+
+    why = _why_box(Kind.GIVEN_BACK)
+    note = _note_box()
+
+    def __init__(self, *args, kind, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["why"].choices = [(why.value, why.label) for why in WHY_WRONG[kind]]
 
 
 def day_opened(data):

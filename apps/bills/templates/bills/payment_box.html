@@ -9,9 +9,8 @@ refuse the new day. The server checks.
 {% block page_name %}{% translate "Add payment" %}{% endblock %}
 {% block page_js %}<script src="{% static 'js/fill.js' %}" type="module"></script>{% endblock %}
 {% block box %}{% partialdef box inline %}
-{% translate "Add payment" as title %}{% url "bookings:booking" booking.pk as back %}
+{% translate "Add payment" as title %}
 {% include "components/box_head.html" with under=booking.customer.name %}
-{% url "bills:add_payment" booking.pk new_key as address %}
 <form class="stack" id="payment" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box" novalidate>
   {% csrf_token %}
   <input type="hidden" name="opened_on" value="{{ today|date:'Y-m-d' }}">

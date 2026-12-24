@@ -10,6 +10,7 @@ whether it shows rows.
 
 import uuid
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 from django.contrib.auth.decorators import login_not_required
@@ -18,7 +19,7 @@ from django.http import HttpResponse
 from django.test.utils import CaptureQueriesContext
 from django.urls import path, reverse
 from django.utils import timezone
-from test_permissions import PAGES, bill_in, cancelled_bill_in
+from test_permissions import PAGES, bill_in, cancelled_bill_in, money_that_waits_in
 
 from apps.bills.models import WhyBillCancelled, WhyCorrected
 from apps.bills.tests.factories import FinalBillFactory, FinalBillLineFactory, PaymentFactory
@@ -56,6 +57,9 @@ from apps.users.tests.factories import MembershipFactory, UserFactory
 
 FEW, MANY = 2, 12
 
+#: A day that has not passed when these tests run.
+NEXT_YEAR = timezone.localdate() + timedelta(days=365)
+
 #: Pages that show no rows.
 NO_ROWS = {
     "users:sign_in",
@@ -92,6 +96,7 @@ NO_ROWS = {
     # One booking, and one payment of it.
     "bills:add_payment",
     "bills:correct_payment",
+    "bills:correct_taken",
     # One bill, by its number.
     "bills:cancel_final_bill",
     # Each is about one line, or one borrowed item.
@@ -337,6 +342,50 @@ def lines_in_the_file_of_a_bill(member):
 def lines_of_a_cancelled_bill(member):
     bill = cancelled_bill_in(member.business)
     return reverse("bills:cancelled_bill", args=[bill.pk]), lambda: add_to_the_bill(bill)
+
+
+def bookings_that_take_money(member):
+    """The box for money that waits: one more booking of the same customer to move it to."""
+    booking = money_that_waits_in(member.business)
+
+    def add_row():
+        add_a_billed_booking(member, customer=booking.customer)
+        BookingFactory(branch=member.branch, customer=booking.customer, first_day=NEXT_YEAR)
+
+    address = reverse("bills:money_to_give_back", args=[booking.pk, uuid.uuid7()])
+    return address, add_row
+
+
+def money_work(member):
+    """Accounts: one more row in each of its cards, each with a customer of its own."""
+
+    def add_row():
+        place = {"branch": member.branch}
+        cancelled = BookingFactory(**place, status=Status.CANCELLED)
+        PaymentFactory(**place, booking=cancelled)
+        counted = BookingFactory(**place, status=Status.BACK)
+        BookingLineFactory(**place, booking=counted)
+        add_a_billed_booking(member)
+        paid_too_much = FinalBillFactory(**place)
+        FinalBillLineFactory(**place, bill=paid_too_much)
+        PaymentFactory(**place, booking=paid_too_much.booking, amount=Decimal(3000))
+
+    return reverse("bills:accounts"), add_row
+
+
+def payments_of_this_month(member):
+    """One more payment, on a booking of its own."""
+
+    def add_row():
+        booking = BookingFactory(branch=member.branch)
+        PaymentFactory(branch=member.branch, booking=booking)
+
+    return reverse("bills:payments"), add_row
+
+
+def payments_in_the_file(member):
+    _page, add_row = payments_of_this_month(member)
+    return reverse("bills:payments_file"), add_row
 
 
 def add_a_billed_booking(member, **more):
@@ -619,6 +668,10 @@ WITH_ROWS = {
     "godown:save_count": lines_with_a_key,
     "godown:damage_bill": lines_that_are_gone,
     "godown:damage_file": that_bill_as_a_file,
+    "bills:accounts": money_work,
+    "bills:payments": payments_of_this_month,
+    "bills:payments_file": payments_in_the_file,
+    "bills:money_to_give_back": bookings_that_take_money,
     "bills:final_bill": lines_to_bill,
     "bills:make_final_bill": lines_by_the_address_that_makes_it,
     "bills:cancelled_bill": lines_of_a_cancelled_bill,

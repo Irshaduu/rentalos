@@ -22,12 +22,13 @@ it leaves; then its paper as it prints. Cancel stands last, as plain red words (
     <div class="bill-total"><h2 class="card__title" id="balance-title">{% if shown.is_due %}{% translate "Balance" %}{% elif shown.so_far.above %}{% translate "Paid, and to give back" %}{% else %}{% translate "Paid in full" %}{% endif %}</h2><b>&#8377;{% if shown.so_far.above %}{{ shown.so_far.above|floatformat:"-2g" }}{% else %}{{ shown.so_far.to_pay|floatformat:"-2g" }}{% endif %}</b></div>
     <dl class="sums">
       <div class="sums__one"><dt>{% translate "Final bill" %}</dt><dd>&#8377;{{ shown.sums.total|floatformat:"-2g" }}</dd></div>
-      {% for payment in shown.payments %}<div class="sums__one"><dt>{{ payment.get_kind_display }} {{ payment.paid_on|date:"j M" }}{% if payment.way %}, {{ payment.get_way_display }}{% endif %}</dt><dd>{% if not payment.takes %}&minus;{% endif %}&#8377;{{ payment.shown_amount }}</dd></div>{% endfor %}
+      {% for payment in shown.payments %}<div class="sums__one"><dt>{{ payment.kind_in_words }} {{ payment.paid_on|date:"j M" }}{% if payment.way %}, {{ payment.get_way_display }}{% endif %}</dt><dd>{% if not payment.takes %}&minus;{% endif %}&#8377;{{ payment.shown_amount }}</dd></div>{% endfor %}
     </dl>
     <p class="steps__label">{% blocktranslate with who=bill.made_by.shown_name when=bill.made_at %}Made by {{ who }}, {{ when }}{% endblocktranslate %}</p>
     <div class="button-row">
-      {% if shown.is_due and perms.bills.record_payment %}{% url "bills:add_payment" booking.pk payment_key as pay_address %}<a class="btn btn--primary" href="{{ pay_address }}" hx-get="{{ pay_address }}" hx-target="#box">{% icon "wallet" %}{% translate "Add payment" %}</a>{% endif %}
-      {% if perms.bills.send_final_bill %}{% include "components/paper_buttons.html" with quiet=shown.is_due %}{% endif %}
+      {% if shown.is_due and perms.bills.record_payment %}{% url "bills:add_payment" booking.pk payment_key as pay_address %}<a class="btn btn--primary" href="{{ pay_address }}{{ from_accounts }}" hx-get="{{ pay_address }}{{ from_accounts }}" hx-target="#box">{% icon "wallet" %}{% translate "Add payment" %}</a>{% endif %}
+      {% if shown.so_far.above and perms.bills.give_money_back %}{% url "bills:money_to_give_back" booking.pk payment_key as give_address %}<a class="btn btn--primary" href="{{ give_address }}{{ from_accounts }}" hx-get="{{ give_address }}{{ from_accounts }}" hx-target="#box">{% icon "undo-2" %}{% translate "Give back or move" %}</a>{% endif %}
+      {% if perms.bills.send_final_bill %}{% include "components/paper_buttons.html" with quiet=shown.is_open %}{% endif %}
     </div>
   </section>
 </div>

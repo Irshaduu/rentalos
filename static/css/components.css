@@ -985,7 +985,8 @@
 
   /* Among other facts its words stand on their line, and only the tap reaches
      further, over the empty space around it. */
-  .pairs .tap-link {
+  .pairs .tap-link,
+  .next-step p .tap-link {
     --reach: calc((var(--tap-min) - 1lh) / 2);
 
     display: inline-block;
@@ -1382,7 +1383,9 @@
     margin-block: calc(-1 * var(--space-1));
   }
 
-  .sums + .fold {
+  .sums + .fold,
+  .sums + .button-row,
+  .button-row + .fold {
     margin-top: var(--space-4);
   }
 
@@ -1408,6 +1411,13 @@
   /* When the money is not on this booking after all, there is no right payment to type */
   .correct:has(.correct__taken-off input:checked) .correct__right,
   .correct:not(:has(.correct__taken-off input:checked)) .correct__none {
+    display: none;
+  }
+
+  /* Money that waits (templates/bills/): what one choice asks for shows once it is picked */
+  .waiting:not(:has([value="give_back"]:checked)) .waiting__give,
+  .waiting:not(:has([value="keep"]:checked)) .waiting__keep,
+  .waiting:not(:has([value="move"]:checked)) .waiting__move {
     display: none;
   }
 

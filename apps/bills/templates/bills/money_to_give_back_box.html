@@ -1,0 +1,38 @@
+{% extends "box_page.html" %}
+{% load i18n icons %}
+{% comment %}
+Money that waits: paid on a cancelled booking, or above a final bill. It is given back, kept or moved to
+another booking of the same customer, all of it or a part (BILL-21, BILL-22). The rest still waits. What
+one choice alone asks for shows only once it is picked (components.css, .waiting). The form is
+`novalidate`, as in payment_box.html.
+{% endcomment %}
+{% block title %}{% translate "Money to give back" %}{% endblock %}
+{% block page_name %}{% translate "Money to give back" %}{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% translate "Money to give back" as title %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}
+{% include "components/box_head.html" %}
+<form class="stack waiting" id="waiting-money" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="opened_on" value="{{ today|date:'Y-m-d' }}">
+  {% include "components/form_problem.html" %}
+  <dl class="pairs">
+    <div><dt>{% if may_keep %}{% translate "Left on a cancelled booking" %}{% else %}{% translate "Paid above the final bill" %}{% endif %}</dt><dd>&#8377;{{ waits|floatformat:"-2g" }}</dd></div>
+  </dl>
+  {% include "components/field.html" with field=form.amount %}
+  {% include "components/choices.html" with field=form.choice short=True %}
+  <div class="stack waiting__give">
+    {% include "components/choices.html" with field=form.way %}
+    {% include "components/field.html" with field=form.reference %}
+    {% include "components/field.html" with field=form.paid_on %}
+  </div>
+  {% if may_keep %}<div class="notice waiting__keep">{% icon "info" %}<p class="notice__text">{% translate "It shows as a cancellation charge on this booking." %}</p></div>{% endif %}
+  <div class="waiting__move">
+    {% if takes %}
+      {% with field=form.to %}<div class="field"><label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}</label><span class="select">{{ field }}</span>{% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}</div>{% endwith %}
+    {% else %}
+      <div class="notice">{% icon "info" %}<p class="notice__text">{% translate "This customer has no other booking that takes money. Make it first." %}</p></div>
+    {% endif %}
+  </div>
+  <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Save" %}</button>
+</form>
+{% endpartialdef %}{% endblock %}

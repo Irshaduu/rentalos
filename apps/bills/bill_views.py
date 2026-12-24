@@ -19,6 +19,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 from apps.bills import selectors, services
 from apps.bills.forms import BillForm, CancelBillForm
 from apps.bills.models import TAKES_CHARGES
+from apps.bills.views import from_accounts
 from apps.bookings.models import Status
 from apps.bookings.selectors import find_booking
 from apps.bookings.views import to_the_booking
@@ -237,6 +238,8 @@ def _made_page(request, found, bill):
         "booking": found,
         "cancelled": selectors.cancelled_bills(*place, found),
         "payment_key": uuid.uuid7(),
+        # Opened from Accounts, its boxes lead back there.
+        "from_accounts": from_accounts(request),
         **_paper_context(shown),
     }
     return render(request, "bills/final_bill.html", context)
