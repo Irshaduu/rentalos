@@ -731,6 +731,47 @@ def test_role_40_the_office_sees_that_it_waits_and_has_no_door(client, signed_in
     assert "<a " not in html
 
 
+@pytest.fixture
+def passed(till, dish):
+    """An estimate for yesterday that nobody booked, with 1,200.50 on it."""
+    estimate = till.make({dish: 2}, day=11, now=at(9, 9))
+    till.pay(estimate, cash("1200.50"))
+    return till.saved(estimate)
+
+
+def test_bill_22_money_on_an_estimate_whose_date_has_passed_is_said_on_every_page(
+    client, signed_in, till, passed
+):
+    signed_in()
+
+    listed_there = client.get(ACCOUNTS).text
+    card_words = words(money_card(client, passed))
+    box = client.get(box_address(passed), headers=IN_A_BOX).text
+    kept = client.post(box_address(passed), OPENED | {"amount": "1200.50", "choice": "keep"})
+
+    assert f"11 Dec {till.customer.name} Wedding . Date passed Date passed ₹1,200.50" in card(
+        listed_there, "give-back-title"
+    )
+    assert "Its date has passed and nobody booked it, so ₹1,200.50 waits." in card_words
+    assert "Give back, keep or move" in card_words
+    assert "Left on an estimate whose date has passed ₹1,200.50" in words(box)
+    assert "Give it back Keep it Move it" in words(box)
+    assert notices(kept) == ["₹1,200.50 is kept, as a cancellation charge."]
+    assert "waits" not in words(money_card(client, passed))
+    assert "give-back-title" not in client.get(ACCOUNTS).text
+
+
+def test_role_40_the_office_sees_that_money_of_a_passed_estimate_waits(client, signed_in, passed):
+    signed_in(Role.OFFICE_STAFF)
+
+    html = money_card(client, passed)
+
+    assert ("so ₹1,200.50 waits. It waits in Accounts for the Owner or the Accountant.") in words(
+        html
+    )
+    assert "/money-to-give-back/" not in html
+
+
 def test_bill_21_a_booking_that_was_paid_too_much_leads_to_its_money(client, signed_in, till, dish):
     signed_in()
     booking = till.back({dish: 4})
@@ -779,7 +820,7 @@ def test_bill_26_what_was_kept_is_corrected_on_the_page(client, signed_in, till,
         assert notices(answer)[-1].startswith("Nothing was saved. ")
     marked = till.payments(cancelled)[-1]
     assert (marked.corrected_by, marked.corrected_note) == (person, "They asked")
-    assert [one.amount for one in money_to_give_back(*till.place)] == [5000]
+    assert [one.amount for one in money_to_give_back(*till.place, NOW)] == [5000]
     card_words = words(money_card(client, cancelled))
     assert "Corrected. It was decided otherwise. They asked" in card_words
 

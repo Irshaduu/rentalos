@@ -170,13 +170,14 @@ def money_to_give_back(request, key, new_key):
     before = selectors.payments_of_form(*place, found, new_key)
     if before:
         return _taken_before(request, found, before)
-    waits = selectors.waits_on(*place, found)
+    now = timezone.now()
+    waits = selectors.waits_on(*place, found, now)
     if request.method == "GET" and not waits:
         # Somebody else did it meanwhile. Accounts, where this can lead back to, would not say so.
         said = _("Nothing waits on booking %(number)s any more.") % {"number": found.number}
         messages.info(request, said)
         return _leave(request, found)
-    takes = selectors.bookings_that_take_money(*place, found, timezone.now())
+    takes = selectors.bookings_that_take_money(*place, found, now)
     form = _waiting_form(request, found, waits, takes, opened_on=day_opened(request.POST))
     if form.is_valid():
         try:
@@ -190,7 +191,7 @@ def money_to_give_back(request, key, new_key):
         "booking": found,
         "waits": waits,
         "takes": takes,
-        "may_keep": selectors.can_be_kept(found),
+        "may_keep": selectors.can_be_kept(found, now),
         "today": form.today,
     }
     return _box(request, "bills/money_to_give_back_box.html", context)
@@ -200,7 +201,7 @@ def _waiting_form(request, found, waits, takes, *, opened_on=None):
     return WaitingMoneyForm(
         request.POST if request.method == "POST" else None,
         waits=waits,
-        may_keep=selectors.can_be_kept(found),
+        may_keep=selectors.can_be_kept(found, timezone.now()),
         takes=takes,
         today=timezone.localdate(),
         opened_on=opened_on,
@@ -232,7 +233,7 @@ def _taken(request, found, saved):
     else:
         said = _("%(amount)s is given back, %(way)s.")
         said %= {"amount": amount, "way": row.get_way_display()}
-    if waits := selectors.waits_on(request.business, request.branch, found):
+    if waits := selectors.waits_on(request.business, request.branch, found, timezone.now()):
         still = _("%(amount)s still waits.") % {"amount": f"₹{floatformat(waits, '-2g')}"}
         said = f"{said} {still}"
     messages.success(request, said)
