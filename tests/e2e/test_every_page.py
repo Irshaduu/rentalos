@@ -6,6 +6,7 @@ It finds the pages by itself, from the permission matrix, with the boxes that op
 so a new page needs no new line. Chrome's engine only: sizes and contrast do not depend on it.
 """
 
+import os
 import re
 import uuid
 from datetime import timedelta
@@ -43,6 +44,10 @@ MEASURES = Path(__file__).with_name("accessibility.js")
 #: Where a page loads the measures from. The test answers it, at the site's own address, so the
 #: strict rules for scripts (CSP) let it in.
 MEASURES_ADDRESS = "/accessibility.js"
+
+#: While you build a page: with ONLY_PAGES=customer, the walk opens only the pages whose name in the
+#: matrix holds that word. CI opens them all.
+ONLY_PAGES = os.environ.get("ONLY_PAGES", "")
 
 #: The narrowest phone, a usual phone, a tablet, the first width with the sidebar, and a laptop.
 WIDTHS = (320, 375, 768, 900, 1280)
@@ -93,7 +98,7 @@ def pages_for(visitor, member):
     to measure, and Chrome puts a page of its own around it, whose styles our rules refuse (CSP)."""
     business = member.business
     for name in sorted(MATRIX):
-        if MATRIX[name][visitor] != 200 or name in PICTURES:
+        if MATRIX[name][visitor] != 200 or name in PICTURES or ONLY_PAGES not in name:
             continue
         address = address_of(name, business)
         if name in WITH_ROWS:
