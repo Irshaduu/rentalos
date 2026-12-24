@@ -21,9 +21,7 @@ from apps.home.selectors import (
     month_away,
     month_calendar,
 )
-from apps.stock.models import Why
 from apps.stock.selectors import look_at_count
-from apps.stock.services import change_count
 
 pytestmark = pytest.mark.django_db
 
@@ -55,18 +53,6 @@ def card_of(office, booking, now=NOW):
     return event_card(*office.place, office.saved(booking), now=now)
 
 
-def lose(office, item, pieces, now=NOW):
-    change_count(
-        *office.place,
-        uuid.uuid7(),
-        office.person,
-        item=item,
-        pieces=pieces,
-        why=Why.LOST,
-        warned=True,
-    )
-
-
 # ---------------------------------------------------------------------------
 # The coming events
 
@@ -77,12 +63,16 @@ def test_home_1_every_event_that_is_booked_or_out_from_today_on_by_its_first_day
     later = office.booked({tray: 1}, day=20)
     out = office.out({tray: 1}, at(11, 14), at(12, 23))
     sooner = office.booked({tray: 1}, day=14)
+    # Its load leaves before the others, and its event comes last.
+    last = office.booked({tray: 1}, day=25, loading_at=at(13, 9))
 
-    assert numbers(coming()) == {
-        on(12): [out.number],
-        on(14): [sooner.number],
-        on(20): [later.number],
-    }
+    # A list, because the order of the days counts too.
+    assert list(numbers(coming()).items()) == [
+        (on(12), [out.number]),
+        (on(14), [sooner.number]),
+        (on(20), [later.number]),
+        (on(25), [last.number]),
+    ]
 
 
 @pytest.mark.parametrize("status", [Status.ESTIMATE, Status.BACK, Status.BILLED, Status.CANCELLED])
@@ -233,7 +223,7 @@ def test_avail_17_a_count_taken_out_turns_the_card_red(office, dish):
     booking = office.booked({dish: 8})
     assert card_of(office, booking).look.short_anyway == []
 
-    lose(office, dish, 5)
+    office.lose(dish, 5)
 
     assert card_of(office, booking).look.pieces_short_anyway == 3
 
@@ -255,8 +245,23 @@ def test_avail_17_the_count_box_says_home_shows_it_in_red_when_it_does(office, d
 
     assert (look(2).short, look(2).red_on_home) == (None, False)
     assert (look(3).short.pieces, look(3).red_on_home) == (1, True)
-    lose(office, dish, 3)
+    office.lose(dish, 3)
     assert len(red_cards(office, coming)) == 1
+
+
+def test_home_1_and_not_for_an_event_that_is_over(office, dish, coming):
+    # Nobody marked it Out, its event was yesterday, and it is due back only tomorrow.
+    office.booked({dish: 8}, day=11, back_at=at(13, 11), now=at(9, 9))
+
+    look = look_at_count(*office.place, dish, pieces=5, taking=True, now=NOW)
+
+    assert (look.short.pieces, look.red_on_home) == (3, False)
+    # On its last day it is there still.
+    now = at(11, 23)
+    look = look_at_count(*office.place, dish, pieces=5, taking=True, now=now)
+    office.lose(dish, 5)
+    assert (look.red_on_home, len(red_cards(office, coming, now))) == (True, 1)
+    assert red_cards(office, coming) == []
 
 
 def test_avail_19_and_not_when_a_load_of_today_brings_the_pieces(office, dish, coming):
@@ -265,7 +270,7 @@ def test_avail_19_and_not_when_a_load_of_today_brings_the_pieces(office, dish, c
     office.trip({dish: 4}, at(12, 14), at(14, 11), now=at(10, 8))
 
     look = look_at_count(*office.place, dish, pieces=2, taking=True, now=NOW)
-    lose(office, dish, 2)
+    office.lose(dish, 2)
 
     assert (look.short.pieces, look.red_on_home) == (2, False)
     assert red_cards(office, coming) == []
@@ -423,6 +428,8 @@ def left_for(office, pieces, event_day, back_at):
 
 def test_home_6_the_owner_also_gets_a_load_that_was_due_back_then(office, tray):
     late = left_for(office, {tray: 1}, 9, at(11, 11))
+    # Due back then too, but nobody marked it Out: no load of it is anywhere.
+    never_left = office.booked({tray: 1}, day=10, back_at=at(11, 11), now=at(8, 9))
 
     assert rows(box(office, on(11))) == []
     owners = box(office, on(11), with_late_loads=True)
@@ -430,6 +437,9 @@ def test_home_6_the_owner_also_gets_a_load_that_was_due_back_then(office, tray):
     assert owners.has_late_load
     # On the day of its event it stands once, for everybody.
     assert rows(box(office, on(9), with_late_loads=True)) == [(late.number, "Not back yet")]
+    of_the_other = box(office, on(10), with_late_loads=True)
+    assert rows(of_the_other) == [(never_left.number, "Not marked Out")]
+    assert not of_the_other.has_late_load
 
 
 def test_home_6_a_load_due_back_today_is_not_late_yet(office, tray):

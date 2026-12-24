@@ -48,6 +48,7 @@ def holds_of_line(line, went_out_at, now):
             back_at=booking.back_at,
             days_late=booking.days_late(now),
             booking_is_out=booking.status == Status.OUT,
+            event_is_over=booking.last_day < timezone.localdate(now),
         )
         for kind, pieces in kinds
         if pieces

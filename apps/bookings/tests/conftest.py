@@ -18,7 +18,9 @@ from apps.bookings.tests.factories import VenueFactory, move_to
 from apps.bookings.times import usual_times
 from apps.businesses.tests.factories import GodownFactory
 from apps.customers.tests.factories import CustomerFactory
+from apps.stock.models import Why
 from apps.stock.selectors import pieces_owned
+from apps.stock.services import change_count
 from apps.stock.tests.factories import item_with
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory, UserFactory
@@ -100,6 +102,18 @@ class Office:
         """A booking that left at this moment, and is not back yet."""
         booking = self.trip(pieces, left_at, back_at, **{"now": left_at} | more)
         return move_to(booking, Status.OUT, left_at)
+
+    def lose(self, item, pieces):
+        """Takes pieces out of the stock as lost, also when that leaves a booking short."""
+        change_count(
+            *self.place,
+            uuid.uuid7(),
+            self.person,
+            item=item,
+            pieces=pieces,
+            why=Why.LOST,
+            warned=True,
+        )
 
     def book(self, booking, now=NOW):
         return make_it_a_booking(*self.place, booking.pk, self.person, now=now)

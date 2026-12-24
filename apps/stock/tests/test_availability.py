@@ -367,6 +367,8 @@ def test_avail_17_and_19_a_booking_is_red_when_it_is_short_or_waits_for_a_late_l
     # What comes back later today is a plain hand-over, and a load alone needs nothing.
     assert not is_red(waits, replace(due_today(8, at(12, 9)), booking=OURS))
     assert not is_red(late_hold(OWNED + 1, at(10, 11)))
+    # Home shows no event that is over (HOME-1).
+    assert not is_red(replace(waits, event_is_over=True), late_hold(5, at(10, 11), booking=OURS))
 
 
 def test_avail_17_a_second_trip_is_red_only_for_the_pieces_that_have_not_left():
