@@ -12,6 +12,7 @@ from django.db.models import Sum
 from django.shortcuts import get_object_or_404
 
 from apps.bills.models import TAKES, Kind, Payment
+from apps.bookings.models import Status
 from apps.bookings.selectors import sums_of
 
 
@@ -58,6 +59,8 @@ class PaymentRow:
 
     payment: Payment
     correct_key: uuid.UUID
+    #: Whether it makes the sum of the card smaller.
+    with_minus: bool
 
 
 @dataclass(frozen=True)
@@ -71,6 +74,8 @@ class MoneyOfABooking:
     every: list
     #: The key of the next payment's form.
     new_key: uuid.UUID
+    #: A cancelled booking owes nothing. Its card then adds up only what was paid (BOOK-21).
+    owes_no_rent: bool
 
     @property
     def corrected_count(self):
@@ -86,15 +91,18 @@ def money_of(business, branch, booking):
         .order_by("made_at", "pk")
     )
     counted = [payment for payment in every if payment.corrected_at is None]
+    owes_no_rent = booking.status == Status.CANCELLED and bool(counted)
     rent = sums_of(business, branch, [booking])[booking.pk].rent
     return MoneyOfABooking(
         so_far=MoneySoFar(rent, sum((payment.paid for payment in counted), Decimal(0))),
         rows=[
-            PaymentRow(payment, uuid.uuid7())
+            # From the rent, what was paid is taken off. On its own it adds up.
+            PaymentRow(payment, uuid.uuid7(), with_minus=payment.takes == owes_no_rent)
             for payment in sorted(counted, key=lambda one: one.paid_on)
         ],
         every=every,
         new_key=uuid.uuid7(),
+        owes_no_rent=owes_no_rent,
     )
 
 

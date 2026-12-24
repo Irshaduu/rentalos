@@ -148,7 +148,7 @@
     margin-top: var(--space-3);
   }
 
-  /* What was changed, one block for each save (BOOK-17) */
+  /* What was changed, one block for each save (BOOK-17), and who typed each payment */
   .fold--plain {
     border-top: 0;
   }
@@ -163,6 +163,7 @@
     padding: var(--space-3) 0;
     border-top: 1px solid var(--color-border);
     font-size: var(--text-14);
+    overflow-wrap: anywhere;
   }
 
   .save__who,
@@ -175,7 +176,6 @@
   .save__what {
     display: grid;
     gap: var(--space-2);
-    overflow-wrap: anywhere;
   }
 
   .save__what dd {

@@ -164,7 +164,7 @@ def test_bill_19_the_page_keeps_the_wrong_one_with_who_when_and_why(
     html = money_card(client, booking)
     said = words(html)
 
-    assert "Show who typed each payment, 1 corrected" in said.replace(" ,", ",")
+    assert "Show who typed them, 1 corrected" in said.replace(" ,", ",")
     assert (
         f"{who}, 12 Dec 2026, 10:00 AM Paid 10 Dec 2026, Cheque, ₹4,000, 000123 "
         f"Corrected. The cheque came back. No money in the bank {who}, 12 Dec 2026, 11:00 AM"
@@ -182,7 +182,10 @@ def test_book_21_a_cancelled_one_says_what_was_paid_and_takes_no_more(
 
     html = money_card(client, booking)
 
-    assert "Paid on it ₹4,000" in words(html)
+    # The rent is not owed, so it stands outside the sum.
+    said = words(html)
+    assert "Money Paid 12 Dec, UPI , correct it ₹4,000 Paid on it ₹4,000" in said
+    assert "Rent, before it was cancelled ₹10,000" in said
     assert "To pay" not in words(html)
     assert "/add-payment/" not in html
     # What was typed wrong can still be corrected.
