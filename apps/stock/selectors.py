@@ -22,6 +22,7 @@ from apps.stock.availability import (
     days_from,
     first_short_day,
     is_red_on_a_booking,
+    short_but_for_today,
     standing_at,
     standing_on,
 )
@@ -78,6 +79,13 @@ class DayRow:
     standing: Standing
     missing: int
     broken: int
+    #: The pieces that are short, but for those of a load due back earlier today (AVAIL-19).
+    short: int
+
+    @property
+    def due_today(self):
+        """The other short pieces: they come any moment, with a load that is not counted yet."""
+        return self.standing.short - self.short
 
 
 @dataclass(frozen=True)
@@ -131,8 +139,10 @@ class StockOnDay(FoundItems):
     """What is available of every item on one day, as one person asked for it."""
 
     day: date
-    #: The rows of every item that is short on the day, whatever was searched (AVAIL-17).
+    #: The rows of every item that is short on the day, whatever was searched (AVAIL-17), and of
+    #: every one that waits for a load due back earlier today (AVAIL-19).
     short: list
+    due_today: list
 
 
 def stock_list(business, branch, *, search="", category="", with_prices=False):
@@ -171,10 +181,12 @@ def stock_on_day(business, branch, *, now, day=None, search="", category=""):
         standing = standing_on(owned[item.pk], holds[item.pk], day, now)
         missing = _held(standing.held_by, HoldKind.MISSING)
         broken = _held(standing.held_by, HoldKind.BROKEN)
-        rows.append(DayRow(item, standing, missing, broken))
+        short = short_but_for_today(owned[item.pk], holds[item.pk], day, now)
+        rows.append(DayRow(item, standing, missing, broken, short))
     return StockOnDay(
         day=day,
-        short=[row for row in rows if row.standing.short],
+        short=[row for row in rows if row.short],
+        due_today=[row for row in rows if row.due_today],
         **_found(business, rows, search, category),
     )
 

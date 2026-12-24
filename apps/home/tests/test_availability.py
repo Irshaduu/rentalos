@@ -151,6 +151,58 @@ def test_avail_17_a_day_that_is_short_says_so_in_red_with_each_item(client, offi
     assert "Bookings hold more" not in client.get(PAGE, {"day": "2026-12-23"}).text
 
 
+@pytest.fixture
+def hand_over_day(office, categories):
+    """Of 15 plates 10 went out with one booking, due back today at 9:30, and nobody has counted
+    them yet. Another one leaves with all 15 at 2 in the afternoon, booked with every check."""
+    plate = office.item(15, name="Plate", category=categories["Serving Vessels"])
+    office.leaves(office.trip({plate: 10}, at(10, 11), at(12, 9, 30), now=at(8)), now=at(10, 11))
+    office.trip({plate: 15}, at(12, 14), at(14, 11), now=at(9))
+    return plate
+
+
+def test_avail_19_pieces_that_were_due_back_earlier_today_are_no_red_alarm(client, hand_over_day):
+    """It comes on every day with a hand-over, from the time back until the count."""
+    html = client.get(PAGE).text
+
+    assert "Bookings hold more" not in html
+    assert (
+        "Bookings wait for pieces that were due back earlier today: 10 Plate They are free for the "
+        "next booking once the godown has counted them." in words(html)
+    )
+    assert "notice--danger" not in html[html.index('id="day-short"') : html.index('id="find"')]
+    assert row_of(html, hand_over_day) == (
+        "Plate Waits for 10, due back earlier today 15 owned 15 booked 10 out 0 none left"
+    )
+    # Tomorrow they are back.
+    tomorrow = client.get(PAGE, {"day": "2026-12-13"}).text
+    assert row_of(tomorrow, hand_over_day) == "Plate 15 owned 15 booked 0 none left"
+    assert "due back earlier today" not in tomorrow
+
+
+def test_avail_17_and_19_what_is_short_beside_them_stays_red(client, office, hand_over_day):
+    office.lose(hand_over_day, 5)
+
+    html = client.get(PAGE).text
+
+    # 10 are left, and the booking needs 15: 5 are short even when all come back.
+    assert "Bookings hold more than you own on this day: 5 Plate" in words(html)
+    assert "Bookings wait for pieces that were due back earlier today: 10 Plate" in words(html)
+    assert row_of(html, hand_over_day) == (
+        "Plate Waits for 10, due back earlier today 10 owned 15 booked 10 out 0 5 short"
+    )
+
+
+def test_avail_17_a_load_that_is_late_since_yesterday_stays_red(client, office, dish):
+    office.leaves(office.trip({dish: 100}, at(9, 11), at(11, 11), now=at(8)), now=at(9, 11))
+    office.trip({dish: 160}, at(12, 14), at(14, 11), now=at(9))
+
+    html = client.get(PAGE).text
+
+    assert "Bookings hold more than you own on this day: 100 Chafing dish, steel" in words(html)
+    assert "due back earlier today" not in html
+
+
 def test_missing_and_broken_pieces_show_under_the_name(client, dish, monkeypatch):
     sources = Sources()
     sources.add(
