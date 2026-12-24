@@ -150,53 +150,8 @@ Everything a server needs is in this repo, so no setting lives only at the host
 - [release.yml](.github/workflows/release.yml): sends a release tag to production,
   once a person has set the host's address as a secret
 
-No server runs yet. When staging does, two things are proved there first:
-
-- **An error arrives, with no customer data** ([ADR-0027](docs/adr/0027-error-tracking-without-customer-data.md)):
-  put the project's address in `SENTRY_DSN`, then in the server's shell
-  `uv run python manage.py shell --command "raise ValueError('made up')"`. The
-  report at Sentry says "ValueError" and "staging", and nowhere "made up".
-- **Nobody can write their own internet address** (SIGN-21 in
-  [the rules of sign-in](docs/rules/sign-in.md)): set `CLIENT_IP_HEADER` to
-  `CF-Connecting-IP`, the header that the proxy in front of Render writes, then
-  run [try_address_limit.py](tests/image/try_address_limit.py) with the address
-  of the site, on the name that people will use. When it says Good, type
-  `ZZZZ-ZZZZ` on the sign-in page at once, from a phone on mobile data. It must say
-  that the code does not work. When it says that you have to wait, the header holds
-  one address for everybody, and one stranger could keep all of them out. Only
-  when both are right, set it at the real server too. Otherwise leave it empty
-  there: sign-in then works with its other limits.
-
-### The nightly copy
-
-The host keeps the database of the last days by itself. Each night one more copy
-goes to a bucket outside the host, in case its account is ever lost. Before the
-real server is used:
-
-1. `age-keygen -o ~/rentalos-key.txt` on your own machine
-   ([age](https://github.com/FiloSottile/age)), outside this folder. It prints the public key: that one
-   goes into `BACKUP_RECIPIENT`. The file opens every copy, and without it nobody
-   can. Keep it in two places, never at the host and never in this repo.
-2. A private bucket, at another company than the host. Lock it, so that nobody can
-   change or delete a copy for 30 days, and let it delete each one after 90. Its
-   name, its address and a token for this bucket alone go into the other
-   settings. `render.yaml` names Cloudflare R2; for another one, change
-   `RCLONE_S3_PROVIDER` there.
-3. Run the job once by hand at the host, and see the copy in the bucket.
-
-Then, and each month, bring the newest copy back on your own machine. Its date also
-says that the job still runs. Save it outside this folder too. It needs age and
-PostgreSQL's own tools. On Windows, use Git Bash, not PowerShell, and type
-`export PATH="/c/Program Files/PostgreSQL/18/bin:$PATH"` first:
-
-```
-createdb -U postgres --owner rentalos rentalos_restored
-export PGHOST=localhost PGUSER=rentalos PGPASSWORD=... PGDATABASE=rentalos_restored
-bash deploy/backup/restore.sh ~/rentalos-2027-01-15T203000Z.dump.age ~/rentalos-key.txt
-```
-
-With `DB_NAME=rentalos_restored`, the app then shows it. It is the real business:
-delete the copy and the database when you are done.
+No server runs yet. [The runbook](docs/RUNBOOK.md) has every step a person does: the first
+set-up, a release, the way back, a copy brought back, a day the system is down.
 
 ## The design system
 
@@ -215,6 +170,7 @@ frame, on one lab page. It needs no Django, only a small file server:
 - [Screens](docs/SCREENS.md): every screen, who opens it, and how they link
 - [Rules](docs/rules/): each part's rules, with IDs
 - [Architecture](docs/ARCHITECTURE.md): how the code is organised
+- [Runbook](docs/RUNBOOK.md): what the developer does on a server
 - [Design](docs/DESIGN.md): how screens look and behave
 - [Glossary](docs/GLOSSARY.md): the one name for each thing
 - [Decisions](docs/adr/README.md): why

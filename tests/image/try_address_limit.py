@@ -1,4 +1,5 @@
-"""Proves on staging that nobody can write their own internet address (SIGN-21, README.md):
+"""Proves on staging that nobody can write their own internet address (SIGN-21). When and
+why: docs/RUNBOOK.md.
 
     python tests/image/try_address_limit.py https://rentalos-staging.onrender.com
 

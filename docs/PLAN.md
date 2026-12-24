@@ -107,7 +107,7 @@ The steps below hold each stage's tasks.
 
 What stays for people after stage 4: the host's, the mail's and the backup's
 accounts, the address, the client's answers and details, and the try on the
-client's own phones and printer (`docs/RUNBOOK.md`, from stage 4).
+client's own phones and printer. Each step is in `docs/RUNBOOK.md`.
 
 ---
 
@@ -148,16 +148,11 @@ first uses it.
 
 - [ ] Releases at a quiet time agreed with the client, never during loading
       or an event
-- [ ] An incident plan: what to do when the system is down, and who to
-      tell; the client's notebook is the fallback
+- [x] An incident plan: what to do when the system is down, and who to
+      tell; the client's notebook is the fallback (`docs/RUNBOOK.md`)
 - [ ] Short training for each role, when its first part goes live
-- [ ] Monthly: a test restore, a cost check, and dependency updates. Each
-      update takes an exact version that has been out for at least a week,
-      uv, Node and the Python version in `.python-version` included, the
-      digests in the two Dockerfiles with their versions, and
-      the files kept from outside (the font, the icons, htmx). The release
-      notes of Django, PostgreSQL and psycopg are read too, because
-      `uv audit` can miss a security fix
+- [ ] Monthly: a test restore, a cost check, and dependency updates
+      (`docs/RUNBOOK.md`, Each month)
 - [ ] Client feedback becomes issues
 
 ### Step 0: Setup
@@ -236,8 +231,8 @@ tests in the same pull request.
       tag goes to production
 - [x] The nightly copy outside the host, in the repo; CI makes one and restores
       it (ADR-0026)
-- [ ] The bucket and its keys, and one restore of a real copy (`README.md`, A
-      server)
+- [ ] The bucket and its keys, and one restore of a real copy
+      (`docs/RUNBOOK.md`)
 - [x] Error tracking with no customer data in a report or a log (ADR-0027)
 - [ ] The accounts for errors and for the uptime monitor, which asks `/health/`;
       one made-up error seen from staging
@@ -245,16 +240,19 @@ tests in the same pull request.
       with the domain's SPF, DKIM and DMARC records
 - [x] Static files with hashed names, served by the app (ADR-0026). The papers
       find their stylesheets under those names too
-- [ ] Safe-migration rules written down, before the first real data
+- [x] Safe-migration rules written down, before the first real data
+      (`CONTRIBUTING.md`, Migrations)
 - [x] `manage.py check --deploy` clean in the tests, and the admin off on the
       server (ADR-0026)
 - [ ] A security review against the OWASP Top 10
 - [x] A clean-up of ended sessions, each night (ADR-0019)
 - [x] A limit on sign-in tries for each internet address, read safely behind
       the host's proxy (SIGN-21). A setting turns it on, once it is proved on
-      staging (`README.md`)
-- [ ] `RUNBOOK.md`: deploy, roll back, restore a backup, a new secret key only
-      with a fallback (ADR-0019); a rollback tried on staging
+      staging (`docs/RUNBOOK.md`)
+- [x] `docs/RUNBOOK.md`: the first set-up, deploy, roll back, restore a backup, a
+      day the system is down, a new secret key (ADR-0019)
+- [ ] Its first set-up walked on staging, with one rollback and one restore, and put
+      right where the host differs
 - [ ] The go-live position, before the client relies on availability: the
       stock owned, and every booking already promised for a future date, on a
       day when nothing is out (BOOK-23)
