@@ -59,7 +59,7 @@ def test_the_godown_marks_a_load_out_a_second_trip_and_undoes_a_wrong_tap(
     page = godown_page
     dish = yard.item(20, name="Chafing dish")
     booking = trip_of("Pearl Events", {dish: 8})
-    page.goto("/")
+    page.goto(reverse("godown:godown"))
     expect(page.get_by_role("heading", name="Godown")).to_be_visible()
 
     today = page.get_by_role("region", name="today")

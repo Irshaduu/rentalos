@@ -1,0 +1,27 @@
+{% extends "box_page.html" %}
+{% load i18n static icons %}
+{% comment %}
+One day of the calendar, `shown` (DayBox): its events, or its loads for the role that works with those
+(HOME-6). Each row opens its booking.
+{% endcomment %}
+{% block title %}{{ shown.date|date:"D j M Y" }}{% endblock %}
+{% block page_name %}{{ shown.date|date:"D j M" }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'home/home.css' %}">{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% url "home:home" as back %}{% include "components/box_head.html" with title=shown.date|date:"D j M Y" %}
+<div class="stack">
+  {% if shown.has_late_load %}<div class="notice notice--danger">{% icon "truck" %}<p class="notice__text">{% translate "Not back yet." %} {% if perms.godown.check_return %}{% translate "If it came back, count it now with the return check." %}{% else %}{% translate "The godown counts it when it comes back." %}{% endif %} {% translate "Until then its pieces stay held on every day." %}</p></div>{% endif %}
+  {% if shown.rows %}
+    <ul class="list" role="list">
+      {% for row in shown.rows %}{% with booking=row.booking %}
+        <li><a class="list__row" href="{% url 'bookings:booking' booking.pk %}">
+          <span class="date-box"><b>{{ booking.first_day|date:"j" }}</b><span>{{ booking.first_day|date:"M" }}</span></span>
+          <span class="list__main"><span class="list__title">{{ booking.customer.name }}</span><span class="list__meta"><span>{{ booking.event }}</span><span>{{ booking.venue }}</span><span>{% if row.goes_out and row.comes_back %}{% translate "Goes out and comes back" %}{% elif row.goes_out %}{% translate "Goes out" %}{% elif row.comes_back %}{% translate "Comes back" %}{% else %}{% translate "Booking" %} {{ booking.number }}{% endif %}</span></span></span>
+          <span class="list__end"><span class="badge{% if row.status.tone %} badge--{{ row.status.tone }}{% endif %}">{{ row.status.word }}</span></span>
+        </a></li>
+      {% endwith %}{% endfor %}
+    </ul>
+  {% else %}<p class="nothing">{% translate "Nothing on this day." %}</p>{% endif %}
+  {% if perms.home.see_availability and not shown.is_past %}<a class="btn" href="{% url 'home:availability' %}?day={{ shown.date|date:'Y-m-d' }}">{% icon "calendar-days" %}{% translate "See what is free on this day" %}</a>{% endif %}
+</div>
+{% endpartialdef %}{% endblock %}

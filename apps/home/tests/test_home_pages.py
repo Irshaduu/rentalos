@@ -1,0 +1,570 @@
+"""The pages of Home: the start page, the box of an event and the box of a day (docs/SCREENS.md;
+docs/rules/bookings.md, Home). What they read is tested in test_home.py. Here: the words, the doors,
+what htmx gets, and what each role gets. It is Saturday 12 December 2026, 10 in the morning."""
+
+import re
+import uuid
+from decimal import Decimal
+from html import unescape
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.bookings.models import Status
+from apps.bookings.tests.conftest import NOW, at, on
+from apps.bookings.tests.factories import VenueFactory, move_to
+from apps.customers.tests.factories import CustomerFactory
+from apps.home.permissions import PERMISSIONS
+from apps.stock.models import Category
+from apps.stock.services import make_categories
+from apps.users.models import Role
+from apps.users.tests.factories import MembershipFactory
+
+AN_ASK = {"HX-Request": "true"}
+MAP = "https://maps.app.goo.gl/sample"
+KEY = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def that_morning(monkeypatch):
+    """Every page looks at the clock at the moment of these tests."""
+    monkeypatch.setattr(timezone, "now", lambda: NOW)
+
+
+@pytest.fixture
+def signed_in(client, office):
+    def sign_in(role=Role.OFFICE_STAFF):
+        member = MembershipFactory(branch=office.branch, role=role)
+        client.force_login(member.user)
+        return member.user
+
+    return sign_in
+
+
+@pytest.fixture
+def dish(office):
+    return office.item(10, name="Dish", rent=Decimal("180.00"))
+
+
+def words(html):
+    """The page's words as a person reads them, with no tags."""
+    return " ".join(unescape(re.sub(r"<[^>]+>", " ", html)).split()).replace(" ,", ",")
+
+
+def seen(html):
+    """The same, without what only a screen reader hears."""
+    return words(re.sub(r'<span class="sr-only">[^<]*</span>', "", html))
+
+
+def main_of(html):
+    return html[html.index("<main") : html.index("</main>")]
+
+
+def card_of(html, booking):
+    """The words of one event's card."""
+    return seen(
+        re.search(rf'<article class="event" id="event-{booking.pk}">.*?</article>', html, re.S)[0]
+    )
+
+
+def event_box(client, booking, **more):
+    return client.get(reverse("home:event", args=[booking.pk]), **more)
+
+
+def day_box(client, day):
+    return client.get(reverse("home:day"), {"day": f"2026-12-{day:02}"}, headers=AN_ASK).text
+
+
+def test_home_3_and_home_6_who_works_with_the_loads_of_a_day():
+    # A role without it gets the loads.
+    assert set(Role) - PERMISSIONS["see_events_by_day"] == {Role.GODOWN_MANAGER}
+    assert PERMISSIONS["see_late_loads"] == {Role.OWNER}
+
+
+# ---------------------------------------------------------------------------
+# The start page
+
+
+def test_home_is_the_start_page_and_names_no_day_with_nothing(client, signed_in):
+    signed_in()
+
+    said = seen(main_of(client.get("/").text))
+
+    assert "December 2026" in said
+    assert said.endswith("No booked events from today on.")
+
+
+def test_a_card_says_who_where_the_trip_and_the_load(client, signed_in, office, dish):
+    signed_in()
+    office.venue.map_link = MAP
+    office.venue.save()
+    booking = office.booked({dish: 4}, day=14, site_manager="Sample Manager")
+
+    html = client.get("/").text
+
+    assert "Mon 14 Dec" in seen(html)
+    assert card_of(html, booking) == (
+        f"{office.customer.name} Wedding In 2 days {office.venue} Map "
+        "Loading Tomorrow 2:00 PM Event Mon 14 Dec Back Tue 11:00 AM "
+        "4 pieces Sample Manager, site manager"
+    )
+
+
+def test_a_card_says_the_date_of_each_stop_when_the_event_is_a_week_away(
+    client, signed_in, office, dish
+):
+    signed_in()
+    near = office.booked({dish: 1}, day=17)
+    far = office.booked({dish: 1}, day=18)
+
+    html = client.get("/").text
+
+    assert "Loading Wed 2:00 PM Event Thu 17 Dec Back Fri 11:00 AM 1 piece Not set, site" in (
+        card_of(html, near)
+    )
+    assert "Loading Thu 17 Dec 2:00 PM Event Fri 18 Dec Back Sat 19 Dec 11:00 AM" in (
+        card_of(html, far)
+    )
+
+
+def test_an_event_over_several_days_and_one_of_next_year(client, signed_in, office, dish):
+    signed_in()
+    booking = office.booked({dish: 1}, first_day=on(24), last_day=on(26))
+    office.booked({dish: 1}, day=33)
+
+    html = client.get("/", {"until": "2027-01-10"}).text
+
+    assert "Event Thu 24 Dec to Sat 26 Dec" in card_of(html, booking)
+    assert "Sat 2 Jan 2027" in seen(html)
+
+
+def test_the_marks_of_the_trip_are_said_to_a_screen_reader_too(client, signed_in, office, dish):
+    signed_in()
+    office.out({dish: 1}, at(11, 14), at(12, 23))
+
+    html = client.get("/").text
+
+    assert "Loading, done" in words(html)
+    assert "Event, now" in words(html)
+    assert 'class="trip trip--out"' in html
+
+
+def test_a_home_has_the_sign_of_a_house(client, signed_in, office, dish):
+    signed_in()
+    home = VenueFactory(business=office.business, name="Home", customer=office.customer)
+    office.booked({dish: 1}, venue=home)
+
+    place = client.get("/").text.split('class="event__place"')[1].split("</p>")[0]
+
+    assert "#house" in place
+    assert "Map" not in place
+
+
+def test_avail_18_the_lines_of_a_hand_over(client, signed_in, office, dish):
+    signed_in()
+    pearl = CustomerFactory(business=office.business, name="Pearl Events")
+    lotus = CustomerFactory(business=office.business, name="Lotus Events")
+    first = office.trip({dish: 8}, at(12, 14), at(13, 11), customer=pearl)
+    second = office.trip({dish: 6}, at(14, 9), at(15, 11), customer=lotus)
+
+    html = client.get("/").text
+
+    assert card_of(html, first).endswith("Then 4 pieces go to Lotus Events, loading Mon, 9:00 AM")
+    assert card_of(html, second).endswith(
+        "Waits for 4 pieces from Pearl Events, back Tomorrow, 11:00 AM"
+    )
+    assert "hands__one--bad" not in html
+
+
+def test_avail_19_a_load_that_was_due_this_morning_is_plain_and_said_as_due(
+    client, signed_in, office, dish
+):
+    signed_in()
+    office.out({dish: 9}, at(10, 9), at(12, 9))
+    waits = office.trip({dish: 2}, at(12, 14), at(13, 11), now=at(9, 9), booked=False)
+    move_to(waits, Status.BOOKED, NOW)
+
+    html = client.get("/").text
+
+    assert "Waits for 1 piece from" in card_of(html, waits)
+    assert "due back Today, 9:00 AM" in card_of(html, waits)
+    assert "hands__one--bad" not in html
+
+
+def test_avail_17_and_19_what_is_late_or_short_is_red_and_only_the_worst_is_said(
+    client, signed_in, office, dish
+):
+    signed_in()
+    late = office.out({dish: 8}, at(7, 9), at(9, 11))
+    waits = move_to(office.make({dish: 9}), Status.BOOKED, NOW)
+    html = client.get("/").text
+    assert card_of(html, waits).endswith(
+        f"Waits for 7 pieces from {late.customer.name} 3 days late"
+    )
+    assert html.count("hands__one--bad") == 1
+
+    tent = office.item(1, name="Tent")
+    short = move_to(office.make({tent: 3, dish: 9}, day=26), Status.BOOKED, NOW)
+
+    assert card_of(client.get("/").text, short).endswith(
+        "2 pieces short, even if everything comes back Short"
+    )
+
+
+def test_home_2_the_button_says_how_many_more_and_brings_the_next_part(
+    client, signed_in, office, dish
+):
+    signed_in()
+    for day in (20, 30, 31):
+        office.booked({dish: 1}, day=day)
+
+    html = client.get("/").text
+    assert html.count('<article class="event"') == 1
+    assert "2 more events after Sat 26 Dec" in seen(html)
+    # With no script it opens the page at the first new day.
+    assert 'href="/?until=2027-01-09#day-2026-12-30"' in html
+
+    part = client.get("/", {"until": "2027-01-09"}, headers=AN_ASK)
+    assert "<html" not in part.text
+    assert part["HX-Replace-Url"] == "/?until=2027-01-09"
+    assert part.text.count('<article class="event"') == 3
+    assert "events__later" not in part.text
+    # What the list asks with next time, and the calendar of the same day.
+    assert '<input type="hidden" name="until" value="2027-01-09">' in part.text
+    assert 'id="home-calendar" hx-swap-oob="innerMorph"' in part.text
+
+
+def test_home_7_the_calendar_moves_six_months_each_way_and_keeps_the_list(
+    client, signed_in, office, dish
+):
+    signed_in()
+    office.booked({dish: 1}, day=30)
+    office.booked({dish: 1}, day=60)
+
+    june = client.get("/", {"month": "2020-01", "until": "2027-01-23"}).text
+
+    assert "June 2026" in june
+    assert 'href="/?month=2026-07&amp;until=2027-01-23" aria-label="Next month"' in june
+    assert (
+        '<button class="btn btn--icon" type="button" aria-label="Previous month" disabled>' in june
+    )
+    assert 'class="btn calendar__today" href="/?until=2027-01-23"' in june
+    assert "June 2027" in client.get("/", {"month": "2030-01"}).text
+
+
+@pytest.mark.parametrize("asked", [{"month": "x"}, {"until": "x"}, {"until": "2026-02-31"}])
+def test_an_address_that_names_no_day_opens_home(client, signed_in, asked):
+    signed_in()
+
+    assert "December 2026" in client.get("/", asked).text
+
+
+def test_home_7_every_day_opens_its_box_and_today_has_the_ring(client, signed_in):
+    signed_in()
+
+    html = client.get("/").text
+
+    assert html.count("calendar__day--ring") == 1
+    ringed = re.search(r"<a [^>]*calendar__day--ring[^>]*>", html)[0]
+    assert 'hx-get="/events/?day=2026-12-12" hx-target="#box" aria-current="date"' in ringed
+    # A past day too.
+    assert 'hx-get="/events/?day=2026-12-01" hx-target="#box"' in html
+
+
+def test_home_3_the_words_of_a_day_for_each_role(client, signed_in, office, dish):
+    office.trip({dish: 1}, at(18, 14), at(20, 11))
+
+    def said(role, day):
+        signed_in(role)
+        html = client.get("/").text
+        return words(re.search(rf'day=2026-12-{day}".*?</a>', html, re.S)[0].split(">", 1)[1])
+
+    assert said(Role.OFFICE_STAFF, 20) == "20 Dec, 1 event 1"
+    assert said(Role.OFFICE_STAFF, 18) == "18 Dec, 0 events"
+    assert said(Role.GODOWN_MANAGER, 18) == "18 Dec, 1 load going out or coming back 1"
+    assert said(Role.GODOWN_MANAGER, 11) == "11 Dec"
+
+
+# ---------------------------------------------------------------------------
+# The box of an event
+
+
+def test_the_box_shows_the_card_opened_up(client, signed_in, office):
+    signed_in()
+    make_categories(office.business)
+    categories = {one.name: one for one in Category.objects.for_business(office.business)}
+    dish = office.item(160, name="Dish", category=categories["Serving Vessels"])
+    cloth = office.item(400, name="Cloth", category=categories["Cloths"])
+    office.venue.map_link = MAP
+    office.venue.save()
+    fountain = {"name": "Fountain", "lender": "Lotus", "pieces": 2, "rent": Decimal("2500")}
+    booking = office.booked(
+        {cloth: 40, dish: 8},
+        day=13,
+        loading_at=at(12, 14),
+        setup_at=at(12, 16),
+        site_manager="Sample Manager",
+        service_staff=6,
+        borrowed={uuid.uuid7(): fountain},
+    )
+
+    part = event_box(client, booking, headers=AN_ASK)
+    said = seen(part.text)
+
+    assert "<html" not in part.text
+    assert said == (
+        f"{office.customer.name} Wedding, Sun 13 Dec 2026 Tomorrow Booking 1001 "
+        f"Place {office.venue} Map Share "
+        "When Loading Today, Sat 12 Dec, 2:00 PM Setup at the place from 4:00 PM "
+        "Event Tomorrow, Sun 13 Dec Back, expected Mon 14 Dec, 11:00 AM "
+        "Load Pieces 48 in 2 items Borrowed items 2 Site manager Sample Manager "
+        "Service staff needed 6 Show the items Hide the items "
+        "Serving Vessels Dish 8 Cloths Cloth 40 "
+        "Borrowed items Fountain From Lotus. Not our stock, goes back to them. 2 "
+        "Open the booking"
+    )
+    assert f'href="{MAP}"' in part.text
+    assert f'href="{reverse("bookings:booking", args=[booking.pk])}"' in part.text
+
+
+def test_the_setup_says_its_day_when_the_load_leaves_on_another(client, signed_in, office, dish):
+    signed_in()
+    booking = office.booked({dish: 1}, day=14, loading_at=at(12, 20), setup_at=at(13, 8))
+
+    assert "Setup at the place tomorrow, Sun 13 Dec, 8:00 AM" in seen(
+        event_box(client, booking).text
+    )
+
+
+def test_a_day_of_another_year_has_its_year(client, signed_in, office, dish):
+    signed_in()
+    booking = office.booked({dish: 1}, first_day=on(31), last_day=on(33))
+
+    said = seen(event_box(client, booking).text)
+
+    assert "Event Thu 31 Dec to Sat 2 Jan 2027 Back, expected Sun 3 Jan 2027, 11:00 AM" in said
+
+
+def test_avail_18_the_box_names_each_other_event_with_its_items(client, signed_in, office, dish):
+    signed_in()
+    first = office.trip({dish: 8}, at(12, 14), at(13, 11))
+    second = office.trip({dish: 6}, at(13, 14), at(15, 11))
+
+    giving, taking = (event_box(client, one).text for one in (first, second))
+
+    who = office.customer.name
+    assert (
+        f"Hand-overs Then pieces go to {who} Booking 1002, loading tomorrow, Sun 13 Dec, 2:00 PM "
+        "4 Dish"
+    ) in seen(giving)
+    assert (
+        f"Hand-overs Waits for pieces from {who} Booking 1001, back tomorrow, Sun 13 Dec, 11:00 AM "
+        "4 Dish"
+    ) in seen(taking)
+    assert f'class="hand-over" href="{reverse("bookings:booking", args=[first.pk])}"' in taking
+
+
+def test_avail_19_a_problem_stands_first_in_the_box(client, signed_in, office, dish):
+    signed_in()
+    late = office.out({dish: 8}, at(7, 9), at(9, 11))
+    waits = move_to(office.make({dish: 12}), Status.BOOKED, NOW)
+
+    said = seen(event_box(client, waits, headers=AN_ASK).text)
+
+    before_the_place = said[: said.index(" Place ")]
+    assert "2 pieces short Not enough, even if everything comes back: 2 Dish" in before_the_place
+    assert (
+        f"Waits for 8 pieces, 3 days late Not back yet from {late.customer.name}, "
+        f"booking {late.number}: 8 Dish"
+    ) in before_the_place
+    # Said once: a late load is no plain hand-over.
+    assert "Hand-overs" not in said
+
+
+@pytest.mark.parametrize(
+    ("role", "said"),
+    [
+        (
+            Role.GODOWN_MANAGER,
+            "Add it once, and every booking at this place has it. Add a map link",
+        ),
+        (Role.ACCOUNTANT, "The office adds it. When"),
+    ],
+)
+def test_role_46_a_place_with_no_map_link_says_who_adds_it(
+    client, signed_in, office, dish, role, said
+):
+    signed_in(role)
+    booking = office.booked({dish: 1})
+
+    html = event_box(client, booking).text
+
+    assert f"{office.venue} No map link yet. {said}" in seen(html)
+    assert ("/map-link/" in html) == (role == Role.GODOWN_MANAGER)
+
+
+@pytest.mark.parametrize("status", [Status.ESTIMATE, Status.BACK, Status.CANCELLED])
+def test_an_event_that_is_not_coming_any_more_leads_to_its_page(client, signed_in, office, status):
+    signed_in()
+    dish = office.item()
+    booking = office.make({dish: 1})
+    if status != Status.ESTIMATE:
+        booking.status = status
+        booking.save()
+    page = reverse("bookings:booking", args=[booking.pk])
+
+    assert event_box(client, booking).url == page
+    # A box never gets that page as a part of this one.
+    assert event_box(client, booking, headers=AN_ASK)["HX-Redirect"] == page
+
+
+def test_venue_3_a_map_link_added_over_home_comes_back_to_the_box(client, signed_in, office, dish):
+    signed_in()
+    booking = office.booked({dish: 1})
+    address = reverse("home:map_link", args=[booking.pk])
+    event_address = reverse("home:event", args=[booking.pk])
+
+    form = client.get(address, headers=AN_ASK).text
+    assert f'hx-post="{address}"' in form
+    assert f'hx-get="{event_address}" hx-target="#box">Back</a>' in form
+    typed = {"map_link": "nothing", "venue": office.venue.pk}
+    assert client.post(address, typed, headers=AN_ASK).status_code == 422
+
+    saved = client.post(address, {**typed, "map_link": MAP}, headers=AN_ASK)
+
+    assert "Every booking at" in seen(saved.text)
+    assert f'href="{MAP}"' in saved.text
+    # The cards under the box get the sign too.
+    assert "events-changed" in saved["HX-Trigger"]
+    assert "events-changed from:body" in client.get("/").text
+
+
+def test_venue_3_with_no_script_the_box_is_a_page_and_comes_back_to_it(
+    client, signed_in, office, dish
+):
+    signed_in()
+    booking = office.booked({dish: 1})
+
+    saved = client.post(
+        reverse("home:map_link", args=[booking.pk]), {"map_link": MAP, "venue": office.venue.pk}
+    )
+
+    assert saved.url == reverse("home:event", args=[booking.pk])
+    office.venue.refresh_from_db()
+    assert office.venue.map_link == MAP
+
+
+# ---------------------------------------------------------------------------
+# The box of a day
+
+
+def test_home_6_each_row_opens_its_booking(client, signed_in, office, dish):
+    signed_in()
+    booking = office.booked({dish: 1})
+
+    html = day_box(client, 20)
+
+    assert seen(html) == (
+        f"Sun 20 Dec 2026 20 Dec {office.customer.name} Wedding {office.venue} Booking 1001 "
+        "Booked See what is free on this day"
+    )
+    assert f'href="{reverse("bookings:booking", args=[booking.pk])}"' in html
+    assert 'href="/availability/?day=2026-12-20"' in html
+
+
+def test_home_6_the_godown_manager_reads_what_each_load_does(client, signed_in, office, dish):
+    signed_in(Role.GODOWN_MANAGER)
+    office.trip({dish: 1}, at(20, 6), at(20, 23))
+    office.trip({dish: 1}, at(19, 6), at(20, 11))
+    office.trip({dish: 1}, at(20, 14), at(21, 11))
+
+    said = seen(day_box(client, 20))
+
+    assert re.findall(r"Goes out and comes back|Goes out|Comes back", said) == [
+        "Goes out and comes back",
+        "Comes back",
+        "Goes out",
+    ]
+
+
+def test_a_day_with_nothing_and_a_past_one(client, signed_in):
+    signed_in()
+
+    assert "Nothing on this day. See what is free on this day" in seen(day_box(client, 20))
+    past = seen(day_box(client, 3))
+    assert past.endswith("Nothing on this day.")
+
+
+def test_role_43_the_accountant_gets_no_door_to_availability(client, signed_in):
+    signed_in(Role.ACCOUNTANT)
+
+    assert "/availability/" not in day_box(client, 20)
+
+
+def test_home_6_a_late_load_says_what_to_do(client, signed_in, office, dish):
+    signed_in(Role.OWNER)
+    office.out({dish: 1}, at(8, 9), at(10, 11))
+
+    assert "Until then its pieces stay held on every day." in seen(day_box(client, 10))
+    assert "Until then" not in seen(day_box(client, 20))
+
+
+@pytest.mark.parametrize(
+    ("asked", "shown"),
+    [
+        ("", "Sat 12 Dec 2026"),
+        ("x", "Sat 12 Dec 2026"),
+        ("0001-01-01", "Mon 1 Jun 2026"),
+        ("9999-12-31", "Wed 30 Jun 2027"),
+    ],
+)
+@pytest.mark.parametrize("role", [Role.OWNER, Role.GODOWN_MANAGER])
+def test_a_day_the_calendar_does_not_reach_shows_the_nearest(client, signed_in, role, asked, shown):
+    signed_in(role)
+
+    assert shown in seen(client.get(reverse("home:day"), {"day": asked}).text)
+
+
+# ---------------------------------------------------------------------------
+# No money
+
+
+@pytest.mark.parametrize("role", Role)
+def test_home_1_no_role_finds_money_on_home_or_in_the_box_of_an_event(
+    client, signed_in, office, dish, role
+):
+    signed_in(role)
+    fountain = {
+        "name": "Fountain",
+        "lender": "Lotus",
+        "pieces": 1,
+        "rent": Decimal("2500"),
+        "cost": Decimal("1500"),
+    }
+    booking = office.booked({dish: 3}, borrowed={uuid.uuid7(): fountain})
+    office.out({dish: 3}, at(8, 9), at(10, 11))
+
+    pages = [client.get("/").text, event_box(client, booking).text, day_box(client, 20)]
+
+    for html in pages:
+        # The digits of a record's key are no figure.
+        inside = KEY.sub("", main_of(html) if "<main" in html else html)
+        assert not re.search(
+            r"₹|&#8377;|\brent|money|amount|\bcost|\bpaid|balance|180|2,?500|1,?500", inside, re.I
+        )
+
+
+def test_role_18_a_bill_to_make_is_said_only_to_a_role_that_sees_money(
+    client, signed_in, office, dish
+):
+    booking = office.out({dish: 1}, at(8, 9), at(10, 11))
+    move_to(booking, Status.BACK, at(10, 12))
+
+    signed_in(Role.GODOWN_MANAGER)
+    assert "Back" in seen(day_box(client, 10))
+    assert "Bill" not in seen(day_box(client, 10))
+    signed_in(Role.ACCOUNTANT)
+    assert "Bill to make" in seen(day_box(client, 10))

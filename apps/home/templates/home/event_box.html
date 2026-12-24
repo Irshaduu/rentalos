@@ -1,0 +1,84 @@
+{% extends "box_page.html" %}
+{% load i18n static icons bookings %}
+{% comment %}
+The details box (approved 2026-11-22): the event's card opened up, in the card's order, with what the
+card leaves out. No money, so it is safe to show to a driver. A problem first, in red; the place with
+Map and Share, or the way to add its map link once; the trip with its times; the hand-overs that go to
+plan; and the load, every item behind one tap, in the order of the Loading Sheet.
+{% endcomment %}
+{% block title %}{{ booking.customer.name }}{% endblock %}
+{% block page_name %}{{ booking.customer.name }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'home/home.css' %}">{% endblock %}
+{% block page_js %}<script src="{% static 'js/share.js' %}" type="module"></script>{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% with trip=card.trip look=card.look tag=booking|day_tag %}
+{% url "home:home" as back %}{% url "bookings:booking" booking.pk as booking_page %}
+{% blocktranslate asvar under with event=booking.event day=booking.first_day|date:"D j M Y" %}{{ event }}, {{ day }}{% endblocktranslate %}
+{% include "components/box_head.html" with title=booking.customer.name %}
+<div class="sections">
+  <p class="event-line"><span class="day-tag day-tag--{{ tag.tone }}">{{ tag.word }}</span><span>{% translate "Booking" %} {{ booking.number }}</span></p>
+
+  {% if look.short_anyway or look.late_loads %}<div class="stack">{% include "bookings/_problems.html" %}</div>{% endif %}
+
+  <section class="stack" aria-labelledby="place-title">
+    <h3 class="label-heading" id="place-title">{% translate "Place" %}</h3>
+    {% include "bookings/_place.html" with door_below=True %}
+    {% if not booking.venue.map_link %}
+      <p class="field__hint">{% translate "No map link yet." %} {% if perms.bookings.save_map_link %}{% translate "Add it once, and every booking at this place has it." %}{% else %}{% translate "The office adds it." %}{% endif %}</p>
+      {% if perms.bookings.save_map_link %}{% url "home:map_link" booking.pk as link_address %}<a class="btn btn--block" href="{{ link_address }}" hx-get="{{ link_address }}" hx-target="#box">{% icon "link-2" %}{% translate "Add a map link" %}</a>{% endif %}
+    {% endif %}
+  </section>
+
+  <section class="stack" aria-labelledby="when-title">
+    <h3 class="label-heading" id="when-title">{% translate "When" %}</h3>
+    <ol class="steps" role="list">
+      <li class="steps__one{% if trip.loading %} steps__one--{{ trip.loading }}{% endif %}"><span class="steps__dot" aria-hidden="true"></span><div class="steps__body">
+        <span class="steps__label">{% translate "Loading" %}{% include "home/_state.html" with state=trip.loading only %}</span>
+        <span class="steps__value">{{ booking.loading_at|full_day }}, <span class="nowrap">{{ booking.loading_at|date:"g:i A" }}</span></span>
+        <span class="steps__detail">{% if booking.setup_at|date:"Y-m-d" == booking.loading_at|date:"Y-m-d" %}{% translate "Setup at the place from" %}{% else %}{% translate "Setup at the place" %} {{ booking.setup_at|full_day_inside }},{% endif %} <span class="nowrap">{{ booking.setup_at|date:"g:i A" }}</span></span>
+      </div></li>
+      <li class="steps__one{% if trip.event %} steps__one--{{ trip.event }}{% endif %}"><span class="steps__dot" aria-hidden="true"></span><div class="steps__body">
+        <span class="steps__label">{% translate "Event" %}{% include "home/_state.html" with state=trip.event only %}</span>
+        <span class="steps__value">{{ booking.first_day|full_day }}{% if booking.last_day != booking.first_day %} {% translate "to" context "between two days" %} {{ booking.last_day|full_day_inside }}{% endif %}</span>
+      </div></li>
+      <li class="steps__one{% if trip.back %} steps__one--{{ trip.back }}{% endif %}"><span class="steps__dot" aria-hidden="true"></span><div class="steps__body">
+        <span class="steps__label">{% translate "Back, expected" %}{% include "home/_state.html" with state=trip.back only %}</span>
+        <span class="steps__value">{{ booking.back_at|full_day }}, <span class="nowrap">{{ booking.back_at|date:"g:i A" }}</span></span>
+      </div></li>
+    </ol>
+  </section>
+
+  {% if look.comes_from or look.goes_to %}
+    <section class="stack" aria-labelledby="hands-title">
+      <h3 class="label-heading" id="hands-title">{% translate "Hand-overs" %}</h3>
+      <div class="hand-overs">{% include "bookings/_hand_overs.html" %}</div>
+    </section>
+  {% endif %}
+
+  <section class="stack event-load" aria-labelledby="load-title">
+    <h3 class="label-heading" id="load-title">{% translate "Load" %}</h3>
+    <dl class="pairs">
+      <div><dt>{% translate "Pieces" %}</dt><dd>{% blocktranslate count n=look.lines|length with pieces=card.pieces|floatformat:"0g" %}{{ pieces }} in {{ n }} item{% plural %}{{ pieces }} in {{ n }} items{% endblocktranslate %}</dd></div>
+      {% if borrowed %}<div><dt>{% translate "Borrowed items" %}</dt><dd>{{ borrowed_pieces|floatformat:"0g" }}</dd></div>{% endif %}
+      <div><dt>{% translate "Site manager" %}</dt><dd>{% if booking.site_manager %}{{ booking.site_manager }}{% else %}{% translate "Not set" %}{% endif %}</dd></div>
+      <div><dt>{% translate "Service staff needed" %}</dt><dd>{% if booking.service_staff %}{{ booking.service_staff|floatformat:"0g" }}{% else %}{% translate "None" %}{% endif %}</dd></div>
+    </dl>
+    <details class="fold"><summary class="fold__toggle"><span class="fold__show">{% translate "Show the items" %}</span><span class="fold__hide">{% translate "Hide the items" %}</span>{% icon "chevron-down" %}</summary>
+      <div>
+        {% regroup look.lines by line.item.category as groups %}
+        {% for group in groups %}
+          <h4 class="lines__group">{{ group.grouper.name }}</h4>
+          {% for one in group.list %}<div class="lines__one">{% include "components/tile.html" with item=one.line.item size="small" %}<p class="lines__what lines__name">{{ one.line.item.name }}</p><b class="lines__end">{{ one.line.pieces|floatformat:"0g" }}</b></div>{% endfor %}
+        {% endfor %}
+        {% if borrowed %}
+          <h4 class="lines__group">{% translate "Borrowed items" %}</h4>
+          {% for one in borrowed %}<div class="lines__one"><span class="tile tile--small">{% icon "undo-2" %}</span><div class="lines__what"><p class="lines__name">{{ one.name }}</p><p class="lines__under">{% blocktranslate with lender=one.lender %}From {{ lender }}. Not our stock, goes back to them.{% endblocktranslate %}</p></div><b class="lines__end">{{ one.pieces|floatformat:"0g" }}</b></div>{% endfor %}
+        {% endif %}
+      </div>
+    </details>
+  </section>
+
+  <a class="btn btn--block" href="{{ booking_page }}">{% icon "clipboard-list" %}{% translate "Open the booking" %}</a>
+</div>
+{% endwith %}
+{% endpartialdef %}{% endblock %}

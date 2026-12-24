@@ -77,7 +77,11 @@ def address_in(tag):
 
 
 def test_role_43_the_owner_the_office_and_the_godown_see_what_is_available():
-    assert PERMISSIONS == {"see_availability": {Role.OWNER, Role.OFFICE_STAFF, Role.GODOWN_MANAGER}}
+    assert PERMISSIONS["see_availability"] == {
+        Role.OWNER,
+        Role.OFFICE_STAFF,
+        Role.GODOWN_MANAGER,
+    }
 
 
 def test_avail_9_a_row_says_where_the_pieces_are_on_the_day(client, office, dish):

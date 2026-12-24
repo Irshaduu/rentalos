@@ -1,0 +1,39 @@
+{% load i18n icons bookings %}
+{% comment %}
+One coming event, `card` (EventCard): who and where, the trip of its pieces (loading, event, back), the
+load, and its hand-overs, at most one line in and one out. In red only what is short or late
+(AVAIL-17, AVAIL-19). No money. The whole card opens its box.
+{% endcomment %}
+{% with booking=card.booking trip=card.trip %}{% with tag=booking|day_tag far=card.is_far %}
+{% url "home:event" booking.pk as event_address %}
+<article class="event" id="event-{{ booking.pk }}">
+  <div class="event__top">
+    <div class="event__who">
+      <h3 class="event__name"><a class="event__open" href="{{ event_address }}" hx-get="{{ event_address }}" hx-target="#box">{{ booking.customer.name }}<span class="sr-only">, {{ tag.word }}</span></a></h3>
+      <p class="event__kind">{{ booking.event }}</p>
+    </div>
+    <span class="day-tag day-tag--{{ tag.tone }}">{{ tag.word }}</span>
+  </div>
+  <p class="event__place">{% if booking.venue.customer_id %}{% icon "house" %}{% else %}{% icon "landmark" %}{% endif %}<span>{{ booking.venue }}</span>{% if booking.venue.map_link %}<span class="map-sign">{% icon "map-pinned" %}{% translate "Map" %}</span>{% endif %}</p>
+  <ol class="trip{% if booking.status == 'out' %} trip--out{% endif %}" role="list">
+    <li class="trip__stop{% if trip.loading %} trip__stop--{{ trip.loading }}{% endif %}"><span class="trip__dot" aria-hidden="true"></span><span class="trip__label">{% translate "Loading" %}{% include "home/_state.html" with state=trip.loading only %}</span><span class="trip__day">{{ booking.loading_at|short_day:far }}</span><span class="trip__time">{{ booking.loading_at|date:"g:i A" }}</span></li>
+    <li class="trip__stop{% if trip.event %} trip__stop--{{ trip.event }}{% endif %}"><span class="trip__dot" aria-hidden="true"></span><span class="trip__label">{% translate "Event" %}{% include "home/_state.html" with state=trip.event only %}</span><span class="trip__day">{% if booking.last_day == booking.first_day %}{{ booking.first_day|date:"D j M" }}{% else %}{% blocktranslate with first=booking.first_day|date:"D j M" last=booking.last_day|date:"D j M" %}{{ first }} to {{ last }}{% endblocktranslate %}{% endif %}</span></li>
+    <li class="trip__stop{% if trip.back %} trip__stop--{{ trip.back }}{% endif %}"><span class="trip__dot" aria-hidden="true"></span><span class="trip__label">{% translate "Back" %}{% include "home/_state.html" with state=trip.back only %}</span><span class="trip__day">{{ booking.back_at|short_day:far }}</span><span class="trip__time">{{ booking.back_at|date:"g:i A" }}</span></li>
+  </ol>
+  <p class="event__foot"><span>{% icon "package" %}<span>{% blocktranslate count n=card.pieces with shown=card.pieces|floatformat:"0g" %}<b>{{ shown }}</b> piece{% plural %}<b>{{ shown }}</b> pieces{% endblocktranslate %}</span></span><span>{% icon "user-round" %}<span><b>{% if booking.site_manager %}{{ booking.site_manager }}{% else %}{% translate "Not set" %}{% endif %}</b>, {% translate "site manager" %}</span></span></p>
+  {% if card.look.short_anyway or card.waits_for_late or card.comes_from or card.goes_to %}
+    <ul class="hands" role="list">
+      {% if card.look.short_anyway %}
+        <li class="hands__one hands__one--bad">{% icon "arrow-down-left" %}<span class="hands__text">{% blocktranslate count n=card.look.pieces_short_anyway with shown=card.look.pieces_short_anyway|floatformat:"0g" %}<b>{{ shown }} piece</b> short, even if everything comes back{% plural %}<b>{{ shown }} pieces</b> short, even if everything comes back{% endblocktranslate %}</span><span class="hands__tag">{% translate "Short" %}</span></li>
+      {% elif card.waits_for_late %}{% with hands=card.waits_for_late %}
+        <li class="hands__one hands__one--bad">{% icon "arrow-down-left" %}<span class="hands__text">{% blocktranslate count n=hands.pieces with shown=hands.pieces|floatformat:"0g" who=hands.who %}Waits for <b>{{ shown }} piece</b> from <b>{{ who }}</b>{% plural %}Waits for <b>{{ shown }} pieces</b> from <b>{{ who }}</b>{% endblocktranslate %}</span><span class="hands__tag">{% blocktranslate count days=hands.days_late %}{{ days }} day late{% plural %}{{ days }} days late{% endblocktranslate %}</span></li>
+      {% endwith %}{% elif card.comes_from %}{% with hands=card.comes_from %}{% with last=hands.loads|last %}
+        <li class="hands__one">{% icon "arrow-down-left" %}<span class="hands__text">{% blocktranslate count n=hands.pieces with shown=hands.pieces|floatformat:"0g" who=hands.who %}Waits for <b>{{ shown }} piece</b> from <b>{{ who }}</b>{% plural %}Waits for <b>{{ shown }} pieces</b> from <b>{{ who }}</b>{% endblocktranslate %}, {% if last.hold.was_due_earlier_today %}{% translate "due back" %}{% else %}{% translate "back" context "when a load is back" %}{% endif %} {{ last.hold.back_at|short_day }}, <span class="nowrap">{{ last.hold.back_at|date:"g:i A" }}</span></span></li>
+      {% endwith %}{% endwith %}{% endif %}
+      {% if card.goes_to %}{% with hands=card.goes_to %}{% with first=hands.loads|first %}
+        <li class="hands__one">{% icon "arrow-up-right" %}<span class="hands__text">{% blocktranslate count n=hands.pieces with shown=hands.pieces|floatformat:"0g" who=hands.who day=first.hold.starts|short_day %}Then <b>{{ shown }} piece</b> goes to <b>{{ who }}</b>, loading {{ day }}{% plural %}Then <b>{{ shown }} pieces</b> go to <b>{{ who }}</b>, loading {{ day }}{% endblocktranslate %}, <span class="nowrap">{{ first.hold.starts|date:"g:i A" }}</span></span></li>
+      {% endwith %}{% endwith %}{% endif %}
+    </ul>
+  {% endif %}
+</article>
+{% endwith %}{% endwith %}

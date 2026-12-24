@@ -1,6 +1,6 @@
 /*
- * The pages that look across every part (docs/DESIGN.md, The screens): the month calendar, and
- * Availability in the shape of Stock's cards. Needs tokens.css, base.css and components.css first.
+ * The pages that look across every part (docs/DESIGN.md, The screens): the month calendar, Home with
+ * its events, and Availability in the shape of Stock's cards. Needs tokens.css, base.css and components.css first.
  */
 
 @layer page {
@@ -9,6 +9,7 @@
   .calendar {
     overflow: hidden;
     padding: 0;
+    border-radius: var(--radius-lg);
   }
 
   .calendar__head {
@@ -40,11 +41,24 @@
     color: var(--color-text-muted);
   }
 
+  .calendar__moves .btn:disabled {
+    opacity: 0.35;
+  }
+
+  .calendar__moves .calendar__today {
+    padding-inline: var(--space-3);
+    font-size: var(--text-13);
+  }
+
+  .calendar__today .icon {
+    font-size: var(--text-12);
+  }
+
   .calendar__days {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: var(--calendar-gap);
-    padding: 2px var(--space-1) var(--space-2);
+    padding: 2px var(--space-1) var(--field-gap);
   }
 
   .calendar__weekday {
@@ -52,7 +66,7 @@
     color: var(--color-text-faint);
     font-size: var(--text-12);
     font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: 0.08em;
     text-align: center;
     text-transform: uppercase;
   }
@@ -65,7 +79,7 @@
     justify-content: space-between;
     min-width: 0;
     min-height: var(--calendar-day-height);
-    padding: var(--space-2);
+    padding: var(--calendar-day-padding);
     border-radius: var(--radius-sm);
     font-size: var(--text-13);
     font-weight: var(--weight-semibold);
@@ -76,6 +90,7 @@
 
   .calendar__outside {
     color: var(--color-day-outside);
+    line-height: var(--leading-normal);
   }
 
   .calendar__day {
@@ -125,6 +140,10 @@
   }
 
   @media (min-width: 600px) {
+    .calendar {
+      border-radius: var(--radius-xl);
+    }
+
     .calendar__days {
       gap: var(--calendar-gap-wide);
       padding: var(--space-2) var(--space-4) var(--space-4);
@@ -133,10 +152,381 @@
     .calendar__day,
     .calendar__outside {
       min-height: var(--calendar-day-height-wide);
-      padding: var(--space-2) var(--space-3);
-      border-radius: var(--radius-md);
+      padding: var(--calendar-day-padding-wide);
+      border-radius: var(--calendar-day-radius-wide);
       font-size: var(--text-14);
     }
+  }
+
+  @media (min-width: 1100px) {
+    .calendar__days {
+      gap: var(--calendar-gap-widest);
+    }
+
+    .calendar__day,
+    .calendar__outside {
+      min-height: var(--calendar-day-height-widest);
+    }
+  }
+
+  /* Home: the coming events under the calendar. The day stands once at the left edge; the cards, one
+     per row, stand in a column centred under the calendar, so the eye only moves down. */
+  .events {
+    display: grid;
+    align-content: start;
+    gap: var(--space-6);
+    margin-top: var(--space-6);
+  }
+
+  .events.htmx-request {
+    opacity: 0.6;
+    transition: opacity 0.15s 0.25s;
+  }
+
+  .events__day {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    scroll-margin-top: var(--space-4);
+  }
+
+  .events__list {
+    display: grid;
+    gap: var(--space-4);
+    width: 100%;
+    max-width: var(--column-width);
+    margin-inline: auto;
+  }
+
+  .events__later {
+    justify-self: center;
+  }
+
+  .events__none {
+    padding: var(--space-3) var(--space-4);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    color: var(--color-text-faint);
+  }
+
+  /* The card: the whole card opens its box. No lift and no glow: a tap shows a soft press. */
+  .event {
+    position: relative;
+    display: grid;
+    gap: var(--event-gap);
+    min-width: 0;
+    padding: var(--event-padding);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .event__open {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Over everything in the card, the marks of its trip too */
+  .event__open::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: var(--radius-xl);
+  }
+
+  .event__open:active::after {
+    background: var(--color-press);
+  }
+
+  .event__open:focus-visible {
+    outline: none;
+  }
+
+  .event__open:focus-visible::after {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-width);
+  }
+
+  .event__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .event__who {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .event__name {
+    font-family: var(--font-display);
+    font-size: var(--text-20);
+    font-weight: var(--weight-heading);
+    line-height: 1.15;
+  }
+
+  .event__kind,
+  .event__place,
+  .event__foot {
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+  }
+
+  .event__place {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--field-gap) var(--space-2);
+  }
+
+  .event__place > span,
+  .event__foot > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .event__place > .icon,
+  .event__foot .icon,
+  .hands__one > .icon {
+    width: var(--icon-small);
+    height: var(--icon-small);
+    color: var(--color-text-faint);
+  }
+
+  .map-sign {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--map-sign-height);
+    padding: 0 var(--space-2) 0 var(--field-gap);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-12);
+    font-weight: var(--weight-heading);
+    white-space: nowrap;
+  }
+
+  .map-sign .icon {
+    width: var(--map-sign-icon);
+    height: var(--map-sign-icon);
+    color: var(--color-brand-text);
+  }
+
+  /* The trip of the pieces on one line: loading, event, back. Done is gold, now is gold with a ring,
+     next is a gold ring, like the steps of a box. */
+  .trip {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: var(--space-2) 0 2px;
+  }
+
+  .trip::before,
+  .trip::after {
+    content: "";
+    position: absolute;
+    top: var(--step-dot-half);
+    right: var(--space-2);
+    left: var(--space-2);
+    height: 2px;
+    border-radius: 2px;
+    background: var(--color-border-strong);
+  }
+
+  .trip::after {
+    right: auto;
+    width: 0;
+    background: var(--color-gold);
+  }
+
+  .trip--out::after {
+    width: calc(50% - var(--space-2));
+  }
+
+  .trip__stop {
+    position: relative;
+    display: grid;
+    align-content: start;
+    justify-items: start;
+  }
+
+  .trip__stop:nth-child(2) {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .trip__stop:nth-child(3) {
+    justify-items: end;
+    text-align: right;
+  }
+
+  .trip__dot {
+    position: relative;
+    z-index: 1;
+    width: var(--step-dot);
+    height: var(--step-dot);
+    margin-bottom: var(--space-2);
+    border: 2px solid var(--color-border-strong);
+    border-radius: 50%;
+    background: var(--color-surface);
+  }
+
+  .trip__stop--next .trip__dot {
+    border-color: var(--color-gold);
+  }
+
+  .trip__stop--done .trip__dot,
+  .trip__stop--now .trip__dot {
+    border-color: var(--color-gold);
+    background: var(--color-gold);
+  }
+
+  .trip__stop--now .trip__dot {
+    box-shadow: 0 0 0 var(--space-1) var(--color-brand-soft);
+  }
+
+  .trip__label {
+    color: var(--color-text-faint);
+    font-size: var(--text-12);
+  }
+
+  .trip__day {
+    font-size: var(--text-14);
+    font-weight: var(--weight-heading);
+  }
+
+  .trip__time {
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .event__foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--field-gap) var(--event-padding);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .event__foot > span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--field-gap);
+  }
+
+  .event__foot b {
+    color: var(--color-text);
+    font-weight: var(--weight-heading);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Hand-overs: one line in, one line out. Red only when late or short. */
+  .hands {
+    display: grid;
+    gap: var(--field-gap);
+  }
+
+  .hands__one {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--event-gap);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
+    font-size: var(--text-13);
+    line-height: 1.4;
+  }
+
+  .hands__one > .icon {
+    margin-top: 1px;
+  }
+
+  .hands__one b {
+    font-weight: var(--weight-heading);
+  }
+
+  .hands__text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .hands__tag {
+    flex: none;
+    font-weight: var(--weight-bold);
+  }
+
+  .hands__one--bad {
+    background: var(--color-danger-soft);
+  }
+
+  .hands__one--bad > .icon,
+  .hands__one--bad .hands__tag {
+    color: var(--color-danger-text);
+  }
+
+  /* The box of an event: its name with more room than another box, how near it is and its number, its
+     hand-overs, and the load */
+  .box__head:has(~ .sections > .event-line) .box__title {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .event-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+  }
+
+  .hand-overs {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .event-load .pairs,
+  .event-load .lines__group {
+    margin-block: var(--space-4);
+  }
+
+  .event-load .lines__group:first-child {
+    padding-top: var(--space-1);
+  }
+
+  /* The box of a day: the date of each event */
+  .date-box {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--day-cell);
+    height: var(--tap-large);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
+    line-height: 1;
+  }
+
+  .date-box b {
+    font-family: var(--font-display);
+    font-size: var(--text-20);
+  }
+
+  .date-box span {
+    color: var(--color-text-faint);
+    font-size: var(--text-12);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .nothing {
+    color: var(--color-text-faint);
   }
 
   /* Availability: the picked day, once, above what it shows */

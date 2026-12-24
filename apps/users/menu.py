@@ -29,6 +29,8 @@ class Row:
     also: tuple[str, ...] = ()
 
 
+# A day and an event of its calendar stand under an address of their own.
+HOME = Row("home:home", _("Home"), "house", also=("home:day",))
 AVAILABILITY = Row("home:availability", _("Availability"), "calendar-days")
 # The customers are reached from it (docs/SCREENS.md).
 BOOKINGS = Row("bookings:bookings", _("Bookings"), "clipboard-list", also=("bookings:customers",))
@@ -37,11 +39,16 @@ STOCK = Row("stock:stock", _("Stock"), "package")
 
 #: The sections of each role, in their order.
 SECTIONS: dict[str, list[Row]] = {
-    Role.OWNER: [AVAILABILITY, BOOKINGS, GODOWN, STOCK],
-    Role.ACCOUNTANT: [BOOKINGS, STOCK],
-    Role.OFFICE_STAFF: [AVAILABILITY, BOOKINGS, STOCK],
+    Role.OWNER: [HOME, AVAILABILITY, BOOKINGS, GODOWN, STOCK],
+    Role.ACCOUNTANT: [HOME, BOOKINGS, STOCK],
+    Role.OFFICE_STAFF: [HOME, AVAILABILITY, BOOKINGS, STOCK],
     # This role comes to a booking from its loads, and has no list of the bookings.
-    Role.GODOWN_MANAGER: [replace(GODOWN, also=("bookings:bookings",)), AVAILABILITY, STOCK],
+    Role.GODOWN_MANAGER: [
+        HOME,
+        replace(GODOWN, also=("bookings:bookings",)),
+        AVAILABILITY,
+        STOCK,
+    ],
 }
 
 #: What a tap on the person's name opens, the same list for every role.
@@ -101,5 +108,5 @@ def _shown(rows, request):
 
 def _is_open(address, path):
     """Whether the open page is this one or one under it: /users/new/ is under /users/. Every
-    address is under the start page's, so that one is only itself."""
+    address is under Home's, so that one is only itself."""
     return path == address or (address != "/" and path.startswith(address))

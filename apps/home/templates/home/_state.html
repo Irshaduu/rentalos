@@ -1,0 +1,1 @@
+{% load i18n %}{% comment %}Where a stop of a trip is, for a screen reader: the gold marks say it to the eye.{% endcomment %}{% if state %}<span class="sr-only">, {% if state == "done" %}{% translate "done" %}{% elif state == "now" %}{% translate "now" %}{% else %}{% translate "next" %}{% endif %}</span>{% endif %}

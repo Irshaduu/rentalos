@@ -76,17 +76,17 @@ def row(*, owner, accountant, office, godown):
     }
 
 
-START, USERS, BOOKINGS = "/", "/users/", "/bookings/"
-AVAILABILITY, GODOWN_PAGE = "/availability/", "/godown/"
-
+START, USERS = "/", "/users/"
 #: Each page's row, by its address name, like "users:users". Typed by hand. A public page
 #: writes its whole row, without row(). An address that only saves sends a GET to a page that
 #: shows something, because a person whose session ended while they saved comes back with a GET.
 MATRIX: dict[str, dict] = {
-    # The first section of each role's menu, until Home is built.
-    "users:start": row(
-        owner=AVAILABILITY, accountant=BOOKINGS, office=AVAILABILITY, godown=GODOWN_PAGE
-    ),
+    # HOME-1: the start page of every role, with its days and its events.
+    "home:home": row(owner=200, accountant=200, office=200, godown=200),
+    "home:day": row(owner=200, accountant=200, office=200, godown=200),
+    "home:event": row(owner=200, accountant=200, office=200, godown=200),
+    # ROLE-46
+    "home:map_link": row(owner=200, accountant=403, office=200, godown=200),
     # Someone already signed in goes to the start page (SIGN-26), which then refuses the
     # developer.
     "users:sign_in": dict.fromkeys(VISITORS, START) | {SIGNED_OUT: 200, TURNED_OFF: 200},
@@ -276,6 +276,8 @@ RECORD_PAGES = (
         booking_in,
     )
     | {
+        "home:event": load_to_go,
+        "home:map_link": load_to_go,
         "bookings:time_back": load_that_left,
         "godown:loading_sheet": load_to_go,
         "godown:print_sheet": load_to_go,
