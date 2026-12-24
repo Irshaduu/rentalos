@@ -13,6 +13,7 @@ from decimal import Decimal
 import pytest
 from django.conf import settings
 from django.contrib.staticfiles.handlers import StaticFilesHandlerMixin
+from django.core.signals import request_finished, request_started
 from django.test import Client
 from playwright.sync_api import Error as BrowserError
 from playwright.sync_api import expect
@@ -52,6 +53,29 @@ def files_are_kept():
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(StaticFilesHandlerMixin, "serve", serve)
         yield
+
+
+@pytest.fixture(autouse=True)
+def every_ask_is_answered(transactional_db):
+    """A test can end while the site still answers its page, like a list that asks for itself again.
+    The tables are emptied then, and now and then PostgreSQL stopped one of the two (a deadlock).
+    So this waits for the answer first: the browser is closed by then, and nothing new comes."""
+    under_way = []
+
+    def begins(**about):
+        under_way.append(about)
+
+    def is_over(**about):
+        under_way.pop()
+
+    request_started.connect(begins)
+    request_finished.connect(is_over)
+    yield
+    end = time.monotonic() + 10
+    while under_way and time.monotonic() < end:
+        time.sleep(0.02)
+    request_started.disconnect(begins)
+    request_finished.disconnect(is_over)
 
 
 @pytest.fixture(scope="session")

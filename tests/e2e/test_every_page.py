@@ -845,7 +845,7 @@ def test_the_final_bill_in_every_state(page, sign_in, owner, business, measured,
     expect(box.get_by_text("was saved meanwhile")).to_be_visible()
     measured("a final bill that moved meanwhile")
     box.get_by_role("button", name="Make this bill").click()
-    expect(page.get_by_text("Final bill 26-27/0001 is made.")).to_be_visible()
+    expect(page.get_by_text(re.compile(r"Final bill \d\d-\d\d/0001 is made\."))).to_be_visible()
     page.wait_for_load_state()
     measured("a final bill that is made")
     set_width(page, PHONE)
