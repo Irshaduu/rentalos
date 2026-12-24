@@ -12,8 +12,14 @@
 # time of a release, while main still stands at its tag. The host asks for a "sync: false" value only
 # the first time: one that is added later is typed at the service itself.
 #
-# Two more settings are typed at the service by hand, only when they are needed, and taken away
-# afterwards:
+# One more setting is typed at the service by hand once it is proved on staging (README.md, A server):
+#   CLIENT_IP_HEADER             the header in which the host's proxy says where a request came from,
+#                                here CF-Connecting-IP. It turns on the limit of sign-in tries for each
+#                                internet address (SIGN-21). A header that a visitor can write would
+#                                let them go round it, and keep others out. Without it there is no
+#                                such limit.
+#
+# And two only when they are needed, and taken away afterwards:
 #   DJANGO_SECRET_KEY_FALLBACKS  the old secret key, on the day DJANGO_SECRET_KEY changes. Without it
 #                                every person is signed out. It goes 30 days later (ADR-0019).
 #   DJANGO_ADMIN                 "on" opens the admin's page, for an emergency (SIGN-35).

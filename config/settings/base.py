@@ -93,6 +93,10 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 # so it also works in a test with its own addresses.
 LOGIN_URL = "/sign-in/"
 
+# The header in which the host's proxy says where a request came from. With no name here, sign-in
+# has no limit for each internet address (SIGN-21, config/settings/production.py).
+CLIENT_IP_HEADER = ""
+
 # Our models get a UUID7 key from apps/core/models.py (ADR-0008). This is
 # only for the tables Django makes itself, like its many-to-many link tables.
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
