@@ -71,7 +71,7 @@ saved from a box over this page brings them.
                 <span class="ledger__fact stock-row__rent">&#8377;{{ row.item.rent|floatformat:"-2g" }}<span class="ledger__word"> {% translate "a piece" %}</span></span>
                 {% if perms.stock.see_purchase_price %}{% if row.item.purchase_price %}<span class="ledger__fact stock-row__bought"><span class="ledger__word">{% translate "Bought at" %} </span>&#8377;{{ row.item.purchase_price|floatformat:"-2g" }}</span>{% else %}<span class="ledger__fact stock-row__bought is-low"><span class="ledger__word">{% translate "No purchase price yet" %}</span><span class="stock-row__wide" aria-hidden="true">{% translate "Not set yet" %}</span></span>{% endif %}{% endif %}
               </span>
-              {% if row.missing or row.broken %}<span class="ledger__flag num"><span>{% if row.missing %}<span class="nowrap">{{ row.missing|floatformat:"0g" }} {% translate "missing" %}{% if row.broken %},{% endif %}</span>{% endif %}{% if row.missing and row.broken %} {% endif %}{% if row.broken %}<span class="nowrap">{{ row.broken|floatformat:"0g" }} {% translate "broken" %}</span>{% endif %}</span></span>{% endif %}
+              {% include "components/gone_flag.html" %}
             </span>
             <span class="ledger__end stock-row__pieces"><span class="ledger__number">{{ row.pieces|floatformat:"0g" }}</span><span class="ledger__unit">{% blocktranslate count n=row.pieces %}piece{% plural %}pieces{% endblocktranslate %}</span></span>
           </a></li>

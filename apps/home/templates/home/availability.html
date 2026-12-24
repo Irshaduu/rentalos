@@ -69,7 +69,7 @@ to the search's form, which sends them with no script.
           <li id="item-{{ row.item.pk }}"><a class="ledger__row" href="{{ item_address }}?day={{ listed.day|date:'Y-m-d' }}" hx-get="{{ item_address }}?day={{ listed.day|date:'Y-m-d' }}" hx-target="#box">
             {% include "components/tile.html" with item=row.item %}
             <span class="ledger__main">
-              <span class="ledger__name-cell"><span class="ledger__name">{{ row.item.name|marked:listed.search }}</span>{% if row.missing or row.broken %}<span class="ledger__flag num">{% if row.missing %}{{ row.missing|floatformat:"0g" }} {% translate "missing" %}{% endif %}{% if row.missing and row.broken %}, {% endif %}{% if row.broken %}{{ row.broken|floatformat:"0g" }} {% translate "broken" %}{% endif %}</span>{% endif %}</span>
+              <span class="ledger__name-cell"><span class="ledger__name">{{ row.item.name|marked:listed.search }}</span>{% include "components/gone_flag.html" %}</span>
               <span class="ledger__facts-line">
                 <span class="ledger__fact">{{ standing.owned|floatformat:"0g" }}<span class="ledger__word"> {% translate "owned" %}</span></span>
                 <span class="ledger__fact">{% if standing.booked %}{{ standing.booked|floatformat:"0g" }}<span class="ledger__word"> {% translate "booked" %}</span>{% endif %}</span>

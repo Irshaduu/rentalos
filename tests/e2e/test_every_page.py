@@ -734,6 +734,10 @@ def test_the_return_check_in_every_state(page, sign_in, owner, business, measure
     page.goto(reverse("godown:godown"))
     expect(page.get_by_role("region", name="Borrowed items to give back")).to_be_visible()
     measured("the godown with what is gone and what is borrowed")
+    for name in ("stock:stock", "home:availability"):
+        page.goto(reverse(name))
+        expect(page.get_by_text("missing").first).to_be_visible()
+        measured(f"{name} with thousands missing and broken")
 
     none_of(measured.problems)
 
