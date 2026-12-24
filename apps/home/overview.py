@@ -30,8 +30,8 @@ SHOWN = 4
 #: A balance is said here when the event was more than this many days ago (OVER-2).
 DAYS_TO_PAY = 14
 
-#: How far the arrows go, to each side: back to the same month of last year (OVER-3).
-MONTHS_EACH_WAY = 12
+#: How many months the arrows go, to each side: back to the same month of last year (OVER-3).
+ARROWS_GO = 12
 
 #: How many items are named, and how many months stand side by side (OVER-4, OVER-5).
 MOST_ITEMS = 6
@@ -98,7 +98,9 @@ def what_needs_you(business, branch, *, now, balances):
     looks = look_at_bookings(business, branch, holding, now)
 
     late = [LateLoad(booking, booking.days_late(now)) for booking in holding]
-    old = [OldBalance(due.booking, due.amount, _days_since(due, today)) for due in balances]
+    old = [
+        OldBalance(due.booking, due.amount, (today - due.booking.last_day).days) for due in balances
+    ]
     details = details_of(business)
     needs = [
         Need(What.LATE, sorted((one for one in late if one.days), key=lambda one: -one.days)),
@@ -111,6 +113,7 @@ def what_needs_you(business, branch, *, now, balances):
                 if looks[booking.pk].pieces_short_in_red
             ],
         ),
+        # Money to give back, keep or move has its place here (OVER-2). It comes with Accounts.
         Need(What.BILL, sorted(counted, key=lambda booking: booking.counted_at)),
         Need(What.BALANCE, [one for one in old if one.days > DAYS_TO_PAY]),
         Need(What.NO_PRICE, items_with_no_price(business)),
@@ -118,10 +121,6 @@ def what_needs_you(business, branch, *, now, balances):
         Need(What.DETAILS, [details] if details._state.adding else []),
     ]
     return [need for need in needs if need.rows]
-
-
-def _days_since(due, today):
-    return (today - due.booking.last_day).days
 
 
 # ---------------------------------------------------------------------------
@@ -166,7 +165,7 @@ def overview_of(business, branch, *, now, month=None):
     """The whole page. `month` is the first day of a month; one that the arrows do not reach shows
     the nearest one, and none shows this month."""
     this_month = timezone.localdate(now).replace(day=1)
-    oldest, newest = (month_away(this_month, step) for step in (-MONTHS_EACH_WAY, MONTHS_EACH_WAY))
+    oldest, newest = (month_away(this_month, step) for step in (-ARROWS_GO, ARROWS_GO))
     first = min(max(month or this_month, oldest), newest)
     before, after = month_away(first, -1), month_away(first, 1)
 
