@@ -1,14 +1,14 @@
-// Send it, and Copy it (docs/SCREENS.md, Users): the words of the page, through the device's own
-// share list, where WhatsApp is, or copied to paste anywhere. Each button ships hidden and shows
-// only where the browser can do its work: many laptops have no share list, and copying needs
-// https. The words come from the page, so they can be translated.
+// Send it, Copy it (docs/SCREENS.md, Users) and Share a place: the words of the page, through the
+// device's own share list, where WhatsApp is, or copied to paste anywhere. Each button ships hidden
+// and shows only where the browser can do its work: many laptops have no share list, and copying
+// needs https. The words come from the page, so they can be translated.
 
-// Which of the two this browser can do.
+// Which ways this browser can go. "either" is one button that shares, or copies where nothing can
+// share.
 export function waysOut(browser) {
-  return {
-    share: typeof browser.share === "function",
-    copy: typeof browser.clipboard?.writeText === "function",
-  };
+  const share = typeof browser.share === "function";
+  const copy = typeof browser.clipboard?.writeText === "function";
+  return { share, copy, either: share || copy };
 }
 
 if (typeof document !== "undefined") {
@@ -28,7 +28,7 @@ if (typeof document !== "undefined") {
     const { share: way, shareText: text, done, failed } = button.dataset;
     const said = button.parentElement.querySelector("[data-share-said]");
     try {
-      if (way === "share") {
+      if (way === "share" || (way === "either" && can.share)) {
         await navigator.share({ text });
       } else {
         await navigator.clipboard.writeText(text);
