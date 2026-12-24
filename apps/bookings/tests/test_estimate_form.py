@@ -1175,7 +1175,7 @@ def test_book_16_a_refused_form_shows_what_somebody_else_changed(edit, office, d
 # The longest load
 
 
-def test_the_longest_load_is_never_too_long_to_send(client, edit, office, settings):
+def test_book_25_the_longest_load_is_never_too_long_to_send(client, edit, office, settings):
     """Django refuses a form of more than 1,000 boxes, and everything typed would be lost."""
     category = ItemFactory(business=office.business).category
     items = [office.item(5, name=f"Plate {n}", category=category) for n in range(MOST_ITEMS)]
@@ -1292,7 +1292,8 @@ def test_a_borrowed_line_comes_with_its_own_line_again(filled, office, dish):
 
     html = asks(filled(5), f"borrow:{dish.pk}")
 
-    assert f'<div id="line-{dish.pk}" hx-swap-oob="outerHTML">' in html
+    assert f'<div id="line-{dish.pk}" hx-swap-oob="innerHTML">' in html
+    assert html.count(f'id="line-{dish.pk}"') == 1
     assert 'hx-swap-oob="beforeend:#borrowed-lines"' in html
 
 

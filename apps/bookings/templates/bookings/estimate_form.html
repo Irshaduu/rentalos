@@ -112,12 +112,11 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
   <div class="button-row"><button class="btn" type="submit" name="do" value="borrow:{{ row.item.pk }}" hx-post="{{ address }}">{% icon "undo-2" %}{% blocktranslate with n=look.short|floatformat:"0g" %}Borrow {{ n }}{% endblocktranslate %}</button></div>
 </div></div>{% endwith %}{% endif %}{% endpartialdef %}
 
-{% partialdef line %}{% with field=row.form.pieces %}
-<div class="form-line" id="line-{{ row.item.pk }}">{% include "components/tile.html" with item=row.item size="small" %}<div class="lines__what"><p class="lines__name">{{ row.item.name }}</p><p class="lines__under" id="free-{{ row.item.pk }}">{% partial free %}</p></div>{% include "components/stepper.html" %}
+{% partialdef line_inside %}{% with field=row.form.pieces %}{% include "components/tile.html" with item=row.item size="small" %}<div class="lines__what"><p class="lines__name">{{ row.item.name }}</p><p class="lines__under" id="free-{{ row.item.pk }}">{% partial free %}</p></div>{% include "components/stepper.html" %}
   {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}
   <div class="form-line__look" id="look-{{ row.item.pk }}">{% partial look %}</div>
-</div>
 {% endwith %}{% endpartialdef %}
+{% partialdef line %}<div class="form-line" id="line-{{ row.item.pk }}">{% partial line_inside %}</div>{% endpartialdef %}
 
 {% partialdef borrowed_look %}{% if row.is_taken_off %}{% if typed.is_new %}{% translate "0 pieces: it is left out." %}{% else %}{% translate "0 pieces: it is taken off." %}{% endif %}{% endif %}{% endpartialdef %}
 
@@ -156,7 +155,7 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
 <div id="times-shown" hx-swap-oob="innerHTML">{% partial times_shown %}</div>
 {% for row in typed.lines %}
   {% if row.key in typed.new_rows %}<div hx-swap-oob="beforeend:#lines-{{ row.item.category_id }}">{% partial line %}</div>
-  {% elif row.key in typed.changed_rows %}<div id="line-{{ row.item.pk }}" hx-swap-oob="outerHTML">{% partial line %}</div>
+  {% elif row.key in typed.changed_rows %}<div id="line-{{ row.item.pk }}" hx-swap-oob="innerHTML">{% partial line_inside %}</div>
   {% else %}<p id="free-{{ row.item.pk }}" hx-swap-oob="innerHTML">{% partial free %}</p><div id="look-{{ row.item.pk }}" hx-swap-oob="innerHTML">{% partial look %}</div>{% endif %}
 {% endfor %}
 {% for row in typed.borrowed %}
@@ -175,7 +174,7 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
   hx-post="{{ address }}" hx-target="this" hx-swap="outerHTML" hx-sync="this:queue all">
   {% csrf_token %}
   {% comment %} Enter in a box presses the first button of a form. So this one stands first: it only looks again, and never saves. {% endcomment %}
-  <button class="sr-only" type="submit" name="do" value="look" tabindex="-1" aria-hidden="true" hx-post="{{ address }}" hx-target="#estimate-total" hx-sync="#estimate:queue all">{% translate "Look again" %}</button>
+  <button class="enter-button" type="submit" name="do" value="look" hx-post="{{ address }}" hx-target="#estimate-total" hx-sync="#estimate:queue all">{% translate "Look again" %}</button>
   <h1>{% if typed.is_new %}{% translate "New estimate" %}{% elif typed.booking.status == "estimate" %}{% translate "Edit estimate" %} {{ typed.booking.number }}{% else %}{% translate "Edit booking" %} {{ typed.booking.number }}{% endif %}</h1>
   {% if typed.form.non_field_errors %}<div class="stack" tabindex="-1" autofocus>{% include "components/form_problem.html" with form=typed.form %}</div>{% endif %}
 

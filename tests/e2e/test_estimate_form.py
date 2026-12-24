@@ -113,6 +113,8 @@ def test_a_booking_from_the_first_call(owners_page, office, dish, event_day, sen
 
     book = page.get_by_role("button", name="Book now")
     expect(book).to_be_enabled()
+    # The ask about what was typed last is a send too, so it must be over.
+    page.wait_for_load_state("networkidle")
     sent = send_twice(page, book)
     expect(page.get_by_text("It is booked. Its pieces are held from")).to_be_visible()
     assert len([one for one in sent if "do=book" in (one.post_data or "")]) == 1

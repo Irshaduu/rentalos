@@ -515,7 +515,7 @@ def test_the_estimate_form_in_every_state(page, sign_in, owner, business, measur
     form.get_by_label("Phone, if you want").fill(holder.phone)
     form.get_by_role("button", name="Add a venue").click()
     form.get_by_text("This is the customer's own home").click()
-    form.get_by_label("Town").fill(long)
+    form.get_by_label("Town", exact=True).fill(long)
     form.get_by_role("button", name="Save estimate").click()
     expect(form.get_by_role("button", name="Pick this customer")).to_be_visible()
     measured("the estimate form, refused")
