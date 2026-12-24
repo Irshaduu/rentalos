@@ -34,22 +34,36 @@ export function hasGoneOn(boxNow, boxAtTheTap, boxGiven) {
   return boxNow !== null && boxNow !== boxAtTheTap && boxNow !== boxGiven;
 }
 
-// What a person has typed of a count while its box is not there yet, after one more key.
-export function typedAhead(soFar, key) {
+// What a person has typed of a count while its box is not there yet, after one more key. After a tap
+// on the item it is ready to type over, as it is in its box.
+export function typedAhead({ typed, typeOver }, key) {
+  const kept = typeOver ? "" : typed;
   if (/^[0-9]$/.test(key)) {
-    return soFar + key;
+    return { typed: kept + key, typeOver: false };
   }
-  return key === "Backspace" ? soFar.slice(0, -1) : soFar;
+  return key === "Backspace"
+    ? { typed: kept.slice(0, -1), typeOver: false }
+    : { typed, typeOver };
 }
 
 if (typeof document !== "undefined") {
   const form = () => document.getElementById("estimate");
-  const boxInUse = () => form()?.querySelector(":is(input, select, textarea):focus") ?? null;
+  const itemSearch = () => document.getElementById("item_q");
+  // The name of the box that has the keyboard. An answer can bring a box back as a new one, and its
+  // name stays.
+  const boxInUse = () => form()?.querySelector(":is(input, select, textarea):focus")?.name ?? null;
+  // What an ask wants, like one more item.
+  const wantedBy = (ctx) => ctx.request.body?.get?.("do");
 
-  // Of each ask: the box that had the keyboard at its tap, and the one that its answer wants.
+  // Of each ask: the box that had the keyboard at its tap, the words that the search for an item held
+  // then, and the box that its answer wants.
   const asks = new WeakMap();
   // The box that an answer gave the keyboard to, until somebody types in it.
   let given = null;
+  // The line of a tapped item comes with its answer. The count that is typed meanwhile waits here, by
+  // what the button asks, and it is always for the item that was tapped last.
+  const waiting = new Map();
+  let lastTapped = null;
 
   // An ask that waits looks up its line (hx-sync) again when its turn comes. The button of a second
   // tap can be gone from the page by then, with nothing to inherit it from, and every ask behind it,
@@ -57,12 +71,12 @@ if (typeof document !== "undefined") {
   document.addEventListener("htmx:config:request", ({ detail: { ctx } }) => {
     if (ctx.request.form === form() && ctx.sourceElement !== form()) {
       ctx.sourceElement.setAttribute("hx-sync", "#estimate:queue all");
-      asks.set(ctx, { boxAtTheTap: boxInUse() });
+      asks.set(ctx, { boxAtTheTap: boxInUse(), wordsAtTheTap: itemSearch()?.value });
     }
   });
   document.addEventListener("htmx:before:request", ({ detail: { ctx } }) => {
     if (ctx.request.form === form()) {
-      ctx.request.body = asItIsNow(new FormData(form()), ctx.request.body.get("do"));
+      ctx.request.body = asItIsNow(new FormData(form()), wantedBy(ctx));
     }
   });
 
@@ -72,18 +86,31 @@ if (typeof document !== "undefined") {
   // refused save is no ask: its first wrong box always gets the keyboard.
   document.addEventListener("htmx:before:swap", ({ detail: { ctx, tasks } }) => {
     const ask = asks.get(ctx);
-    if (ask) {
-      const boxes = tasks.flatMap(({ fragment }) => [...fragment.querySelectorAll("[autofocus]")]);
-      boxes.forEach((box) => box.removeAttribute("autofocus"));
-      ask.boxWanted = boxes[0];
+    if (!ask) {
+      return;
+    }
+    const boxes = tasks.flatMap(({ fragment }) => [...fragment.querySelectorAll("[autofocus]")]);
+    boxes.forEach((box) => box.removeAttribute("autofocus"));
+    ask.boxWanted = boxes[0];
+    // The answer about an item empties the search. When the next name is typed there already, the
+    // search stays as it is, and so does its keyboard.
+    const empties = tasks.findIndex(
+      ({ target, fragment }) =>
+        target.id === "item-search" && !fragment.querySelector("[aria-invalid]"),
+    );
+    if (empties >= 0 && itemSearch().value !== ask.wordsAtTheTap) {
+      tasks.splice(empties, 1);
+      ask.boxAtTheTap = null;
     }
   });
   document.addEventListener("htmx:after:swap", ({ detail: { ctx } }) => {
     const { boxAtTheTap, boxWanted } = asks.get(ctx) ?? {};
-    if (boxWanted && !hasGoneOn(boxInUse(), boxAtTheTap, given)) {
+    const isForLater = waiting.has(lastTapped) && wantedBy(ctx) !== lastTapped;
+    if (boxWanted && !isForLater && !hasGoneOn(boxInUse(), boxAtTheTap, given)) {
       boxWanted.focus();
-      given = boxWanted;
+      given = boxWanted.name ?? null;
     }
+    fillWhatWaited(wantedBy(ctx));
   });
 
   // A usual event is written into its box with no ask. With no script the server does it.
@@ -112,7 +139,7 @@ if (typeof document !== "undefined") {
     }
   });
   document.addEventListener("input", ({ target }) => {
-    if (target === given) {
+    if (target.name === given) {
       given = null;
     }
     if (target.id) {
@@ -120,49 +147,48 @@ if (typeof document !== "undefined") {
     }
   });
 
-  // The line of a tapped item comes with the answer. The count that is typed meanwhile waits for it
-  // here, by what the button asks, and a digit is never lost.
-  const waiting = new Map();
-  let lastTapped = null;
+  // A count is ready to type over. Enter after it goes back to the search, for the next item, also
+  // while the line of the item is not there yet. There Enter would tap the item once more.
   document.addEventListener("click", ({ target }) => {
     const button = target.closest('[name="do"][value^="item:"]');
     if (button) {
       lastTapped = button.value;
-      waiting.set(lastTapped, "");
+      waiting.set(lastTapped, { typed: waiting.get(lastTapped)?.typed ?? "", typeOver: true });
     }
   });
+  // A tap leaves the keyboard on its button, and in Safari on nothing that takes a key.
+  const isAtTheTap = (element) =>
+    element.value === lastTapped || !element.matches("a, button, input, select, summary, textarea");
   document.addEventListener("keydown", (event) => {
-    const isPlain = !event.ctrlKey && !event.metaKey && !event.altKey;
-    if (waiting.has(lastTapped) && boxInUse() === null && isPlain) {
+    const isInCount = event.target.matches("#item-lines .stepper input");
+    const isAhead = waiting.has(lastTapped) && isAtTheTap(event.target);
+    if (event.key === "Enter" && (isInCount || isAhead)) {
+      event.preventDefault();
+      itemSearch().focus();
+      itemSearch().select();
+    } else if (isAhead && !event.ctrlKey && !event.metaKey && !event.altKey) {
       waiting.set(lastTapped, typedAhead(waiting.get(lastTapped), event.key));
     }
   });
-  document.addEventListener("htmx:after:swap", ({ detail: { ctx } }) => {
-    waiting.delete(ctx.request.body?.get?.("do"));
-  });
-
-  // A count is ready to type over, or to go on with. Enter after it goes back to the search, for the
-  // next item.
   document.addEventListener("focusin", ({ target }) => {
-    if (!target.matches("#item-lines .stepper input")) {
-      return;
-    }
-    const asked = target.name.replace(/^line-(.+)-pieces$/, "item:$1");
-    const typed = waiting.get(asked);
-    waiting.delete(asked);
-    if (typed) {
-      target.value = typed;
-      target.setSelectionRange(typed.length, typed.length);
-      target.dispatchEvent(new Event("input", { bubbles: true }));
-    } else {
+    if (target.matches("#item-lines .stepper input")) {
       target.select();
     }
   });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && event.target.matches("#item-lines .stepper input")) {
-      event.preventDefault();
-      document.getElementById("item_q").focus();
+  function fillWhatWaited(asked) {
+    const typed = waiting.get(asked)?.typed;
+    const count = form()?.elements[asked?.replace(/^item:(.+)$/, "line-$1-pieces")];
+    if (typed && count) {
+      count.value = typed;
+      if (count.matches(":focus")) {
+        count.setSelectionRange(typed.length, typed.length);
+      }
+      count.dispatchEvent(new Event("input", { bubbles: true }));
     }
+  }
+  // Its answer came, or none will.
+  document.addEventListener("htmx:finally:request", ({ detail: { ctx } }) => {
+    waiting.delete(wantedBy(ctx));
   });
 
   // Whether the times stand open is kept, so they stay open when the event moves them.

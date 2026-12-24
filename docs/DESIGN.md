@@ -158,8 +158,9 @@ in its rules (`docs/rules/`).
   times are one line that opens only to change them. What is not there yet, a
   customer or a venue, is added in its place, so the call goes on. After an item
   is added the keyboard is in its count, and Enter goes back to the search. A slow
-  answer never takes the keyboard from somebody who types in the next box by then, and
-  a count typed before its line is there loses no digit. A short line says who holds
+  answer never takes the keyboard from somebody who types in the next box by then. A
+  quick person can type the count, Enter and the next name before the line is there:
+  nothing is lost, and no digit lands on another item. A short line says who holds
   the pieces, borrows them with one tap, and looks again with another. Leaving a half
   typed form asks first. Edit is the same form. Once the booking is Out
   it is shorter: the customer, the days and the venue are plain text, one line at

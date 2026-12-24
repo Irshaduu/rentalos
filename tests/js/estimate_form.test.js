@@ -44,9 +44,7 @@ test("a borrowed item is empty until more than its 1 piece is typed", () => {
 });
 
 test("an answer takes the keyboard only from a person who did not go on", () => {
-  const venue = { name: "venue_q" };
-  const search = { name: "item_q" };
-  const pieces = { name: "line-1-pieces" };
+  const [venue, search, pieces] = ["venue_q", "item_q", "line-1-pieces"];
 
   assert.equal(hasGoneOn(search, venue, null), true);
   // A tap on a button leaves the keyboard in no box, or in the box it was in.
@@ -58,9 +56,17 @@ test("an answer takes the keyboard only from a person who did not go on", () => 
 });
 
 test("a count typed before its box is there keeps every digit", () => {
-  const typed = (...keys) => keys.reduce(typedAhead, "");
+  const typed = (...keys) => keys.reduce(typedAhead, { typed: "", typeOver: true }).typed;
 
   assert.equal(typed("1", "2"), "12");
   assert.equal(typed("1", "3", "Backspace", "2"), "12");
-  assert.equal(typed("Backspace", "Tab", "a", "Enter", "4"), "4");
+  assert.equal(typed("Backspace", "Tab", "a", "4"), "4");
+});
+
+test("a second tap on the item keeps its count, ready to type over", () => {
+  const tapped = { typed: "12", typeOver: true };
+
+  assert.equal(typedAhead(tapped, "Tab").typed, "12");
+  assert.equal(["1", "2"].reduce(typedAhead, tapped).typed, "12");
+  assert.equal(typedAhead(tapped, "Backspace").typed, "");
 });
