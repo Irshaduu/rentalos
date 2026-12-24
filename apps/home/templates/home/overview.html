@@ -4,9 +4,10 @@
 Overview, for the Owner alone (docs/rules/overview.md): what needs them first, the worst first, then one
 month in money, the items that earn most in it, and the last months side by side. `shown` is an Overview.
 
-Another month, and a save in an item's box over this page, bring all of it again in its place, so nothing
-jumps. #overview-kept holds the month for such a save: htmx reads what stands inside it. With no script
-each arrow opens the page at its month.
+Another month brings only #overview-month, the part that depends on it, so what stands above it never
+moves. A save in an item's box over this page brings all of it. #overview-kept holds the month for such a
+save: htmx reads what stands inside it. When the pressed button is not in the answer, `lost_button`, the keyboard goes on from the month's name.
+With no script each arrow opens the page at its month.
 {% endcomment %}
 {% block title %}{% translate "Overview" %}{% endblock %}
 {% block page_name %}{% translate "Overview" %}{% endblock %}
@@ -20,10 +21,8 @@ each arrow opens the page at its month.
 {% endblock %}
 
 {% block content %}
-{% url "home:overview" as overview_address %}
 <div class="page-head"><div class="page-head__titles"><h1>{% translate "Overview" %}</h1></div></div>
-<div class="ledgers" id="overview" hx-get="{{ overview_address }}" hx-trigger="stock-changed from:body" hx-include="#overview-kept" hx-swap="innerMorph" hx-sync="this:replace">{% partialdef answer inline %}{% with month=shown.month %}
-  <div id="overview-kept" hidden><input type="hidden" name="month" value="{{ month.first|date:'Y-m' }}"></div>
+<div class="ledgers" id="overview" hx-get="{{ this_month }}" hx-trigger="stock-changed from:body" hx-include="#overview-kept" hx-swap="innerMorph" hx-sync="this:replace">{% partialdef answer inline %}{% with month=shown.month %}
   <section class="card ledger ledger--needs" aria-labelledby="needs-title">
     <div class="ledger__head"><span class="tile tile--small">{% icon "triangle-alert" %}</span><div class="ledger__titles"><h2 class="ledger__title" id="needs-title">{% translate "Needs you" %}</h2></div></div>
     {% if shown.needs %}<ul class="ledger__rows" role="list">
@@ -37,12 +36,14 @@ each arrow opens the page at its month.
     </ul>{% else %}<p class="ledger__none">{% translate "Nothing needs you today." %}</p>{% endif %}
   </section>
 
+  <div class="ledgers" id="overview-month">
+  <div id="overview-kept" hidden><input type="hidden" name="month" value="{{ month.first|date:'Y-m' }}"></div>
   <section aria-labelledby="month-title">
-    <div class="month-line"><h2 id="month-title">{{ month.first|date:"YEAR_MONTH_FORMAT" }}</h2>
+    <div class="month-line"><h2 id="month-title" tabindex="-1"{% if lost_button %} autofocus{% endif %}>{{ month.first|date:"YEAR_MONTH_FORMAT" }}</h2>
       <div class="month-line__moves">
-        {% if not month.is_now %}<a class="btn" href="{{ overview_address }}#month-title" hx-get="{{ overview_address }}" hx-target="#overview" hx-swap="innerMorph">{% icon "rotate-ccw" %}{% translate "This month" %}</a>{% endif %}
-        {% if month_before %}<a class="btn" id="month-before" href="{{ month_before }}#month-title" hx-get="{{ month_before }}" hx-target="#overview" hx-swap="innerMorph">{% icon "chevron-left" %}{{ month.before|date:"F" }}</a>{% endif %}
-        {% if month_after %}<a class="btn" id="month-after" href="{{ month_after }}#month-title" hx-get="{{ month_after }}" hx-target="#overview" hx-swap="innerMorph">{{ month.after|date:"F" }}{% icon "chevron-right" %}</a>{% endif %}
+        {% if not month.is_now %}<a class="btn" id="month-now" href="{{ this_month }}#month-title" hx-get="{{ this_month }}" hx-target="#overview-month" hx-select="#overview-month" hx-swap="outerMorph">{% icon "rotate-ccw" %}{% translate "This month" %}</a>{% endif %}
+        {% if month_before %}<a class="btn" id="month-before" href="{{ month_before }}#month-title" hx-get="{{ month_before }}" hx-target="#overview-month" hx-select="#overview-month" hx-swap="outerMorph">{% icon "chevron-left" %}{{ month.before|date:"F" }}</a>{% endif %}
+        {% if month_after %}<a class="btn" id="month-after" href="{{ month_after }}#month-title" hx-get="{{ month_after }}" hx-target="#overview-month" hx-select="#overview-month" hx-swap="outerMorph">{{ month.after|date:"F" }}{% icon "chevron-right" %}</a>{% endif %}
       </div>
     </div>
     <div class="stats">
@@ -62,6 +63,7 @@ each arrow opens the page at its month.
       {% endfor %}
     </ul>{% else %}<p class="ledger__none">{% blocktranslate with month=month.first|date:"YEAR_MONTH_FORMAT" %}No item is booked for {{ month }}.{% endblocktranslate %}</p>{% endif %}
   </section>
+  </div>
 
   <section class="card" aria-labelledby="months-title">
     <div class="card__head"><h2 class="card__title" id="months-title">{% translate "Rent, month by month" %}</h2></div>
