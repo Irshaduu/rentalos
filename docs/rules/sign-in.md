@@ -101,7 +101,8 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
   is never opened this way.
 - **SIGN-28** A visitor who is not signed in, or whose session has ended,
   goes to the sign-in page, and back to the page after signing in. If they
-  were saving something, the sign-in page says it was not saved.
+  were saving something, the sign-in page says it was not saved. A file to
+  download opens no page, so they go back to the page they tapped Download on.
 - **SIGN-29** A request from inside a page whose session has ended sends
   the whole page to the sign-in page, never just a part of it.
 

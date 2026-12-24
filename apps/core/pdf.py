@@ -39,16 +39,21 @@ def pdf_answer(request, paper, context, files=None):
     when the person was signed out."""
     answer = HttpResponse(render_pdf(paper, context, files), content_type="application/pdf")
     answer["Content-Disposition"] = content_disposition_header(
-        "download" in request.GET, f"{context['file_name']}.pdf"
+        is_download(request), f"{context['file_name']}.pdf"
     )
     return answer
+
+
+def is_download(request):
+    """Whether this asks for a file to save. The browser then stays on the page it was on."""
+    return "download" in request.GET
 
 
 def was_tapped(request):
     """Whether a person asked for this file with a tap on Download or Print, for a paper that keeps
     when it was sent. A phone also asks for the file by itself, as the page opens, so that it is
     ready for Share (static/js/paper.js): that ask is no tap."""
-    return "download" in request.GET or "print" in request.GET
+    return is_download(request) or "print" in request.GET
 
 
 def render_pdf(paper, context, files=None):
