@@ -272,20 +272,22 @@ def _say_it_is_out(request, booking, out, done_now, short_before):
     else:
         said = ngettext("It is Out, with %(n)s piece.", "It is Out, with %(n)s pieces.", pieces)
     messages.success(request, said % {"n": floatformat(pieces, "0g")})
-    _ask_for_a_count(request, out, now)
+    items = [line.line.item for line in selectors.lines_of_out(*place, out) if line.line]
+    said = _("More left than the stock says is there: %(items)s. Count them, and change the count.")
+    _ask_for_a_count(request, items, said, now)
     warn_left_short(request, booking, now, before=short_before)
 
 
-def _ask_for_a_count(request, out, now):
-    """The truck is real, so the count in Stock is what is wrong (GODOWN-8)."""
-    found = selectors.more_than_there(request.business, request.branch, out, now)
+def _ask_for_a_count(request, items, said, now):
+    """The truck and the count of what came back are real, so the count in Stock is what is wrong
+    (GODOWN-8, GODOWN-17)."""
+    found = selectors.more_than_there(request.business, request.branch, items, now)
     if not found:
         return
     names = ", ".join(
         _("%(item)s (%(n)s more)") % {"item": one.item.name, "n": floatformat(one.pieces, "0g")}
         for one in found
     )
-    said = _("More left than the stock says is there: %(items)s. Count them, and change the count.")
     messages.warning(request, said % {"items": names})
 
 
@@ -421,7 +423,14 @@ def _counted(request, booking, short_before=None):
     else:
         messages.success(request, _("Counted. Everything came back."))
     if short_before is not None:
-        warn_left_short(request, booking, timezone.now(), before=short_before)
+        now = timezone.now()
+        items = [line.item for line in selectors.load_to_count(*place, booking).lines]
+        said = _(
+            "More pieces are out, missing or broken than the stock has: %(items)s. Count them, and "
+            "change the count."
+        )
+        _ask_for_a_count(request, items, said, now)
+        warn_left_short(request, booking, now, before=short_before)
     response = to_the_booking(request, booking)
     response["Draft-Saved"] = "true"
     return response

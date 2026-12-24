@@ -439,6 +439,23 @@ def test_godown_17_count_again_says_who_counted_and_starts_empty(client, signed_
     assert "Counted again Sat 12 Dec, 10:00 AM," in said
 
 
+def test_godown_17_a_new_count_after_the_pieces_went_out_again_asks_for_a_stock_count(
+    client, signed_in, yard, dish, out
+):
+    signed_in()
+    yard.counted(out)
+    yard.leaves(yard.booked({dish: 20}))
+
+    answer = send(client, out, typed(yard, out, Dish=("6", "1"), Lamp=("0", "0")))
+
+    assert notices(answer) == [
+        "Counted: 3 missing, 1 broken.",
+        "More pieces are out, missing or broken than the stock has: Dish (3 more). Count them, and "
+        "change the count.",
+    ]
+    assert yard.gone(out)["Dish", "missing"] == 2
+
+
 def test_godown_17_with_a_piece_marked_as_come_back_it_cannot_be_counted_again(
     client, signed_in, yard, out
 ):
@@ -584,6 +601,21 @@ def test_godown_24_undo_asks_first_and_names_who_is_short_then(client, signed_in
     ]
     assert notices(client.post(address))[-1] == "It was undone already."
     assert client.get(address).url == page_of(out)
+
+
+def test_godown_24_the_page_says_why_a_piece_that_went_out_again_is_not_missing(
+    client, signed_in, yard, dish, out
+):
+    signed_in()
+    yard.counted(out, {"Dish": (3, 0)})
+    (step,), _now = yard.came_back(out, "Dish", whole=5)
+    yard.leaves(yard.booked({dish: 20}))
+
+    answer = client.post(reverse("godown:undo_came_back", args=[step.pk]), headers=IN_A_BOX)
+
+    said = "Only 0 of them are in the godown now, so this cannot be undone."
+    assert notices(answer) == [said]
+    assert yard.gone(out) == {}
 
 
 # ---------------------------------------------------------------------------
