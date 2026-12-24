@@ -378,7 +378,7 @@ def test_avail_17_the_form_and_the_save_count_in_the_same_way(office):
         loading_at=estimate.loading_at,
         back_at=estimate.back_at,
         now=NOW,
-        booking=estimate.pk,
+        booking=estimate,
     )
 
     saved = {one.line.item_id: one.look for one in office.look(estimate).lines}
@@ -398,7 +398,7 @@ def test_book_8_the_form_shows_what_is_free_over_its_own_trip(office):
 
     assert free() == 3
     # A booking that is being changed has its own pieces free (AVAIL-12).
-    assert free(booking=booking.pk) == 7
+    assert free(booking=booking) == 7
     assert free(back_at=at(20, 9)) == 6
     assert free(loading_at=at(21, 11), back_at=at(22)) == 10
 

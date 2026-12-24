@@ -19,9 +19,12 @@ export function isTheTyped(word, typed) {
 }
 
 // Whether nothing is typed in a borrowed item yet, but for its 1 piece. The server adds no second one
-// then.
+// then. One that has left has no box for its name, only for its cost, so it is never empty.
 export function isEmpty(boxes) {
-  return boxes.every(({ name, value }) => name.endsWith("-pieces") || value.trim() === "");
+  return (
+    boxes.some(({ name }) => name.endsWith("-name")) &&
+    boxes.every(({ name, value }) => name.endsWith("-pieces") || value.trim() === "")
+  );
 }
 
 if (typeof document !== "undefined") {

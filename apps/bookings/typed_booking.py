@@ -4,6 +4,10 @@ Nothing is kept on the server until it is saved. Each send of the page holds eve
 reads them, does the one thing that was asked, like an item added, and gives back what the page
 shows next. So the page works in the same way with no script, and a refused form keeps everything.
 
+Once a booking is Out the form is shorter: only what can still change has a box (BOOK-15). Each page
+says which form it is (`opened_as`), and is read as that one, whatever the booking became meanwhile.
+The save then refuses what cannot change any more, and the form comes back as the one of now.
+
 The rules: docs/rules/bookings.md, BOOK-3 to BOOK-19. No count is worked out here: how the items
 stand comes from look_at_items(), which counts as the check of a save does (BOOK-8).
 """
@@ -22,7 +26,7 @@ from django.utils.translation import gettext_lazy
 
 from apps.bookings import selectors, services
 from apps.bookings.forms import BookingForm, BorrowedForm, LineForm, VenueForm
-from apps.bookings.models import BookingLine, What
+from apps.bookings.models import BookingLine, BorrowedItem, Status, What
 from apps.bookings.services import Edit
 from apps.bookings.times import usual_times, with_moved_times
 from apps.core.forms import point_at_the_problem, refuse
@@ -60,7 +64,9 @@ MOST_BORROWED = 30
 NEW_CUSTOMER, NEW_VENUE = "new_customer", "new_venue"
 
 LINE = re.compile(r"line-(?P<key>[0-9a-f-]{36})-pieces")
-BORROWED = re.compile(r"borrowed-(?P<key>[0-9a-f-]{36})-pieces")
+BORROWED = re.compile(r"borrowed-(?P<key>[0-9a-f-]{36})-(?:pieces|cost)")
+#: Any box of an item or of a borrowed item.
+ROW_BOX = re.compile(r"(?P<row>(?:line|borrowed)-[0-9a-f-]{36})-[a-z]+")
 
 
 @dataclass(frozen=True)
@@ -83,6 +89,8 @@ class TypedLine:
     form: LineForm
     #: The rent of its saved line, or of the item today (BOOK-7).
     rent: Decimal
+    #: How many of its pieces have left the godown.
+    left: int = 0
     #: How the item stands over the trip. None while the trip is not known.
     standing: selectors.LineLook | None = None
 
@@ -96,7 +104,7 @@ class TypedLine:
 
     @property
     def is_taken_off(self):
-        return not self.form.cleaned_data.get("pieces", True)
+        return not self.left and not self.form.cleaned_data.get("pieces", True)
 
     @property
     def amount(self):
@@ -109,9 +117,13 @@ class TypedBorrowed:
 
     key: uuid.UUID
     form: BorrowedForm
+    #: As it is saved. None for one that was added on this page.
+    saved: BorrowedItem | None = None
 
     @property
     def pieces(self):
+        if self.form.only_cost:
+            return self.saved.pieces
         return self.form.cleaned_data.get("pieces") or 0
 
     @property
@@ -120,6 +132,8 @@ class TypedBorrowed:
 
     @property
     def amount(self):
+        if self.form.only_cost:
+            return self.saved.amount
         return self.pieces * (self.form.cleaned_data.get("rent") or 0)
 
 
@@ -131,6 +145,10 @@ class TypedBooking:
         self.business, self.branch, self.now = business, branch, now
         self.booking = booking
         self.data = dict(data)
+        if booking is None:
+            self.data["opened_as"] = Status.ESTIMATE
+        elif self.data.get("opened_as") not in Status.values:
+            self.data["opened_as"] = booking.status
         #: The parts of the page that changed by more than their numbers: who, venue, times and
         #: items. And the rows that are new, or whose own box changed.
         self.parts = set()
@@ -141,6 +159,8 @@ class TypedBooking:
         self.phone_holder = self.venue_there = None
         self.home_left_out = False
         self.items_problem = ""
+        #: The names of what was typed, and cannot change any more since this page was opened.
+        self.not_kept = []
         self._refused_part = {}
         # The part that a button opened now.
         self._opened_part = ""
@@ -156,7 +176,11 @@ class TypedBooking:
         copied = copied or {}
         customer = copied.get("customer", customer)
         opened_with = {"customer": customer and customer.pk, "first_day": day}
-        data = _boxes_of(_unbound(business, customer, now, is_new=True, initial=opened_with))
+        may_change = services.MAY_CHANGE[Status.ESTIMATE]
+        form = _unbound(
+            business, customer, now, is_new=True, may_change=may_change, initial=opened_with
+        )
+        data = _boxes_of(form)
         for item, pieces in copied.get("pieces", {}).items():
             data |= _line_boxes(item, pieces)
         for boxes in copied.get("borrowed", []):
@@ -172,27 +196,65 @@ class TypedBooking:
             # An empty box says none.
             "service_staff": booking.service_staff or None,
         }
-        form = _unbound(business, booking.customer, now, is_new=False, initial=opened_with)
-        data = _boxes_of(form) | {"venue_q": str(booking.venue or "")}
-        data |= {f"shown-{name}": data[name] for name in MOVING}
-        for line in selectors.lines_of(business, branch, [booking]):
+        may_change = services.MAY_CHANGE[booking.status]
+        form = _unbound(
+            business,
+            booking.customer,
+            now,
+            is_new=False,
+            may_change=may_change,
+            initial=opened_with,
+        )
+        lines = selectors.lines_of(business, branch, [booking])
+        borrowed = selectors.borrowed_of(business, branch, booking)
+        data = _boxes_of(form) | {
+            "opened_as": booking.status,
+            "left": selectors.mark_of_what_left([*lines, *borrowed]),
+        }
+        if What.VENUE in may_change:
+            data["venue_q"] = str(booking.venue or "")
+        data |= {f"shown-{name}": data[name] for name in MOVING if name in data}
+        for line in lines if booking.status in services.TAKES_PIECES else []:
             data |= _line_boxes(line.item_id, line.pieces)
-        for one in selectors.borrowed_of(business, branch, booking):
-            data |= _saved_borrowed_boxes(one)
+        for one in borrowed:
+            data |= _saved_borrowed_boxes(one, booking.status)
         return cls(business, branch, data, now=now, booking=booking)
 
     @property
     def is_new(self):
         return self.booking is None
 
+    @property
+    def status(self):
+        """Which form this is: what the booking was when the page opened."""
+        return self.data["opened_as"]
+
+    @property
+    def may_change(self):
+        """The event's details that have a box (BOOK-15)."""
+        return services.MAY_CHANGE[self.status]
+
+    @property
+    def has_left(self):
+        """Whether this is the shorter form, of a booking that is Out or after."""
+        return self.status not in (Status.ESTIMATE, Status.BOOKED)
+
+    @property
+    def takes_pieces(self):
+        return self.status in services.TAKES_PIECES
+
     # -----------------------------------------------------------------------
     # Reading the boxes
 
     def _read(self):
         """Makes the forms from the boxes, again after each change of a box."""
-        self.customer = self._customer_named("customer")
-        # While another customer is looked for, the venue stays: it can be the home of the same one.
-        self._homes_of = self.customer or self._customer_named("customer_before")
+        if self.has_left:
+            self.customer = self._homes_of = self.booking.customer
+        else:
+            self.customer = self._customer_named("customer")
+            # While another customer is looked for, the venue stays: it can be the home of the same
+            # one.
+            self._homes_of = self.customer or self._customer_named("customer_before")
         self.form = self._booking_form()
         if moved := self._moved_times():
             self.times_moved = True
@@ -200,12 +262,9 @@ class TypedBooking:
             self.data |= moved
             self.form = self._booking_form()
         self._keep_what_shows()
-        self.venue = self._venue_picked()
-        self.lines = self._read_lines()
-        self.borrowed = [
-            TypedBorrowed(key, self._borrowed_form(f"borrowed-{key}"))
-            for key in _keys_in(self.data, BORROWED)
-        ]
+        self.venue = self.booking.venue if self.has_left else self._venue_picked()
+        self.lines = self._read_lines() if self.takes_pieces else []
+        self.borrowed = self._read_borrowed()
         for row in [*self.lines, *self.borrowed]:
             if row.key in self.new_rows:
                 _ask_first(row.form)
@@ -225,6 +284,7 @@ class TypedBooking:
             customer=self._homes_of,
             today=timezone.localdate(self.now),
             is_new=self.is_new,
+            may_change=self.may_change,
         )
         return self._quietly(form)
 
@@ -251,24 +311,51 @@ class TypedBooking:
     def _read_lines(self):
         keys = _keys_in(self.data, LINE)
         items = stock_selectors.items_by_key(self.business, keys)
-        rents = {}
+        rents, left = {}, {}
         if self.booking:
             lines = selectors.lines_of(self.business, self.branch, [self.booking])
             rents = {line.item_id: line.rent for line in lines}
+            left = {line.item_id: line.pieces_out for line in lines}
+
+        def form_of(key):
+            # A page from before the load left does not know of it: there the save says it, and the
+            # form comes back with what has left.
+            least = left.get(key, 0) if self.has_left else 0
+            return LineForm(self.data, prefix=f"line-{key}", item=items[key], left=least)
+
         # In the order of the page, where a new one stands last in its category.
         return [
             TypedLine(
                 items[key],
-                self._quietly(LineForm(self.data, prefix=f"line-{key}", item=items[key])),
+                self._quietly(form_of(key)),
                 rents.get(key, items[key].rent),
+                left.get(key, 0),
             )
             for key in keys
             if key in items
         ]
 
+    def _read_borrowed(self):
+        keys = _keys_in(self.data, BORROWED)
+        saved = {}
+        if self.booking and keys:
+            there = selectors.borrowed_of(self.business, self.branch, self.booking)
+            saved = {one.pk: one for one in there}
+        rows = [
+            TypedBorrowed(key, self._borrowed_form(f"borrowed-{key}"), saved.get(key))
+            for key in keys
+        ]
+        # One with only its cost shows the rest as it is saved, so it must be there.
+        return [row for row in rows if row.saved or not row.form.only_cost]
+
     def _borrowed_form(self, prefix):
-        is_new = f"initial-{prefix}-pieces" not in self.data
-        return self._quietly(BorrowedForm(self.data, prefix=prefix, is_new=is_new))
+        form = BorrowedForm(
+            self.data,
+            prefix=prefix,
+            is_new=f"initial-{prefix}-cost" not in self.data,
+            only_cost=f"{prefix}-pieces" not in self.data,
+        )
+        return self._quietly(form)
 
     def _part_form(self, form_class, prefix):
         """The boxes that add a customer or a venue in place, while they stand open."""
@@ -284,15 +371,19 @@ class TypedBooking:
 
     def _look(self):
         """How each item stands over the trip, those that the search found too (BOOK-8)."""
-        on_it = {line.item.pk for line in self.lines if line.pieces}
+        self.found_items, self.found_on_it = Found([]), []
+        if not self.takes_pieces:
+            return
+        on_it = {line.item.pk for line in self.lines if line.pieces or line.left}
         matches = stock_selectors.items_to_pick(self.business, self.data.get("item_q", ""))
         found = Found.first_of([item for item in matches if item.pk not in on_it])
         #: So a search for an item of the form never says that nothing matches.
         self.found_on_it = [item for item in matches if item.pk in on_it]
         needed = dict.fromkeys(found.rows, 0) | {line.item: line.pieces for line in self.lines}
         looks = {}
-        loading_at = self.form.cleaned_data.get("loading_at")
-        back_at = self.form.cleaned_data.get("back_at")
+        typed = self.form.cleaned_data
+        loading_at = self.booking.loading_at if self.has_left else typed.get("loading_at")
+        back_at = typed.get("back_at")
         if needed and loading_at and back_at and loading_at < back_at:
             looks = selectors.look_at_items(
                 self.business,
@@ -301,7 +392,8 @@ class TypedBooking:
                 loading_at=loading_at,
                 back_at=back_at,
                 now=self.now,
-                booking=self.booking and self.booking.pk,
+                booking=self.booking,
+                already_out={line.item.pk: line.left for line in self.lines},
             )
         for line in self.lines:
             look = looks.get(line.item.pk)
@@ -322,6 +414,8 @@ class TypedBooking:
     def _moved_times(self):
         """The boxes of the days and times that must change, because the event moved, or because a
         filled-in loading time has passed by now. The page shows them before anything is saved."""
+        if self.has_left:
+            return {}
         typed = {name: self.form.cleaned_data.get(name) for name in MOVING}
         if typed["first_day"] is None:
             return {}
@@ -552,6 +646,8 @@ class TypedBooking:
         self._refused_part[NEW_VENUE] = form
 
     def _open_parts(self):
+        if self.has_left:
+            return set()
         return {part for part in (NEW_CUSTOMER, NEW_VENUE) if f"{part}-name" in self.data}
 
     def _close(self, prefix):
@@ -567,7 +663,7 @@ class TypedBooking:
         self.data["item_q"] = ""
         self.parts.add("items")
         there = {line.item.pk: line for line in self.lines}
-        if key in there and there[key].pieces:
+        if key in there and (there[key].pieces or there[key].left):
             return
         if key not in there and len(there) >= MOST_ITEMS:
             self.items_problem = _("One estimate holds at most 300 items.")
@@ -602,6 +698,8 @@ class TypedBooking:
 
     def _is_empty(self, one):
         """Whether nothing is typed in a borrowed item yet, but for its 1 piece."""
+        if one.form.only_cost:
+            return False
         boxes = (one.form.add_prefix(name) for name in ("name", "lender", "rent", "cost"))
         return not one.is_taken_off and not any(tidy(self.data.get(box, "")) for box in boxes)
 
@@ -629,7 +727,7 @@ class TypedBooking:
                 None, _("The times moved with the event. Look at them, then save again.")
             )
         rows = [*self.lines, *self.borrowed]
-        if not any(row.pieces or row.form.errors for row in rows):
+        if self.takes_pieces and not any(row.pieces or row.form.errors for row in rows):
             self.items_problem = _("Add at least one item.")
         return not (
             self._refused_part
@@ -686,6 +784,7 @@ class TypedBooking:
                 if line.form.changed_data
             },
             "borrowed": {key: edit for key, edit in edits.items() if edit},
+            "left": self.data.get("left"),
         }
 
     def _borrowed_edit(self, one):
@@ -715,13 +814,20 @@ class TypedBooking:
         if isinstance(refusal, services.PiecesShort):
             self.form.add_error(None, _("Not saved: some pieces are short."))
         refuse(self.form, refusal)
+        if self.not_kept:
+            names = ", ".join(dict.fromkeys(self.not_kept))
+            said = _("Not kept, because it cannot change any more: %(names)s.")
+            self.form.add_error(None, said % {"names": names})
         if changed_meanwhile:
             said = _("Somebody else changed this meanwhile. What they changed shows here now.")
             self.form.add_error(None, said)
 
     def _catch_up(self, refusal):
         """Puts what somebody else saved meanwhile into the boxes that this person did not touch,
-        so the next save is about what is really there (BOOK-16). Answers whether there was any."""
+        so the next save is about what is really there (BOOK-16). Answers whether there was any.
+
+        When the booking left meanwhile, came back or was undone, the form becomes the one of now:
+        with every box that can change, and `not_kept` names what was typed in the others."""
         self.booking = selectors.find_booking(self.business, self.branch, self.booking.pk)
         there = TypedBooking.saved(self.business, self.branch, self.booking, now=self.now).data
         # The rows whose box both changed. The page says what each holds now, so the next save of
@@ -729,8 +835,13 @@ class TypedBooking:
         told = {}
         for one in getattr(refusal, "there", []):
             is_line = isinstance(one, BookingLine)
-            told |= _line_boxes(one.item_id, one.pieces) if is_line else _saved_borrowed_boxes(one)
+            told |= (
+                _line_boxes(one.item_id, one.pieces)
+                if is_line
+                else _saved_borrowed_boxes(one, self.booking.status)
+            )
         there |= told
+        self._let_go(there)
 
         sent = {**self.data, **there}
         names = [name.removeprefix("initial-") for name in sent if name.startswith("initial-")]
@@ -749,7 +860,8 @@ class TypedBooking:
                     del self.data[name], self.data[f"initial-{name}"]
                 continue
             if name not in touched:
-                changed = changed or opened != there[name]
+                # A box that this page did not have says nothing about somebody else.
+                changed = changed or opened not in (None, there[name])
                 self.data[name] = there[name]
                 if name in MOVING:
                     self.data[f"shown-{name}"] = there[name]
@@ -757,7 +869,44 @@ class TypedBooking:
                     self.data["venue_q"] = there["venue_q"]
             if name not in touched or name in told:
                 self.data[f"initial-{name}"] = there[name]
+        for name in MOVING:
+            if f"shown-{name}" in there:
+                self.data.setdefault(f"shown-{name}", there[f"shown-{name}"])
+        self.data |= {name: there[name] for name in ("opened_as", "left")}
         return changed
+
+    def _let_go(self, there):
+        """Drops the boxes that the form of now has no more (BOOK-15), and names what this person
+        typed in them. `there` is the form of now, as it opens."""
+        takes_pieces = there["opened_as"] in services.TAKES_PIECES
+        rows_there = {name.rpartition("-")[0] for name in there}
+
+        def is_gone(name):
+            if name in there:
+                return False
+            if row := ROW_BOX.fullmatch(name):
+                # A row that somebody took off is no matter of this: _catch_up() says so.
+                return row["row"] in rows_there or not takes_pieces
+            return name in services.TYPED
+
+        gone = [name for name in self.data if is_gone(name)]
+        typed = {name for name in gone if self.data[name] != self.data.get(f"initial-{name}")}
+        self.not_kept = [self._word_for(name) for name in gone if name in typed]
+        if typed & {What.FIRST_DAY, What.LAST_DAY} and What.BACK in there:
+            # It moved along with an event that stays where it was.
+            self.data[What.BACK] = self.data[f"initial-{What.BACK}"]
+        for name in gone:
+            del self.data[name]
+            self.data.pop(f"initial-{name}", None)
+
+    def _word_for(self, name):
+        """What a person calls this box: its label, or the name of its item."""
+        row = ROW_BOX.fullmatch(name)
+        if row is None:
+            return str(What(name).label)
+        lines = {f"line-{line.item.pk}": line.item.name for line in self.lines}
+        borrowed = self.data.get(f"{row['row']}-name")
+        return lines.get(row["row"]) or borrowed or _("Borrowed item")
 
     def point_at_the_problems(self):
         """The first wrong box of each form asks for the keyboard, and the browser takes the first
@@ -837,9 +986,12 @@ def _line_boxes(item, pieces):
     return {f"line-{item}-pieces": str(pieces), f"initial-line-{item}-pieces": str(pieces)}
 
 
-def _saved_borrowed_boxes(one):
+def _saved_borrowed_boxes(one, status):
+    """The boxes of a saved borrowed item, on a booking with this status."""
     opened_with = {name: getattr(one, name) for name in BorrowedForm.base_fields}
-    return _boxes_of(BorrowedForm(prefix=f"borrowed-{one.pk}", initial=opened_with))
+    only_cost = bool(one.pieces_out) or status not in services.TAKES_PIECES
+    form = BorrowedForm(prefix=f"borrowed-{one.pk}", initial=opened_with, only_cost=only_cost)
+    return _boxes_of(form)
 
 
 def _new_borrowed_boxes(key, boxes):

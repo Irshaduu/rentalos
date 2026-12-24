@@ -8,6 +8,9 @@ Every button sends the whole form, with what it asks in `do` (estimate_views.py)
 the total, how each item stands, and the parts that changed. It never brings back a box that somebody
 may be typing in, but for the times, which move with the event. The asks go one after the other, each
 with what the page holds when it leaves (static/bookings/estimate_form.js).
+
+Of a booking that is Out, Back or Billed it is the same form, shorter: what cannot change any more
+stands as plain text (BOOK-15).
 {% endcomment %}
 {% block title %}{% if typed.is_new %}{% translate "New estimate" %}{% else %}{% translate "Edit" %} {{ typed.booking.number }}{% endif %}{% endblock %}
 {% block page_name %}{% if typed.is_new %}{% translate "New estimate" %}{% else %}{% translate "Edit" %} {{ typed.booking.number }}{% endif %}{% endblock %}
@@ -104,10 +107,10 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
 {% endpartialdef %}
 
 {% comment %} The items {% endcomment %}
-{% partialdef free %}{% if row.standing %}{% blocktranslate with n=row.standing.look.standing.available|floatformat:"0g" %}{{ n }} available{% endblocktranslate %}, {% endif %}&#8377;{{ row.amount|floatformat:"-2g" }}{% endpartialdef %}
+{% partialdef free %}{% if row.left %}{% blocktranslate with n=row.left|floatformat:"0g" %}{{ n }} left{% endblocktranslate %}, {% endif %}{% if row.standing %}{% if row.left %}{% blocktranslate with n=row.standing.look.free|floatformat:"0g" %}{{ n }} more available{% endblocktranslate %}{% else %}{% blocktranslate with n=row.standing.look.free|floatformat:"0g" %}{{ n }} available{% endblocktranslate %}{% endif %}, {% endif %}&#8377;{{ row.amount|floatformat:"-2g" }}{% endpartialdef %}
 
 {% partialdef look %}{% if row.is_taken_off %}<p class="lines__under">{% if typed.is_new %}{% translate "0 pieces: it is left out." %}{% else %}{% translate "0 pieces: it is taken off." %}{% endif %}</p>{% elif row.standing.look.short %}{% with look=row.standing.look %}<div class="notice notice--danger">{% icon "triangle-alert" %}<div class="notice__text problem">
-  <p><b>{% blocktranslate with n=look.short|floatformat:"0g" %}{{ n }} short.{% endblocktranslate %}</b> {% if look.standing.available %}{% blocktranslate count n=look.standing.available with shown=look.standing.available|floatformat:"0g" %}Only {{ shown }} is free for this trip.{% plural %}Only {{ shown }} are free for this trip.{% endblocktranslate %}{% else %}{% translate "None are free for this trip." %}{% endif %}</p>
+  <p><b>{% blocktranslate with n=look.short|floatformat:"0g" %}{{ n }} short.{% endblocktranslate %}</b> {% if look.free %}{% blocktranslate count n=look.free with shown=look.free|floatformat:"0g" %}Only {{ shown }} is free for this trip.{% plural %}Only {{ shown }} are free for this trip.{% endblocktranslate %}{% else %}{% translate "None are free for this trip." %}{% endif %}</p>
   <p class="problem__holders">{% if row.standing.holders %}{% translate "Held by" %} {% for hold in row.standing.holders %}<a class="tap-link" href="{% url 'bookings:booking' hold.booking %}" target="_blank" rel="noopener">{% blocktranslate with who=hold.customer number=hold.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% if hold.days_late %}, {% blocktranslate count days=hold.days_late %}{{ days }} day late{% plural %}{{ days }} days late{% endblocktranslate %}{% endif %}<span class="sr-only">{% translate ", opens in a new tab" %}</span></a>{% endfor %}{% else %}{% blocktranslate with n=look.standing.owned|floatformat:"0g" %}You own {{ n }}.{% endblocktranslate %}{% endif %}</p>
   <div class="button-row"><button class="btn" type="submit" name="do" value="borrow:{{ row.item.pk }}" hx-post="{{ address }}">{% icon "undo-2" %}{% blocktranslate with n=look.short|floatformat:"0g" %}Borrow {{ n }}{% endblocktranslate %}</button></div>
 </div></div>{% endwith %}{% endif %}{% endpartialdef %}
@@ -122,6 +125,10 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
 
 {% partialdef borrowed_line %}{% with form=row.form %}
 <div class="borrowed-line" id="borrowed-{{ row.key }}">
+  {% if form.only_cost %}
+  <div class="lines__what"><p class="lines__name">{{ row.saved.name }}</p><p class="lines__under">{% blocktranslate with lender=row.saved.lender %}From {{ lender }}{% endblocktranslate %}</p><p class="lines__under">{% blocktranslate count n=row.saved.pieces with shown=row.saved.pieces|floatformat:"0g" %}{{ shown }} piece{% plural %}{{ shown }} pieces{% endblocktranslate %}, &#8377;{{ row.saved.rent|floatformat:"-2g" }} {% translate "a piece" %}</p></div>
+  {% include "components/field.html" with field=form.cost %}
+  {% else %}
   <div class="field-pair">
     {% include "components/field.html" with field=form.name %}
     {% include "components/field.html" with field=form.lender %}
@@ -131,11 +138,12 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
     {% include "components/field.html" with field=form.rent %}
     {% include "components/field.html" with field=form.cost %}
   </div>
+  {% endif %}
 </div>
 {% endwith %}{% endpartialdef %}
 
 {% partialdef found_items %}{% with found=typed.found_items %}
-{% if found.rows %}<div class="found">{% for item, look in found.rows %}<button class="found__one" type="submit" name="do" value="item:{{ item.pk }}" hx-post="{{ address }}">{% include "components/tile.html" with size="small" %}<span class="found__words"><b>{{ item.name }}</b><span class="lines__under">{% if look %}{% blocktranslate with n=look.standing.available|floatformat:"0g" %}{{ n }} available{% endblocktranslate %}, {% endif %}&#8377;{{ item.rent|floatformat:"-2g" }} {% translate "a piece" %}</span></span>{% icon "plus" %}</button>{% endfor %}</div>{% partial more %}{% endif %}
+{% if found.rows %}<div class="found">{% for item, look in found.rows %}<button class="found__one" type="submit" name="do" value="item:{{ item.pk }}" hx-post="{{ address }}">{% include "components/tile.html" with size="small" %}<span class="found__words"><b>{{ item.name }}</b><span class="lines__under">{% if look %}{% blocktranslate with n=look.free|floatformat:"0g" %}{{ n }} available{% endblocktranslate %}, {% endif %}&#8377;{{ item.rent|floatformat:"-2g" }} {% translate "a piece" %}</span></span>{% icon "plus" %}</button>{% endfor %}</div>{% partial more %}{% endif %}
 {% for item in typed.found_on_it|slice:":3" %}<p class="field__hint">{% blocktranslate with name=item.name %}{{ name }} is on it already.{% endblocktranslate %}</p>{% endfor %}
 {% if typed.data.item_q and not found.rows and not typed.found_on_it %}<p class="field__hint">{% translate "No item matches." %}</p>{% endif %}
 {% endwith %}{% endpartialdef %}
@@ -148,11 +156,13 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
 {% endpartialdef %}
 
 {% comment %} The sum {% endcomment %}
-{% partialdef total %}<span class="form-total">&#8377;{{ typed.rent|floatformat:"-2g" }}</span><span class="form-total__under">{% blocktranslate count n=typed.pieces with shown=typed.pieces|floatformat:"0g" %}{{ shown }} piece{% plural %}{{ shown }} pieces{% endblocktranslate %}{% if typed.items_short %}, <span class="is-none" id="items-short">{% blocktranslate count n=typed.items_short %}{{ n }} item short{% plural %}{{ n }} items short{% endblocktranslate %}</span>{% endif %}</span>{% endpartialdef %}
+{% partialdef total %}{% if typed.takes_pieces %}<span class="form-total">&#8377;{{ typed.rent|floatformat:"-2g" }}</span><span class="form-total__under">{% blocktranslate count n=typed.pieces with shown=typed.pieces|floatformat:"0g" %}{{ shown }} piece{% plural %}{{ shown }} pieces{% endblocktranslate %}{% if typed.items_short %}, <span class="is-none" id="items-short">{% blocktranslate count n=typed.items_short %}{{ n }} item short{% plural %}{{ n }} items short{% endblocktranslate %}</span>{% endif %}</span>{% endif %}{% endpartialdef %}
 
 {% partialdef answer %}{% partial total %}
+{% if not typed.has_left %}
 <span id="times-line" hx-swap-oob="innerHTML">{% partial times_line %}</span>
 <div id="times-shown" hx-swap-oob="innerHTML">{% partial times_shown %}</div>
+{% endif %}
 {% for row in typed.lines %}
   {% if row.key in typed.new_rows %}<div hx-swap-oob="beforeend:#lines-{{ row.item.category_id }}">{% partial line %}</div>
   {% elif row.key in typed.changed_rows %}<div id="line-{{ row.item.pk }}" hx-swap-oob="innerHTML">{% partial line_inside %}</div>
@@ -160,13 +170,17 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
 {% endfor %}
 {% for row in typed.borrowed %}
   {% if row.key in typed.new_rows %}<div hx-swap-oob="beforeend:#borrowed-lines">{% partial borrowed_line %}</div>
-  {% else %}<p id="look-{{ row.key }}" hx-swap-oob="innerHTML">{% partial borrowed_look %}</p>{% endif %}
+  {% elif not row.form.only_cost %}<p id="look-{{ row.key }}" hx-swap-oob="innerHTML">{% partial borrowed_look %}</p>{% endif %}
 {% endfor %}
+{% if not typed.has_left %}
 {% if "who" in typed.parts %}<div id="estimate-who" hx-swap-oob="innerHTML">{% partial who %}</div>{% elif not typed.customer and not typed.new_customer %}<div id="found-customers" hx-swap-oob="innerHTML">{% partial found_customers %}</div>{% endif %}
 {% if "venue" in typed.parts %}<div id="estimate-venue" hx-swap-oob="innerHTML">{% partial venue_box %}</div><div id="estimate-venue-more" hx-swap-oob="innerHTML">{% partial venue_more %}</div>{% elif not typed.new_venue %}<div id="found-venues" hx-swap-oob="innerHTML">{% partial found_venues %}</div>{% endif %}
 {% if "times" in typed.parts %}<div id="estimate-times" hx-swap-oob="innerHTML">{% partial times %}</div>{% endif %}
+{% endif %}
+{% if typed.takes_pieces %}
 {% if "items" in typed.parts %}<div id="item-search" hx-swap-oob="innerHTML">{% partial item_search %}</div>{% endif %}
 <div id="found-items" hx-swap-oob="innerHTML">{% partial found_items %}</div>
+{% endif %}
 {% endpartialdef %}
 
 {% partialdef estimate_form inline %}
@@ -177,14 +191,21 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
   <button class="enter-button" type="submit" name="do" value="look" hx-post="{{ address }}" hx-target="#estimate-total" hx-sync="#estimate:queue all">{% translate "Look again" %}</button>
   <h1>{% if typed.is_new %}{% translate "New estimate" %}{% elif typed.booking.status == "estimate" %}{% translate "Edit estimate" %} {{ typed.booking.number }}{% else %}{% translate "Edit booking" %} {{ typed.booking.number }}{% endif %}</h1>
   {% if typed.form.non_field_errors %}<div class="stack" tabindex="-1" autofocus>{% include "components/form_problem.html" with form=typed.form %}</div>{% endif %}
+  {% if not typed.is_new %}<input type="hidden" name="opened_as" value="{{ typed.status }}"><input type="hidden" name="left" value="{{ typed.data.left }}">{% endif %}
+  {% if typed.has_left %}<div class="notice">{% icon "info" %}<p class="notice__text">{% if typed.status == "out" %}{% translate "It is Out, so its customer, days, venue, loading and setup stay as they are." %}{% elif typed.status == "back" %}{% translate "It is Back, so its customer, days, venue, times and pieces stay as they are." %}{% else %}{% translate "Its final bill is made, so only what a borrowed item costs us can change." %}{% endif %}</p></div>{% endif %}
 
   <div class="column" hx-target:inherited="#estimate-total" hx-swap:inherited="innerHTML" hx-sync:inherited="#estimate:queue all" hx-config:inherited='{"timeout": "10s"}'>
     <section class="card stack" aria-labelledby="who-title">
       <h2 class="card__title" id="who-title">{% translate "Customer" %}</h2>
+      {% if typed.has_left %}
+      <div class="picked"><div class="picked__words"><b>{{ typed.customer.name }}</b><span>{{ typed.customer.get_kind_display }}{% if typed.customer.place %}, {{ typed.customer.place }}{% endif %}</span></div></div>
+      {% else %}
       {{ typed.form.as_opened.customer }}
       <div class="stack" id="estimate-who">{% partial who %}</div>
+      {% endif %}
     </section>
 
+    {% if typed.form.event %}
     <section class="card stack" aria-labelledby="what-title">
       <h2 class="card__title" id="what-title">{% translate "Event" %}</h2>
       <div class="field">
@@ -193,6 +214,17 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
         {% if typed.form.event.errors %}<p class="field__error" id="{{ typed.form.event.auto_id }}_error">{% icon "circle-alert" %}<span>{{ typed.form.event.errors.0 }}</span></p>{% endif %}
         <div class="chips" role="group" aria-label="{% translate 'Usual events' %}">{% for word in usual_events %}<button class="chips__one" type="submit" name="do" value="event:{{ word }}" data-fills="{{ typed.form.event.id_for_label }}" aria-pressed="{% if word == typed.data.event %}true{% else %}false{% endif %}">{{ word }}</button>{% endfor %}</div>
       </div>
+      {% if typed.has_left %}
+      {% with booking=typed.booking %}<dl class="pairs">
+        <div><dt>{% translate "Event date" %}</dt><dd>{{ booking.first_day|date:"D j M Y" }}</dd></div>
+        {% if booking.last_day != booking.first_day %}<div><dt>{% translate "Last day" %}</dt><dd>{{ booking.last_day|date:"D j M Y" }}</dd></div>{% endif %}
+        <div><dt>{% translate "Venue" %}</dt><dd>{{ booking.venue }}</dd></div>
+        <div><dt>{% translate "Loading" %}</dt><dd>{{ booking.loading_at|date:"D j M, g:i A" }}</dd></div>
+        <div><dt>{% translate "Setup" %}</dt><dd>{{ booking.setup_at|date:"D j M, g:i A" }}</dd></div>
+        {% if not typed.form.back_at %}<div><dt>{% translate "Back, expected" %}</dt><dd>{{ booking.back_at|date:"D j M, g:i A" }}</dd></div>{% endif %}
+      </dl>{% endwith %}
+      {% if typed.form.back_at %}<div class="field-pair" id="estimate-times">{% include "components/field.html" with field=typed.form.back_at %}</div>{% endif %}
+      {% else %}
       <div class="field-pair" id="event-day">
         {% include "components/field.html" with field=typed.form.first_day %}
         <div id="estimate-venue">{% partial venue_box %}</div>
@@ -201,6 +233,7 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
       <div class="stack venue-more" id="estimate-venue-more">{% partial venue_more %}</div>
       <div id="estimate-times">{% partial times %}</div>
       <div id="times-shown" hidden>{% partial times_shown %}</div>
+      {% endif %}
       <div class="field-pair">
         {% include "components/field.html" with field=typed.form.site_manager %}
         {% include "components/field.html" with field=typed.form.service_staff %}
@@ -211,9 +244,12 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
       </div>
       {% include "components/field.html" with field=typed.form.note %}
     </section>
+    {% endif %}
 
+    {% if typed.takes_pieces %}
     <section class="card stack" aria-labelledby="items-title">
       <h2 class="card__title" id="items-title">{% translate "Items" %}</h2>
+      {% if typed.has_left %}<p class="field__hint">{% translate "What you add now waits for a second trip." %}</p>{% endif %}
       <div class="field" id="item-search">{% partial item_search %}</div>
       <div class="found-place" id="found-items" aria-live="polite">{% partial found_items %}</div>
       <div class="form-lines" id="item-lines">
@@ -221,8 +257,14 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
         <div class="form-group" id="borrowed-lines"><h3 class="lines__group">{% translate "Borrowed items" %}</h3>{% for row in typed.borrowed %}{% partial borrowed_line %}{% endfor %}</div>
       </div>
       <div><button class="btn" type="submit" name="do" value="new_borrowed" hx-post="{{ address }}">{% icon "undo-2" %}{% translate "Add a borrowed item" %}</button></div>
-      <div hidden hx-post="{{ address }}" hx-vals='{"do": "look"}' hx-trigger="input delay:300ms from:#item-lines, input from:#{{ typed.form.first_day.id_for_label }}, input delay:300ms from:#estimate-times"></div>
+      <div hidden hx-post="{{ address }}" hx-vals='{"do": "look"}' hx-trigger="input delay:300ms from:#item-lines, {% if not typed.has_left %}input from:#{{ typed.form.first_day.id_for_label }}, {% endif %}input delay:300ms from:#estimate-times"></div>
     </section>
+    {% elif typed.borrowed %}
+    <section class="card stack" aria-labelledby="borrowed-title">
+      <h2 class="card__title" id="borrowed-title">{% translate "Borrowed items" %}</h2>
+      <div class="form-lines" id="borrowed-lines">{% for row in typed.borrowed %}{% partial borrowed_line %}{% endfor %}</div>
+    </section>
+    {% endif %}
   </div>
 
   <div class="actionbar">

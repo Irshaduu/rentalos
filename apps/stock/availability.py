@@ -82,6 +82,8 @@ class TripLook:
     check counts a shortage here, so they never disagree (AVAIL-17)."""
 
     needed: int
+    #: How many of its pieces have left the godown already.
+    already_out: int
     #: At the busiest moment of the trip, its own pieces left out (AVAIL-12).
     standing: Standing
     #: At the busiest moment once everything that should be back is back. It can be another moment.
@@ -96,6 +98,12 @@ class TripLook:
     late: tuple
     #: Short even when everything comes back.
     short_anyway: int
+
+    @property
+    def free(self):
+        """How many pieces it can have. Those that left with it already are no answer for the ones
+        it still asks for, a second trip (GODOWN-11), so they do not count."""
+        return max(self.standing.available - self.already_out, 0)
 
     @property
     def held_by(self):
@@ -178,6 +186,7 @@ def look_at_trip(owned, holds, needed, loading_at, back_at, now, *, already_out=
     short_anyway = short_of(all_back) if after_today else 0
     return TripLook(
         needed=needed,
+        already_out=already_out,
         standing=standing(holds),
         standing_all_back=standing(all_back),
         short=short,

@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from django import forms
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator
+from django.template.defaultfilters import floatformat
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -189,7 +190,7 @@ def _length_of(model, column):
 class BookingForm(ChangeForm):
     """The event's details, in the order of a phone call: who, what and when and where, then what
     is known already (BOOK-3, BOOK-4, BOOK-19). The customer and the venue are picked on the page,
-    which writes their keys itself."""
+    which writes their keys itself. What cannot change any more has no box (BOOK-15)."""
 
     customer = forms.ModelChoiceField(
         label=_("Customer"),
@@ -245,9 +246,9 @@ class BookingForm(ChangeForm):
         widget=tall_box(),
     )
 
-    def __init__(self, *args, business, customer=None, today, is_new, **kwargs):
+    def __init__(self, *args, business, customer=None, today, is_new, may_change, **kwargs):
         """`customer` is the one that is picked now: their homes are among the venues
-        (VENUE-2)."""
+        (VENUE-2). `may_change` is the boxes there are."""
         super().__init__(*args, **kwargs)
         self.fields["customer"].queryset = customers_of(business)
         self.fields["venue"].queryset = venues_for(business, customer)
@@ -256,26 +257,42 @@ class BookingForm(ChangeForm):
             self.fields[name].widget.attrs["max"] = last.isoformat()
             if is_new:
                 self.fields[name].widget.attrs["min"] = today.isoformat()
+        for name in self.fields.keys() - may_change:
+            del self.fields[name]
 
     def clean_service_staff(self):
         return self.cleaned_data["service_staff"] or 0
 
 
 class LineForm(ChangeForm):
-    """The pieces of one item. Left empty, or 0, it is taken off (BOOK-18)."""
+    """The pieces of one item. Left empty, or 0, it is taken off (BOOK-18). `left` is how many of
+    them have left the godown: they are on the truck, so it is never less (GODOWN-11)."""
 
     pieces = PiecesFormField(label=_("Pieces"), allow_zero=True, required=False)
 
-    def __init__(self, *args, item, **kwargs):
+    def __init__(self, *args, item, left=0, **kwargs):
         super().__init__(*args, **kwargs)
+        self.left = left
         pieces = self.fields["pieces"]
         pieces.label = _("Pieces of %(item)s") % {"item": item.name}
         pieces.widget.attrs["aria-label"] = pieces.label
+        if left:
+            # Where One less stops (static/js/stepper.js).
+            pieces.widget.attrs["data-least"] = left
+
+    def clean_pieces(self):
+        pieces = self.cleaned_data["pieces"]
+        if (pieces or 0) < self.left:
+            raise ValidationError(
+                _("%(pieces)s left the godown already, so it cannot be less."),
+                params={"pieces": floatformat(self.left, "0g")},
+            )
+        return pieces
 
 
 class BorrowedForm(ChangeForm):
     """One borrowed item (BORROW-1). With no pieces it is taken off, and the rest of it is asked for
-    no more."""
+    no more. Of one that has left, only the cost to us has a box (BOOK-15)."""
 
     name = forms.CharField(
         label=_("Borrowed item"),
@@ -293,11 +310,13 @@ class BorrowedForm(ChangeForm):
     rent = MoneyFormField(label=_("Rent for one piece"))
     cost = MoneyFormField(label=_("Cost to us for one, if known"), allow_zero=True, required=False)
 
-    def __init__(self, *args, is_new=False, **kwargs):
+    def __init__(self, *args, is_new=False, only_cost=False, **kwargs):
         """One that is not saved yet sends no hidden opening values: nothing of it is there to
         compare with, and all of it is saved."""
         super().__init__(*args, **kwargs)
-        self.is_new = is_new
+        self.is_new, self.only_cost = is_new, only_cost
+        if only_cost:
+            self.fields = {"cost": self.fields["cost"]}
         for field in self.fields.values():
             field.show_hidden_initial = not is_new
 
