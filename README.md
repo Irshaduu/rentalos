@@ -4,14 +4,15 @@ Runs an event equipment rental business: stock, what is available on every
 date, estimates and bookings, the godown's loading and return, final bills
 and payments.
 
-> **Status: Release 1 is being built in four stages; stage 1 has begun.**
+> **Status: Release 1 is being built in four stages: stage 1 is built, and
+> stage 2 has begun.**
 > Tools, code checks, CI, the safe Django base, the business base, the page
 > base (the design system, its lab and the state pages), signing in, the four
 > roles, the Users screen, the business details for the papers,
 > [Stock](docs/design/stock.md) and the [customers](docs/design/customers.md)
-> are in place.
-> Every part's rules, every screen's design and every decision are written;
-> a made-up business to try it with is next. See [the plan](docs/PLAN.md).
+> are in place, with a made-up business to try them with.
+> Every part's rules, every screen's design and every decision are written.
+> Bookings are next. See [the plan](docs/PLAN.md).
 
 ## Run it locally
 
@@ -24,13 +25,23 @@ You need [uv](https://docs.astral.sh/uv/) and PostgreSQL 18
 3. Create the PostgreSQL user and database named in `.env`. The user needs
    permission to create databases, for the tests.
 4. `uv run python manage.py migrate`
-5. `uv run python manage.py set_up_business "Sample Rentals" "Anjali" anjali@example.com`
-   makes a business with its categories and its first Owner. An Owner signs in with an email and a
-   code sent to it ([ADR-0019](docs/adr/0019-sign-in-with-codes.md)); on your
-   own machine that email is printed in the terminal, where `runserver` runs.
-6. `uv run python manage.py runserver`, then open http://127.0.0.1:8000. The
-   Owner adds the other people on the Users screen, and makes each one a code
-   to sign in with.
+5. `uv run python manage.py runserver`, and leave it running.
+6. In a second terminal, `uv run python manage.py demo` fills the database with
+   a made-up business: its stock, its customers and one person for each role.
+   It prints a sign-in code for each of them.
+7. Open http://127.0.0.1:8000 and type one of the codes. To see two roles side
+   by side, open a private window for the second.
+
+A code works once, for 10 minutes ([ADR-0019](docs/adr/0019-sign-in-with-codes.md)).
+Run `demo` again for new ones: it changes nothing else. It refuses to run where
+DEBUG is off, so it never fills a real business's server; on staging, add
+`--staging`.
+
+To begin with an empty business instead:
+`uv run python manage.py set_up_business "My Rentals" "Anjali" anjali@example.com`.
+Its Owner signs in with that email and a code sent to it; on your own machine
+the email is printed in the terminal where `runserver` runs. They then add the
+other people on the Users screen.
 
 ## Checks and tests
 

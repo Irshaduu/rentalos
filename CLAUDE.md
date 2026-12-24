@@ -6,8 +6,8 @@ return, final bills and payments.
 
 ## Status
 
-**Release 1 is being built in four stages, and stage 1 has begun**
-(`docs/PLAN.md`, The four stages). The setup, the business base, the page
+**Release 1 is being built in four stages: stage 1 is built, and stage 2 has
+begun** (`docs/PLAN.md`, The four stages). The setup, the business base, the page
 base, users and roles, and Stock are built: each role signs
 in with a code, the Owner has the Users screen and Business details, and Stock
 is the first section of the menu. Every part's rules, every screen's design and every open decision
@@ -20,7 +20,8 @@ and saving once), `users` (the user, the roles and their permissions, the
 menu, the sign-in codes and pages, the guard of every page, the Users
 screen, and the business's details for the papers), `stock` (items, their
 counts, prices and photos, what is available, and the Stock pages), `customers`
-(the customers) and `bookings` (so far the venues, and the customers' pages).
+(the customers) and `bookings` (so far the venues, the customers' pages, and
+the command `demo`, which fills a database with a made-up business).
 The design system is in `static/`, with its lab in `design/lab/system/`; the
 base page, the app's frame, its shared components and the state pages are in
 `templates/`. Run every command through `uv run` (see `README.md`). Every new

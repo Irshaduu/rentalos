@@ -270,6 +270,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   saves at the same moment meet at a lock, and the count is never wrong.
   `at_once()` (`apps/core/tests/at_once.py`) runs them, and `wait_for_a_lock()`
   there sets their order.
+- **A new part adds its records to the made-up business** (the command
+  `demo`), through its services, so every screen can be tried on any machine.
+  A second run never changes what is there.
 - **A longer list never means more queries.** Every page says in
   `tests/test_query_counts.py` whether it shows rows, and one that does is
   opened with a few and with many.
