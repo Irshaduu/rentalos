@@ -1,0 +1,33 @@
+{% extends "box_page.html" %}
+{% load i18n icons %}
+{% comment %}
+Correct a payment (BILL-19): what was saved, what was wrong, and the right one. When the money is not on
+this booking after all, like a cheque that came back, there is no right one, and its boxes go. The
+form is `novalidate`, or the browser would stop it for a box that nobody sees. The server checks.
+{% endcomment %}
+{% block title %}{% translate "Correct a payment" %}{% endblock %}
+{% block page_name %}{% translate "Correct a payment" %}{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% translate "Correct a payment" as title %}{% url "bookings:booking" booking.pk as back %}
+{% include "components/box_head.html" with under=booking.customer.name %}
+{% url "bills:correct_payment" payment.pk new_key as address %}
+<form class="stack correct" id="correct" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box" novalidate>
+  {% csrf_token %}
+  {% include "components/form_problem.html" %}
+  <dl class="pairs">
+    <div><dt>{% translate "Saved as" %}</dt><dd>{{ payment }}, {{ payment.paid_on }}{% if payment.reference %}, {{ payment.reference }}{% endif %}</dd></div>
+    <div><dt>{% translate "Typed by" %}</dt><dd>{{ payment.made_by.shown_name }}, {{ payment.made_at }}</dd></div>
+  </dl>
+  {% with field=form.why %}
+  <fieldset class="choice-field"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+    <legend class="field__label">{{ field.label }}</legend>
+    <div class="chips chips--wrap">{% for radio in field %}<label class="chips__one{% if radio.data.value in form.taken_off %} correct__taken-off{% endif %}">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}</div>
+    {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}
+  </fieldset>
+  {% endwith %}
+  <div class="stack correct__right">{% include "bills/_payment_boxes.html" %}</div>
+  <div class="notice correct__none">{% icon "info" %}<p class="notice__text">{% translate "It counts no more on this booking, and nothing takes its place." %}</p></div>
+  {% include "components/field.html" with field=form.note %}
+  <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Correct this payment" %}</button>
+</form>
+{% endpartialdef %}{% endblock %}

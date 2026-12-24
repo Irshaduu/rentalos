@@ -1,6 +1,6 @@
 {% extends "box_page.html" %}
 {% load i18n icons %}
-{% comment %}Cancel, always with a reason (BOOK-20). It is kept and never opened again (BOOK-22); its pieces are free at once.{% endcomment %}
+{% comment %}Cancel, always with a reason (BOOK-20). It is kept and never opened again (BOOK-22); its pieces are free at once. What was paid on it is said (BOOK-21).{% endcomment %}
 {% block title %}{% translate "Cancel" %}{% endblock %}
 {% block page_name %}{% translate "Cancel" %}{% endblock %}
 {% block box %}{% partialdef box inline %}
@@ -19,6 +19,7 @@
   {% endwith %}
   {% include "components/field.html" with field=form.note %}
   <div class="notice">{% icon "info" %}<p class="notice__text">{% if pieces %}{% blocktranslate count n=pieces with shown=pieces|floatformat:"0g" %}Its {{ shown }} piece is free again at once.{% plural %}Its {{ shown }} pieces are free again at once.{% endblocktranslate %} {% endif %}{% translate "It is kept, and cannot be opened again." %}</p></div>
+  {% if paid > 0 %}<div class="notice notice--warning">{% icon "indian-rupee" %}<p class="notice__text"><b>&#8377;{{ paid|floatformat:"-2g" }} {% translate "was paid on it." %}</b> {% translate "It waits in Accounts for the Owner or the Accountant." %}</p></div>{% endif %}
   <button class="btn btn--danger btn--large btn--block" type="submit">{{ title }}</button>
 </form>
 {% endpartialdef %}{% endblock %}

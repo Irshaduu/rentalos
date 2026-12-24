@@ -20,6 +20,8 @@ from django.urls import path, reverse
 from django.utils import timezone
 from test_permissions import PAGES
 
+from apps.bills.models import WhyCorrected
+from apps.bills.tests.factories import PaymentFactory
 from apps.bookings.models import Status
 from apps.bookings.tests.factories import (
     BookingChangeFactory,
@@ -37,7 +39,7 @@ from apps.stock.tests.factories import (
     ItemPhotoFactory,
     PriceChangeFactory,
 )
-from apps.users.tests.factories import MembershipFactory
+from apps.users.tests.factories import MembershipFactory, UserFactory
 
 FEW, MANY = 2, 12
 
@@ -71,6 +73,9 @@ NO_ROWS = {
     "bookings:edit_customer",
     # It says how many pieces left, and names none.
     "godown:undo_out",
+    # One booking, and one payment of it.
+    "bills:add_payment",
+    "bills:correct_payment",
 }
 
 
@@ -129,7 +134,7 @@ def bookings(member):
 
 def lines_of_a_booking(member):
     """A booking's page: one more item, a borrowed one, another booking that takes the same item
-    next, and a change by another person."""
+    next, a change by another person, and a payment and a corrected one, each by others."""
     booking = BookingFactory(branch=member.branch, status=Status.BOOKED)
 
     def add_row():
@@ -150,6 +155,15 @@ def lines_of_a_booking(member):
         )
         BookingLineFactory(branch=member.branch, booking=next_one, item=line.item)
         BookingChangeFactory(branch=member.branch, booking=booking)
+        PaymentFactory(branch=member.branch, booking=booking)
+        corrected = {"corrected_at": timezone.now(), "corrected_why": WhyCorrected.TYPED_TWICE}
+        PaymentFactory(
+            branch=member.branch,
+            booking=booking,
+            corrected_by=UserFactory(),
+            corrected_key=uuid.uuid7(),
+            **corrected,
+        )
 
     return reverse("bookings:booking", args=[booking.pk]), add_row
 

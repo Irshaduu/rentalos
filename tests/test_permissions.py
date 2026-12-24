@@ -14,6 +14,7 @@ from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponse
 from django.urls import URLPattern, URLResolver, get_resolver, include, path, reverse
 
+from apps.bills.tests.factories import PaymentFactory
 from apps.bookings.models import Status
 from apps.bookings.tests.factories import BookingFactory, BookingLineFactory
 from apps.businesses.models import Branch
@@ -123,6 +124,9 @@ MATRIX: dict[str, dict] = {
     # ROLE-27
     "godown:mark_out": row(owner=200, accountant=403, office=403, godown=200),
     "godown:undo_out": row(owner=200, accountant=403, office=403, godown=200),
+    # ROLE-36 and ROLE-37.
+    "bills:add_payment": row(owner=200, accountant=200, office=403, godown=403),
+    "bills:correct_payment": row(owner=200, accountant=200, office=403, godown=403),
 }
 
 #: Addresses that answer with a picture, never with a page to read or to measure.
@@ -158,6 +162,12 @@ def out_in(business=None):
     return OutFactory(branch=branch_of(business))
 
 
+def payment_in(business=None):
+    """A payment on such an estimate."""
+    booking = booking_in(business)
+    return PaymentFactory(branch=booking.branch, booking=booking)
+
+
 #: Each page whose address holds a record's key: how to make such a record for a business.
 RECORD_PAGES = (
     dict.fromkeys(
@@ -184,6 +194,7 @@ RECORD_PAGES = (
     | dict.fromkeys(
         ["bookings:customer", "bookings:edit_customer", "bookings:put_together"], CustomerFactory
     )
+    | {"bills:add_payment": booking_in, "bills:correct_payment": payment_in}
 )
 
 #: Pages whose one key is a new one, made by the page before.

@@ -1,0 +1,20 @@
+{% load i18n icons %}
+{% comment %}
+What was paid: the amount, how, and when. Behind one tap a second part, when it was paid in two ways, so
+the cash and the bank money each add up on their own (BILL-15). `whole` is what is still to pay: one
+tap fills it in (static/js/fill.js).
+{% endcomment %}
+<div class="field">
+  {% include "components/field.html" with field=form.amount %}
+  {% if whole %}<div class="button-row"><button class="btn" type="button" data-fill="{{ form.amount.auto_id }}" data-fill-with="{{ whole|floatformat:'-2u' }}">{% if so_far.paid %}{% translate "The rest" %}{% else %}{% translate "The whole rent" %}{% endif %}, &#8377;{{ whole|floatformat:"-2g" }}</button></div>{% endif %}
+</div>
+{% include "components/choices.html" with field=form.way %}
+{% include "components/field.html" with field=form.reference %}
+<details class="second-way"{% if form.is_in_two_ways %} open{% endif %}><summary class="btn btn--quiet">{% icon "plus" %}{% translate "Part paid another way" %}</summary>
+  <div class="stack">
+    {% include "components/field.html" with field=form.more_amount %}
+    {% include "components/choices.html" with field=form.more_way %}
+    {% include "components/field.html" with field=form.more_reference %}
+  </div>
+</details>
+{% include "components/field.html" with field=form.paid_on %}

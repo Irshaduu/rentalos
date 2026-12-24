@@ -29,6 +29,9 @@ LIST = "/bookings/"
 IN_A_BOX = {"HX-Request": "true"}
 MAP = "https://maps.app.goo.gl/sample"
 
+#: A record's key in an address.
+KEY = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+
 EVERYONE = {Role.OWNER, Role.ACCOUNTANT, Role.OFFICE_STAFF, Role.GODOWN_MANAGER}
 SEE_MONEY = {Role.OWNER, Role.ACCOUNTANT, Role.OFFICE_STAFF}
 SELLERS = {Role.OWNER, Role.OFFICE_STAFF}
@@ -90,9 +93,17 @@ def test_role_18_and_role_20_to_24_and_role_44_to_46_each_permission_has_its_rol
 
 #: What a page offers this role on an estimate with a map link: every address it may go on to.
 DOORS = {
-    Role.OWNER: {"edit", "book", "call-again", "cancel", "map-link", "customer"},
+    Role.OWNER: {
+        "edit",
+        "book",
+        "call-again",
+        "cancel",
+        "map-link",
+        "customer",
+        "add-payment",
+    },
     Role.OFFICE_STAFF: {"edit", "book", "call-again", "cancel", "map-link", "customer"},
-    Role.ACCOUNTANT: {"customer"},
+    Role.ACCOUNTANT: {"customer", "add-payment"},
     Role.GODOWN_MANAGER: {"map-link"},
 }
 
@@ -223,7 +234,7 @@ def test_the_page_shows_the_event_the_pieces_and_the_money(client, signed_in, of
         "Money Rent ₹720",
     ):
         assert line in said
-    assert "What is left" not in said
+    assert "this cost" not in said
 
 
 def test_what_was_never_typed_leaves_no_empty_line(client, signed_in, office, dish):
@@ -259,7 +270,7 @@ def test_borrow_6_the_cost_and_what_is_left_stand_at_the_end_of_the_money(
 
     assert "Borrowed items Fountain From Another group" in said
     assert (
-        "Money Rent ₹10,180 Cost of what is borrowed −₹3,000 What is left ₹7,180 "
+        "Rent ₹10,180 Cost of what is borrowed ₹3,000 Rent less this cost ₹7,180 "
         "Not known yet, and not in the cost: Stand."
     ) in said
 
@@ -270,7 +281,7 @@ def test_borrow_6_a_cost_above_the_rent_shows_as_less_than_nothing(client, signe
 
     said = said_on(client, office.make({dish: 1}, borrowed={uuid.uuid7(): dear}))
 
-    assert "What is left −₹2,820" in said
+    assert "Rent less this cost −₹2,820" in said
 
 
 def test_role_18_the_godown_manager_gets_no_word_about_money(client, signed_in, office, dish):
@@ -287,10 +298,11 @@ def test_role_18_the_godown_manager_gets_no_word_about_money(client, signed_in, 
 
         assert "6 in 2 items" in said
         assert "Dish 4" in said
-        # Neither a word nor a figure, also not in the parts that nobody sees.
+        # Neither a word nor a figure, also not in the parts that nobody sees. The digits of a
+        # record's key are no figure.
         assert not re.search(
             r"₹|&#8377;|rent|money|amount|cost|paid|final bill|to make|balance|180|2,?500|1,?500",
-            html,
+            KEY.sub("", html),
             re.I,
         )
 

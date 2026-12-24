@@ -19,6 +19,8 @@ class Card:
     shows: object
     #: Stands at the step where the booking is now, and not under the steps.
     at_the_step: bool = False
+    #: Stands after the pieces, where the money is.
+    after_the_pieces: bool = False
 
 
 card_sources = Sources()
