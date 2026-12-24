@@ -87,9 +87,10 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
 {% comment %} When {% endcomment %}
 {% partialdef times_line %}{% with trip=typed.form.cleaned_data %}{% if trip.loading_at and trip.back_at %}{% translate "Loading" %} {{ trip.loading_at|date:"D j M, g:i A" }}. {% translate "Back" %} {{ trip.back_at|date:"D j M, g:i A" }}.{% else %}{% translate "Times of the trip" %}{% endif %}{% endwith %}{% endpartialdef %}
 
+{% comment %} What the page shows now, so the next ask says what the person changed (BOOK-4). It comes with every answer. {% endcomment %}
+{% partialdef times_shown %}<input type="hidden" name="by_hand" value="{{ typed.data.by_hand }}"><input type="hidden" name="shown-first_day" value="{{ typed.shown.first_day }}"><input type="hidden" name="shown-last_day" value="{{ typed.shown.last_day }}"><input type="hidden" name="shown-loading_at" value="{{ typed.shown.loading_at }}"><input type="hidden" name="shown-setup_at" value="{{ typed.shown.setup_at }}"><input type="hidden" name="shown-back_at" value="{{ typed.shown.back_at }}">{% endpartialdef %}
+
 {% partialdef times %}
-<input type="hidden" name="by_hand" value="{{ typed.data.by_hand }}">
-<input type="hidden" name="shown-first_day" value="{{ typed.shown.first_day }}"><input type="hidden" name="shown-last_day" value="{{ typed.shown.last_day }}"><input type="hidden" name="shown-loading_at" value="{{ typed.shown.loading_at }}"><input type="hidden" name="shown-setup_at" value="{{ typed.shown.setup_at }}"><input type="hidden" name="shown-back_at" value="{{ typed.shown.back_at }}">
 <input type="hidden" name="times_open" value="{% if typed.shows_times %}1{% endif %}">
 <details class="fold"{% if typed.shows_times %} open{% endif %}>
   <summary class="fold__toggle"><span id="times-line">{% partial times_line %}</span>{% icon "chevron-down" %}</summary>
@@ -152,6 +153,7 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
 
 {% partialdef answer %}{% partial total %}
 <span id="times-line" hx-swap-oob="innerHTML">{% partial times_line %}</span>
+<div id="times-shown" hx-swap-oob="innerHTML">{% partial times_shown %}</div>
 {% for row in typed.lines %}
   {% if row.key in typed.new_rows %}<div hx-swap-oob="beforeend:#lines-{{ row.item.category_id }}">{% partial line %}</div>
   {% elif row.key in typed.changed_rows %}<div id="line-{{ row.item.pk }}" hx-swap-oob="outerHTML">{% partial line %}</div>
@@ -199,6 +201,7 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
       {{ typed.form.as_opened.venue }}
       <div class="stack" id="estimate-venue-more">{% partial venue_more %}</div>
       <div id="estimate-times">{% partial times %}</div>
+      <div id="times-shown" hidden>{% partial times_shown %}</div>
       <div class="field-pair">
         {% include "components/field.html" with field=typed.form.site_manager %}
         {% include "components/field.html" with field=typed.form.service_staff %}

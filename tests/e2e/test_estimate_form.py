@@ -1,0 +1,320 @@
+"""New estimate and Edit in a real browser (docs/rules/bookings.md, BOOK-3 to BOOK-19): what the
+scripts and htmx do there. The rules themselves: apps/bookings/tests/test_estimate_form.py."""
+
+import re
+import uuid
+from datetime import timedelta
+from decimal import Decimal
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+from playwright.sync_api import expect
+
+from apps.bookings.models import Booking, Status
+from apps.bookings.selectors import borrowed_of
+from apps.bookings.tests.conftest import Office
+from apps.customers.models import Customer
+from apps.customers.tests.factories import CustomerFactory
+
+DAY = timedelta(days=1)
+
+
+@pytest.fixture
+def office(owner):
+    return Office(branch=owner.branch)
+
+
+@pytest.fixture
+def dish(office):
+    return office.item(10, name="Chafing dish", rent=Decimal("180.00"))
+
+
+@pytest.fixture
+def event_day():
+    return timezone.localdate() + 20 * DAY
+
+
+def bookings_of(office):
+    return Booking.objects.for_business(office.business).for_branch(office.branch)
+
+
+def new_address(query=""):
+    return reverse("bookings:new_estimate", args=[uuid.uuid7()]) + query
+
+
+def total(page):
+    return page.locator("#estimate-total")
+
+
+def pieces_of(page, name):
+    return page.get_by_role("textbox", name=f"Pieces of {name}")
+
+
+def add_item(page, name, pieces):
+    page.get_by_label("Add an item").fill(name)
+    page.locator("#found-items").get_by_role("button", name=re.compile(name)).click()
+    box = pieces_of(page, name)
+    # The next thing to type is how many, and it is typed over.
+    expect(box).to_be_focused()
+    page.keyboard.type(str(pieces))
+    expect(box).to_have_value(str(pieces))
+
+
+def is_one_line(day):
+    return f"{day:%Y-%m-%d}"
+
+
+def test_a_booking_from_the_first_call(owners_page, office, dish, event_day, send_twice, listening):
+    page = owners_page
+    office.item(20, name="Tray", rent=Decimal("40.00"))
+    office.venue.name = "Lake Hall"
+    office.venue.save()
+    CustomerFactory(business=office.business, name="Pearl Events", place="Hill Town")
+    office.booked({dish: 7}, first_day=event_day, now=None)
+
+    page.goto(reverse("bookings:bookings"))
+    page.get_by_role("link", name="New estimate").click()
+    listening(page.locator("#estimate"))
+    page.get_by_label("Find a customer").fill("pearl")
+    page.get_by_role("button", name=re.compile("Pearl Events")).click()
+    expect(page.locator(".picked")).to_contain_text("Pearl Events")
+    # With no ask, so it is lit at once.
+    nikah = page.get_by_role("button", name="Nikah")
+    nikah.click()
+    expect(page.get_by_label("What is it")).to_have_value("Nikah")
+    expect(nikah).to_have_attribute("aria-pressed", "true")
+
+    # The times come with the date.
+    page.get_by_label("Event date").fill(is_one_line(event_day))
+    leaves = f"{event_day - DAY:%a} {(event_day - DAY).day} {event_day - DAY:%b}"
+    expect(page.locator("#times-line")).to_contain_text(f"Loading {leaves}, 2:00 PM.")
+    page.get_by_label("Venue", exact=True).fill("lake")
+    page.locator("#found-venues").get_by_role("button", name=re.compile("Lake Hall")).click()
+    expect(page.get_by_label("Venue", exact=True)).to_have_value(str(office.venue))
+
+    add_item(page, "Chafing dish", 5)
+    expect(page.get_by_text("2 short.")).to_be_visible()
+    expect(page.get_by_role("button", name="Book now")).to_be_disabled()
+    # Enter after a count goes back to the search, for the next item, and saves nothing.
+    page.keyboard.press("Enter")
+    expect(page.get_by_label("Add an item")).to_be_focused()
+    add_item(page, "Tray", 12)
+    expect(total(page)).to_contain_text("₹1,380")
+    expect(total(page)).to_contain_text("17 pieces, 1 item short")
+
+    # Borrowed with one tap: whose it is comes next.
+    page.get_by_role("button", name="Borrow 2").click()
+    expect(page.get_by_label("Whose it is")).to_be_focused()
+    page.keyboard.type("Sample Group")
+    expect(pieces_of(page, "Chafing dish")).to_have_value("3")
+    expect(total(page)).not_to_contain_text("short")
+    expect(total(page)).to_contain_text("₹1,380")
+
+    book = page.get_by_role("button", name="Book now")
+    expect(book).to_be_enabled()
+    sent = send_twice(page, book)
+    expect(page.get_by_text("It is booked. Its pieces are held from")).to_be_visible()
+    assert len([one for one in sent if "do=book" in (one.post_data or "")]) == 1
+    made = bookings_of(office).order_by("number").last()
+    assert (made.status, made.event, made.venue) == (Status.BOOKED, "Nikah", office.venue)
+    assert office.lines(made) == {"Chafing dish": 3, "Tray": 12}
+    assert [one.pieces for one in borrowed_of(*office.place, made)] == [2]
+
+
+def test_a_customer_and_a_venue_are_added_in_place(owners_page, office, dish, event_day, listening):
+    page = owners_page
+    page.goto(new_address())
+    listening(page.locator("#estimate"))
+    add_item(page, "Chafing dish", 4)
+    page.get_by_label("What is it").fill("Wedding")
+    page.get_by_label("Event date").fill(is_one_line(event_day))
+    page.get_by_label("Find a customer").fill("Lotus Events")
+    expect(page.get_by_text("No customer matches.")).to_be_visible()
+    page.get_by_role("button", name="Add a customer").click()
+    expect(page.get_by_label("Name", exact=True)).to_have_value("Lotus Events")
+    expect(page.get_by_label("Phone, if you want")).to_be_focused()
+    page.keyboard.type("12")
+    page.get_by_role("button", name="Save customer").click()
+    expect(page.locator("#estimate-who .field__error")).to_be_visible()
+    page.get_by_label("Phone, if you want").fill("9000000031")
+    page.get_by_role("button", name="Save customer").click()
+    expect(page.locator(".picked")).to_contain_text("Lotus Events")
+
+    page.get_by_label("Venue", exact=True).fill("Rose House")
+    page.get_by_role("button", name="Add a venue").click()
+    expect(page.get_by_label("Town")).to_be_focused()
+    page.keyboard.type("Hill Town")
+    page.get_by_text("This is the customer's own home").click()
+    # Not saved by itself: the estimate takes it along with the same tap.
+    page.get_by_role("button", name="Save estimate").click()
+
+    expect(page.get_by_text("Saved. It is estimate")).to_be_visible()
+    made = bookings_of(office).get()
+    assert made.customer == Customer.objects.for_business(office.business).get(name="Lotus Events")
+    assert (str(made.venue), made.venue.customer) == ("Rose House, Hill Town", made.customer)
+    assert office.lines(made) == {"Chafing dish": 4}
+
+
+def test_an_item_added_on_a_slow_network_is_in_the_save_that_comes_right_after(
+    owners_page, office, dish, event_day, listening
+):
+    """The save waits for the answer before it, and then sends the form as it is now."""
+    page = owners_page
+    tray = office.item(20, name="Tray")
+    query = f"?customer={office.customer.pk}"
+    page.goto(new_address(query))
+    listening(page.locator("#estimate"))
+    page.get_by_label("What is it").fill("Wedding")
+    page.get_by_label("Event date").fill(is_one_line(event_day))
+    add_item(page, "Chafing dish", 4)
+    page.get_by_label("Add an item").fill("tray")
+    found = page.locator("#found-items").get_by_role("button", name=re.compile("Tray"))
+    expect(found).to_be_visible()
+
+    held = []
+
+    def hold(route):
+        if "item%3A" in (route.request.post_data or "") and not held:
+            held.append(route)
+            page.wait_for_timeout(1500)
+        route.continue_()
+
+    page.route("**/bookings/new/**", hold)
+    found.click()
+    page.get_by_role("button", name="Save estimate").click()
+
+    expect(page.get_by_text("Saved. It is estimate")).to_be_visible()
+    assert held
+    assert office.lines(bookings_of(office).get()) == {"Chafing dish": 4, tray.name: 1}
+
+
+def test_the_times_that_stand_open_stay_open_when_the_event_moves(
+    owners_page, office, dish, event_day, listening
+):
+    page = owners_page
+    booking = office.booked({dish: 4}, first_day=event_day, now=None)
+    page.goto(reverse("bookings:edit", args=[booking.pk]))
+    listening(page.locator("#estimate"))
+    page.locator("#estimate-times summary").click()
+    page.get_by_label("Loading").fill(f"{event_day - 2 * DAY:%Y-%m-%d}T09:30")
+    expect(page.locator("#times-line")).to_contain_text("9:30 AM")
+
+    later = event_day + 5 * DAY
+    page.get_by_label("Event date").fill(is_one_line(later))
+    expect(page.get_by_label("Loading")).to_be_visible()
+    expect(page.get_by_label("Loading")).to_have_value(f"{later - 2 * DAY:%Y-%m-%d}T09:30")
+    page.get_by_role("button", name="Save the changes").click()
+
+    expect(page.get_by_text("Saved. What changed is kept under Changes.")).to_be_visible()
+    saved = office.saved(booking)
+    assert (saved.first_day, saved.last_day) == (later, later)
+    assert timezone.localtime(saved.loading_at).date() == later - 2 * DAY
+
+
+def test_a_refused_form_brings_its_first_wrong_box_into_view(owners_page, office, dish, listening):
+    page = owners_page
+    page.goto(new_address(f"?customer={office.customer.pk}"))
+    listening(page.locator("#estimate"))
+    add_item(page, "Chafing dish", 4)
+    page.get_by_role("button", name="Save estimate").click()
+
+    what = page.get_by_label("What is it")
+    expect(page.get_by_text("Type what the event is.")).to_be_visible()
+    expect(what).to_be_focused()
+    expect(what).to_be_in_viewport()
+    # And the form still asks and answers.
+    expect(pieces_of(page, "Chafing dish")).to_have_value("4")
+    listening(page.locator("#estimate"))
+    pieces_of(page, "Chafing dish").fill("6")
+    expect(total(page)).to_contain_text("₹1,080")
+
+
+def test_two_people_on_one_booking(owners_page, office, dish, event_day, listening):
+    first = owners_page
+    booking = office.booked({dish: 4}, first_day=event_day, now=None)
+    second = first.context.new_page()
+    for page in (first, second):
+        page.goto(reverse("bookings:edit", args=[booking.pk]))
+        listening(page.locator("#estimate"))
+    pieces_of(first, "Chafing dish").fill("6")
+    first.get_by_role("button", name="Save the changes").click()
+    expect(first.get_by_text("Saved. What changed is kept")).to_be_visible()
+
+    second.get_by_label("Site manager").fill("Ravi")
+    pieces_of(second, "Chafing dish").fill("2")
+    second.get_by_role("button", name="Save the changes").click()
+    said = second.get_by_text("Chafing dish: somebody else changed it meanwhile. It is 6 now.")
+    expect(said).to_be_in_viewport()
+    second.get_by_role("button", name="Save the changes").click()
+
+    expect(second.get_by_text("Saved. What changed is kept")).to_be_visible()
+    assert office.lines(booking) == {"Chafing dish": 2}
+    assert office.saved(booking).site_manager == "Ravi"
+
+
+def test_a_half_typed_form_is_not_left_by_a_slip(owners_page, office, dish, listening):
+    page = owners_page
+    page.goto(new_address())
+    listening(page.locator("#estimate"))
+    # A search is nothing to lose.
+    page.get_by_label("Add an item").fill("dish")
+    page.get_by_role("link", name="Stock").locator("visible=true").click()
+    expect(page).to_have_url(re.compile("/stock/"))
+
+    page.goto(new_address())
+    listening(page.locator("#estimate"))
+    page.get_by_label("Note, if any").fill("Two gates")
+    page.get_by_role("link", name="Stock").locator("visible=true").click()
+    question = page.get_by_role("dialog", name="Not saved yet")
+    expect(question.get_by_role("button", name="Stay here")).to_be_focused()
+    question.get_by_role("button", name="Stay here").click()
+    expect(question).to_be_hidden()
+    expect(page.get_by_label("Note, if any")).to_have_value("Two gates")
+
+    page.get_by_role("link", name="Stock").locator("visible=true").click()
+    question.get_by_role("button", name="Leave", exact=True).click()
+    expect(page).to_have_url(re.compile("/stock/"))
+
+
+def test_with_no_internet_nothing_typed_is_lost(owners_page, office, dish, event_day, listening):
+    page = owners_page
+    page.goto(new_address(f"?customer={office.customer.pk}"))
+    listening(page.locator("#estimate"))
+    page.get_by_label("What is it").fill("Wedding")
+    page.get_by_label("Event date").fill(is_one_line(event_day))
+    add_item(page, "Chafing dish", 4)
+    expect(total(page)).to_contain_text("₹720")
+    page.context.set_offline(True)
+    page.get_by_role("button", name="Save estimate").click()
+    expect(page.locator("#not-sent")).to_contain_text("Not saved")
+    page.context.set_offline(False)
+
+    expect(pieces_of(page, "Chafing dish")).to_have_value("4")
+    page.get_by_role("button", name="Save estimate").click()
+    expect(page.get_by_text("Saved. It is estimate")).to_be_visible()
+
+
+def test_with_no_script_an_estimate_is_made_and_changed(plain_page, office, dish, event_day):
+    page = plain_page
+    page.goto(new_address())
+    page.get_by_label("Find a customer").fill(office.customer.name)
+    # Enter only looks again.
+    page.get_by_label("Find a customer").press("Enter")
+    page.get_by_role("button", name=re.compile(re.escape(office.customer.name))).click()
+    page.get_by_role("button", name="Reception").click()
+    page.get_by_label("Event date").fill(is_one_line(event_day))
+    page.get_by_label("Add an item").fill("dish")
+    page.get_by_label("Add an item").press("Enter")
+    expect(page.get_by_text("10 available")).to_be_visible()
+    page.get_by_role("button", name=re.compile("Chafing dish")).click()
+    pieces_of(page, "Chafing dish").fill("4")
+    page.get_by_role("button", name="Save estimate").click()
+    expect(page.get_by_text("Saved. It is estimate")).to_be_visible()
+
+    page.get_by_role("link", name="Edit").click()
+    pieces_of(page, "Chafing dish").fill("5")
+    page.get_by_role("button", name="Save the changes").click()
+    expect(page.get_by_text("Saved. What changed is kept")).to_be_visible()
+    made = bookings_of(office).get()
+    assert (made.event, office.lines(made)) == ("Reception", {"Chafing dish": 5})

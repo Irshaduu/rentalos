@@ -1233,9 +1233,10 @@ def test_an_ask_while_a_person_types_brings_back_no_box_that_is_typed_in(filled,
     assert "<html" not in html
     assert "₹2,160 12 pieces" in words(html)
     assert "2 short." in html
-    assert "<input" not in html
+    assert all('type="hidden"' in box for box in re.findall(r"<input[^>]*>", html))
     assert swapped(html) == {
         "times-line",
+        "times-shown",
         f"free-{dish.pk}",
         f"look-{dish.pk}",
         "found-venues",
@@ -1257,6 +1258,16 @@ def test_an_ask_makes_as_many_queries_for_many_items_as_for_few(new, office):
         form.add(office.item(5, name=f"Plate {n}"), 1)
 
     assert queries_of(form) == few
+
+
+def test_book_4_a_time_set_by_hand_is_kept_in_mind_by_every_answer(filled):
+    """The next ask is about the event's date, and then the time must move with it."""
+    form = filled()
+
+    html = asks(form.type(loading_at="2026-12-18T09:30"), "look")
+
+    assert 'name="by_hand" value="loading_at"' in html
+    assert 'name="shown-loading_at" value="2026-12-18T09:30"' in html
 
 
 def test_an_ask_brings_the_times_back_only_when_they_moved(filled):
