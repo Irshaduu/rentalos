@@ -1,4 +1,5 @@
-# Every check, on every push to main and every pull request (ADR-0006).
+# Every check, on every push to main and every pull request (ADR-0006). To run them all on a
+# branch with no pull request yet: gh workflow run CI --ref <branch>
 # Actions are pinned to a full commit ID; the comment names the version.
 name: CI
 
@@ -6,6 +7,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 # The workflow can only read the repository.
 permissions:
@@ -63,12 +65,27 @@ jobs:
         run: node --test "tests/js/*.test.js"
 
   browser-tests:
-    name: Browser tests
+    # In three parts side by side, because they are the slowest check.
+    name: Browser tests (${{ matrix.part }})
     # By its name, not ubuntu-latest: Playwright must support it (ADR-0025).
     runs-on: ubuntu-26.04
     # Loose on purpose: a slow download of the browsers is no fault of ours. The tests have
     # their own strict limit below.
     timeout-minutes: 40
+    strategy:
+      # When one part fails, the others still end.
+      fail-fast: false
+      matrix:
+        include:
+          - part: every page
+            engine: chromium
+            tests: tests/e2e/test_every_page.py
+          - part: Chrome
+            engine: chromium
+            tests: tests/e2e --ignore=tests/e2e/test_every_page.py
+          - part: Safari
+            engine: webkit
+            tests: tests/e2e --ignore=tests/e2e/test_every_page.py
     # The same values as Tests.
     env:
       DJANGO_SETTINGS_MODULE: config.settings.test
@@ -87,19 +104,21 @@ jobs:
       - name: Install from uv.lock
         run: uv sync --locked
       # No cache: Playwright's docs say that restoring one takes as long as the download.
-      - name: Chrome's and Safari's engines, with the system packages they need
-        run: uv run playwright install --with-deps --only-shell chromium webkit
-      - name: Browser tests in both engines
-        # A suite that hangs or gets slow fails here. A run took 4 to 5 minutes on GitHub before
-        # the Bookings pages came (2026-12-24), and each new page is measured for every role.
+      - name: The engine, with the system packages it needs
+        run: uv run playwright install --with-deps --only-shell ${{ matrix.engine }}
+      - name: Browser tests
+        # A part that hangs or gets slow fails here. Every page is the longest one, and it grows,
+        # because each new page is measured for every role.
         timeout-minutes: 15
-        run: uv run pytest tests/e2e --browser chromium --browser webkit --tracing retain-on-failure
+        run: >-
+          uv run pytest ${{ matrix.tests }} --browser ${{ matrix.engine }}
+          --tracing retain-on-failure --durations=10
       # A trace is public, like all of CI. The tests hold only made-up data.
       - name: Keep the traces of the tests that failed
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-test-traces
+          name: browser-test-traces-${{ strategy.job-index }}
           path: test-results/
           retention-days: 7
 

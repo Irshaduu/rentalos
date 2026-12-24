@@ -17,8 +17,8 @@ through a pull request, and only when its required checks are green.
 3. A **pull request** into `main`. Its template says why and what changed,
    and carries the definition of done.
 4. **Rebase and merge**: GitHub merges by itself when the four required checks
-   pass (auto-merge). The fifth, Browser tests, does not stop a merge yet
-   (ADR-0025), so wait until it is green before turning auto-merge on. Each
+   pass (auto-merge). The browser tests, in three parts, do not stop a merge yet
+   (ADR-0025), so wait until they are green before turning auto-merge on. Each
    commit lands on `main` with its own checked message, in a straight line, and
    the branch is deleted.
 5. On the laptop: `git switch main`, then `git pull`.
