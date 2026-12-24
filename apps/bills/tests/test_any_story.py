@@ -27,6 +27,7 @@ from apps.bookings.tests.conftest import NOW
 from apps.godown.models import GoneKind, GoneStep, Step
 from apps.godown.selectors import Counted, gone_of, times_given_back
 from apps.godown.services import give_back, set_borrowed_price, undo_give_back
+from apps.godown.tests.conftest import name_of
 
 pytestmark = pytest.mark.django_db
 
@@ -178,14 +179,33 @@ class Story:
         self.till.keep(booking, self.pick.randint(1, 900))
 
     def move(self, booking):
+        """Half of the time the other one is called off soon after, and its money goes back."""
         others = bookings_that_take_money(*self.till.place, booking, NOW)
-        self.till.move(booking, self.pick.choice(others).booking, self.pick.randint(1, 900))
+        to = self.pick.choice(others).booking
+        self.till.move(booking, to, self.pick.randint(1, 900))
+        if to.status in (Status.ESTIMATE, Status.BOOKED) and self.pick.random() < 0.5:
+            self.till.cancel(to)
+            self.till.money_back(to, cash(self.till.waits(to)))
 
     def take_back(self, booking):
         """Money that was given back, kept or moved was a mistake."""
         rows = self.till.payments(booking)
         taken = self.pick.choice([one for one in rows if one.kind != Kind.RECEIVED])
         self.till.take_back(taken)
+
+    def take_back_what_went_on(self, booking):
+        """A move cannot be taken back once its money left the other booking (BILL-27). It is always
+        refused, so to have tried it is enough."""
+        moved = [
+            one
+            for other in self.bookings
+            for one in self.till.payments(other)
+            if one.kind == Kind.MOVED_IN and one.corrected_at is None
+            if one.amount > self.till.paid(other)
+        ]
+        wrong = self.pick.choice(moved)
+        self.done.add(Story.take_back_what_went_on)
+        self.till.take_back(wrong)
 
     #: What usually comes next, by where a booking is.
     USUAL = {
@@ -200,7 +220,9 @@ class Story:
             *(find, find, undo_find, undo_come_back, cancel_bill, cancel_bill, pay, pay),
             *(correct, correct, give_back, undo_give_back, give_money_back, move, take_back),
         ),
-        Status.CANCELLED: (correct, give_money_back, keep, move, move, take_back),
+        Status.CANCELLED: (
+            *(correct, give_money_back, keep, move, move, take_back, take_back_what_went_on),
+        ),
     }
     EVERY = {new, add_or_lose, *(step for steps in USUAL.values() for step in steps)}
 
@@ -262,12 +284,8 @@ class Story:
         assert left == came
 
 
-def name_of(part):
-    return getattr(part, "item", part).name
-
-
 # Two that have every kind of step early, because each step is counted by hand.
-@pytest.mark.parametrize("seed", [5, 9])
+@pytest.mark.parametrize("seed", [1, 4])
 def test_after_any_mix_of_stories_the_stock_the_holds_and_the_balances_equal_their_rows(till, seed):
     story = Story(till, random.Random(seed))  # noqa: S311
     tried = refused = 0
