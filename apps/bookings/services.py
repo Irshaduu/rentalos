@@ -634,8 +634,9 @@ def give_time_back(business, branch, key, by, *, back_at, now=None):
 
 
 # ---------------------------------------------------------------------------
-# What leaves the godown. Mark Out and its undo are in the godown, which keeps each load as a row
-# (apps/godown/services.py). Here is what they do to the booking, in the same save.
+# What leaves the godown and comes back. Mark Out, its undo and the return check are in the
+# godown, which keeps each load and each count as a row (apps/godown/services.py). Here is what they
+# do to the booking, in the same save.
 
 
 NOTHING_LOADED = gettext_lazy("Nothing is loaded. Type at least one piece that left.")
@@ -708,6 +709,13 @@ def lines_never_left(booking, by, parts, *, now=None):
     if not any(rows.filter(pieces_out__gt=0).exists() for rows in (lines, borrowed)):
         _move_on(booking, Status.BOOKED, by, now)
     return now
+
+
+def comes_back(booking, by, *, now):
+    """Makes a booking Back, because everything that left was counted (GODOWN-15). From now on it
+    holds nothing itself (AVAIL-3). `booking` and its items are locked by the caller, and it is
+    Out."""
+    _move_on(booking, Status.BACK, by, now)
 
 
 def _keep_loaded(booking, by, now, moves):

@@ -20,4 +20,15 @@ urlpatterns = [
     path("godown/prints/<uuid:key>/", views.sheet_file, name="sheet_file"),
     # The key of the Out.
     path("godown/outs/<uuid:key>/undo/", views.undo_out, name="undo_out"),
+    # The key of the booking. The page makes a key for its count, which its form sends along.
+    path("godown/<uuid:key>/return-check/", views.return_check, name="return_check"),
+    path("godown/<uuid:key>/return-check/<uuid:new_key>/", views.save_count, name="save_count"),
+    # The key of the missing pieces, then of one step of them.
+    path("godown/gone/<uuid:key>/came-back/<uuid:new_key>/", views.came_back, name="came_back"),
+    path("godown/came-back/<uuid:key>/undo/", views.undo_came_back, name="undo_came_back"),
+    # The key of the borrowed item, then of one time that pieces were given back.
+    path("godown/borrowed/<uuid:key>/give-back/<uuid:new_key>/", views.give_back, name="give_back"),
+    path("godown/given-back/<uuid:key>/undo/", views.undo_give_back, name="undo_give_back"),
+    # Under the bookings: the Accountant has no Godown in the menu.
+    path("bookings/borrowed/<uuid:key>/price/", views.borrowed_price, name="borrowed_price"),
 ]

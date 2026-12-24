@@ -3,10 +3,14 @@
 from itertools import groupby
 
 from django import forms
+from django.template.defaultfilters import floatformat
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from apps.bookings.services import NOTHING_LOADED
+from apps.core.money import MoneyFormField
 from apps.core.pieces import PiecesFormField
+from apps.godown.selectors import Counted
 
 
 class LoadedForm(forms.Form):
@@ -22,9 +26,7 @@ class LoadedForm(forms.Form):
             box = PiecesFormField(
                 allow_zero=True, label=label, initial=part.waiting, show_hidden_initial=True
             )
-            # One tap less than 1 is the answer 0, not an empty box (static/js/stepper.js).
-            box.widget.attrs |= {"aria-label": label, "data-takes-zero": True}
-            self.fields[_box_of(part)] = box
+            self.fields[_box_of(part)] = _takes_zero(box)
 
     @classmethod
     def opened_again(cls, sent, *, load):
@@ -53,11 +55,7 @@ class LoadedForm(forms.Form):
 
     def lines(self):
         """Each category with its lines, and the box of each."""
-        rows = [(line, self[_box_of(line)]) for line in self.load.lines]
-        return [
-            (category, list(of_it))
-            for category, of_it in groupby(rows, key=lambda row: row[0].item.category)
-        ]
+        return _by_category([(line, self[_box_of(line)]) for line in self.load.lines])
 
     def borrowed(self):
         return [(one, self[_box_of(one)]) for one in self.load.borrowed]
@@ -69,3 +67,136 @@ def _box_of(part):
 
 def _name_of(part):
     return part.item.name if hasattr(part, "item") else part.name
+
+
+def _takes_zero(box):
+    """A box for pieces where 0 is an answer: one tap less than 1 then shows 0, not an empty box
+    (static/js/stepper.js). Its label is read out, because the page may show a shorter one."""
+    box.widget.attrs |= {"aria-label": box.label, "data-takes-zero": True}
+    return box
+
+
+def _by_category(rows):
+    """Rows that start with a line, under the category of its item."""
+    return [
+        (category, list(of_it))
+        for category, of_it in groupby(rows, key=lambda row: row[0].item.category)
+    ]
+
+
+ALL, DIFFERS = "all", "differs"
+
+
+class CountForm(forms.Form):
+    """The return check: each line came back in full, or it differs and has its two numbers
+    (GODOWN-12). Nothing is filled in, so nobody saves without counting. `load` is the LoadToCount.
+
+    The name of each box says how many of its line went out. So when that changes while a person
+    counts, only that line is open again, on the page and in what the device keeps (GODOWN-14)."""
+
+    # The two numbers are needed only when their line differs, which clean() looks at.
+    use_required_attribute = False
+
+    def __init__(self, *args, load, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.load = load
+        for part in load.parts:
+            item = {"item": _name_of(part)}
+            way = forms.ChoiceField(
+                choices=[(ALL, _("All back")), (DIFFERS, _("Not all, or broken"))],
+                widget=forms.RadioSelect,
+                error_messages={"required": _("Count this line.")},
+            )
+            self.fields[_count_box("way", part)] = way
+            for number, label in (
+                ("back", _("Came back, %(item)s")),
+                ("broken", _("Broken, %(item)s")),
+            ):
+                box = PiecesFormField(allow_zero=True, required=False, label=label % item)
+                self.fields[_count_box(number, part)] = _takes_zero(box)
+
+    def clean(self):
+        typed = super().clean()
+        for part in self.load.parts:
+            if typed.get(_count_box("way", part)) == DIFFERS:
+                self._check_numbers(part)
+            else:
+                # The page hides them, so what is in them is never refused.
+                for number in ("back", "broken"):
+                    self.errors.pop(_count_box(number, part), None)
+        if self.errors and any(
+            name.startswith("way-") and name not in self.fields for name in self.data
+        ):
+            self.add_error(
+                None, _("What went out changed meanwhile. Count the lines that are open again.")
+            )
+        return typed
+
+    def _check_numbers(self, part):
+        """More never came back than went out, nor more broken ones than came back (GODOWN-13)."""
+        back_box, broken_box = _count_box("back", part), _count_box("broken", part)
+        for box in (back_box, broken_box):
+            if box not in self.errors and self.cleaned_data[box] is None:
+                self.add_error(box, _("Type how many pieces."))
+        back, broken = (self.cleaned_data.get(box) for box in (back_box, broken_box))
+        if back is not None and back > part.pieces_out:
+            said = _("Only %(n)s went out.") % {"n": floatformat(part.pieces_out, "0g")}
+            self.add_error(back_box, said)
+        elif None not in (back, broken) and broken > back:
+            said = _("Only %(n)s came back.") % {"n": floatformat(back, "0g")}
+            self.add_error(broken_box, said)
+
+    def counts(self):
+        """The Counted of each part, by its key."""
+        return {part.pk: self._count_of(part) for part in self.load.parts}
+
+    def _count_of(self, part):
+        sent, typed = part.pieces_out, self.cleaned_data
+        if typed[_count_box("way", part)] == ALL:
+            return Counted(sent, back=sent, broken=0)
+        return Counted(sent, typed[_count_box("back", part)], typed[_count_box("broken", part)])
+
+    def lines(self):
+        """Each category with its lines, and the three boxes of each."""
+        return _by_category([self._row(line) for line in self.load.lines])
+
+    def borrowed(self):
+        return [self._row(one) for one in self.load.borrowed]
+
+    def _row(self, part):
+        return (part, *(self[_count_box(which, part)] for which in ("way", "back", "broken")))
+
+
+def _count_box(which, part):
+    return f"{which}-{part.pk}-{part.pieces_out}"
+
+
+class CameBackForm(forms.Form):
+    """Missing pieces that came back: how many are whole, and how many are broken (GODOWN-19). An
+    empty box is none."""
+
+    whole = PiecesFormField(allow_zero=True, required=False, label=gettext_lazy("Came back whole"))
+    broken = PiecesFormField(
+        allow_zero=True, required=False, label=gettext_lazy("Came back broken")
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for box in self.fields.values():
+            _takes_zero(box)
+
+    def pieces(self):
+        """What to save: {"whole": 2, "broken": 0}."""
+        return {name: self.cleaned_data[name] or 0 for name in self.fields}
+
+
+class GiveBackForm(forms.Form):
+    """How many pieces of a borrowed item went back to their owner (BORROW-4)."""
+
+    pieces = PiecesFormField(label=gettext_lazy("How many pieces"))
+
+
+class BorrowedPriceForm(forms.Form):
+    """What one piece of a borrowed item costs (GODOWN-23)."""
+
+    price = MoneyFormField(label=gettext_lazy("What one piece costs"))

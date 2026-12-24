@@ -206,7 +206,7 @@ def test_a_line_taken_off_and_a_booking_of_another_branch_hold_nothing(office):
     assert held(office, dish) == []
 
 
-def test_however_many_bookings_there_are_the_holds_take_one_query(
+def test_however_many_bookings_there_are_the_holds_take_one_query_a_source(
     office, django_assert_num_queries
 ):
     items = [office.item(100) for _ in range(3)]
@@ -214,7 +214,8 @@ def test_however_many_bookings_there_are_the_holds_take_one_query(
         office.booked({item: 5 for item in items}, day)
     office.out({items[0]: 5}, at(11, 14), at(13, 11))
 
-    with django_assert_num_queries(1):
+    # The bookings, and what is missing or broken.
+    with django_assert_num_queries(2):
         found = holds_of(*office.place, items, NOW)
 
     assert [len(found[item.pk]) for item in items] == [7, 6, 6]

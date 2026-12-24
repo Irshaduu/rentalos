@@ -1,0 +1,18 @@
+{% extends "box_page.html" %}
+{% load i18n %}
+{% comment %}Asks before a wrong Given back is undone, with who marked it and when (BORROW-4).{% endcomment %}
+{% block title %}{% translate "Undo Given back" %}{% endblock %}
+{% block page_name %}{% translate "Undo Given back" %}{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% translate "Undo this?" as title %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% url "bookings:booking" booking.pk as back %}
+{% include "components/box_head.html" %}
+{% url "godown:undo_give_back" given.pk as address %}
+<form class="sections" id="undo-give-back" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+  {% csrf_token %}
+  <p>{% blocktranslate with who=given.made_by.shown_name when=given.made_at|date:"D j M, g:i A" n=given.pieces|floatformat:"0g" name=given.borrowed.name lender=given.borrowed.lender %}{{ who }} marked on {{ when }} that {{ n }} {{ name }} went back to {{ lender }}.{% endblocktranslate %} {% translate "Undo it only when that is wrong. Their owner waits for them again then." %}</p>
+  <div class="button-row">
+    <a class="btn btn--large" href="{{ back }}" data-box-close>{% translate "Keep it" %}</a>
+    <button class="btn btn--danger btn--large" type="submit">{% translate "Undo" %}</button>
+  </div>
+</form>
+{% endpartialdef %}{% endblock %}

@@ -13,4 +13,12 @@ PERMISSIONS = {
     "print_papers": {Role.OWNER, Role.GODOWN_MANAGER},
     # ROLE-27: with what was really loaded; and undo it.
     "mark_out": {Role.OWNER, Role.GODOWN_MANAGER},
+    # ROLE-28
+    "check_return": {Role.OWNER, Role.GODOWN_MANAGER},
+    # ROLE-29: missing pieces, whole or broken; and undo it.
+    "mark_came_back": {Role.OWNER, Role.GODOWN_MANAGER},
+    # ROLE-30: a borrowed item; and undo it.
+    "give_back": {Role.OWNER, Role.GODOWN_MANAGER},
+    # ROLE-48
+    "set_borrowed_price": {Role.OWNER, Role.ACCOUNTANT},
 }

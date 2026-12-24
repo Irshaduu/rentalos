@@ -1,5 +1,6 @@
-"""The pages of the godown: its timetable, its two papers, Mark Out and its undo. Thin: from the
-request to a form, a service and the answer (docs/ARCHITECTURE.md)."""
+"""The pages of the godown: its timetable, its two papers, Mark Out, the return check, what is
+missing or broken, and what was borrowed. Thin: from the request to a form, a service and the answer
+(docs/ARCHITECTURE.md)."""
 
 import uuid
 
@@ -17,17 +18,26 @@ from apps.bookings.models import Status
 from apps.bookings.selectors import find_booking, look_at_bookings, short_beside, waiting_load
 from apps.bookings.services import LoadChanged
 from apps.bookings.views import to_the_booking, warn_left_short
-from apps.core.forms import point_at_the_problem
-from apps.core.htmx import render_box
+from apps.core.forms import point_at_the_problem, refuse
+from apps.core.htmx import asks_for_a_part, render_box
 from apps.core.pdf import pdf_answer
 from apps.core.text import named_file
 from apps.godown import selectors, services
-from apps.godown.forms import LoadedForm
+from apps.godown.forms import (
+    BorrowedPriceForm,
+    CameBackForm,
+    CountForm,
+    GiveBackForm,
+    LoadedForm,
+)
 from apps.users.decorators import page
 from apps.users.selectors import details_of, letterhead_files
 
 MARK_OUT = "godown.mark_out"
 PRINT_PAPERS = "godown.print_papers"
+CHECK_RETURN = "godown.check_return"
+MARK_CAME_BACK = "godown.mark_came_back"
+GIVE_BACK = "godown.give_back"
 
 SHEET = "godown/loading_sheet.html"
 DELIVERY = "godown/delivery_list.html"
@@ -36,8 +46,14 @@ DELIVERY = "godown/delivery_list.html"
 @page("godown.see_godown")
 @require_safe
 def godown(request):
-    shown = selectors.timetable(request.business, request.branch, timezone.now())
-    return render(request, "godown/godown.html", {"timetable": shown})
+    """The timetable, then what is missing or broken, and what its owner waits for (BORROW-4)."""
+    place = (request.business, request.branch)
+    context = {
+        "timetable": selectors.timetable(*place, timezone.now()),
+        "gone": selectors.all_gone(*place),
+        "to_give_back": [one for one in selectors.to_give_back(*place) if one.pieces],
+    }
+    return render(request, "godown/godown.html", context)
 
 
 # ---------------------------------------------------------------------------
@@ -301,3 +317,298 @@ def _undone(request, booking, short_before):
         said = ngettext("It is %(n)s piece short now.", "It is %(n)s pieces short now.", short)
         messages.warning(request, said % {"n": floatformat(short, "0g")})
     warn_left_short(request, booking, now, before=short_before)
+
+
+# ---------------------------------------------------------------------------
+# The return check
+
+
+@page(CHECK_RETURN)
+@require_safe
+def return_check(request, key, new_key=None):
+    """The page that counts everything that came back (GODOWN-12), the first time or again
+    (GODOWN-17). It makes the key of its count, or keeps the one that its address has."""
+    place = (request.business, request.branch)
+    booking = find_booking(*place, key)
+    if new_key and selectors.saved_check(*place, booking, new_key):
+        # Saved, and its answer never came: the booking's page says so.
+        return to_the_booking(request, booking)
+    if refused := selectors.why_no_count(*place, booking):
+        messages.warning(request, refused)
+        return to_the_booking(request, booking)
+    load = selectors.load_to_count(*place, booking)
+    return _count_page(request, booking, new_key, CountForm(load=load))
+
+
+@page(CHECK_RETURN)
+@require_http_methods(["GET", "POST"])
+def save_count(request, key, new_key):
+    """Saves a count. A refused one comes back with everything that was typed, so nobody counts
+    twice."""
+    if request.method == "GET":
+        return return_check(request, key, new_key)
+    place = (request.business, request.branch)
+    booking = find_booking(*place, key)
+    before = selectors.saved_check(*place, booking, new_key)
+    form = _sent_count(request, booking)
+    if before is not None:
+        if form.is_valid() and form.counts() == selectors.counts_of(*place, before):
+            # The same tap sent twice.
+            return _counted(request, booking)
+        # An old page with something else typed on it is another count.
+        new_key = None
+    if not form.is_valid():
+        return _count_page(request, booking, new_key, form)
+    short_before = short_beside(*place, booking, timezone.now())
+    try:
+        services.check_return(
+            *place,
+            key,
+            new_key or uuid.uuid7(),
+            request.user,
+            counts=form.counts(),
+            after=request.POST.get("after", ""),
+        )
+    except ValidationError as refused:
+        # What it is counted against can be another load by now.
+        booking = find_booking(*place, key)
+        form = _sent_count(request, booking)
+        # A load that changed at that very moment has its own words in the form.
+        if form.is_valid() or not isinstance(refused, LoadChanged):
+            refuse(form, refused)
+        return _count_page(request, booking, new_key, form)
+    return _counted(request, booking, short_before)
+
+
+def _sent_count(request, booking):
+    load = selectors.load_to_count(request.business, request.branch, booking)
+    return CountForm(request.POST, load=load)
+
+
+def _count_page(request, booking, new_key, form):
+    point_at_the_problem(form)
+    context = {"booking": booking, "form": form, "new_key": new_key or uuid.uuid7()}
+    part = "#count_form" if asks_for_a_part(request) else ""
+    status = 422 if form.errors else 200
+    return render(request, f"godown/return_check.html{part}", context, status=status)
+
+
+def _counted(request, booking, short_before=None):
+    """`short_before` is None for a tap that was saved already."""
+    place = (request.business, request.branch)
+    gone = selectors.gone_of(*place, booking)
+    said = []
+    if gone.missing:
+        said.append(_("%(n)s missing") % {"n": floatformat(gone.missing, "0g")})
+    if gone.broken:
+        said.append(_("%(n)s broken") % {"n": floatformat(gone.broken, "0g")})
+    if said:
+        messages.warning(request, _("Counted: %(gone)s.") % {"gone": ", ".join(said)})
+    else:
+        messages.success(request, _("Counted. Everything came back."))
+    if short_before is not None:
+        warn_left_short(request, booking, timezone.now(), before=short_before)
+    return to_the_booking(request, booking)
+
+
+# ---------------------------------------------------------------------------
+# Missing pieces that come back
+
+
+@page(MARK_CAME_BACK)
+@require_http_methods(["GET", "POST"])
+def came_back(request, key, new_key):
+    """Marks missing pieces as come back, some or all, whole or broken (GODOWN-19)."""
+    place = (request.business, request.branch)
+    row = selectors.find_gone(*place, key)
+    booking = row.count.booking
+    if selectors.steps_sent_with(*place, new_key):
+        return _came_back_before(request, row, new_key)
+    missing = selectors.still_missing(*place, row)
+    if request.method == "GET" and (not missing or booking.status != Status.BACK):
+        # Marked, counted again or billed meanwhile: its page says so.
+        return to_the_booking(request, booking)
+    form = CameBackForm(request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        try:
+            services.came_back(*place, key, new_key, request.user, **form.pieces())
+        except ValidationError as refused:
+            refuse(form, refused)
+        else:
+            messages.success(request, _marked_as_come_back(row, form.pieces()))
+            return to_the_booking(request, booking)
+    point_at_the_problem(form)
+    context = {"form": form, "row": row, "booking": booking, "missing": missing, "key": new_key}
+    return render_box(request, "godown/came_back_box.html", context, 422 if form.errors else 200)
+
+
+def _marked_as_come_back(row, pieces):
+    whole, broken = (floatformat(pieces[name], "0g") for name in ("whole", "broken"))
+    if not pieces["broken"] and row.borrowed:
+        # Never stock, so nobody can promise it (BORROW-2).
+        said = ngettext(
+            "Saved: %(whole)s came back whole. Give it back to its owner.",
+            "Saved: %(whole)s came back whole. Give them back to their owner.",
+            pieces["whole"],
+        )
+        return said % {"whole": whole}
+    if not pieces["broken"]:
+        return _("Saved: %(whole)s came back whole, and can be promised again.") % {"whole": whole}
+    if not pieces["whole"]:
+        return _("Saved: %(broken)s came back broken.") % {"broken": broken}
+    return _("Saved: %(whole)s came back whole, and %(broken)s broken.") % {
+        "whole": whole,
+        "broken": broken,
+    }
+
+
+def _came_back_before(request, row, new_key):
+    """A form whose key is saved already. The same numbers are the same tap sent twice. Anything
+    else is an old page brought back by Back, which saved nothing."""
+    if request.method == "POST":
+        form = CameBackForm(request.POST)
+        saved = selectors.steps_sent_with(request.business, request.branch, new_key)
+        same = form.is_valid() and form.pieces() == selectors.CameBack(saved).pieces
+        if same and not saved[0].undone_at:
+            messages.success(request, _marked_as_come_back(row, form.pieces()))
+        else:
+            _nothing_new_was_saved(request)
+    return to_the_booking(request, row.count.booking)
+
+
+def _nothing_new_was_saved(request):
+    said = _("Nothing new was saved: this form was used already. Open it once more from here.")
+    messages.warning(request, said)
+
+
+@page(MARK_CAME_BACK)
+@require_http_methods(["GET", "POST"])
+def undo_came_back(request, key):
+    """Asks, then undoes what one save marked as come back (GODOWN-24). `key` is one step's."""
+    place = (request.business, request.branch)
+    step = selectors.find_step(*place, key)
+    booking = step.gone.count.booking
+    if request.method == "GET":
+        if step.undone_at or booking.status != Status.BACK:
+            return to_the_booking(request, booking)
+        steps = selectors.steps_sent_with(*place, step.send_key)
+        context = {"came_back": selectors.CameBack(steps), "booking": booking}
+        return render_box(request, "godown/undo_came_back_box.html", context)
+    short_before = short_beside(*place, booking, timezone.now())
+    try:
+        _steps, done_now = services.undo_came_back(*place, key, request.user)
+    except ValidationError as refused:
+        messages.error(request, " ".join(refused.messages))
+        return to_the_booking(request, booking)
+    if done_now:
+        messages.success(request, _("Undone. They are missing again."))
+        warn_left_short(request, booking, timezone.now(), before=short_before)
+    else:
+        messages.info(request, _("It was undone already."))
+    return to_the_booking(request, booking)
+
+
+# ---------------------------------------------------------------------------
+# A borrowed item
+
+
+@page(GIVE_BACK)
+@require_http_methods(["GET", "POST"])
+def give_back(request, key, new_key):
+    """Marks pieces of a borrowed item as given back to their owner (BORROW-4). The box opens with
+    all that is left, because that is the usual answer."""
+    place = (request.business, request.branch)
+    borrowed = selectors.find_borrowed(*place, key)
+    booking = borrowed.booking
+    before = selectors.saved_given_back(*place, borrowed, new_key)
+    if before is not None:
+        return _given_back_before(request, booking, before)
+    left = sum(
+        one.pieces
+        for one in selectors.to_give_back(*place, count__booking=booking, borrowed=borrowed)
+    )
+    if request.method == "GET" and not left:
+        return to_the_booking(request, booking)
+    form = GiveBackForm(
+        request.POST if request.method == "POST" else None, initial={"pieces": left}
+    )
+    if form.is_valid():
+        try:
+            services.give_back(*place, key, new_key, request.user, **form.cleaned_data)
+        except ValidationError as refused:
+            refuse(form, refused)
+        else:
+            return _gave_back(request, booking, form.cleaned_data["pieces"])
+    point_at_the_problem(form)
+    context = {"form": form, "borrowed": borrowed, "booking": booking, "left": left, "key": new_key}
+    return render_box(request, "godown/give_back_box.html", context, 422 if form.errors else 200)
+
+
+def _gave_back(request, booking, pieces):
+    said = ngettext(
+        "Saved: %(n)s piece went back to its owner.",
+        "Saved: %(n)s pieces went back to their owner.",
+        pieces,
+    )
+    messages.success(request, said % {"n": floatformat(pieces, "0g")})
+    return to_the_booking(request, booking)
+
+
+def _given_back_before(request, booking, before):
+    """As _came_back_before()."""
+    if request.method == "POST":
+        form = GiveBackForm(request.POST)
+        same = form.is_valid() and form.cleaned_data["pieces"] == before.pieces
+        if same and not before.undone_at:
+            return _gave_back(request, booking, before.pieces)
+        _nothing_new_was_saved(request)
+    return to_the_booking(request, booking)
+
+
+@page(GIVE_BACK)
+@require_http_methods(["GET", "POST"])
+def undo_give_back(request, key):
+    """Asks, then undoes one time that pieces were marked as given back."""
+    place = (request.business, request.branch)
+    given = selectors.find_given_back(*place, key)
+    booking = given.borrowed.booking
+    if request.method == "GET":
+        if given.undone_at:
+            return to_the_booking(request, booking)
+        context = {"given": given, "booking": booking}
+        return render_box(request, "godown/undo_give_back_box.html", context)
+    _given, done_now = services.undo_give_back(*place, key, request.user)
+    if done_now:
+        messages.success(request, _("Undone. Their owner still waits for them."))
+    else:
+        messages.info(request, _("It was undone already."))
+    return to_the_booking(request, booking)
+
+
+@page("godown.set_borrowed_price")
+@require_http_methods(["GET", "POST"])
+def borrowed_price(request, key):
+    """Types what one piece of a borrowed item costs when it is missing or broken (GODOWN-23)."""
+    place = (request.business, request.branch)
+    borrowed = selectors.find_borrowed(*place, key)
+    booking = borrowed.booking
+    if request.method == "GET" and booking.status != Status.BACK:
+        return to_the_booking(request, booking)
+    form = BorrowedPriceForm(
+        request.POST if request.method == "POST" else None,
+        initial={"price": selectors.price_of_borrowed(*place, borrowed)},
+    )
+    if form.is_valid():
+        price = form.cleaned_data["price"]
+        try:
+            services.set_borrowed_price(*place, key, request.user, price=price)
+        except ValidationError as refused:
+            refuse(form, refused)
+        else:
+            said = _("Saved. One %(item)s costs %(price)s.")
+            shown = f"₹{floatformat(price, '-2g')}"
+            messages.success(request, said % {"item": borrowed.name, "price": shown})
+            return to_the_booking(request, booking)
+    point_at_the_problem(form)
+    context = {"form": form, "borrowed": borrowed, "booking": booking}
+    return render_box(request, "godown/price_box.html", context, 422 if form.errors else 200)

@@ -16,12 +16,22 @@ from django.urls import URLPattern, URLResolver, get_resolver, include, path, re
 
 from apps.bills.tests.factories import PaymentFactory
 from apps.bookings.models import Status
-from apps.bookings.tests.factories import BookingFactory, BookingLineFactory
+from apps.bookings.tests.factories import (
+    BookingFactory,
+    BookingLineFactory,
+    BorrowedItemFactory,
+)
 from apps.businesses.models import Branch
 from apps.businesses.tests.factories import BranchFactory, BusinessFactory
 from apps.customers.tests.factories import CustomerFactory
 from apps.godown.services import print_sheet
-from apps.godown.tests.factories import OutFactory
+from apps.godown.tests.factories import (
+    GivenBackFactory,
+    GonePiecesFactory,
+    GoneStepFactory,
+    OutFactory,
+    ReturnLineFactory,
+)
 from apps.stock.tests.factories import ItemFactory, ItemPhotoFactory
 from apps.users.decorators import page
 from apps.users.models import Role
@@ -143,6 +153,17 @@ MATRIX: dict[str, dict] = {
     "bills:correct_payment": row(owner=200, accountant=200, office=403, godown=403),
     # ROLE-43
     "home:availability": row(owner=200, accountant=403, office=200, godown=200),
+    # ROLE-28
+    "godown:return_check": row(owner=200, accountant=403, office=403, godown=200),
+    "godown:save_count": row(owner=200, accountant=403, office=403, godown=200),
+    # ROLE-29
+    "godown:came_back": row(owner=200, accountant=403, office=403, godown=200),
+    "godown:undo_came_back": row(owner=200, accountant=403, office=403, godown=200),
+    # ROLE-30
+    "godown:give_back": row(owner=200, accountant=403, office=403, godown=200),
+    "godown:undo_give_back": row(owner=200, accountant=403, office=403, godown=200),
+    # ROLE-48
+    "godown:borrowed_price": row(owner=200, accountant=200, office=403, godown=403),
 }
 
 #: Addresses that answer with a picture, never with a page to read or to measure.
@@ -197,6 +218,36 @@ def payment_in(business=None):
     return PaymentFactory(branch=booking.branch, booking=booking)
 
 
+def missing_in(business=None):
+    """A row of missing pieces of a booking that is Back."""
+    return GonePiecesFactory(branch=branch_of(business))
+
+
+def came_back_in(business=None):
+    return GoneStepFactory(branch=branch_of(business))
+
+
+def borrowed_in(business=None):
+    """A borrowed item that came back whole, and is not given back yet."""
+    branch = branch_of(business)
+    booking = BookingFactory(branch=branch, status=Status.BACK)
+    borrowed = BorrowedItemFactory(branch=branch, booking=booking, pieces=3, pieces_out=3)
+    ReturnLineFactory(
+        branch=branch,
+        count__booking=booking,
+        line=None,
+        borrowed=borrowed,
+        sent=3,
+        back=3,
+        broken=0,
+    )
+    return borrowed
+
+
+def given_back_in(business=None):
+    return GivenBackFactory(branch=branch_of(business))
+
+
 #: Each page whose address holds a record's key: how to make such a record for a business.
 RECORD_PAGES = (
     dict.fromkeys(
@@ -233,6 +284,13 @@ RECORD_PAGES = (
         "godown:delivery_file": load_with_its_out,
         "godown:mark_out": load_to_go,
         "godown:undo_out": out_in,
+        "godown:return_check": load_that_left,
+        "godown:save_count": load_that_left,
+        "godown:came_back": missing_in,
+        "godown:undo_came_back": came_back_in,
+        "godown:give_back": borrowed_in,
+        "godown:undo_give_back": given_back_in,
+        "godown:borrowed_price": borrowed_in,
     }
     | dict.fromkeys(
         ["bookings:customer", "bookings:edit_customer", "bookings:put_together"], CustomerFactory

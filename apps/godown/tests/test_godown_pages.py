@@ -18,7 +18,7 @@ from apps.bookings.models import Status
 from apps.bookings.services import Edit, PiecesShort
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.factories import move_to
-from apps.core.tests.page_reader import boxes_of
+from apps.core.tests.page_reader import boxes_of, without_made_up_names
 from apps.godown.permissions import PERMISSIONS
 from apps.users.models import Role
 
@@ -91,11 +91,15 @@ def count_box(yard, booking, name):
 # Who may do what
 
 
-def test_role_26_and_role_27_each_permission_has_its_roles():
+def test_role_26_to_30_and_48_each_permission_has_its_roles():
     assert PERMISSIONS == {
         "see_godown": GODOWN_WORK,
         "print_papers": GODOWN_WORK,
         "mark_out": GODOWN_WORK,
+        "check_return": GODOWN_WORK,
+        "mark_came_back": GODOWN_WORK,
+        "give_back": GODOWN_WORK,
+        "set_borrowed_price": {Role.OWNER, Role.ACCOUNTANT},
     }
 
 
@@ -136,7 +140,7 @@ def test_role_18_the_godown_manager_gets_no_word_about_money(client, signed_in, 
 
     for html in seen:
         assert not re.search(r"₹|&#8377;|\b(rent|money|amount|cost|paid|balance)\b", html, re.I)
-        assert not re.search(r"\b(180|2,?500)\b", words(html))
+        assert not re.search(r"\b(180|2,?500)\b", words(without_made_up_names(html)))
 
 
 # ---------------------------------------------------------------------------
