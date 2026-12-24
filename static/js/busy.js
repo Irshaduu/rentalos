@@ -29,6 +29,10 @@ export const ANSWER_LIMIT = 6000;
 // no harm.
 export const SEND_LIMIT = 15000;
 
+// The same for a form whose answer opens in another tab, or is a file to keep, so its page stays as it
+// is (data-answers-beside). Long enough for a double tap to send nothing.
+export const BESIDE_LIMIT = 2000;
+
 const timers = new WeakMap();
 
 // Whether this submit may go. The first one may: the form is marked as sending, and the tapped
@@ -64,7 +68,8 @@ export function release(root) {
 // frees its form after a while, so its button is never dead until a reload.
 export function goes(form) {
   form.dataset.sending = "sent";
-  timers.set(form, setTimeout(free, SEND_LIMIT, form));
+  const limit = "answersBeside" in form.dataset ? BESIDE_LIMIT : SEND_LIMIT;
+  timers.set(form, setTimeout(free, limit, form));
 }
 
 // Whether a send saves something. A search only reads, so nothing typed is lost with it. The

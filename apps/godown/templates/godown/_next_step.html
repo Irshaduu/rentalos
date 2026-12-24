@@ -10,9 +10,9 @@ The godown's next step on a booking's page, at the step where the booking is (HO
       <p>{% blocktranslate count n=card.step.pieces with shown=card.step.pieces|floatformat:"0g" %}{{ shown }} piece waits for a second trip. Mark it Out when it leaves.{% plural %}{{ shown }} pieces wait for a second trip. Mark them Out when they leave.{% endblocktranslate %}</p>
       <ul class="piece-list" role="list">{% for line in card.second_trip.lines %}<li><b>{{ line.waiting|floatformat:"0g" }}</b><span>{{ line.item.name }}</span></li>{% endfor %}{% for one in card.second_trip.borrowed %}<li><b>{{ one.waiting|floatformat:"0g" }}</b><span>{{ one.name }}</span></li>{% endfor %}</ul>
     {% else %}
-      <p>{% translate "Load every piece, then mark Out." %}</p>
+      <p>{% translate "Print the Loading Sheet, tick it while loading, then mark Out." %}</p>
     {% endif %}
-    <div class="button-row"><a class="btn btn--primary" href="{{ out_address }}" hx-get="{{ out_address }}" hx-target="#box">{% icon "truck" %}{% translate "Mark Out" %}</a></div>
+    <div class="button-row">{% if perms.godown.print_papers %}<a class="btn" href="{% url 'godown:loading_sheet' booking.pk %}">{% icon "printer" %}{% translate "Loading Sheet" %}</a>{% endif %}<a class="btn btn--primary" href="{{ out_address }}" hx-get="{{ out_address }}" hx-target="#box">{% icon "truck" %}{% translate "Mark Out" %}</a></div>
   </div>
 {% endif %}
 {% if booking.status == "out" %}

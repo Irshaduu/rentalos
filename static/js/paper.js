@@ -4,6 +4,9 @@
 //
 // The buttons are links that work with no script (templates/components/paper_buttons.html). This
 // module only shows the ones that fit the device, and does the sharing.
+//
+// Of a paper whose every print is kept, like the Loading Sheet, they stand in a form. Its file is made
+// by a tap alone, never as the page opens, or a look at the page would count as a print.
 
 // How long a file the page holds may still be shared, in milliseconds. An older one is asked for
 // again, so a page left open never sends a paper as it was before it changed.
@@ -40,7 +43,8 @@ export function nameOf(disposition, pages) {
 // The file, with the moment it came. None when the answer is a page: the person was signed out, or
 // may not open it any more.
 async function ask(button) {
-  const answer = await fetch(button.dataset.pdf, { signal: AbortSignal.timeout(WAIT) });
+  const send = button.form ? { method: "POST", body: new FormData(button.form) } : {};
+  const answer = await fetch(button.dataset.pdf, { ...send, signal: AbortSignal.timeout(WAIT) });
   if (answer.status >= 500) {
     throw new Error("The server made no PDF.");
   }
@@ -122,9 +126,11 @@ function startSharing(button) {
 
   // Asked for as the page opens, so it is ready at the tap. One that does not come is asked for again
   // then.
-  whileBusy(async () => {
-    kept = await ask(button).catch(() => null);
-  });
+  if (!button.form) {
+    whileBusy(async () => {
+      kept = await ask(button).catch(() => null);
+    });
+  }
 }
 
 if (typeof document !== "undefined") {

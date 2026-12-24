@@ -1,10 +1,13 @@
-"""The pages of the godown: its timetable, Mark Out and its undo. Thin: from the request to a form,
-a service and the answer (docs/ARCHITECTURE.md)."""
+"""The pages of the godown: its timetable, its two papers, Mark Out and its undo. Thin: from the
+request to a form, a service and the answer (docs/ARCHITECTURE.md)."""
+
+import uuid
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.template.defaultfilters import floatformat
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
@@ -16,11 +19,18 @@ from apps.bookings.services import LoadChanged
 from apps.bookings.views import to_the_booking, warn_left_short
 from apps.core.forms import point_at_the_problem
 from apps.core.htmx import render_box
+from apps.core.pdf import pdf_answer
+from apps.core.text import named_file
 from apps.godown import selectors, services
 from apps.godown.forms import LoadedForm
 from apps.users.decorators import page
+from apps.users.selectors import details_of, letterhead_files
 
 MARK_OUT = "godown.mark_out"
+PRINT_PAPERS = "godown.print_papers"
+
+SHEET = "godown/loading_sheet.html"
+DELIVERY = "godown/delivery_list.html"
 
 
 @page("godown.see_godown")
@@ -28,6 +38,119 @@ MARK_OUT = "godown.mark_out"
 def godown(request):
     shown = selectors.timetable(request.business, request.branch, timezone.now())
     return render(request, "godown/godown.html", {"timetable": shown})
+
+
+# ---------------------------------------------------------------------------
+# The Loading Sheet
+
+
+@page(PRINT_PAPERS)
+@require_safe
+def loading_sheet(request, key):
+    return _sheet_page(request, key)
+
+
+def _sheet_page(request, key):
+    """The sheet as it would print now. Nothing is a print until a button is tapped."""
+    booking = find_booking(request.business, request.branch, key)
+    sheet = selectors.loading_sheet(request.business, request.branch, booking)
+    if sheet is None:
+        # It left meanwhile, or was never booked: its page says so.
+        return to_the_booking(request, booking)
+    context = _sheet_context(request, sheet, copy=sheet.next_copy, printed_at=timezone.now())
+    context |= {
+        "paper": SHEET,
+        "print_address": reverse("godown:print_sheet", args=[booking.pk, uuid.uuid7()]),
+    }
+    return render(request, "godown/loading_sheet_page.html", context)
+
+
+@page(PRINT_PAPERS)
+@require_http_methods(["GET", "POST"])
+def print_sheet(request, key, new_key):
+    """Keeps the print, and leads to its file (GODOWN-5). Opened by its address, it is the sheet's
+    page."""
+    if request.method == "GET":
+        return _sheet_page(request, key)
+    place = (request.business, request.branch)
+    one = services.print_sheet(*place, key, new_key, request.user)
+    if one is None:
+        return redirect("godown:loading_sheet", key)
+    way = "?download" if "download" in request.GET else ""
+    return redirect(reverse("godown:sheet_file", args=[one.pk]) + way)
+
+
+@page(PRINT_PAPERS)
+@require_safe
+def sheet_file(request, key):
+    """The file of one print. One whose sheet changed since, or that left, is never made again: it
+    would show the new pieces under the old time."""
+    place = (request.business, request.branch)
+    one = selectors.find_print(*place, key)
+    sheet = selectors.loading_sheet(*place, one.booking)
+    if sheet is None or (sheet.trip, sheet.mark) != (one.trip, one.mark):
+        return redirect("godown:loading_sheet", one.booking_id)
+    context = _sheet_context(request, sheet, copy=one.copy, printed_at=one.made_at)
+    return pdf_answer(request, SHEET, context, letterhead_files(context["details"]))
+
+
+def _sheet_context(request, sheet, *, copy, printed_at):
+    booking = sheet.booking
+    what = _("Loading Sheet %(number)s") % {"number": booking.number}
+    if sheet.trip > 1:
+        what = _("%(paper)s Trip %(trip)s") % {"paper": what, "trip": sheet.trip}
+    if copy > 1:
+        what = _("%(paper)s Copy %(copy)s") % {"paper": what, "copy": copy}
+    return {
+        "booking": booking,
+        "sheet": sheet,
+        "copy": copy,
+        "printed_at": printed_at,
+        "details": details_of(request.business),
+        "file_name": named_file([booking.customer.name], what),
+    }
+
+
+# ---------------------------------------------------------------------------
+# The delivery list
+
+
+@page(PRINT_PAPERS)
+@require_safe
+def delivery_list(request, key):
+    booking = find_booking(request.business, request.branch, key)
+    context = _delivery_context(request, booking)
+    if context is None:
+        # Nothing left yet, or its Out was undone: its page says so.
+        return to_the_booking(request, booking)
+    context |= {
+        "paper": DELIVERY,
+        "pdf_address": reverse("godown:delivery_file", args=[booking.pk]),
+    }
+    return render(request, "godown/delivery_list_page.html", context)
+
+
+@page(PRINT_PAPERS)
+@require_safe
+def delivery_file(request, key):
+    booking = find_booking(request.business, request.branch, key)
+    context = _delivery_context(request, booking)
+    if context is None:
+        return redirect("godown:delivery_list", key)
+    return pdf_answer(request, DELIVERY, context, letterhead_files(context["details"]))
+
+
+def _delivery_context(request, booking):
+    shown = selectors.delivery_list(request.business, request.branch, booking)
+    if shown is None:
+        return None
+    what = _("Delivery list %(number)s") % {"number": booking.number}
+    return {
+        "booking": booking,
+        "delivery": shown,
+        "details": details_of(request.business),
+        "file_name": named_file([booking.customer.name], what),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -78,6 +201,10 @@ def _out_box(request, booking, form, *, is_open=False, changed="", status=200):
         "form": form,
         "is_open": is_open,
         "changed": changed,
+        # The paper that the load was ticked on is not right any more (GODOWN-5).
+        "old_sheet": selectors.old_sheets(request.business, request.branch, [booking]).get(
+            booking.pk
+        ),
     }
     return render_box(request, "godown/out_box.html", context, status)
 

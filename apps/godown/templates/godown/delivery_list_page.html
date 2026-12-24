@@ -1,0 +1,6 @@
+{% extends "paper_page.html" %}
+{% load i18n %}
+{% block title %}{% translate "Delivery list" %} {{ booking.number }}{% endblock %}
+{% block page_name %}{% translate "Delivery list" %}{% endblock %}
+{% block paper_name %}{% translate "Delivery list" %}{% endblock %}
+{% block paper_about %}<a class="tap-link" href="{% url 'bookings:booking' booking.pk %}">{% blocktranslate with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}</a>{% endblock %}

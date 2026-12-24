@@ -33,6 +33,7 @@ from apps.bookings.tests.factories import (
 from apps.businesses.models import Branch
 from apps.businesses.tests.factories import BranchFactory
 from apps.customers.tests.factories import CustomerFactory
+from apps.godown.tests.factories import OutFactory, SheetPrintFactory
 from apps.stock.tests.factories import (
     CountChangeFactory,
     ItemFactory,
@@ -71,6 +72,9 @@ NO_ROWS = {
     "bookings:time_back",
     "bookings:new_customer",
     "bookings:edit_customer",
+    # A print that was made says what it held, so it has no other row to show. It is made from the
+    # selector of its page.
+    "godown:sheet_file",
     # It says how many pieces left, and names none.
     "godown:undo_out",
     # One booking, and one payment of it.
@@ -241,6 +245,8 @@ def loads(member):
                 setup_at=day + timedelta(hours=1),
                 back_at=day + timedelta(days=1),
             )
+            if status == Status.BOOKED:
+                SheetPrintFactory(branch=member.branch, booking=booking)
             left = {"pieces": 12, "pieces_out": 5 if status == Status.OUT else 0}
             BookingLineFactory(branch=member.branch, booking=booking, **left)
             BorrowedItemFactory(branch=member.branch, booking=booking)
@@ -258,6 +264,41 @@ def lines_to_load(member):
         BorrowedItemFactory(branch=member.branch, booking=booking)
 
     return reverse("godown:mark_out", args=[booking.pk]), add_row
+
+
+def lines_of_a_sheet(member):
+    """The Loading Sheet, printed once and changed since: one more item, and a borrowed one."""
+    booking = BookingFactory(branch=member.branch, status=Status.BOOKED)
+    SheetPrintFactory(branch=member.branch, booking=booking)
+
+    def add_row():
+        BookingLineFactory(branch=member.branch, booking=booking)
+        BorrowedItemFactory(branch=member.branch, booking=booking)
+
+    return reverse("godown:loading_sheet", args=[booking.pk]), add_row
+
+
+def the_same_sheet(member):
+    """The same page, opened by the address that keeps a print."""
+    address, add_row = lines_of_a_sheet(member)
+    return f"{address}{uuid.uuid7()}/print/", add_row
+
+
+def lines_that_left(member):
+    """The delivery list: one more item, and a borrowed one."""
+    booking = BookingFactory(branch=member.branch, status=Status.OUT)
+    OutFactory(branch=member.branch, booking=booking)
+
+    def add_row():
+        BookingLineFactory(branch=member.branch, booking=booking, pieces_out=12)
+        BorrowedItemFactory(branch=member.branch, booking=booking, pieces_out=1)
+
+    return reverse("godown:delivery_list", args=[booking.pk]), add_row
+
+
+def that_list_as_a_file(member):
+    address, add_row = lines_that_left(member)
+    return f"{address}file/", add_row
 
 
 def changes_under_its_photo(member):
@@ -285,6 +326,10 @@ WITH_ROWS = {
     "bookings:customer": bookings_of_a_customer,
     "bookings:put_together": customers_with_nearly_one_name,
     "godown:godown": loads,
+    "godown:loading_sheet": lines_of_a_sheet,
+    "godown:print_sheet": the_same_sheet,
+    "godown:delivery_list": lines_that_left,
+    "godown:delivery_file": that_list_as_a_file,
     "godown:mark_out": lines_to_load,
 }
 

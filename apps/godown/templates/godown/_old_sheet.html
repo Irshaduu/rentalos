@@ -1,0 +1,9 @@
+{% load i18n icons %}
+{% comment %}
+What is on the Loading Sheet changed after it was printed (GODOWN-5). `card` is that LoadingSheet, as it
+is now. With `door` it leads to the sheet: on the booking's page the next step has that button already.
+{% endcomment %}
+<div class="notice notice--warning">{% icon "printer" %}<div class="notice__text problem">
+  <p><b>{% translate "The Loading Sheet is not right any more." %}</b> {% blocktranslate with when=card.last.made_at|date:"D j M, g:i A" %}Something on it changed after it was printed on {{ when }}.{% endblocktranslate %} {% if perms.godown.print_papers %}{% blocktranslate with copy=card.next_copy %}Print it again, as Copy {{ copy }}.{% endblocktranslate %}{% else %}{% blocktranslate with copy=card.next_copy %}The godown prints it again, as Copy {{ copy }}.{% endblocktranslate %}{% endif %}</p>
+  {% if door and perms.godown.print_papers %}<div class="button-row"><a class="btn" href="{% url 'godown:loading_sheet' booking.pk %}">{% icon "printer" %}{% translate "Loading Sheet" %}</a></div>{% endif %}
+</div></div>

@@ -1,0 +1,3 @@
+{% load i18n icons %}
+{% comment %}The way to the delivery list, for the customer to sign (PAPER-12).{% endcomment %}
+<div class="button-row"><a class="btn" href="{% url 'godown:delivery_list' booking.pk %}">{% icon "printer" %}{% translate "Delivery list" %}</a></div>

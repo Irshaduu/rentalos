@@ -52,6 +52,11 @@
     padding: var(--space-1) var(--space-1) var(--space-5);
   }
 
+  /* The buttons of a paper whose prints are kept stand in a form, in the same row as the others */
+  .paper-ways {
+    display: contents;
+  }
+
   /* What came of a tap on Share. It takes a line of its own, and no room while it is empty. It is
      never hidden, or a screen reader would miss its words when they come. */
   .paper-said {
@@ -222,6 +227,69 @@
     margin-top: 5mm;
     font-size: 11pt;
     break-inside: avoid;
+  }
+
+  /* The Loading Sheet: a form to write on, with a pen, standing up. Each row is high enough for a
+     finger to follow, and each box and cell for a hand to write in. */
+  .paper__line {
+    display: block;
+    height: 7mm;
+    border-bottom: 1px solid var(--color-paper-text);
+  }
+
+  .paper__facts .paper__wide {
+    grid-column: span 2;
+  }
+
+  .paper .paper__write td {
+    height: 11mm;
+  }
+
+  .paper .paper__pieces {
+    font-size: 16pt;
+    font-weight: var(--weight-bold);
+  }
+
+  .paper .paper__tick {
+    width: 16mm;
+    text-align: center;
+  }
+
+  .paper__box {
+    display: inline-block;
+    width: 6mm;
+    height: 6mm;
+    border: 2px solid var(--color-paper-text);
+    vertical-align: middle;
+  }
+
+  .paper .paper__count {
+    width: 19mm;
+  }
+
+  .paper .paper__notes {
+    width: 34mm;
+  }
+
+  /* The places to sign, each under the room for a name. They stay with the last row, so a page
+     never holds only them. */
+  .paper__signs {
+    display: flex;
+    gap: 8mm;
+    padding-top: 16mm;
+    font-size: 11pt;
+    break-before: avoid;
+    break-inside: avoid;
+  }
+
+  .paper__signs p {
+    flex: 1;
+    padding-top: 1.5mm;
+    border-top: 1px solid var(--color-paper-text);
+  }
+
+  .paper__signs + .paper__note {
+    break-before: avoid;
   }
 
   /* On paper: the page has the margins, so every page has them. A print of the page itself, with the

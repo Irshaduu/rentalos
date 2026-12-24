@@ -91,8 +91,12 @@ def count_box(yard, booking, name):
 # Who may do what
 
 
-def test_role_27_each_permission_has_its_roles():
-    assert PERMISSIONS == {"see_godown": GODOWN_WORK, "mark_out": GODOWN_WORK}
+def test_role_26_and_role_27_each_permission_has_its_roles():
+    assert PERMISSIONS == {
+        "see_godown": GODOWN_WORK,
+        "print_papers": GODOWN_WORK,
+        "mark_out": GODOWN_WORK,
+    }
 
 
 def doors_on(client, booking):
@@ -360,7 +364,8 @@ def test_godown_11_a_second_trip_is_a_step_of_its_own(client, signed_in, yard, d
     box = words(client.get(box_of(booking), headers=IN_A_BOX).text)
     answer = send(client, booking)
 
-    assert "2 pieces wait for a second trip. Mark them Out when they leave. 2 Dish Mark Out" in said
+    waits = "2 pieces wait for a second trip. Mark them Out when they leave. 2 Dish"
+    assert f"{waits} Loading Sheet Mark Out" in said
     assert "The second trip. Did all 2 pieces in 1 item load?" in box
     assert "Fountain" not in box
     assert notices(answer) == ["The second trip is Out, with 2 pieces."]
