@@ -9,7 +9,9 @@ from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import expect
 
+from apps.bookings import selectors
 from apps.bookings.models import FollowUp, Status
+from apps.core.days import month_away
 from apps.customers.tests.factories import CustomerFactory
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
@@ -163,3 +165,36 @@ def test_with_no_script_a_booking_is_called_about_booked_and_cancelled(
     page.get_by_role("button", name="Cancel this booking").click()
     expect(page.get_by_text("Cancelled. It is kept, with why.")).to_be_visible()
     assert office.saved(booking).status == Status.CANCELLED
+
+
+def test_book_26_the_older_ones_come_under_the_others_and_the_way_back_keeps_them(
+    owners_page, office, monkeypatch
+):
+    monkeypatch.setattr(selectors, "PART", 1)
+    page = owners_page
+    dish = office.item(10, name="Chafing dish")
+    # Each event in a month of its own, whatever day it is today.
+    for name, months in (("Tulip Events", 2), ("Lotus Events", 3), ("Pearl Events", 4)):
+        booking = office.booked(
+            {dish: 1},
+            first_day=month_away(timezone.localdate(), months),
+            now=timezone.now(),
+            customer=CustomerFactory(business=office.business, name=name),
+        )
+        office.cancel(booking, now=timezone.now())
+    page.goto(f"{reverse('bookings:bookings')}?show=cancelled")
+    rows = page.locator(".ledger__row")
+    expect(rows).to_have_count(1)
+    older = page.get_by_role("link", name="2 more before")
+    before = older.bounding_box()["y"]
+
+    older.click()
+
+    # The next card stands where the button stood, and the page did not move.
+    expect(rows).to_have_count(2)
+    expect(page.get_by_role("link", name="1 more before")).to_be_visible()
+    assert abs(page.locator(".ledger").nth(1).bounding_box()["y"] - before) < 5
+    rows.filter(has_text="Lotus Events").click()
+    expect(page.get_by_role("heading", name="Lotus Events", level=1)).to_be_visible()
+    page.go_back()
+    expect(rows).to_have_count(2)
