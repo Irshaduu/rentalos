@@ -83,7 +83,7 @@ def _out_box(request, booking, form, *, is_open=False, changed="", status=200):
 
 
 def _load_changed(request, booking):
-    """The box again, with the load as it is now and what was typed so far."""
+    """The box again, with the load as it is now and the counts that this person typed."""
     place = (request.business, request.branch)
     said = " ".join(LoadChanged().messages)
     booking = find_booking(*place, booking.pk)
@@ -91,7 +91,7 @@ def _load_changed(request, booking):
     if not load.parts:
         messages.error(request, said)
         return to_the_booking(request, booking)
-    form = LoadedForm(load=load, typed=request.POST)
+    form = LoadedForm.opened_again(request.POST, load=load)
     is_open = "everything" not in request.POST
     return _out_box(request, booking, form, is_open=is_open, changed=said, status=422)
 

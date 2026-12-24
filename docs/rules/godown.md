@@ -40,7 +40,8 @@ Out, the return check, the missing and broken pieces. Built in stage 3
   pays for that; pieces sent as spares are taken off with the discount. The
   change is kept (BOOK-17), and a booking it leaves short is named. A load of
   no piece at all is no load. When the booking changed after the box was
-  opened, nothing is saved, and the box shows the load as it is now.
+  opened, nothing is saved, and the box shows the load as it is now, with only
+  the counts that this person typed (BOOK-16).
 - **GODOWN-8** Mark Out is never refused because of the count: the truck is
   real. When the system has fewer pieces in the godown than were loaded, it
   says so and asks for a stock count.
