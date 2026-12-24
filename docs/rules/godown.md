@@ -54,12 +54,12 @@ Out, the return check, the missing and broken pieces. Built in stage 3
 
 ## A second trip
 
-- **GODOWN-11** Pieces added to a booking that is Out are a second load. It
+- **GODOWN-11** Pieces added to a booking that is Out are a second trip. It
   has no loading time of its own, so it stands first under today on the
   timetable, and is never late. It has a Loading Sheet of only those pieces
   and its own Mark Out. Until then the office can lower it or take it off. The
   return check counts everything that was marked Out, together; while a second
-  load still waits, it asks first to mark it Out or take it off.
+  trip still waits, it asks first to mark it Out or take it off.
 
 ## The return check
 

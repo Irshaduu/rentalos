@@ -1,7 +1,7 @@
 {% load i18n icons %}
 {% comment %}
 One load of the timetable, `move`: when, going out or coming back, whose, and how many pieces. A
-second load has no time of its own (GODOWN-11).
+second trip has no time of its own (GODOWN-11).
 {% endcomment %}
 {% with booking=move.booking %}
 <li><a class="ledger__row" href="{% url 'bookings:booking' booking.pk %}">

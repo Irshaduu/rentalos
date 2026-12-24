@@ -48,6 +48,8 @@ class Hold:
     back_at: datetime
     #: How many days the booking's load is late, or 0 (Booking.days_late).
     days_late: int = 0
+    #: Whether the booking is Out. Pieces of it that are only booked then wait for a second trip.
+    booking_is_out: bool = False
 
     @property
     def is_past_its_day(self):
