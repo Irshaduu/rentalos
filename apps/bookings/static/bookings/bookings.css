@@ -185,4 +185,144 @@
   .save__before {
     font-weight: var(--weight-normal);
   }
+
+  /* New estimate and Edit */
+  .picked {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
+  }
+
+  .picked__words,
+  .found__words {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .picked__words span {
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+  }
+
+  /* What a search in the form found, each a button that picks it */
+  .found-place {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+  }
+
+  .found-place:not(:has(*)) {
+    display: none;
+  }
+
+  .found {
+    display: grid;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+  }
+
+  .found__one {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--choice-height);
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
+    text-align: left;
+  }
+
+  .found__one:first-child {
+    border-top: 0;
+  }
+
+  .found__one:active {
+    background: var(--color-surface-sunken);
+  }
+
+  .found__one:focus-visible {
+    outline-offset: calc(var(--focus-width) * -1);
+  }
+
+  /* A button that waits for its answer on a weak signal */
+  #estimate button.htmx-request {
+    opacity: 0.6;
+    transition: opacity 0.15s 0.25s;
+  }
+
+  /* A category stands on the page also with no line yet, so a new one has its place */
+  .form-group:not(:has(.form-line, .borrowed-line)) {
+    display: none;
+  }
+
+  .form-group + .form-group .lines__group {
+    padding-top: var(--space-4);
+  }
+
+  .form-line {
+    display: grid;
+    grid-template-columns: var(--tile-line) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .form-line > .stepper,
+  .form-line > .field__error,
+  .form-line__look {
+    grid-column: 1 / -1;
+  }
+
+  .form-line__look:empty {
+    display: none;
+  }
+
+  .borrowed-line {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .borrowed-line__numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--choice-min-width)), 1fr));
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 560px) {
+    .form-line {
+      grid-template-columns: var(--tile-line) minmax(0, 1fr) auto;
+    }
+
+    .form-line > .stepper {
+      grid-column: auto;
+    }
+  }
+
+  .form-total {
+    font-family: var(--font-display);
+    font-size: var(--text-24);
+    font-weight: var(--weight-bold);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .form-total__under {
+    display: block;
+    color: var(--color-text-faint);
+    font-size: var(--text-13);
+    font-variant-numeric: tabular-nums;
+  }
 }

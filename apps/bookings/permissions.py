@@ -14,10 +14,12 @@ PERMISSIONS = {
     "see_bookings": {Role.OWNER, Role.ACCOUNTANT, Role.OFFICE_STAFF},
     # ROLE-18: the rent, and later the charges, the payments and the balance.
     "see_money": {Role.OWNER, Role.ACCOUNTANT, Role.OFFICE_STAFF},
-    # ROLE-20, with its follow-ups.
+    # ROLE-20, with its follow-ups. ROLE-24 too: a borrowed item is typed on the same form.
     "save_estimate": {Role.OWNER, Role.OFFICE_STAFF},
     # ROLE-21
     "make_booking": {Role.OWNER, Role.OFFICE_STAFF},
+    # ROLE-22
+    "edit_booking": {Role.OWNER, Role.OFFICE_STAFF},
     # ROLE-23
     "cancel_booking": {Role.OWNER, Role.OFFICE_STAFF},
     # ROLE-45: of a load that is Out.

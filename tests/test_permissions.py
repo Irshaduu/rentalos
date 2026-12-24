@@ -102,6 +102,9 @@ MATRIX: dict[str, dict] = {
     # ROLE-44: the list. One booking opens to every role; what it shows follows ROLE-18.
     "bookings:bookings": row(owner=200, accountant=200, office=200, godown=403),
     "bookings:booking": row(owner=200, accountant=200, office=200, godown=200),
+    # ROLE-20, ROLE-22 and ROLE-24.
+    "bookings:new_estimate": row(owner=200, accountant=403, office=200, godown=403),
+    "bookings:edit": row(owner=200, accountant=403, office=200, godown=403),
     # ROLE-21, ROLE-20 and ROLE-23. Opened by its address, "book" is the booking's page.
     "bookings:book": row(owner=200, accountant=403, office=200, godown=403),
     "bookings:follow_up": row(owner=200, accountant=403, office=200, godown=403),
@@ -167,7 +170,10 @@ RECORD_PAGES = (
     | dict.fromkeys(PHOTOS, ItemPhotoFactory)
     | {"users:logo": BusinessDetailsFactory}
     | dict.fromkeys(
-        [f"bookings:{page}" for page in ("booking", "book", "follow_up", "cancel", "map_link")],
+        [
+            f"bookings:{page}"
+            for page in ("booking", "edit", "book", "follow_up", "cancel", "map_link")
+        ],
         booking_in,
     )
     | {
@@ -181,7 +187,7 @@ RECORD_PAGES = (
 )
 
 #: Pages whose one key is a new one, made by the page before.
-NEW_KEY_PAGES = {"users:new", "stock:new_item", "bookings:new_customer"}
+NEW_KEY_PAGES = {"users:new", "stock:new_item", "bookings:new_customer", "bookings:new_estimate"}
 
 
 def found_pages(resolver, prefix=""):

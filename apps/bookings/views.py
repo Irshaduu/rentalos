@@ -33,6 +33,7 @@ from apps.users.decorators import page
 
 SEE_MONEY = "bookings.see_money"
 SAVE_ESTIMATE = "bookings.save_estimate"
+EDIT_BOOKING = "bookings.edit_booking"
 
 
 # ---------------------------------------------------------------------------
@@ -71,6 +72,7 @@ def bookings(request):
             for chip in listed.chips
         ],
         "cleared": _bookings_address(show=show),
+        "new_key": uuid.uuid7(),
     }
     if asks_for_a_part(request):
         answer = render(request, "bookings/bookings.html#list_answer", context)
@@ -109,8 +111,18 @@ def _booking_page(request, key):
         "booking": shown.booking,
         "cards": cards_of(shown.booking, request.user, now),
         "call_key": uuid.uuid7(),
+        "copy_key": uuid.uuid7(),
+        # An estimate and a booking each ask their own permission (ROLE-20, ROLE-22).
+        "may_edit": may_edit(request.user, shown.booking),
     }
     return render(request, "bookings/booking.html", context)
+
+
+def may_edit(user, booking):
+    """Whether this person may change it as it is now. The form for what can still change once it is
+    Out is not built yet (docs/PLAN.md, step 5)."""
+    ask = {Status.ESTIMATE: SAVE_ESTIMATE, Status.BOOKED: EDIT_BOOKING}.get(booking.status)
+    return ask is not None and user.has_perm(ask)
 
 
 def to_the_booking(request, saved):
@@ -158,10 +170,13 @@ def book(request, key):
     else:
         # From an old page it may be Out by now. Then its page says so itself.
         if made.status == Status.BOOKED:
-            leaves = date_format(timezone.localtime(made.loading_at), "D j M, g:i A")
-            said = _("It is booked. Its pieces are held from %(time)s.")
-            messages.success(request, said % {"time": leaves})
+            messages.success(request, it_is_booked(made))
     return redirect("bookings:booking", key)
+
+
+def it_is_booked(booking):
+    leaves = date_format(timezone.localtime(booking.loading_at), "D j M, g:i A")
+    return _("It is booked. Its pieces are held from %(time)s.") % {"time": leaves}
 
 
 @page(SAVE_ESTIMATE)
@@ -367,7 +382,8 @@ def customer(request, key):
         now=timezone.now(),
         with_money=request.user.has_perm(SEE_MONEY),
     )
-    return render(request, "bookings/customer.html", {"customer": found, "months": months})
+    context = {"customer": found, "months": months, "new_key": uuid.uuid7()}
+    return render(request, "bookings/customer.html", context)
 
 
 @page("customers.save_customer")

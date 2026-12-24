@@ -24,7 +24,6 @@ from apps.bookings.tests.factories import VenueFactory, move_to
 from apps.core.tests.page_reader import boxes_of
 from apps.customers.tests.factories import CustomerFactory
 from apps.users.models import Role
-from apps.users.tests.factories import MembershipFactory
 
 LIST = "/bookings/"
 IN_A_BOX = {"HX-Request": "true"}
@@ -41,18 +40,6 @@ pytestmark = pytest.mark.django_db
 def that_morning(monkeypatch):
     """Every page looks at the clock at the moment of these tests."""
     monkeypatch.setattr(timezone, "now", lambda: NOW)
-
-
-@pytest.fixture
-def signed_in(client, office):
-    """Signs this browser in as a person of the office with this role."""
-
-    def sign_in(role=Role.OFFICE_STAFF):
-        member = MembershipFactory(branch=office.branch, role=role)
-        client.force_login(member.user)
-        return member.user
-
-    return sign_in
 
 
 @pytest.fixture
@@ -94,6 +81,7 @@ def test_role_18_and_role_20_to_24_and_role_44_to_46_each_permission_has_its_rol
         "see_money": SEE_MONEY,
         "save_estimate": SELLERS,
         "make_booking": SELLERS,
+        "edit_booking": SELLERS,
         "cancel_booking": SELLERS,
         "give_time_back": {Role.OWNER, Role.OFFICE_STAFF, Role.GODOWN_MANAGER},
         "save_map_link": {Role.OWNER, Role.OFFICE_STAFF, Role.GODOWN_MANAGER},
@@ -102,8 +90,8 @@ def test_role_18_and_role_20_to_24_and_role_44_to_46_each_permission_has_its_rol
 
 #: What a page offers this role on an estimate with a map link: every address it may go on to.
 DOORS = {
-    Role.OWNER: {"book", "call-again", "cancel", "map-link", "customer"},
-    Role.OFFICE_STAFF: {"book", "call-again", "cancel", "map-link", "customer"},
+    Role.OWNER: {"edit", "book", "call-again", "cancel", "map-link", "customer"},
+    Role.OFFICE_STAFF: {"edit", "book", "call-again", "cancel", "map-link", "customer"},
     Role.ACCOUNTANT: {"customer"},
     Role.GODOWN_MANAGER: {"map-link"},
 }
@@ -236,8 +224,6 @@ def test_the_page_shows_the_event_the_pieces_and_the_money(client, signed_in, of
     ):
         assert line in said
     assert "What is left" not in said
-    # No Home and no Edit yet, so no door leads there (docs/SCREENS.md).
-    assert "Edit" not in said
 
 
 def test_what_was_never_typed_leaves_no_empty_line(client, signed_in, office, dish):

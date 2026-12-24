@@ -118,7 +118,7 @@ def stock_list(business, branch, *, search="", category="", with_prices=False):
     owned = pieces_owned(business, branch, items)
     # Only what is gone shows here, and that has no end.
     holds = holds_of(business, branch, items, timezone.now())
-    categories = list(Category.objects.for_business(business).order_by("place"))
+    categories = categories_of(business)
 
     words = words_of(search)
     found = [item for item in items if _is_found(item, words)]
@@ -184,6 +184,28 @@ def _is_found(item, words):
     (STOCK-20)."""
     names = f"{item.name}\n{item.category.name}".casefold()
     return all(word in names for word in words)
+
+
+def items_to_pick(business, search):
+    """The items that match a search, to add to an estimate, in the one order of every list. Never
+    with a purchase price (STOCK-15), and none until something is typed."""
+    words = words_of(search)
+    if not words:
+        return []
+    items = _items(business, with_prices=False)
+    in_order = items.order_by("category__place", Lower("name"), "pk")
+    return [item for item in in_order if _is_found(item, words)]
+
+
+def items_by_key(business, keys):
+    """These items of the business by their keys, with no purchase price. One that is not there is
+    left out."""
+    return {item.pk: item for item in _items(business, with_prices=False).filter(pk__in=keys)}
+
+
+def categories_of(business):
+    """The categories in the order of every list (STOCK-4)."""
+    return list(Category.objects.for_business(business).order_by("place"))
 
 
 def similar_items(business, name):

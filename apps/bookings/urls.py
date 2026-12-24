@@ -1,12 +1,16 @@
 from django.urls import path
 
-from apps.bookings import views
+from apps.bookings import estimate_views, views
 
 app_name = "bookings"
 
 urlpatterns = [
     path("bookings/", views.bookings, name="bookings"),
+    # A new estimate has its key from the page that opens the form, so the same form sent twice
+    # saves once (save_once()).
+    path("bookings/new/<uuid:key>/", estimate_views.new_estimate, name="new_estimate"),
     path("bookings/<uuid:key>/", views.booking, name="booking"),
+    path("bookings/<uuid:key>/edit/", estimate_views.edit, name="edit"),
     path("bookings/<uuid:key>/book/", views.book, name="book"),
     # A new follow-up has a key of its own, made by the page that opens the box.
     path("bookings/<uuid:key>/call-again/<uuid:new_key>/", views.follow_up, name="follow_up"),
