@@ -1844,6 +1844,11 @@
     min-height: var(--tap-large);
   }
 
+  /* Back, under lines that can end on a part of a pixel: as in the head of a card */
+  .out-box > .btn {
+    min-height: calc(var(--tap-min) + 1px);
+  }
+
   .out-box__error {
     grid-column: 1 / -1;
     justify-self: end;
