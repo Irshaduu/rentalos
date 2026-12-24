@@ -11,8 +11,8 @@ return, final bills and payments.
 base, users and roles, Stock, the pages of Bookings and the Godown's timetable with
 Mark Out are built: each role signs
 in with a code, the Owner has the Users screen and Business details, and the menu
-has Bookings, Godown and Stock. Making an estimate has no page yet. Every part's rules, every screen's design and every open decision
-are written. The Django project exists (`manage.py`, `config/`) with
+has Bookings, Godown and Stock. The office makes, copies and changes an estimate or a booking in one form.
+Every part's rules, every screen's design and every open decision are written. The Django project exists (`manage.py`, `config/`) with
 code checks, tests and CI. The apps so far: `core` (the base model, the icon
 tag, money and pieces, phone numbers, reading a photo, the paper tool, Indian formats, typed text, what a
 search finds, the answers to htmx, and the list of sources), `businesses` (the business, its branches and
@@ -22,9 +22,9 @@ menu, the sign-in codes and pages, the guard of every page, the Users
 screen, and the business's details for the papers), `stock` (items, their
 counts, prices and photos, what is available, and the Stock pages), `customers`
 (the customers), `bookings` (the venues, the records and rules of estimates
-and bookings, their list and the page of one, the customers' pages, and the
-command `demo`, which fills a database with a made-up business) and `godown`
-(the timetable, and a load that goes Out).
+and bookings, their list, the page of one, the form that makes and changes them,
+the customers' pages, and the command `demo`, which fills a database with a made-up business)
+and `godown` (the timetable, and a load that goes Out).
 The design system is in `static/`, with its lab in `design/lab/system/`; the
 base page, the app's frame, its shared components and the state pages are in
 `templates/`. Run every command through `uv run` (see `README.md`). Every new

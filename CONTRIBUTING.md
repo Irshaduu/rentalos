@@ -267,6 +267,17 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   save never trusts that its answer was seen: a warning the person must see
   first is checked again in the service, under its lock (`LeavesShort`,
   `apps/stock/services.py`).
+- **A long form keeps nothing on the server until it is saved.** Every button of it
+  sends the whole form with what it asks in `do`, and the answer never brings back
+  a box that somebody may be typing in. Its asks wait for each other
+  (`hx-sync="...:queue all"`), and each one sends the form as it is when it leaves
+  (`apps/bookings/static/bookings/estimate_form.js`): htmx reads the form at the
+  tap, so without that an item just added would be missing from the save.
+- **A form that takes long to fill asks before it is left:** `data-ask-leaving` on
+  the form, `components/leave_card.html` and `static/js/leaving.js`. A search box
+  counts for nothing.
+- **A form's first button is what Enter presses.** Where that would save too early,
+  a button that nobody sees stands first and only looks again (`.enter-button`).
 - **A script sends a form with `requestSubmit()`, never `submit()`,** which
   goes past the busy button (`static/js/busy.js`).
 - **A JavaScript module is an ES module** in `static/js/` (or an app's
