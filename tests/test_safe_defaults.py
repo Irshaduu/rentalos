@@ -60,6 +60,12 @@ FILES_FROM_OUTSIDE = {
     "static/fonts/anek-malayalam/latin.woff2": (
         "c85ad831a67708182cd61eb83d50ae1a0f519c09eac9f93be4aaada5e50bd5d2"
     ),
+    "static/fonts/bill-sans/regular.woff2": (
+        "cde651ec7db0f3bbdd606871afac91c289c8435be0418f3ac23e6daf36bc5886"
+    ),
+    "static/fonts/bill-sans/bold.woff2": (
+        "33117fbb0997333f229ab2433db6f70692850718191e3dfcec6d953d534df9f1"
+    ),
     "static/vendor/htmx/htmx.min.js": (
         "fd25ba3fe5e44768756f23862a6daa4f928192199a121e825e882e719bc8aabd"
     ),

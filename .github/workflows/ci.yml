@@ -54,6 +54,9 @@ jobs:
           version: ${{ env.UV_VERSION }}
       - name: Install from uv.lock
         run: uv sync --locked
+      # WeasyPrint draws the papers with it (ADR-0023).
+      - name: Pango, for the PDFs
+        run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
       - name: No model change without its migration
         run: uv run python manage.py makemigrations --check --dry-run
       - name: Tests, with a coverage report
@@ -108,6 +111,8 @@ jobs:
         # slowly: then this part stops, and "gh run rerun <run> --failed" gives it another machine.
         timeout-minutes: 5
         run: uv run playwright install --with-deps --only-shell ${{ matrix.engine }}
+      - name: Pango, for the PDFs
+        run: sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
       - name: Browser tests
         # A part that hangs or gets slow fails here. Every page is the longest one, and it grows,
         # because each new page is measured for every role.

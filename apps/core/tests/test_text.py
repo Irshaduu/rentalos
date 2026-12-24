@@ -2,7 +2,7 @@
 
 import pytest
 
-from apps.core.text import tidy, tidy_lines, words_of
+from apps.core.text import FILE_NAME_LENGTH, named_file, tidy, tidy_lines, words_of
 
 #: The Malayalam word for plate. Like many names it ends in the joining sign, the chandrakkala.
 PLATE = "\u0d2a\u0d4d\u0d32\u0d47\u0d31\u0d4d\u0d31\u0d4d"
@@ -86,3 +86,27 @@ def test_a_box_of_several_lines_keeps_its_lines_and_loses_the_empty_ones():
 def test_a_search_is_read_as_its_words():
     assert words_of(" Chafing  DISH, (steel) - ") == ["chafing", "dish", "steel"]
     assert words_of("Pearl \u2013 Events\u2014") == ["pearl", "events"]
+
+
+@pytest.mark.parametrize(
+    ("whose", "name"),
+    [
+        (["Example Events"], "Example Events Estimate 0042"),
+        # What a phone or a laptop may refuse in a name goes.
+        (['A/B: "Events" (Town)?'], "A-B Events Town Estimate 0042"),
+        (["Jos\u00e9 \u2013 Events"], "Jose - Events Estimate 0042"),
+        (["  Two   spaces\n"], "Two spaces Estimate 0042"),
+        # A missing word is left out, and so is one with no plain letter.
+        (["", "Events"], "Events Estimate 0042"),
+        ([PLATE], "Estimate 0042"),
+    ],
+)
+def test_paper_7_a_file_is_named_in_plain_letters(whose, name):
+    assert named_file(whose, "Estimate 0042") == name
+
+
+def test_paper_7_a_long_name_is_cut_and_never_the_number():
+    name = named_file(["A" * 200], "Final bill 26-27/0045")
+
+    assert len(name) == FILE_NAME_LENGTH
+    assert name.endswith("A Final bill 26-27-0045")

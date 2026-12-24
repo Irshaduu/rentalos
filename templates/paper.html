@@ -1,0 +1,19 @@
+{% load i18n static %}<!doctype html>
+{% get_current_language as language %}
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  {% comment %}
+  The page a paper's PDF is made from (ADR-0023): the paper's own template, the one its page on the
+  screen shows too, with the stylesheets of both. apps/core/pdf.py makes the file. It reads these
+  files from the disk, and nothing else.
+  {% endcomment %}
+  <title>{{ file_name }}</title>
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/paper.css' %}">
+</head>
+<body>
+{% include paper %}
+</body>
+</html>

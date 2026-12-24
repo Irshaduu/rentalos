@@ -91,3 +91,29 @@ def words_of(typed):
     their ends. A list marks the same words that found its row."""
     words = (word.strip(SIGNS) for word in tidy(typed).casefold().split())
     return [word for word in words if word]
+
+
+#: What a file's name may hold: plain letters, digits, spaces and dashes, so no phone, laptop or app
+#: refuses it or writes it in its own way.
+NOT_IN_A_FILE_NAME = re.compile(r"[^A-Za-z0-9 -]")
+#: Every dash a person types or pastes becomes the plain one, and so does a slash, as in the number
+#: of a bill.
+DASHES = dict.fromkeys(map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2212/"), "-")
+#: Room for any customer and what follows, and short enough for every device.
+FILE_NAME_LENGTH = 120
+
+
+def file_words(typed):
+    """Typed words as a file's name may hold them: an accent goes from its letter, and what is no
+    plain letter or digit goes."""
+    apart = unicodedata.normalize("NFKD", typed.translate(DASHES))
+    return " ".join(NOT_IN_A_FILE_NAME.sub("", " ".join(apart.split())).split())
+
+
+def named_file(whose, what):
+    """The name of a paper's file, with no .pdf (PAPER-7): whose it is, in the words people typed,
+    then what it is with its number. A long name is cut, never the number. A name with no plain
+    letter, like one in Malayalam, is left out."""
+    what = file_words(what)
+    whose = " ".join(filter(None, map(file_words, whose)))
+    return f"{whose[: FILE_NAME_LENGTH - len(what) - 1].strip()} {what}".strip()

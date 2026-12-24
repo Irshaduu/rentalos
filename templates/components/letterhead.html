@@ -1,0 +1,16 @@
+{% load i18n phones %}
+{% comment %}
+The top of every paper (PAPER-3): the business, from `details`, one save of its Business details, then
+`what` the paper is and `which` one. Until the details are filled in, only the business's name shows
+(PAPER-17). The PDF gets the logo from the database, under the address written here: letterhead_files()
+in apps/users/selectors.py.
+{% endcomment %}
+<header class="paper__top">
+  <div class="paper__who">
+    {% if details.logo %}<img class="paper__logo" src="{% url 'users:logo' details.pk %}" alt="">{% endif %}
+    <p class="paper__business">{{ details.name }}</p>
+    {% if details.address %}<p class="paper__address">{{ details.address }}</p>{% endif %}
+    {% if details.phone or details.second_phone %}<p>{% if details.phone %}<span class="paper__phone">{{ details.phone|phone }}</span>{% endif %}{% if details.phone and details.second_phone %}, {% endif %}{% if details.second_phone %}<span class="paper__phone">{{ details.second_phone|phone }}</span>{% endif %}</p>{% endif %}
+  </div>
+  <div class="paper__what"><h2 class="paper__name">{{ what }}</h2><p class="paper__which">{{ which }}</p></div>
+</header>
