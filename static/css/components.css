@@ -1313,8 +1313,10 @@
     line-height: 1;
   }
 
-  /* A row that opens something: its taps touch, and never lie over each other */
+  /* A row that opens something. The taps touch and never lie over each other, and one can stand on a
+     part of a pixel, so each is two pixels bigger. */
   .sums .tap-link {
+    min-height: calc(var(--tap-min) + 2px);
     margin-block: calc(-1 * var(--space-1));
   }
 
