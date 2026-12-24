@@ -1,6 +1,8 @@
 """Shared by the project-wide tests."""
 
+from copy import deepcopy
 from importlib import import_module
+from pathlib import Path
 
 import pytest
 from django.apps import apps
@@ -40,3 +42,12 @@ def our_forms():
     ]
     assert found, "No form found in the forms.py of our apps."
     return found
+
+
+@pytest.fixture
+def sample_paper(settings):
+    """Lets the site find the small paper of sample_paper.py: its templates, page and file."""
+    settings.ROOT_URLCONF = "sample_paper"
+    templates = deepcopy(settings.TEMPLATES)
+    templates[0]["DIRS"].append(Path(__file__).with_name("templates"))
+    settings.TEMPLATES = templates

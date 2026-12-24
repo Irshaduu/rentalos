@@ -114,6 +114,15 @@ def details_of(business):
     return saved or BusinessDetails(business=business, name=business.name)
 
 
+def letterhead_files(details):
+    """The files that the top of a paper names, for its PDF (apps/core/pdf.py): the logo of these
+    details, from the database, under the address that templates/components/letterhead.html
+    writes."""
+    if not details.logo:
+        return {}
+    return {reverse("users:logo", args=[details.pk]): (bytes(details.logo), "image/png")}
+
+
 def logo_bytes(business, key):
     """The logo that one save of the details holds, as a PNG; or not found."""
     with_a_logo = BusinessDetails.objects.for_business(business).exclude(logo=b"")

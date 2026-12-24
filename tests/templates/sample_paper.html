@@ -1,0 +1,15 @@
+{% load i18n %}
+{# A small paper for the tests, in the parts that every real one has. #}
+<article class="paper" aria-label="A sample, as printed">
+  {% include "components/letterhead.html" with what="Sample" which=number %}
+  <dl class="paper__facts"><div><dt>For</dt><dd>{{ customer }}</dd></div><div><dt>Event</dt><dd>Wedding</dd></div><div><dt>Date</dt><dd>Sat 3 Jan 2026</dd></div><div><dt>Venue</dt><dd>Sample Hall, Sample Town</dd></div></dl>
+  <table>
+    <thead><tr><th scope="col">Item</th><th scope="col" class="paper__number">Pieces</th><th scope="col" class="paper__number">Rent, &#8377;</th><th scope="col" class="paper__number">Amount, &#8377;</th></tr></thead>
+    {% for group, lines in groups %}<tbody>
+      <tr class="paper__group"><th scope="rowgroup" colspan="4">{{ group }}</th></tr>
+      {% for line in lines %}<tr><td>{{ line.item }}</td><td class="paper__number">{{ line.pieces|floatformat:"0g" }}</td><td class="paper__number">{{ line.rent|floatformat:"2g" }}</td><td class="paper__number">{{ line.amount|floatformat:"2g" }}</td></tr>{% endfor %}
+    </tbody>{% endfor %}
+  </table>
+  <table class="paper__sums"><tbody><tr class="paper__total"><th scope="row">Rent in all, &#8377;</th><td class="paper__number">{{ total|floatformat:"2g" }}</td></tr></tbody></table>
+  <p class="paper__note">{{ details.estimate_note }}</p>
+</article>

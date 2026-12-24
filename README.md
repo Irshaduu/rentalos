@@ -19,7 +19,16 @@ and payments.
 
 You need [uv](https://docs.astral.sh/uv/) and PostgreSQL 18
 ([ADR-0002](docs/adr/0002-python-3-14-and-uv.md),
-[ADR-0004](docs/adr/0004-postgresql-18-on-every-machine.md)).
+[ADR-0004](docs/adr/0004-postgresql-18-on-every-machine.md)). The papers, which
+the server makes as PDF files, also need Pango
+([ADR-0023](docs/adr/0023-papers-made-by-the-server.md)). Without it everything
+else works, and the tests of the papers fail:
+
+- Debian or Ubuntu:
+  `sudo apt-get install libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0`
+- Windows: [MSYS2](https://www.msys2.org/), then in its own terminal
+  `pacman -S mingw-w64-ucrt-x86_64-pango`, and in `.env` the last line of
+  `.env.example`
 
 1. `uv sync` installs Python 3.14 and every dependency.
 2. Copy `.env.example` to `.env` and fill in the values.

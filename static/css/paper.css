@@ -1,0 +1,267 @@
+/*
+ * A paper (docs/DESIGN.md, Printing; ADR-0023): the estimate, the Loading Sheet, the delivery list
+ * and the bills. Black on white, in large type, for a plain printer. The page on the screen shows it,
+ * and the server's PDF is made from it, with the same file. Its sizes are those of a printed page, in
+ * millimetres and points, so both break a line at the same place. Needs tokens.css and base.css first.
+ *
+ * WeasyPrint makes the PDF. It knows flex, a simple grid, tables and @page, but no @media rule with
+ * more than one plain word, so no rule of a paper stands in one.
+ */
+
+/* Bill Sans, the font of every paper: the regular and the bold of Carlito 1.104, cut down to the
+   letters of English and western Europe and the rupee sign, and renamed, as its licence asks of a
+   changed copy. "swap": a paper shows at once, and takes its font when the file arrives. */
+@font-face {
+  font-family: "Bill Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/bill-sans/regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Bill Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/bill-sans/bold.woff2") format("woff2");
+}
+
+/* Each page says which paper it is and its own number, like 2 / 3 (PAPER-4), so a loose page finds
+   its way back. The two names come from the top of the paper (.paper__name, .paper__which). */
+@page {
+  size: A4;
+  margin: 12mm 12mm 16mm;
+
+  @bottom-left {
+    content: string(paper-name) " " string(paper-which);
+    font: 9pt "Bill Sans", sans-serif;
+  }
+
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font: 9pt "Bill Sans", sans-serif;
+  }
+}
+
+@layer components {
+  /* On a narrow screen the paper keeps its size and scrolls inside its own frame: one that broke its
+     lines anew on a phone would not be the paper that prints. */
+  .paper-frame {
+    overflow-x: auto;
+    padding: var(--space-1) var(--space-1) var(--space-5);
+  }
+
+  /* What came of a tap on Share. It takes a line of its own, and no room while it is empty. It is
+     never hidden, or a screen reader would miss its words when they come. */
+  .paper-said {
+    flex-basis: 100%;
+    color: var(--color-danger-text);
+    font-size: var(--text-14);
+    font-weight: var(--weight-semibold);
+  }
+
+  .paper-said:empty {
+    position: absolute;
+  }
+
+  .paper {
+    width: 210mm;
+    margin-inline: auto;
+    padding: 12mm;
+    border-radius: 2px;
+    background: var(--color-paper);
+    color: var(--color-paper-text);
+    box-shadow: var(--shadow-raised);
+    font-family: var(--font-paper);
+    font-size: 12pt;
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+
+  .paper__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8mm;
+    padding-bottom: 4mm;
+    border-bottom: 2px solid var(--color-paper-text);
+  }
+
+  .paper__who {
+    min-width: 0;
+  }
+
+  /* PAPER-18 */
+  .paper__logo {
+    max-width: 56mm;
+    max-height: 20mm;
+    margin-bottom: 2mm;
+  }
+
+  .paper__business {
+    font-size: 16pt;
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-tight);
+  }
+
+  /* The lines of an address stay as they were typed */
+  .paper__address {
+    white-space: pre-line;
+  }
+
+  .paper__phone {
+    white-space: nowrap;
+  }
+
+  .paper__what {
+    flex: none;
+    max-width: 50%;
+    text-align: right;
+  }
+
+  .paper__name {
+    font-family: inherit;
+    font-size: 18pt;
+    font-weight: var(--weight-bold);
+    letter-spacing: normal;
+    string-set: paper-name content();
+  }
+
+  .paper__which {
+    string-set: paper-which content();
+  }
+
+  /* Who, what, when and where, above the lines */
+  .paper__facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3mm 5mm;
+    padding: 4mm 0;
+  }
+
+  .paper__facts dt {
+    font-size: 10pt;
+    font-weight: var(--weight-bold);
+  }
+
+  .paper__facts dd {
+    margin: 0;
+  }
+
+  /* The lines. The names of the columns stand again on every page, a row is never cut in two, and
+     the name of a group never stands alone at the foot of a page (PAPER-4). */
+  .paper table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .paper thead {
+    display: table-header-group;
+  }
+
+  .paper tr {
+    break-inside: avoid;
+  }
+
+  .paper th,
+  .paper td {
+    padding: 2mm;
+    border: 1px solid var(--color-paper-line);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .paper th {
+    font-size: 10pt;
+    font-weight: var(--weight-bold);
+  }
+
+  .paper .paper__group {
+    break-after: avoid;
+  }
+
+  .paper .paper__group th {
+    padding-top: 3mm;
+    border-bottom: 2px solid var(--color-paper-text);
+    font-size: 11pt;
+  }
+
+  /* A figure never breaks in two, and takes only the room it needs */
+  .paper .paper__number {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* What it adds up to, on the page of the last row (PAPER-4) */
+  .paper .paper__sums {
+    width: 50%;
+    margin-top: 4mm;
+    margin-left: auto;
+    break-before: avoid;
+    break-inside: avoid;
+  }
+
+  .paper .paper__sums th,
+  .paper .paper__sums td {
+    border: 0;
+    font-size: 12pt;
+    font-weight: var(--weight-normal);
+  }
+
+  .paper .paper__sums .paper__total th,
+  .paper .paper__sums .paper__total td {
+    border-top: 2px solid var(--color-paper-text);
+    font-size: 14pt;
+    font-weight: var(--weight-bold);
+  }
+
+  .paper__note {
+    margin-top: 5mm;
+    font-size: 11pt;
+    break-inside: avoid;
+  }
+
+  /* On paper: the page has the margins, so every page has them. A print of the page itself, with the
+     browser's own menu, is the paper alone too. */
+  @media print {
+    body {
+      min-height: 0;
+      background: none;
+    }
+
+    .paper-frame {
+      overflow: visible;
+      padding: 0;
+    }
+
+    .paper {
+      width: auto;
+      margin: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .kasavu,
+    .skip-link,
+    .sidebar,
+    .topbar,
+    .tabbar,
+    .page-head,
+    .notice {
+      display: none;
+    }
+
+    .app {
+      display: block;
+    }
+
+    .main {
+      max-width: none;
+      padding: 0;
+    }
+  }
+}

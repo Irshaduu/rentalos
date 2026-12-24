@@ -73,6 +73,8 @@
 
     /* Colour: the sheet of a paper, like the one that comes out of the printer */
     --color-paper: light-dark(#ffffff, #e6e6e1);
+    --color-paper-text: #111111;
+    --color-paper-line: #8a8a8a;
 
     /* Colour: how near an event is. Today green, tomorrow yellow. */
     --color-today-soft: light-dark(#dcf2e4, #12301f);
@@ -106,6 +108,8 @@
     --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
     --font-display: "Anek Malayalam", system-ui, -apple-system, "Segoe UI", Roboto,
       "Noto Sans", sans-serif;
+    /* Every paper: a font of its own, inside the PDF too (ADR-0023) */
+    --font-paper: "Bill Sans", sans-serif;
 
     /* Sizes are named after their pixels at the device's normal text size;
        they grow when a person sets bigger text. A box never goes below 16:

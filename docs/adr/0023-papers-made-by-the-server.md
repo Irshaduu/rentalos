@@ -21,16 +21,28 @@ printed on the client's printer and shared from the client's iPhone.
 ## Decision
 
 - **WeasyPrint makes every PDF on the server,** at an exact version, from the
-  same template and stylesheet that show the paper on the screen.
+  same template and stylesheet that show the paper on the screen
+  (`apps/core/pdf.py`, `static/css/paper.css`). The paper has the size of a
+  printed page on the screen too, so it breaks its lines at the same places. On
+  a phone it scrolls inside its own frame.
 - **A selector works out every figure.** The template only shows them, so the
   screen and the file can never differ.
-- **The file is read from our own files only.** The fetcher refuses every
-  other address, so a typed name can never make the server open one.
+- **The file is read from our own files only:** our stylesheets and fonts from
+  the disk, and what the page hands over, like the logo, from the database. The
+  fetcher refuses every other address, and then the PDF is not made. So a typed
+  name can never make the server open one.
 - **The paper has its own font file, kept in the repo,** with the rupee sign,
-  because a server may have no font with one. A customer's name in Malayalam
-  needs one more font on the server; it is tried on staging.
-- **A phone shares the file** through its own share menu; a laptop opens it.
-  One small module does both.
+  because a server may have no font with one. It is Bill Sans: the regular and
+  the bold of Carlito 1.104, cut down and renamed by the developer's earlier
+  project, as its licence asks (SIL Open Font Licence 1.1, beside the files). A
+  test holds the SHA-256 of both. A customer's name in Malayalam needs one more
+  font on the server; it is tried on staging.
+- **A phone shares the file** through its own share menu; a laptop downloads it,
+  because WhatsApp stands in a browser's tab there, where no share menu reaches.
+  Both can open it to print. One small module shows the right buttons
+  (`static/js/paper.js`), and with no script Download and Print still work.
+- **Every page says at its foot which paper it is and its number,** like 2 / 3,
+  also a paper of one page: 1 / 1 says that no page is missing.
 - **One PDF at a time in each process.** The drawing library's font set is
   not safe for two at once.
 - **The delivery list and the Loading Sheet carry no money,** so they are
