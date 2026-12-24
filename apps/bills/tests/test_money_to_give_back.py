@@ -66,7 +66,7 @@ def said_by(refused):
 def test_bill_22_money_on_a_cancelled_booking_waits_until_all_of_it_is_gone(desk, cancelled):
     assert desk.waits(cancelled) == 5000
 
-    desk.give_back(cancelled, cash(1000))
+    desk.money_back(cancelled, cash(1000))
     assert desk.waits(cancelled) == 4000
     desk.keep(cancelled, 1500)
     assert desk.waits(cancelled) == 2500
@@ -86,7 +86,7 @@ def test_bill_21_what_was_paid_above_the_final_bill_waits_and_the_booking_is_pai
     (one,) = money_to_give_back(*till.place)
     assert (one.booking, one.amount, one.can_be_kept) == (paid_above, 500, False)
 
-    till.give_back(paid_above, upi(500))
+    till.money_back(paid_above, upi(500))
 
     assert (till.balance(paid_above), till.waits(paid_above)) == (0, 0)
     assert money_to_give_back(*till.place) == []
@@ -98,7 +98,7 @@ def test_bill_21_nothing_waits_before_the_final_bill(desk, booking):
     assert desk.waits(booking) == 0
     assert money_to_give_back(*desk.place) == []
     for act in (
-        lambda: desk.give_back(booking, cash(1)),
+        lambda: desk.money_back(booking, cash(1)),
         lambda: desk.move(booking, desk.booked({desk.item(5): 1}), 1),
     ):
         with pytest.raises(ValidationError, match="Nothing waits"):
@@ -139,7 +139,7 @@ def test_bill_22_and_24_both_kinds_stand_in_one_list_the_oldest_event_first(till
 
 
 def test_bill_22_money_given_back_is_a_row_with_its_way_and_its_day(desk, cancelled):
-    (row,), saved_now = desk.give_back(cancelled, upi(1200, "  A 1 "), day=11)
+    (row,), saved_now = desk.money_back(cancelled, upi(1200, "  A 1 "), day=11)
 
     assert saved_now
     assert (row.kind, row.way, row.amount) == (Kind.GIVEN_BACK, Way.UPI, 1200)
@@ -184,7 +184,7 @@ def test_bill_23_money_moved_is_two_rows_saved_together(desk, cancelled):
 def test_bill_22_never_more_than_what_waits(desk, cancelled, amount):
     other = desk.booked({desk.item(5): 1})
     for act in (
-        lambda: desk.give_back(cancelled, cash(amount)),
+        lambda: desk.money_back(cancelled, cash(amount)),
         lambda: desk.keep(cancelled, amount),
         lambda: desk.move(cancelled, other, amount),
     ):
@@ -200,7 +200,7 @@ def test_bill_22_never_more_than_what_waits(desk, cancelled, amount):
 @pytest.mark.parametrize("amount", ["0", "-5"])
 def test_bill_1_the_amount_is_above_zero(desk, cancelled, amount):
     for act in (
-        lambda: desk.give_back(cancelled, cash(amount)),
+        lambda: desk.money_back(cancelled, cash(amount)),
         lambda: desk.keep(cancelled, amount),
     ):
         with pytest.raises(ValidationError):
@@ -210,7 +210,7 @@ def test_bill_1_the_amount_is_above_zero(desk, cancelled, amount):
 
 def test_bill_16_the_day_it_was_given_back_is_never_in_the_future(desk, cancelled):
     with pytest.raises(ValidationError) as refused:
-        desk.give_back(cancelled, cash(5), day=13)
+        desk.money_back(cancelled, cash(5), day=13)
 
     assert "paid_on" in refused.value.message_dict
 
@@ -287,7 +287,7 @@ def test_bill_22_what_the_page_offers_to_move_to_is_what_the_save_takes(till, di
 def test_bill_20_the_same_send_twice_is_saved_once(desk, cancelled):
     other = desk.booked({desk.item(5): 1})
     acts = (
-        lambda key: desk.give_back(cancelled, cash(100), key=key),
+        lambda key: desk.money_back(cancelled, cash(100), key=key),
         lambda key: desk.keep(cancelled, 100, key=key),
         lambda key: desk.move(cancelled, other, 100, key=key),
     )
@@ -307,7 +307,7 @@ def test_a_used_key_and_a_booking_of_another_business_are_not_found(desk, cancel
     desk.pay(other, cash(5), key=key)
 
     with pytest.raises(Http404):
-        desk.give_back(cancelled, cash(5), key=key)
+        desk.money_back(cancelled, cash(5), key=key)
     with pytest.raises(Http404):
         desk.move(cancelled, desk.booked({desk.item(5): 1}), 5, key=key)
     with pytest.raises(Http404):
@@ -322,7 +322,7 @@ def test_a_used_key_and_a_booking_of_another_business_are_not_found(desk, cancel
 @pytest.mark.parametrize("kind", [Kind.GIVEN_BACK, Kind.KEPT])
 def test_bill_26_the_wrong_one_is_marked_and_the_money_waits_again(desk, cancelled, kind):
     (row,), _now = (
-        desk.give_back(cancelled, cash(900))
+        desk.money_back(cancelled, cash(900))
         if kind == Kind.GIVEN_BACK
         else desk.keep(cancelled, 900)
     )
@@ -396,7 +396,7 @@ def test_bill_26_a_payment_is_not_corrected_here(desk, cancelled):
 
 def test_bill_27_a_payment_whose_money_left_is_corrected_only_after_that(desk, cancelled):
     notes, phone = desk.payments(cancelled)
-    (given,), _now = desk.give_back(cancelled, cash(2500))
+    (given,), _now = desk.money_back(cancelled, cash(2500))
     (kept,), _now = desk.keep(cancelled, 1000)
 
     with pytest.raises(ValidationError) as refused:
@@ -438,7 +438,7 @@ def test_bill_13_and_21_after_a_cancelled_bill_what_was_given_back_still_counts(
     till, paid_above, dish
 ):
     """Its next final bill then says what is still to pay."""
-    till.give_back(paid_above, upi(500))
+    till.money_back(paid_above, upi(500))
     till.cancel_bill(till.the_bill(paid_above))
     assert till.waits(paid_above) == 0
 
@@ -485,7 +485,7 @@ def test_bill_17_22_and_23_after_any_mix_the_money_of_a_customer_adds_up(till, d
         to = chance.choice([other for other in everything if other != one])
         act = chance.choice(
             [
-                lambda one=one, amount=amount: till.give_back(one, cash(amount)),
+                lambda one=one, amount=amount: till.money_back(one, cash(amount)),
                 lambda one=one, amount=amount: till.keep(one, amount),
                 lambda one=one, amount=amount, to=to: till.move(one, to, amount),
                 correct,

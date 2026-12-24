@@ -75,7 +75,7 @@ class Desk(Office):
             **more,
         )
 
-    def give_back(self, booking, part, *, key=None, day=12, now=NOW):
+    def money_back(self, booking, part, *, key=None, day=12, now=NOW):
         """Money that went back to the customer on this day of December."""
         asked = (*self.place, booking.pk, key or uuid.uuid7(), self.person)
         return give_money_back(*asked, part=part, paid_on=on(day), now=now)

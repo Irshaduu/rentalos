@@ -1,8 +1,8 @@
 # Rules: customers, estimates and bookings
 
 The rules of Customers, Estimates and follow-ups, Bookings and Borrowed items
-(`docs/MODULES.md`). Built in stage 2 (`docs/PLAN.md`); what needs the godown
-or the bills is finished in stage 3: CUST-6's money, HOME-4 and HOME-5.
+(`docs/MODULES.md`). Built in stage 2, and what needs the godown or the bills in
+stage 3 (`docs/PLAN.md`).
 What a booking may take from the stock:
 `docs/rules/availability.md`. Who may do what: `docs/rules/roles.md`. Look:
 `docs/DESIGN.md`.
@@ -23,7 +23,9 @@ What a booking may take from the stock:
 - **CUST-5** A customer can be added in the middle of an estimate, without
   losing what was typed there.
 - **CUST-6** A customer's page shows every booking of theirs, newest first,
-  and what they still owe over all of them, to a role that sees money.
+  and what they still owe over all of them, to a role that sees money: every
+  balance of theirs. Money to give back on another booking is not taken off, until
+  somebody moves it. The list of customers says it too.
 - **CUST-7** A customer is never deleted.
 - **CUST-8** When a customer was typed twice, the office picks the right one
   on the wrong one's page. All its bookings and homes go to the right one,

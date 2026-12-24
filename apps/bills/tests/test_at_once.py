@@ -146,7 +146,7 @@ def test_bill_22_two_people_never_give_back_or_keep_more_than_waits(desk):
         desk.cancel(booking)
 
         done, refused = split(
-            at_once(partial(desk.give_back, booking, cash(700)), partial(desk.keep, booking, 700))
+            at_once(partial(desk.money_back, booking, cash(700)), partial(desk.keep, booking, 700))
         )
 
         assert (len(done), [type(one) for one in refused]) == (1, [ValidationError])
@@ -211,7 +211,7 @@ def test_bill_27_a_correction_and_money_given_back_see_each_other(desk):
 
         done, refused = split(
             at_once(
-                partial(desk.give_back, booking, cash(1000)),
+                partial(desk.money_back, booking, cash(1000)),
                 partial(desk.correct, payment, why="typed_twice"),
             )
         )
@@ -245,7 +245,7 @@ def test_avail_16_money_that_waits_locks_its_bookings_by_key_and_then_reads_the_
     (kept,), _now = desk.keep(other, 5)
     one, two = ["bookings_booking"], ["bookings_booking"] * 2
     acts = {
-        "give back": (lambda: desk.give_back(booking, cash(5), now=None), one),
+        "give back": (lambda: desk.money_back(booking, cash(5), now=None), one),
         "keep": (lambda: desk.keep(booking, 5, now=None), one),
         "move": (lambda: desk.move(booking, to, 5, now=None), two),
         "correct what was kept": (lambda: desk.take_back(kept, now=None), one),

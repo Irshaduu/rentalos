@@ -75,7 +75,7 @@ rentalos/
 | `customers` | event companies and direct parties: the record, its form and its services. Their pages show bookings, so those live in `bookings` | step 4 |
 | `bookings` | estimates, follow-ups, bookings with their event details, venues, borrowed items, and the customers' pages | step 4 |
 | `godown` | the Loading Sheet, Out, the return check, the Missing & Damage list and its bill, Recovered | step 5 |
-| `bills` | extra charges, the final bill, the discount, the round-off, payments, the balance | step 6 |
+| `bills` | extra charges, the final bill, the discount, the round-off, payments, the balance, money to give back, and the pages Accounts and All payments | step 6 |
 | `home` | the pages that look across every part: Home, the details box, a day of the calendar, Availability (it shows the calendar), and the Owner's Overview. It has no records and no services of its own: what saves over Home, like Mark Out, is the box of the app below it | step 4, step 8 |
 | `staff` | staff, their work on bookings, attendance, wages (Release 2) | step 9 |
 

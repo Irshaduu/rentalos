@@ -69,6 +69,7 @@ def payments_file(request):
     month, _first, _last = _month_asked(request)
     written = reads.month_as_csv(request.business, request.branch, month)
     answer = HttpResponse(written, content_type="text/csv; charset=utf-8")
-    # In plain letters whatever the language of the page, as the papers are (PAPER-7).
-    answer["Content-Disposition"] = content_disposition_header(True, f"Payments {month:%Y-%m}.csv")
+    # In plain letters whatever the language of the page, as the papers are (PAPER-7), and with no
+    # space, which Safari would write as another sign.
+    answer["Content-Disposition"] = content_disposition_header(True, f"payments-{month:%Y-%m}.csv")
     return answer
