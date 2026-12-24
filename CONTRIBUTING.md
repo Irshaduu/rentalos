@@ -381,6 +381,8 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   buttons on one line, ids used twice. It finds a new page by itself, and
   opens the first box of each kind over it. A box that differs from the first
   one, and what shows only after a form is sent, get a line there.
+- **No test leans on another one,** or on a file or a port they share: CI runs
+  them side by side (ADR-0029). A file goes in `tmp_path`.
 - **A failing test means the code regressed.** Fix the code, not the test.
 
 ## Docs

@@ -59,8 +59,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
       - name: No model change without its migration
         run: uv run python manage.py makemigrations --check --dry-run
+      # Side by side on every core, here and in the browser tests (ADR-0029).
       - name: Tests, with a coverage report
-        run: uv run pytest --cov
+        run: uv run pytest --cov -n auto --dist worksteal
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -81,12 +82,16 @@ jobs:
         include:
           - part: every page
             engine: chromium
+            at_once: auto
             tests: tests/e2e/test_every_page.py
           - part: Chrome
             engine: chromium
+            at_once: auto
             tests: tests/e2e --ignore=tests/e2e/test_every_page.py
           - part: Safari
             engine: webkit
+            # Its engine needs more: with 4 at once it was not faster, and not steady.
+            at_once: 2
             tests: tests/e2e --ignore=tests/e2e/test_every_page.py
     # The same values as Tests.
     env:
@@ -119,7 +124,7 @@ jobs:
         timeout-minutes: 15
         run: >-
           uv run pytest ${{ matrix.tests }} --browser ${{ matrix.engine }}
-          --tracing retain-on-failure --durations=10
+          -n ${{ matrix.at_once }} --dist worksteal --tracing retain-on-failure --durations=10
       # A trace is public, like all of CI. The tests hold only made-up data.
       - name: Keep the traces of the tests that failed
         if: failure()

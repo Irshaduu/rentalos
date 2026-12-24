@@ -95,7 +95,8 @@ added there later, item by item.
 ## Checks and tests
 
 - `uv run pre-commit install` once: the checks then run before every commit.
-- `uv run pytest` runs the tests.
+- `uv run pytest` runs the tests. With `-n auto` they run side by side on every
+  core, as in CI ([ADR-0029](docs/adr/0029-ci-runs-the-tests-side-by-side.md)).
 - `node --test "tests/js/*.test.js"` runs the JavaScript tests, with Node 24
   and nothing to install ([ADR-0018](docs/adr/0018-javascript-unit-tests-with-node.md)).
 - `uv run playwright install chromium webkit` once, then
