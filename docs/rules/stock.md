@@ -108,11 +108,21 @@ box. What is free on a day:
 
 ## Loading the first list
 
-- **STOCK-22** The developer can load the first stock list once from a
-  file (CSV, saved from a spreadsheet), through the same checks as Add an
-  item. A wrong row stops the whole load and is named by its row number, so
-  a list is never half loaded. Amounts are read as they are written, never
-  as a float.
+- **STOCK-22** The developer can load the first stock list from a file (CSV,
+  saved from a spreadsheet), through the same checks as Add an item. An Owner's
+  email names the business, and that Owner stands as who on each first count. A
+  wrong row stops the whole load, and every wrong row is named at once by its
+  row number, so a list is never half loaded. A name that is in the stock
+  already is a wrong row, so a list loaded twice never doubles the stock.
+  Amounts are read as they are written, never as a float.
+  - Read as it is: the columns in another order, a space too many, an empty
+    row, an empty purchase price, and the mark, the line ends and the
+    semicolons of Excel.
+  - Refused: a comma in an amount, a column that is missing or not known, and a
+    question mark in a name, because a spreadsheet writes one in place of a
+    Malayalam letter it could not save.
+  - Names that are nearly the same (STOCK-3) are not pointed out: a list has
+    many of them on purpose, like one dish in three sizes.
 
 ## Not built now
 

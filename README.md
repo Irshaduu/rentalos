@@ -54,6 +54,28 @@ Its Owner signs in with that email and a code sent to it; on your own machine
 the email is printed in the terminal where `runserver` runs. They then add the
 other people on the Users screen.
 
+### Load a stock list
+
+A business that has its items in a spreadsheet does not type them again
+(STOCK-22 in [the rules of Stock](docs/rules/stock.md)):
+
+1. Name the columns in the first row, in any order: Name, Category, Pieces,
+   Rent, Purchase price. [stock-list.csv](docs/guides/stock-list.csv) is a
+   made-up list to begin from: take its rows out. Take every other column out
+   too, like a note.
+2. One row for each item. Type an amount with no comma and no rupee sign, like
+   2950.50, and pieces as a whole number. Only the purchase price may stay empty.
+3. Save it as a CSV in UTF-8, or Malayalam letters are lost. In Excel: Save As,
+   then "CSV UTF-8 (Comma delimited)". In Google Sheets: File, Download,
+   "Comma-separated values".
+4. `uv run python manage.py load_stock stock-list.csv anjali@example.com`, with
+   the email the Owner signs in with.
+
+It saves every row or none. When something is wrong, it names each wrong row by
+its number in the spreadsheet and says what to do. An item is never deleted, so
+load the list on your own machine first, and look at it in Stock. The photos are
+added there later, item by item.
+
 ## Checks and tests
 
 - `uv run pre-commit install` once: the checks then run before every commit.
