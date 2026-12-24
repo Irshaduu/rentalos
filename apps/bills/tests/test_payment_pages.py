@@ -7,6 +7,7 @@ gets. It is Saturday 12 December 2026, 10 in the morning. The booking has a rent
 
 import re
 import uuid
+from datetime import UTC
 from decimal import Decimal
 from html import unescape
 
@@ -320,6 +321,21 @@ def test_bill_16_a_page_left_open_past_midnight_asks_for_the_date_again(
     assert [row.paid_on for row in desk.payments(booking)] == [on(10), on(11)]
 
 
+def test_bill_16_just_after_midnight_in_india_the_box_is_at_the_new_day(
+    client, signed_in, desk, booking, monkeypatch
+):
+    # As the real clock says it: the day before, seven in the evening.
+    monkeypatch.setattr(timezone, "now", lambda: at(13, 0, 30).astimezone(UTC))
+    signed_in()
+    address = pay_address(booking)
+
+    boxes = boxes_of(client.get(address, headers=IN_A_BOX).text, "payment")
+    client.post(address, boxes | {"amount": "5000"})
+
+    assert (boxes["paid_on"], boxes["opened_on"]) == ("2026-12-13", "2026-12-13")
+    assert [row.paid_on for row in desk.payments(booking)] == [on(13)]
+
+
 def test_bill_20_the_same_tap_sent_twice_gets_the_same_answer_also_after_midnight(
     client, signed_in, desk, booking, monkeypatch
 ):
@@ -342,11 +358,14 @@ def test_an_old_form_brought_back_by_back_says_that_it_saved_nothing(
     address = pay_address(booking)
     client.post(address, TYPED)
 
-    other = client.post(address, TYPED | {"amount": "700"})
+    changed = [
+        client.post(address, TYPED | other)
+        for other in ({"amount": "700"}, {"paid_on": "2026-12-11"}, {"reference": "A1"})
+    ]
     desk.correct(desk.payments(booking)[0], upi(400))
     corrected = client.post(address, TYPED)
 
-    for response in (other, corrected):
+    for response in (*changed, corrected):
         assert notices(response)[-1].startswith("Nothing new was saved")
         assert response.url == page_of(booking)
     assert client.get(address).url == page_of(booking)
@@ -458,12 +477,15 @@ def test_bill_20_a_correction_sent_twice_gets_the_same_answer(
     client.post(address, typed)
 
     again = client.post(address, typed)
-    other = client.post(address, typed | {"amount": "700"})
+    changed = [
+        client.post(address, typed | other)
+        for other in ({"amount": "700"}, {"why": "way"}, {"note": "Slip"})
+    ]
     desk.correct(desk.payments(booking)[1], cash(50))
     too_late = client.post(address, typed)
 
     assert notices(again)[-1] == "Corrected. Cash ₹500 counts now."
-    for response in (other, too_late):
+    for response in (*changed, too_late):
         assert notices(response)[-1].startswith("Nothing was saved. ")
     assert desk.paid(booking) == 50
 
