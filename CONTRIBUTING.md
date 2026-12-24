@@ -149,7 +149,7 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
 - **A business record is never deleted.** A cancelled or changed record is
   kept and marked, so past bookings and bills stay true, and staff and wages
   can be added to them later (`docs/MODULES.md`). The one exception is an
-  item's old photo (STOCK-23).
+  item's old photo (STOCK-23). `BusinessModel` refuses every other delete.
 - **A file a person sends is read only through a box of ours,** like
   `PictureFormField` (`apps/core/pictures.py`, ADR-0022), and is never kept or
   shown as it came. A list of items takes only a photo's key, `photo_key`,
