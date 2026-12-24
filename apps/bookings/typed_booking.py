@@ -50,8 +50,8 @@ MOVING = (What.FIRST_DAY, What.LAST_DAY, *TIMES)
 #: How many customers, venues or items show at once to pick from.
 SHOWN = 6
 
-#: The most rows one form holds. Django refuses a form of more than 1,000 boxes, and everything
-#: typed would be lost with it.
+#: The most rows one form holds (BOOK-25). Django refuses a form of more than 1,000 boxes, and
+#: everything typed would be lost with it.
 MOST_ITEMS = 300
 MOST_BORROWED = 30
 
