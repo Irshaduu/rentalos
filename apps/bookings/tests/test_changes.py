@@ -151,14 +151,10 @@ def test_book_15_of_a_borrowed_item_that_left_only_its_cost_can_change(office, d
     for box, value in {"name": "Ice stand", "lender": "Them", "rent": Decimal(1)}.items():
         with pytest.raises(ValidationError, match="cannot be changed"):
             change(box, value)
-    # One left already. A second one can be added only for a second trip.
-    with pytest.raises(ValidationError):
-        change("pieces", 0)
-    if status == Status.OUT:
-        assert change("pieces", 2)[1]
-    else:
-        with pytest.raises(ValidationError):
-            change("pieces", 2)
+    # More of it for a second trip is a borrowed item of its own.
+    for pieces in (0, 2):
+        with pytest.raises(ValidationError, match="cannot be changed"):
+            change("pieces", pieces)
 
 
 def test_book_15_a_borrowed_item_added_for_a_second_trip_can_change_until_it_leaves(office, dish):

@@ -217,7 +217,7 @@ class TypedBooking:
         for line in lines if booking.status in services.TAKES_PIECES else []:
             data |= _line_boxes(line.item_id, line.pieces)
         for one in borrowed:
-            data |= _saved_borrowed_boxes(one, booking.status)
+            data |= _saved_borrowed_boxes(one, booking)
         return cls(business, branch, data, now=now, booking=booking)
 
     @property
@@ -838,7 +838,7 @@ class TypedBooking:
             told |= (
                 _line_boxes(one.item_id, one.pieces)
                 if is_line
-                else _saved_borrowed_boxes(one, self.booking.status)
+                else _saved_borrowed_boxes(one, self.booking)
             )
         there |= told
         self._let_go(there)
@@ -1000,10 +1000,10 @@ def _line_boxes(item, pieces):
     return {f"line-{item}-pieces": str(pieces), f"initial-line-{item}-pieces": str(pieces)}
 
 
-def _saved_borrowed_boxes(one, status):
-    """The boxes of a saved borrowed item, on a booking with this status."""
+def _saved_borrowed_boxes(one, booking):
+    """The boxes of a saved borrowed item of this booking."""
     opened_with = {name: getattr(one, name) for name in BorrowedForm.base_fields}
-    only_cost = bool(one.pieces_out) or status not in services.TAKES_PIECES
+    only_cost = What.PIECES not in services.may_change_of(booking, one)
     form = BorrowedForm(prefix=f"borrowed-{one.pk}", initial=opened_with, only_cost=only_cost)
     return _boxes_of(form)
 
