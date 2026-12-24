@@ -164,6 +164,17 @@ def test_stock_17_a_cut_photo_is_refused(monkeypatch, kind):
     assert refusal_of(SimpleUploadedFile("photo.jpg", whole[: len(whole) // 2])) == NOT_A_PICTURE
 
 
+def test_stock_17_a_png_without_its_list_of_colours_is_refused():
+    whole = file_of(two_colours().quantize(), "PNG").read()
+    start = whole.index(b"PLTE") - 4
+    # The length of its colours, the name of the part, and its check at the end.
+    end = start + 12 + int.from_bytes(whole[start : start + 4])
+
+    file = SimpleUploadedFile("photo.png", whole[:start] + whole[end:])
+
+    assert refusal_of(file) == NOT_A_PICTURE
+
+
 def test_stock_17_a_file_that_is_too_big_is_refused_before_it_is_read(monkeypatch):
     monkeypatch.setattr(pictures, "MAX_FILE_BYTES", 100)
 

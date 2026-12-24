@@ -344,17 +344,18 @@ class TypedBooking:
             there = selectors.borrowed_of(self.business, self.branch, self.booking)
             saved = {one.pk: one for one in there}
         rows = [
-            TypedBorrowed(key, self._borrowed_form(f"borrowed-{key}"), saved.get(key))
+            TypedBorrowed(key, self._borrowed_form(key, saved.get(key)), saved.get(key))
             for key in keys
         ]
         # One with only its cost shows the rest as it is saved, so it must be there.
         return [row for row in rows if row.saved or not row.form.only_cost]
 
-    def _borrowed_form(self, prefix):
+    def _borrowed_form(self, key, saved):
+        prefix = f"borrowed-{key}"
         form = BorrowedForm(
             self.data,
             prefix=prefix,
-            is_new=f"initial-{prefix}-cost" not in self.data,
+            is_new=saved is None or f"initial-{prefix}-cost" not in self.data,
             only_cost=f"{prefix}-pieces" not in self.data,
         )
         return self._quietly(form)
@@ -800,9 +801,17 @@ class TypedBooking:
     def _opened_with(self, form):
         """What each box held when the page opened."""
         return {
-            name: field.to_python(self.data.get(form.add_initial_prefix(name), ""))
+            name: self._opened_box(field, form.add_initial_prefix(name))
             for name, field in form.fields.items()
         }
+
+    def _opened_box(self, field, hidden):
+        """What the hidden box says that a box held. None when that cannot be, on what is not a page
+        of ours: then nothing is saved, and the form says what is there now (BOOK-16)."""
+        try:
+            return field.to_python(self.data.get(hidden, ""))
+        except ValidationError:
+            return None
 
     # -----------------------------------------------------------------------
     # When it is refused
@@ -906,9 +915,7 @@ class TypedBooking:
         if not days:
             return False
         fields, typed = self.form.fields, self.form.cleaned_data
-        opened = {
-            name: fields[name].to_python(self.data.get(f"initial-{name}", "")) for name in MOVING
-        }
+        opened = {name: self._opened_box(fields[name], f"initial-{name}") for name in MOVING}
         if not all(opened.values()):
             # Not a page of ours.
             return False

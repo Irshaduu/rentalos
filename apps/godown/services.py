@@ -210,7 +210,8 @@ def check_return(business, branch, booking_key, key, by, *, counts, after="", no
         raise ValidationError(refused)
     load = load_to_count(business, branch, booking)
     if after != load.after:
-        raise CountedMeanwhile(load.last)
+        # With no count yet, the page named one that never was.
+        raise CountedMeanwhile(load.last) if load.last else LoadChanged
     if {part.pk: part.pieces_out for part in load.parts} != {
         part: count.sent for part, count in counts.items()
     }:
