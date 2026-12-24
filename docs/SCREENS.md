@@ -94,7 +94,7 @@ role's menu comes from this list. Who may do what on a screen:
 | Correct a payment box | Owner, Accountant | Mark a wrong payment, with why, and type the right one | 6 |
 | Cancel the bill box | Owner, Accountant | Cancel a final bill, with why, so it can be made again | 6 |
 | Give back or keep box | Owner, Accountant | Money paid on a cancelled booking: give it back, keep it, or move it to another booking (`docs/MODULES.md`, point 20). Money paid above a final bill: give it back or move it | 6 |
-| Overview | Owner | What needs the Owner, the month in money, and the items that earn most (`docs/MODULES.md`, point 7) | 8 |
+| Overview | Owner | What needs the Owner, one month in money, the items that earn most in it, and the last 6 months (`docs/MODULES.md`, point 7) | 8 |
 
 - Every screen also has the shared state pages: not found, not open to
   your role, a form open too long, a request that cannot be read, a send that
@@ -183,4 +183,7 @@ flowchart LR
     booking --> giveback("Give back or keep box")
     accounts --> giveback
     overview --> booking
+    overview --> bill
+    overview --> itembox
+    overview --> details
 ```

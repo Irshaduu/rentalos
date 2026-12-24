@@ -16,8 +16,8 @@ customers' pages, Availability, and Home, where everyone lands. Of stage 3, the
 godown has its timetable, prints its Loading Sheet, marks a load Out and counts
 what came back, the office sends the Missing & Damage bill, a booking's payments
 are taken and corrected on its page, and its final bill is made, printed and
-cancelled. Of stage 4, the first stock list can be loaded from a file, and
-everything a server needs is in the repo.
+cancelled. Of stage 4, the first stock list can be loaded from a file,
+everything a server needs is in the repo, and the Owner has the Overview.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -340,7 +340,8 @@ tests in the same pull request.
 - [ ] One browser test of the whole journey: sign in, make a booking, load
       it, return it, make its bill, take its payment
 - [ ] The full test suite timed, with a time limit in CI
-- [ ] The Overview (`docs/rules/overview.md`)
+- [x] The Overview (`docs/rules/overview.md`)
+- [ ] Money to give back, keep or move on the Overview (OVER-2), with Accounts
 - [x] Loading the first stock list from a file (STOCK-22)
 - [ ] A page size limit, measured with a browser set to act like a slow
       phone, checked in CI

@@ -185,8 +185,9 @@ in its rules (`docs/rules/`).
   the final bill asks first, with every sum. Once made: the balance, the
   payments, and the paper. Cancel stands last, as plain red words. Why it looks
   like this: `docs/design/final-bill.md`.
-- **Overview:** what needs the Owner first, then the month in money, then
-  the items that earn most.
+- **Overview:** what needs the Owner first, the worst first and with what to do
+  about it, then the month in money, the items that earn most, and the last
+  months as bars. Why it looks like this: `docs/design/overview.md`.
 - **Business details:** one column in the order of a paper: the name, the
   address, the phones, the logo, how to pay, then the two lines for the foot.
   Under the title, who saved them last. The logo stands on the white of a
