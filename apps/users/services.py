@@ -234,7 +234,7 @@ def _person_name(typed):
 
 
 @transaction.atomic
-def save_business_details(business, by, *, changes):
+def save_business_details(business, by, *, changes, now=None):
     """Keeps the business's details with these changes, as a new row (PAPER-16).
 
     `changes` holds only the boxes this person changed, so two Owners never undo each other's
@@ -249,7 +249,8 @@ def save_business_details(business, by, *, changes):
     _refuse_if_turned_off(business, by)
     last = details_of(business)
     kept = {name: getattr(last, name) for name in DETAILS}
-    new = BusinessDetails(business=business, made_by=by, made_at=timezone.now(), **kept | changes)
+    now = now or timezone.now()
+    new = BusinessDetails(business=business, made_by=by, made_at=now, **kept | changes)
     # It also puts a phone number in its kept form.
     new.full_clean()
     if all(getattr(new, name) == kept[name] for name in DETAILS):

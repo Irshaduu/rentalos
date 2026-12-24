@@ -27,9 +27,9 @@ counts, prices and photos, what is available, and the Stock pages), `customers`
 and bookings, their list, the page of one, the form that makes and changes them,
 the estimate's paper, and the customers' pages),
 `godown` (the timetable, the Loading Sheet and the delivery list, a load that goes Out, the return check,
-what is missing, broken or borrowed, with its bill, and the command `demo`, which fills a database with a made-up
-business), `bills` (the extra charges, the final bill with its paper, the payments, their
-corrections, money to give back, Accounts, and the Money card of a booking's page) and `home` (the pages that
+what is missing, broken or borrowed, with its bill), `bills` (the extra charges, the final bill with its paper, the
+payments, their corrections, money to give back, Accounts, the Money card of a booking's page, and the command
+`demo`, which fills a database with a made-up business) and `home` (the pages that
 look across every part: Home with the month calendar, the box of an event and of a day, Availability,
 and the Owner's Overview).
 The design system is in `static/`, with its lab in `design/lab/system/`; the

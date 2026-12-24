@@ -234,7 +234,10 @@ def every_bill_has_its_number_and_adds_up(filled):
         first = f"{year % 100:02d}-{(year + 1) % 100:02d}"
         assert numbers == [f"{first}/{n:04d}" for n in range(1, len(numbers) + 1)]
     for bill in bills:
-        so_far = bill_paper(*filled.place, bill).so_far
+        paper = bill_paper(*filled.place, bill)
+        so_far = paper.so_far
+        # The details of its day were typed before it (PAPER-3).
+        assert paper.details.address and paper.details.logo
         assert so_far.sums.total > 0
         assert so_far.sums.discount < so_far.sums.before_discount
 

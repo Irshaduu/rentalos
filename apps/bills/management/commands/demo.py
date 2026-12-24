@@ -115,8 +115,8 @@ ITEMS = {
     ),
 }
 
-#: How many days ago the items were added: before the first made-up booking, which is of five
-#: months ago.
+#: How many days ago the business began and its items were added: before the first made-up booking,
+#: which is of five months ago.
 ADDED = 200
 #: What happened to some items since then, each with how many days ago, so their boxes have a past
 #: to show.
@@ -200,9 +200,11 @@ def make_demo():
     for name, role in PEOPLE:
         member, _made = add_user(business, branch, uuid.uuid7(), by=owner, name=name, role=role)
         by_role[role] = member.user
-    save_business_details(business, owner, changes=DETAILS | {"logo": made_up_logo()})
-
     now = timezone.now()
+    # Before the first bill, or its paper has no address: it keeps the details of its day (PAPER-3).
+    begun = now - timedelta(days=ADDED)
+    details = DETAILS | {"logo": made_up_logo()}
+    save_business_details(business, owner, changes=details, now=begun)
     make_categories(business)
     items = fill_the_stock(business, branch, by_role, now)
     for name, kind, phone, place in CUSTOMERS:
