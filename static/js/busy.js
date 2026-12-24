@@ -24,6 +24,9 @@ const HEALTH = "/health/";
 // How long the server has for its answer before a send, in milliseconds: room for a slow phone
 // that opens a new connection.
 export const ANSWER_LIMIT = 6000;
+// The same for a form whose answer opens in a tab of its own. A tap may open one for only about 5
+// seconds, and after that the browser stops it with no word. So a slow answer ends in our notice.
+export const BESIDE_ANSWER_LIMIT = 4000;
 // How long a send may be on its way before its form is free again. The server never saves twice,
 // and never emails a second code for one form, so a second tap after a send that was only slow does
 // no harm.
@@ -64,11 +67,21 @@ export function release(root) {
   root.querySelectorAll("form[data-sending]").forEach(free);
 }
 
+// Whether the answer of this form opens in another tab, or is a file to keep.
+function answersBeside(form) {
+  return "answersBeside" in form.dataset;
+}
+
+// How long the server has for its answer before this form is sent.
+export function answerLimit(form) {
+  return answersBeside(form) ? BESIDE_ANSWER_LIMIT : ANSWER_LIMIT;
+}
+
 // The form is on its way now. A send that never leaves the page, like one the person stopped,
 // frees its form after a while, so its button is never dead until a reload.
 export function goes(form) {
   form.dataset.sending = "sent";
-  const limit = "answersBeside" in form.dataset ? BESIDE_LIMIT : SEND_LIMIT;
+  const limit = answersBeside(form) ? BESIDE_LIMIT : SEND_LIMIT;
   timers.set(form, setTimeout(free, limit, form));
 }
 
@@ -81,9 +94,9 @@ export function saves(form, button) {
 
 // What the server says before a send: "works"; "broken", when it answers and cannot work, like
 // with its database down; or "silent", when no answer came in time.
-export async function askServer(ask) {
+export async function askServer(ask, limit = ANSWER_LIMIT) {
   const late = new AbortController();
-  const timer = setTimeout(() => late.abort(), ANSWER_LIMIT);
+  const timer = setTimeout(() => late.abort(), limit);
   try {
     const answer = await ask(HEALTH, { cache: "no-store", signal: late.signal });
     return answer.ok ? "works" : "broken";
@@ -181,7 +194,7 @@ function startSending() {
   async function askThenSend(form, button) {
     notice.hide();
     const box = form.closest("dialog[open]");
-    const answer = await askServer(fetch);
+    const answer = await askServer(fetch, answerLimit(form));
     // Closed or replaced meanwhile: the person took it back, so nothing goes.
     if (!form.isConnected || (box && !box.open)) {
       free(form);

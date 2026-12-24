@@ -10,8 +10,10 @@ import { test } from "node:test";
 
 import {
   ANSWER_LIMIT,
+  BESIDE_ANSWER_LIMIT,
   BESIDE_LIMIT,
   SEND_LIMIT,
+  answerLimit,
   askServer,
   claim,
   free,
@@ -203,6 +205,28 @@ test("a server that says nothing in time is given up", async (t) => {
   await Promise.resolve();
   assert.equal(answer, "waiting");
   t.mock.timers.tick(1);
+  await asked;
+  assert.equal(answer, "silent");
+});
+
+test("a form that opens a tab waits less, because a tap may open one for about 5 seconds", async (t) => {
+  const plain = fakeForm();
+  const beside = fakeForm();
+  beside.dataset.answersBeside = "";
+  assert.equal(answerLimit(plain), ANSWER_LIMIT);
+  assert.equal(answerLimit(beside), BESIDE_ANSWER_LIMIT);
+  assert.ok(BESIDE_ANSWER_LIMIT < 5000);
+
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let answer = "waiting";
+  const never = (address, { signal }) =>
+    new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason));
+    });
+  const asked = askServer(never, answerLimit(beside)).then((said) => {
+    answer = said;
+  });
+  t.mock.timers.tick(BESIDE_ANSWER_LIMIT);
   await asked;
   assert.equal(answer, "silent");
 });

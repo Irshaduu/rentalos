@@ -14,4 +14,6 @@ printed again: `docs/rules/godown.md` (GODOWN-5). The other decisions:
 - **An older paper is dangerous,** so the sheet says when it was printed, and Copy 2
   stands at its top and at the foot of every page.
 - **Nothing is red here.** A sheet that changed is work to do, not a fault, so the
-  word about it is amber, and a load is never stopped by it.
+  word about it is amber, on Godown too, and a load is never stopped by it.
+- **After a tap on Print the page says who printed it and when,** without a new
+  load, so nobody who comes back to it prints the same sheet twice.

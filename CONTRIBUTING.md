@@ -314,7 +314,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   Sheet does (`apps/godown/templates/godown/loading_sheet_page.html`). The form saves
   the print and then leads to its file. It carries `data-answers-beside`, so its
   button is soon free again (`static/js/busy.js`), and a phone asks for the file only
-  at the tap.
+  at the tap. `data-last-print` lets `static/js/paper.js` bring the open page up to
+  date after a tap, with new addresses, so the next tap is a print of its own. Its
+  page also has a `paper-instead` line, for the browser's own print.
 - **A paper that carries no money has a test that looks for it,** with a marked amount
   in every money column of the booking (`apps/godown/tests/test_loading_sheet.py`).
 - **An icon comes from the sprite, through `{% icon "name" %}`**
