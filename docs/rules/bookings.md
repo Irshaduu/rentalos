@@ -64,11 +64,15 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
 - **BOOK-4** The times are filled in from the event: the setup at 4:00 PM the
   day before, the loading 2 hours before the setup, back at 11:00 AM the day
   after the last day. The office can change each. When the event moves to
-  another date, every time moves with it by the same number of days.
+  another date, every time moves with it by the same number of days, and so does
+  its last day. The page shows them moved before the save, and what it shows is
+  what is saved.
 - **BOOK-24** When a filled-in loading time has already passed, as for an
   event tonight, the loading becomes the next full hour and the setup 2 hours
-  after it, and the times stand open so the office sees them. A new record is
-  never saved with a loading time in the past.
+  after it, and the times stand open so the office sees them. From 11:00 PM on
+  the event's own day it becomes 11:59 PM, because the next full hour is after
+  the event (BOOK-5). A new record is never saved with a loading time in the
+  past.
 - **BOOK-5** The times are in order: loading, then setup, then back; and the
   event's days are between loading and back.
 - **BOOK-6** An event over several days has a first and a last day, and pays
