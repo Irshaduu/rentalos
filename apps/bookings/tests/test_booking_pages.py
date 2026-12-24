@@ -147,8 +147,8 @@ def test_the_list_shows_the_calls_then_every_booking_by_month(client, signed_in,
     assert "1 booked, 1 estimate waiting." in said
     calls = said[said.index("To call") : said.index("December 2026")]
     assert "Nikah, Mon 14 Dec ₹360 1 day late" in calls
-    assert re.search(r"December 2026 .* 14 Mon .* 2 pieces ₹360 Estimate", said)
-    assert re.search(r"January 2027 .* 2 Sat .* 3 pieces ₹540 Booked", said)
+    assert re.search(r"December 2026 .* 14 Mon .* 2 pieces Rent ₹360 Estimate", said)
+    assert re.search(r"January 2027 .* 2 Sat .* 3 pieces Rent ₹540 Booked", said)
     assert f'href="{reverse("bookings:customers")}"' in html
 
 

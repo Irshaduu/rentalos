@@ -106,7 +106,7 @@ the code (models, functions, files, addresses) and in the docs.
 
 | Say | In code | Never say | Means |
 |---|---|---|---|
-| Extra charges | `ExtraCharge` | expenses | Transport, Loading & Unloading, Washing, and Setup and Service staff when billed apart. One typed total each, paid by the customer |
+| Extra charges | `ExtraCharge` | expenses | Transport, Loading and unloading, Washing, and Setup and Service staff when billed apart. One typed total each, paid by the customer |
 | Discount | `discount` | | An amount taken off the final bill. Decided only by the Accountant or the Owner, when the final bill is made |
 | Round-off | `round_off` | roundup | Rounding the final amount, like 48,763 to 48,760 |
 | Final bill | `FinalBill` | invoice, event bill | Rent, plus extra charges, plus missing and damage, minus the discount, plus or minus the round-off. A line of it is a `FinalBillLine`, and its number comes from the `BillCounter` of the branch and the year |

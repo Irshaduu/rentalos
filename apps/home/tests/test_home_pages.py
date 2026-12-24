@@ -11,6 +11,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.bills.tests.conftest import Till
 from apps.bookings.models import Status
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at, on
@@ -741,6 +742,30 @@ def test_home_6_the_godown_manager_reads_what_each_load_does(client, signed_in, 
         "Comes back",
         "Goes out",
     ]
+
+
+@pytest.mark.parametrize(
+    ("role", "said"),
+    [
+        (Role.OWNER, "Balance due ₹1,000"),
+        (Role.ACCOUNTANT, "Balance due ₹1,000"),
+        (Role.OFFICE_STAFF, "Balance due ₹1,000"),
+        (Role.GODOWN_MANAGER, ""),
+    ],
+)
+def test_book_2_and_home_6_a_day_shows_what_is_due_to_a_role_that_sees_money(client, role, said):
+    till = Till()
+    till.bill(till.back({till.item(10, rent=Decimal(250)): 4}))
+    client.force_login(MembershipFactory(branch=till.branch, role=role).user)
+
+    shown = [seen(day_box(client, day)) for day in (12, 20)]
+
+    if said:
+        assert said in shown[1]
+    else:
+        # The load came back on the 12th.
+        assert "Booking" in shown[0] or "Comes back" in shown[0] or "Back" in shown[0]
+        assert not re.search("balance|₹|1,000", " ".join(shown), re.I)
 
 
 def test_a_day_with_nothing_and_a_past_one(client, signed_in):

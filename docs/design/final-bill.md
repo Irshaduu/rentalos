@@ -11,7 +11,7 @@ decisions: `docs/DESIGN.md`, The screens.
 - **The server adds up while a person types.** Only the sums change, never a box, so
   nothing moves under a finger. While a box is wrong there is no total at all, and
   the page says which box it is.
-- **The round-off is picked from the totals it gives,** ₹33,800 or ₹33,810. Nobody
+- **The round-off is picked from the totals it gives,** ₹34,140 or ₹34,150. Nobody
   types a minus, or works out what 3 rupees less makes.
 - **Making the bill asks first, with every sum again.** The bill cannot be changed
   after it, and it takes pieces out of the stock. When something moved meanwhile,

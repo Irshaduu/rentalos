@@ -92,7 +92,7 @@ def test_bill_3_the_page_shows_every_part_and_the_total(client, signed_in, till,
     html = client.get(bill_page(booking)).text
     said = words(main_of(html))
 
-    assert "Rent 40 in 1 item 10,000" in said
+    assert "Rent 40 pieces in 1 item 10,000" in said
     assert "2 Chafing dish Missing, ₹3,200 a piece 6,400" in said
     assert "Final bill ₹17,900 Paid −₹2,000 Balance ₹15,900" in said
     boxes = boxes_of(html, "final-bill")
@@ -100,6 +100,18 @@ def test_bill_3_the_page_shows_every_part_and_the_total(client, signed_in, till,
     assert (boxes["washing"], boxes["discount"]) == ("", "")
     # Nothing to round, so nothing to pick.
     assert "round_to" not in html
+
+
+def test_the_rent_says_how_many_pieces_in_how_many_items(client, signed_in, till, dish):
+    signed_in()
+    tray = till.item(10, name="Tray")
+
+    for pieces, said in (
+        ({dish: 1}, "Rent 1 piece in 1 item"),
+        ({dish: 30, tray: 5}, "Rent 35 pieces in 2 items"),
+    ):
+        html = client.get(bill_page(till.back(pieces))).text
+        assert said in words(main_of(html))
 
 
 def test_bill_2_the_server_adds_up_while_a_person_types_and_saves_nothing(
@@ -533,10 +545,30 @@ def test_the_next_step_of_a_booking_that_is_back_is_its_bill(client, signed_in, 
 
     bill, _now = till.bill(booking)
     said = words(client.get(booking_page(booking)).text)
-    assert "₹16,400 is still to pay. See the final bill" in said
+    assert "₹16,400 is still to pay. Add payment See the final bill" in said
     till.cancel_bill(bill)
     said = words(client.get(booking_page(booking)).text)
     assert "Final bill 26-27/0001 was cancelled. A wrong charge or discount." in said
+
+
+def test_the_next_step_of_a_billed_booking_takes_the_payment_until_it_is_paid(
+    client, signed_in, till, booking
+):
+    signed_in()
+    till.bill(booking)
+
+    def doors():
+        html = main_of(client.get(booking_page(booking)).text)
+        step = html[html.index('class="next-step"') :]
+        step = step[: step.index("</div>\n</div>")]
+        return re.findall(r'<a class="(btn[^"]*)" href="([^"]+)"', step)
+
+    (pay, bill) = doors()
+    assert pay[0] == "btn btn--primary"
+    assert "/add-payment/" in pay[1]
+    assert bill == ("btn", bill_page(booking))
+    till.pay(booking, cash(16400))
+    assert doors() == [("btn", bill_page(booking))]
 
 
 def test_the_money_card_of_a_billed_booking_adds_up_to_its_balance(

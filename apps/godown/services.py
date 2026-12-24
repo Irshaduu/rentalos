@@ -474,8 +474,7 @@ def mark_found(business, branch, gone_key, key, by, *, pieces, now=None):
 def _only_charged(charged):
     if not charged:
         return _("None of these is missing any more.")
-    said = _("Only %(pieces)s of them were charged and are not found yet.")
-    return said % {"pieces": floatformat(charged, "0g")}
+    return _("Only %(pieces)s charged and not found yet.") % {"pieces": floatformat(charged, "0g")}
 
 
 # ---------------------------------------------------------------------------

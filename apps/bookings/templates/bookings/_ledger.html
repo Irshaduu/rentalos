@@ -2,7 +2,8 @@
 {% comment %}
 Bookings by month, one card for each, in the shape of Stock's cards: the day stands once for its
 rows, then who and where, and on a wide screen the pieces, the rent and the status in straight
-columns. `months` comes from booking_list() or bookings_of_customer(). Used by both their pages.
+columns. On a phone the word Rent stands before the amount, because under Balance due it would read as
+the balance. `months` comes from booking_list() or bookings_of_customer(). Used by both their pages.
 {% endcomment %}
 {% for month in months %}
   <section class="card ledger ledger--bookings{% if not perms.bookings.see_money %} ledger--bookings-plain{% endif %}" aria-labelledby="month-{{ month.first|date:'Y-m' }}{% if month.date_passed %}-passed{% endif %}">
@@ -19,7 +20,7 @@ columns. `months` comes from booking_list() or bookings_of_customer(). Used by b
           <span class="ledger__day">{% ifchanged booking.first_day %}<b>{{ booking.first_day|date:"j" }}</b><span>{{ booking.first_day|date:"D" }}</span>{% else %}<span class="sr-only">{{ booking.first_day|date:"D j" }}</span>{% endifchanged %}</span>
           <span class="ledger__main"><span class="ledger__name">{{ booking.customer.name }}</span><span class="ledger__under">{{ booking.event }}{% if booking.venue %}, {{ booking.venue.town }}{% endif %}</span></span>
           <span class="ledger__fact">{{ row.pieces|floatformat:"0g" }}<span class="ledger__word"> {% blocktranslate count n=row.pieces %}piece{% plural %}pieces{% endblocktranslate %}</span></span>
-          {% if perms.bookings.see_money %}<span class="ledger__money">&#8377;{{ row.rent|floatformat:"-2g" }}</span>{% endif %}
+          {% if perms.bookings.see_money %}<span class="ledger__money"><span class="ledger__word">{% translate "Rent" %} </span>&#8377;{{ row.rent|floatformat:"-2g" }}</span>{% endif %}
           <span class="ledger__status"><span class="badge{% if row.status.tone %} badge--{{ row.status.tone }}{% endif %}">{{ row.status.word }}</span></span>
         </a></li>
       {% endwith %}{% endfor %}

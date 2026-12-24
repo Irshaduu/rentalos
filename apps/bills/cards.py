@@ -1,9 +1,19 @@
 """What the bills add to a booking's page (apps/bookings/cards.py, ADR-0021): the next step of one
 that is Back or Billed, and its Money card."""
 
-from apps.bills.selectors import last_cancelled, money_of, money_so_far
+import uuid
+from typing import NamedTuple
+
+from apps.bills.selectors import MoneySoFar, last_cancelled, money_of, money_so_far
 from apps.bookings.cards import Card
 from apps.bookings.models import Status
+
+
+class BalanceStep(NamedTuple):
+    """The next step of a Billed booking: what is to pay, and the key of the payment's form."""
+
+    so_far: MoneySoFar
+    payment_key: uuid.UUID
 
 
 def bill_card(booking, user, now):
@@ -16,7 +26,8 @@ def bill_card(booking, user, now):
         before = last_cancelled(*place, booking)
         return [Card("bills/_bill_to_make.html", before, at_the_step=True)]
     if booking.status == Status.BILLED:
-        return [Card("bills/_bill_made.html", money_so_far(*place, booking), at_the_step=True)]
+        shows = BalanceStep(money_so_far(*place, booking), uuid.uuid7())
+        return [Card("bills/_bill_made.html", shows, at_the_step=True)]
     return []
 
 

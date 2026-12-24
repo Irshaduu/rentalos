@@ -5,9 +5,11 @@
 Made-up data. What each part may show: `docs/rules/bills.md`. The other
 decisions: `docs/DESIGN.md`, The screens.
 
-- **The money adds up downwards:** the rent, less each payment, and what is still
-  to pay as the biggest number. The Accountant can check it by eye.
-- **One tap fills in the usual amount,** the whole rent or the rest of it. The
+- **The money adds up downwards:** the rent and the extra charges, less each payment,
+  and what is still to pay as the biggest number. Once the final bill is made it is
+  everything on the bill, less each payment, and the balance. The Accountant can check it by eye.
+- **One tap fills in the usual amount,** which is all that is still to pay. The button
+  says what it is: the whole rent, the rent and charges, the rest, or the balance. The
   server gives the amount, and the person still saves it.
 - **A second way is behind one tap,** because most payments are made in one. Once it
   is open it stays open, so nothing typed there is ever sent unseen.

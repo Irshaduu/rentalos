@@ -10,7 +10,8 @@ charges, and Save the charges makes no bill (BILL-4).
 {% block title %}{% if booking.status == "back" %}{% translate "Final bill" %}{% else %}{% translate "Extra charges" %}{% endif %} {{ booking.number }}{% endblock %}
 {% block page_name %}{% if booking.status == "back" %}{% translate "Final bill" %}{% else %}{% translate "Extra charges" %}{% endif %}{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'bills/bills.css' %}">{% endblock %}
-{% block page_js %}<script src="{% static 'js/leaving.js' %}" type="module"></script>{% endblock %}
+{% block page_js %}<script src="{% static 'js/leaving.js' %}" type="module"></script>
+  <script src="{% static 'bills/final_bill_form.js' %}" type="module"></script>{% endblock %}
 {% block content %}
 {% partialdef typed %}
 <div class="amounts__one"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<p class="field__error amounts__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}</div>
@@ -44,7 +45,7 @@ charges, and Save the charges makes no bill (BILL-4).
 
   <section class="card stack" aria-label="{% translate 'What it adds up to' %}">
     <div class="amounts">
-      <div class="amounts__one"><span>{% translate "Rent" %}<br><span class="lines__under">{% blocktranslate count n=saved.sums.rent_lines|length with pieces=saved.sums.pieces|floatformat:"0g" %}{{ pieces }} in {{ n }} item{% plural %}{{ pieces }} in {{ n }} items{% endblocktranslate %}</span></span><span class="amounts__fixed">{{ saved.sums.rent|floatformat:"-2g" }}</span></div>
+      <div class="amounts__one"><span>{% translate "Rent" %}<br><span class="lines__under">{% if saved.sums.pieces == 1 %}{% translate "1 piece in 1 item" %}{% else %}{% blocktranslate count n=saved.sums.rent_lines|length with pieces=saved.sums.pieces|floatformat:"0g" %}{{ pieces }} pieces in {{ n }} item{% plural %}{{ pieces }} pieces in {{ n }} items{% endblocktranslate %}{% endif %}</span></span><span class="amounts__fixed">{{ saved.sums.rent|floatformat:"-2g" }}</span></div>
       {% for field in form.charge_boxes %}{% partial typed %}{% endfor %}
       {% for one in saved.gone.rows %}<div class="amounts__one"><span>{{ one.pieces|floatformat:"0g" }} {{ one.name }}<br><span class="lines__under">{% if one.kind == "missing" %}{% translate "Missing" %}{% else %}{% translate "Broken" %}{% endif %}{% if one.price %}, &#8377;{{ one.price|floatformat:"-2g" }} {% translate "a piece" %}{% endif %}</span></span>{% if one.price %}<span class="amounts__fixed">{{ one.amount|floatformat:"-2g" }}</span>{% elif one.row.line %}<a class="tap-link amounts__door" href="{% url 'stock:item' one.row.line.item.pk %}">{% translate "No price yet" %}<span class="sr-only">, {{ one.name }}</span></a>{% else %}<a class="tap-link amounts__door" href="{% url 'godown:borrowed_price' one.row.borrowed.pk %}">{% translate "No price yet" %}<span class="sr-only">, {{ one.name }}</span></a>{% endif %}</div>{% endfor %}
       {% if form.discount %}{% with field=form.discount %}{% partial typed %}{% endwith %}{% endif %}
