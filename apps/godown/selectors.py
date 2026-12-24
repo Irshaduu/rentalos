@@ -14,6 +14,7 @@ from enum import StrEnum
 from functools import cached_property
 from itertools import groupby
 from typing import NamedTuple
+from uuid import UUID
 
 from django.db.models import Exists, F, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce, Lower
@@ -486,6 +487,9 @@ class LoadToCount:
     borrowed: list
     #: The count that counts now. None before the first one.
     last: ReturnCheck | None
+    #: The key of its first Out. A second trip leaves it as it is. When the first one is undone and
+    #: marked again, this is another load, and nothing counted for the one before is about it.
+    first_out: UUID | None
 
     @property
     def parts(self):
@@ -503,6 +507,11 @@ def load_to_count(business, branch, booking):
         lines=[line for line in lines_of(business, branch, [booking]) if line.pieces_out],
         borrowed=[one for one in borrowed_of(business, branch, booking) if one.pieces_out],
         last=last_check(business, branch, booking),
+        first_out=outs_that_count(business, branch)
+        .filter(booking=booking)
+        .order_by("made_at", "pk")
+        .values_list("pk", flat=True)
+        .first(),
     )
 
 

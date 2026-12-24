@@ -6,8 +6,8 @@
 // data-draft names the draft, with a key and never a name, because it stays readable on the device.
 // data-draft-of says what the form was about when it was typed: a draft about something else, like a
 // count that was saved since, is thrown away and never filled in. A box whose name is not on the page
-// any more is left out too. The draft goes when the server saved the form, and with a refused form it
-// is kept as the page shows it then.
+// any more is left out too. The draft goes when the answer has the header Draft-Saved, which the view
+// sets once it saved the form. With a refused form it is kept as the page shows it then.
 
 const PREFIX = "draft:";
 
@@ -100,8 +100,9 @@ if (typeof document !== "undefined") {
   });
 
   document.addEventListener("htmx:after:request", ({ target, detail }) => {
-    // 204: the server saved it, and the page goes on to another one.
-    if (target.matches?.("form[data-draft]") && detail.ctx.response.status === 204) {
+    // Only the view that saved says so. Any other answer can mean that nothing was saved, like the
+    // one that leads to the sign-in page.
+    if (target.matches?.("form[data-draft]") && detail.ctx.response.headers.has("Draft-Saved")) {
       onTheDevice((kept) => kept.removeItem(PREFIX + target.dataset.draft));
     }
   });

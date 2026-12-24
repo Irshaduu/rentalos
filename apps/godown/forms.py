@@ -92,7 +92,9 @@ class CountForm(forms.Form):
     (GODOWN-12). Nothing is filled in, so nobody saves without counting. `load` is the LoadToCount.
 
     The name of each box says how many of its line went out. So when that changes while a person
-    counts, only that line is open again, on the page and in what the device keeps (GODOWN-14)."""
+    counts, only that line is open again, on the page and in what the device keeps (GODOWN-14). It
+    says of which load too: when a Mark Out was undone and the booking left again, nothing that was
+    typed for the load that never left fills the new count (GODOWN-12)."""
 
     # The two numbers are needed only when their line differs, which clean() looks at.
     use_required_attribute = False
@@ -107,23 +109,23 @@ class CountForm(forms.Form):
                 widget=forms.RadioSelect,
                 error_messages={"required": _("Count this line.")},
             )
-            self.fields[_count_box("way", part)] = way
+            self.fields[self._box("way", part)] = way
             for number, label in (
                 ("back", _("Came back, %(item)s")),
                 ("broken", _("Broken, %(item)s")),
             ):
                 box = PiecesFormField(allow_zero=True, required=False, label=label % item)
-                self.fields[_count_box(number, part)] = _takes_zero(box)
+                self.fields[self._box(number, part)] = _takes_zero(box)
 
     def clean(self):
         typed = super().clean()
         for part in self.load.parts:
-            if typed.get(_count_box("way", part)) == DIFFERS:
+            if typed.get(self._box("way", part)) == DIFFERS:
                 self._check_numbers(part)
             else:
                 # The page hides them, so what is in them is never refused.
                 for number in ("back", "broken"):
-                    self.errors.pop(_count_box(number, part), None)
+                    self.errors.pop(self._box(number, part), None)
         if self.errors and any(
             name.startswith("way-") and name not in self.fields for name in self.data
         ):
@@ -134,7 +136,7 @@ class CountForm(forms.Form):
 
     def _check_numbers(self, part):
         """More never came back than went out, nor more broken ones than came back (GODOWN-13)."""
-        back_box, broken_box = _count_box("back", part), _count_box("broken", part)
+        back_box, broken_box = self._box("back", part), self._box("broken", part)
         for box in (back_box, broken_box):
             if box not in self.errors and self.cleaned_data[box] is None:
                 self.add_error(box, _("Type how many pieces."))
@@ -152,9 +154,9 @@ class CountForm(forms.Form):
 
     def _count_of(self, part):
         sent, typed = part.pieces_out, self.cleaned_data
-        if typed[_count_box("way", part)] == ALL:
+        if typed[self._box("way", part)] == ALL:
             return Counted(sent, back=sent, broken=0)
-        return Counted(sent, typed[_count_box("back", part)], typed[_count_box("broken", part)])
+        return Counted(sent, typed[self._box("back", part)], typed[self._box("broken", part)])
 
     def lines(self):
         """Each category with its lines, and the three boxes of each."""
@@ -164,11 +166,10 @@ class CountForm(forms.Form):
         return [self._row(one) for one in self.load.borrowed]
 
     def _row(self, part):
-        return (part, *(self[_count_box(which, part)] for which in ("way", "back", "broken")))
+        return (part, *(self[self._box(which, part)] for which in ("way", "back", "broken")))
 
-
-def _count_box(which, part):
-    return f"{which}-{part.pk}-{part.pieces_out}"
+    def _box(self, which, part):
+        return f"{which}-{part.pk}-{part.pieces_out}-{self.load.first_out}"
 
 
 class CameBackForm(forms.Form):

@@ -82,8 +82,10 @@ Out, the return check, the missing and broken pieces. Built in stage 3
   count is saved only when every line is counted.
 - **GODOWN-14** The counts stay on the device while they are typed, so a
   lost signal or a closed page loses nothing. They leave it when the save
-  went through. When what went out changed meanwhile, only that line is
-  counted again.
+  went through, and not when the person was signed out meanwhile. When what
+  went out changed meanwhile, only that line is counted again. When the first
+  Mark Out was undone and the booking left again, it is another load, and
+  every line is counted again.
 - **GODOWN-15** Saving makes the booking Back. A piece that did not come
   back is Missing; one that came back broken is Broken. Every other piece is
   available again at once.
