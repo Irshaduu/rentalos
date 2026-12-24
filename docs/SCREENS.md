@@ -86,14 +86,15 @@ role's menu comes from this list. Who may do what on a screen:
 | Price of a borrowed piece box | Owner, Accountant | What one costs when it is missing or broken | 5 |
 | Missing & Damage bill | Owner, Office Staff, Accountant | The missing and broken pieces with their charges, to print or share | 5 |
 | Accounts | Owner, Accountant | Money to give back, keep or move, final bills to make, balances due, and the payments of the last 7 days | 6 |
-| All payments | Owner, Accountant | The payments of one month, with how much came each way | 6 |
+| All payments | Owner, Accountant | The payments of one month, with how much came each way, and the month as a file for a spreadsheet | 6 |
 | Final bill | Owner, Accountant | The extra charges, from the booking on; the discount and the round-off once it is Back. Once made: its balance, its payments, and the bill to print or share | 6 |
 | Make the bill box | Owner, Accountant | Asks before a final bill is made, with everything it adds up to | 6 |
 | Cancelled bill | Owner, Accountant | A final bill that was cancelled, with why, and its paper | 6 |
 | Add payment box | Owner, Accountant | Money received: the amount, the date and how it was paid, with one line for each way when it is mixed (`docs/MODULES.md`, point 19) | 6 |
 | Correct a payment box | Owner, Accountant | Mark a wrong payment, with why, and type the right one | 6 |
+| Correct it box | Owner, Accountant | Mark money that was given back, kept or moved as wrong, with why. It waits again | 6 |
 | Cancel the bill box | Owner, Accountant | Cancel a final bill, with why, so it can be made again | 6 |
-| Give back or keep box | Owner, Accountant | Money paid on a cancelled booking: give it back, keep it, or move it to another booking (`docs/MODULES.md`, point 20). Money paid above a final bill: give it back or move it | 6 |
+| Money to give back box | Owner, Accountant | Money paid on a cancelled booking: give it back, keep it, or move it to another booking (`docs/MODULES.md`, point 20). Money paid above a final bill: give it back or move it | 6 |
 | Overview | Owner | What needs the Owner, one month in money, the items that earn most in it, and the last 6 months (`docs/MODULES.md`, point 7) | 8 |
 
 - Every screen also has the shared state pages: not found, not open to
@@ -180,8 +181,12 @@ flowchart LR
     bill --> cancelled["Cancelled bill"]
     booking --> found("Found box")
     booking --> pay
-    booking --> giveback("Give back or keep box")
+    booking --> giveback("Money to give back box")
     accounts --> giveback
+    bill --> giveback
+    payments --> booking
+    booking --> correctpay("Correct a payment box")
+    booking --> correctit("Correct it box")
     overview --> booking
     overview --> bill
     overview --> itembox

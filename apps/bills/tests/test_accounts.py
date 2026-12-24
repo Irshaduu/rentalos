@@ -164,7 +164,7 @@ def test_bill_24_the_last_7_days_go_by_the_day_typed_so_a_late_one_is_not_missed
 def test_bill_23_and_25_only_money_that_changed_hands_is_on_the_lists(till, dish, cancelled):
     """Kept and moved money stands on its bookings, and is in no sum of money received."""
     other = till.booked({dish: 1})
-    till.give_back(cancelled, upi(700))
+    till.money_back(cancelled, upi(700))
     till.keep(cancelled, 800)
     till.move(cancelled, other, 900)
     (wrong,), _now = till.pay(other, cash(60))
@@ -278,7 +278,7 @@ def test_bill_25_the_month_says_what_came_in_less_what_went_back(
     client, signed_in, till, cancelled
 ):
     signed_in()
-    till.give_back(cancelled, upi("1200.50"))
+    till.money_back(cancelled, upi("1200.50"))
 
     html = client.get("/accounts/payments/").text
 
@@ -299,13 +299,13 @@ def test_bill_25_the_file_has_the_month_with_what_came_and_what_went_back(
     booking = till.booked({dish: 40}, customer=malayalam)
     till.pay(booking, cash("1250.50", "Slip, 4"), upi(3000), day=11)
     till.cancel(booking)
-    till.give_back(booking, upi(200), day=12)
+    till.money_back(booking, upi(200), day=12)
     till.keep(booking, 100)
 
     response = client.get("/accounts/payments/file/?month=2026-12&download")
 
     assert response["Content-Type"] == "text/csv; charset=utf-8"
-    assert response["Content-Disposition"] == 'attachment; filename="Payments 2026-12.csv"'
+    assert response["Content-Disposition"] == 'attachment; filename="payments-2026-12.csv"'
     # Excel reads it as UTF-8 only with this mark.
     assert response.content.startswith(b"\xef\xbb\xbf")
     same = [str(booking.number), "ഓണം ഇവന്റ്സ്", "Wedding"]
@@ -557,7 +557,7 @@ def test_bill_22_and_23_a_cancelled_booking_adds_up_to_nothing_once_all_is_done(
     signed_in()
     other = till.booked({dish: 1})
     before = money_card(client, cancelled)
-    till.give_back(cancelled, cash(1000), day=11)
+    till.money_back(cancelled, cash(1000), day=11)
     till.move(cancelled, other, 1500)
     till.keep(cancelled, 2500)
 
@@ -653,7 +653,7 @@ def test_bill_26_a_move_is_corrected_from_either_booking(client, signed_in, till
 
 def test_bill_27_the_page_names_what_to_correct_first(client, signed_in, till, cancelled):
     signed_in()
-    till.give_back(cancelled, cash(2000))
+    till.money_back(cancelled, cash(2000))
     (payment, _given) = till.payments(cancelled)
 
     response = client.post(

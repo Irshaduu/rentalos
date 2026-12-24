@@ -834,7 +834,7 @@ def test_accounts_in_every_state(page, sign_in, owner, business, measured):
     cancelled = booked(5)
     till.pay(cancelled, cash("12345678.50"), upi("2000", long), now=now, day=1)
     till.cancel(cancelled, now=now)
-    till.give_back(cancelled, cash("1234567.50", long), day=1, now=now)
+    till.money_back(cancelled, cash("1234567.50", long), day=1, now=now)
     due, too_much, _to_make = counted(-9), counted(-6), counted(-3)
     till.pay(too_much, cheque("99990001.75", long), now=now, day=1)
     for one in (due, too_much):

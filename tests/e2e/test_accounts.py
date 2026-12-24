@@ -133,7 +133,7 @@ def test_a_month_is_saved_as_a_file(accountants_page, now):
     with page.expect_download() as saved:
         page.get_by_role("link", name="Save as a file").click()
 
-    assert saved.value.suggested_filename == "Payments 2026-12.csv"
+    assert saved.value.suggested_filename == "payments-2026-12.csv"
     written = saved.value.path().read_bytes().decode("utf-8-sig")
     assert '"Pearl Events"' in written
     assert '"5000.00"' in written

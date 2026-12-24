@@ -2,7 +2,6 @@
 
 The rules of Accounts and bills (`docs/MODULES.md`): the extra charges, the
 final bill, the payments and the balance. Built in stage 3 (`docs/PLAN.md`).
-Money to give back and the page Accounts come last.
 Why nothing about money is ever changed in place: ADR-0024. Who may do what:
 `docs/rules/roles.md`. Look: `docs/DESIGN.md`, Accounts and Final bill.
 
@@ -98,27 +97,36 @@ Why nothing about money is ever changed in place: ADR-0024. Who may do what:
 - **BILL-22** Money paid on a cancelled booking waits in Accounts until all
   of it is given back, kept, or moved to another booking of the same
   customer. Each time, the Owner or the Accountant chooses, for all of it or
-  a part.
+  a part. A booking that takes it is not cancelled, and after its final bill it
+  takes at most its balance (BILL-18). An estimate whose date has passed is not
+  offered.
 - **BILL-23** Money kept is a row of its own kind beside the payments. It
   shows as a cancellation charge on that booking, so its money adds up to 0
   like any other, and it is in no sum of money received. Money moved is two
-  rows, out of one booking and into the other, saved together.
+  rows, out of one booking and into the other, saved together, and each says
+  which booking the other one is. Both are dated the day they are saved.
 - **BILL-26** Money given back, kept or moved can be corrected like a payment:
   marked, with who, when and why. Both rows of a move are marked together.
-  The money then waits in Accounts again.
+  The money then waits in Accounts again, so no right one stands beside it. Its
+  list of reasons has one more: it was decided otherwise.
 - **BILL-27** A payment cannot be corrected while more than what is left was
   already given back, kept or moved from its booking. The page names those
-  rows, to be corrected first.
+  rows, to be corrected first. The same goes for a move whose money has left
+  the other booking since.
 
 ## Accounts
 
 - **BILL-24** Accounts lists the money work that waits, in the order to do
   it: money to give back, keep or move; final bills to make; balances due,
   the oldest event first; then the payments of the last 7 days, by the day
-  they were typed, so a late one is not missed.
+  they were typed, so a late one is not missed. A payment added there, or money
+  given back, kept or moved, leads back to Accounts.
 - **BILL-25** All payments shows one month, each day once, with how much came
-  each way, for the Accountant's own books. It can be saved as a file for a
-  spreadsheet.
+  each way, for the Accountant's own books. The day is that of the payment, not
+  the day it was typed. Money given back stands in it too, and its sums stand
+  apart. What was kept or moved is not in it, because no money came or went. It
+  can be saved as a file for a spreadsheet, and no cell of that file starts a
+  formula, whatever a name begins with.
 
 ## Not built now
 

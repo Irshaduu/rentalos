@@ -15,9 +15,10 @@ that makes and changes them, the paper that goes to the customer, the
 customers' pages, Availability, and Home, where everyone lands. Of stage 3, the
 godown has its timetable, prints its Loading Sheet, marks a load Out and counts
 what came back, the office sends the Missing & Damage bill, a booking's payments
-are taken and corrected on its page, and its final bill is made, printed and
-cancelled. Of stage 4, the first stock list can be loaded from a file,
-everything a server needs is in the repo, and the Owner has the Overview.
+are taken and corrected on its page, its final bill is made, printed and
+cancelled, and Accounts lists the money work that waits. Of stage 4, the first
+stock list can be loaded from a file, everything a server needs is in the repo,
+and the Owner has the Overview.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -125,7 +126,7 @@ first uses it.
 | 3 | Stock | 1 | `[x]` |
 | 4 | Availability and bookings | 2 | `[x]` |
 | 5 | Godown out and return | 3 | `[x]` |
-| 6 | Accounts and bills | 3 | `[~]` |
+| 6 | Accounts and bills | 3 | `[x]` |
 | 7 | Borrowed items | 2, 3 | `[x]` |
 | 8 | Close Release 1 | 4 | `[~]` |
 | 9 | Release 2: staff and salary | | `[ ]` |
@@ -321,8 +322,8 @@ tests in the same pull request.
 - [x] Extra charges, the discount, the round-off, the final bill with its paper
       and its cancel, a charged piece that is found, and the balance with no
       payment above it (`docs/rules/bills.md`, ADR-0024)
-- [ ] Accounts, all payments, and money to give back, keep or move
-- [ ] The money on earlier pages: a bill to make and a balance on Home's
+- [x] Accounts, all payments, and money to give back, keep or move
+- [x] The money on earlier pages: a bill to make and a balance on Home's
       calendar (HOME-4), and what a customer owes (CUST-6)
 
 ### Step 7: Borrowed items

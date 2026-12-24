@@ -116,6 +116,7 @@ with the client (`docs/MODULES.md`, point 16). An empty cell means no.
 | ROLE-37 | Correct a payment, kept with who, when and what it was | Yes | | |
 | ROLE-42 | Cancel a final bill, with a reason, so it can be made again | Yes | | |
 | ROLE-40 | Choose what happens to money to give back: paid on a cancelled booking (point 20), or paid above the final bill | Yes | | |
+| ROLE-49 | Open Accounts and All payments, and save a month of payments as a file | Yes | | |
 | ROLE-48 | Type what one borrowed piece costs when it is missing or broken (GODOWN-23) | Yes | | |
 
 ### Owner only

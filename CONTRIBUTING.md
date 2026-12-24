@@ -179,6 +179,16 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   (`apps/bills/selectors.py`), before it is made and after: the page, the save, the
   Money card and the paper all ask there. A page that makes one sends the mark of
   the bill that the person saw (`Draft.mark`), and never a total to save.
+- **Money that is given back, kept or moved is a row beside the payments,** written
+  by `give_money_back()`, `keep_money()` and `move_money()` and corrected by
+  `correct_taken()`, which marks both rows of a move. How much waits is asked in
+  one place: `waits_on()` for one booking, `money_to_give_back()` for all of them
+  (`apps/bills/selectors.py`).
+- **A box that opens from Accounts leads back there:** its address ends in
+  `?from=accounts` (`FROM_ACCOUNTS`, `apps/bills/views.py`). It is one known word,
+  never an address, so nobody can send a person somewhere else with it.
+- **A file for a spreadsheet writes every text through `_cell()`**
+  (`apps/bills/accounts.py`), so a name like "=1+1" never starts a formula.
 - **A booking has one card about money,** `bills/_money.html`. What is added to a
   booking's money is a row in it, and it still adds up downwards.
 - **When a lower app needs an answer from the apps above it,** it keeps a
