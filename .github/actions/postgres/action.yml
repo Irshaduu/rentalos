@@ -1,0 +1,28 @@
+# The database of the tests, with the names and the password of the job that asks for it.
+#
+# Every image store refuses GitHub's machines now and then: Docker's own with "too many requests",
+# Amazon's with "Data limit exceeded". So the next one is asked, and all three hold the same image.
+name: PostgreSQL
+description: Starts PostgreSQL 18 for the tests, and waits until it answers
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        for store in public.ecr.aws/docker mirror.gcr.io docker.io; do
+          image="$store/library/postgres:18"
+          if docker pull --quiet "$image"; then break; fi
+        done
+        docker run --detach --name postgres --publish 5432:5432 \
+          --env POSTGRES_USER="$DB_USER" \
+          --env POSTGRES_PASSWORD="$DB_PASSWORD" \
+          --env POSTGRES_DB="$DB_NAME" \
+          "$image"
+        # Asked over the network, as the tests do: while it is still being set up, it answers
+        # only inside its own machine.
+        for _ in {1..60}; do
+          if docker exec postgres pg_isready --quiet --host localhost; then exit 0; fi
+          sleep 1
+        done
+        docker logs postgres
+        exit 1
