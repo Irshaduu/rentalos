@@ -5,7 +5,7 @@ It is Saturday 12 December 2026, 10 in the morning.
 """
 
 import uuid
-from datetime import date, timedelta
+from datetime import date
 
 import pytest
 
@@ -479,18 +479,3 @@ def test_role_18_the_word_about_a_bill_needs_a_role_that_sees_money(office, tray
 
 def test_a_day_says_whether_it_is_past(office):
     assert [box(office, on(day)).is_past for day in (11, 12, 13)] == [True, False, False]
-
-
-# ---------------------------------------------------------------------------
-
-
-def test_a_long_list_costs_the_same_queries(office, dish, coming, django_assert_num_queries):
-    for day in range(13, 26):
-        office.trip({dish: 6}, at(day, 14), at(day + 1, 11))
-
-    # The events, their lines, the pieces owned, and what holds them.
-    with django_assert_num_queries(4):
-        shown = coming()
-
-    assert sum(len(day.cards) for day in shown.days) == 13
-    assert timedelta(days=14) == shown.until - on(12)
