@@ -108,11 +108,21 @@ export function wordsFor(words, problem, saving) {
   return (saving && words[`${problem}Saving`]) || words[problem];
 }
 
+// Whether an ask came from inside a form whose save did not go, like what is free while a person
+// types a count. It may stand in line behind the save, and its answer says nothing about it.
+export function isAskOf(unsaved, asker) {
+  return Boolean(unsaved) && asker !== unsaved && unsaved.contains(asker);
+}
+
 // Everything below needs a browser.
 
 // It has its words from the start: with no internet, nothing more can be asked for.
 function startNotice(notice) {
+  // The form whose save the notice is about, while it shows.
+  let unsaved = null;
+
   function hide() {
+    unsaved = null;
     notice.hidden = true;
   }
 
@@ -120,6 +130,10 @@ function startNotice(notice) {
   // down. In an open box at its end, under its button. A form that is not the end of its box, like
   // an item's photo, stands in a part marked data-notice-place, and the notice goes there.
   function show(tapped, problem, saving) {
+    if (isAskOf(unsaved, tapped)) {
+      return;
+    }
+    unsaved = saving ? tapped : null;
     // What was tapped may be gone, with another box open by now.
     const box = tapped.closest("dialog[open]") ?? document.querySelector("dialog[open]");
     const part = tapped.closest("[data-notice-place]");
@@ -139,11 +153,17 @@ function startNotice(notice) {
   document.addEventListener("close", hide, true);
   document.addEventListener("htmx:before:swap", ({ detail, defaultPrevented }) => {
     // An error page is never swapped in, nor an answer that comes too late (box.js), and the
-    // notice stays.
-    if (detail.ctx.swap !== "none" && !defaultPrevented) {
-      hide();
-      document.body.append(notice);
+    // notice stays. It also stays over an ask of the form that was not saved, until the form is
+    // sent again or a person closes it.
+    const { swap, sourceElement, target } = detail.ctx;
+    if (swap === "none" || defaultPrevented) {
+      return;
     }
+    if (isAskOf(unsaved, sourceElement) && !target.contains(notice)) {
+      return;
+    }
+    hide();
+    document.body.append(notice);
   });
   return { show, hide };
 }
