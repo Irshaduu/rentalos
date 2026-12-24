@@ -71,7 +71,8 @@ def test_a_count_changed_in_the_box_shows_on_the_page_and_on_the_same_day(
 ):
     page = owners_page
     page.goto(f"{AVAILABILITY}?day={next_week}")
-    page.locator(".ledger__row", has_text="Chafing dish").click()
+    # With the keyboard: a tap in Safari's engine gives a link no focus to come back to.
+    page.locator(".ledger__row", has_text="Chafing dish").press("Enter")
     box = page.get_by_role("dialog", name="Chafing dish")
     expect(box.get_by_role("link", name="Booking 1001")).to_be_visible()
     box.get_by_role("link", name="Change the count").click()
