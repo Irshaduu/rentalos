@@ -109,7 +109,7 @@ class Accounts:
 def accounts_page(business, branch, *, now):
     balances = open_balances(business, branch)
     return Accounts(
-        to_give_back=money_to_give_back(business, branch, balances),
+        to_give_back=money_to_give_back(business, branch, now, balances),
         to_make=bills_to_make(business, branch),
         due=balances_due(business, branch, balances),
         payments=payments_typed_lately(business, branch, now=now),

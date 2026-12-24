@@ -16,7 +16,8 @@ screen just like that.
 
 Open **Accounts**. It has the day's work in its order:
 
-1. **Money to give back**: a booking was cancelled, or somebody paid too much.
+1. **Money to give back**: a booking was cancelled, somebody paid too much, or the day of an estimate
+   passed and nobody booked it.
 2. **Final bills to make**: the load is back and counted.
 3. **Balance due**: the oldest event first.
 4. **Payments, last 7 days**, to compare with the bank and the cash.
@@ -45,8 +46,8 @@ One sum for several bookings is typed on each of them, with the same day.
 ## Money to give back
 
 Tap it in **Accounts**, look at the amount, and pick **Give it back**, **Move it** to another booking of the
-same customer, or, on a cancelled one, **Keep it**. Nothing goes to the bank by itself: you pay it, the
-system writes it down.
+same customer, or **Keep it**. What somebody paid too much cannot be kept. Nothing goes to the bank by
+itself: you pay it, the system writes it down.
 
 ## Rents and purchase prices
 

@@ -3,7 +3,7 @@
 The money of a booking, in one card that adds up downwards: the rent and the extra charges, less each
 payment, and what is still to pay. Once its final bill is made: everything on the bill, its total, the
 payments and the balance. On a cancelled booking nothing is to pay, so what was paid adds up on its own,
-and what it came to before stands under it (BOOK-21). Who typed each payment, and the corrected ones, stand behind one tap. Last, on its own too,
+and what it came to before stands under it (BOOK-21). An estimate whose date has passed says how much waits. Who typed each payment, and the corrected ones, stand behind one tap. Last, on its own too,
 what was borrowed cost us (BORROW-6). `card` is a MoneyOfABooking, and `booking` the page's own.
 {% endcomment %}
 {% partialdef what %}{{ payment.kind_before_its_day }} {{ payment.paid_on|date:"j M" }}{% if payment.way %}, {{ payment.get_way_display }}{% endif %}{% endpartialdef %}
@@ -30,6 +30,7 @@ what was borrowed cost us (BORROW-6). `card` is a MoneyOfABooking, and `booking`
     {% endif %}
   </dl>{% endif %}
   {% if card.waits %}
+    {% if not card.is_cancelled %}<p class="field__hint sums__note">{% blocktranslate with amount=card.waits|floatformat:"-2g" %}Its date has passed and nobody booked it, so ₹{{ amount }} waits.{% endblocktranslate %}</p>{% endif %}
     {% if perms.bills.give_money_back %}{% url "bills:money_to_give_back" booking.pk card.new_key as give_address %}<div class="button-row"><a class="btn btn--primary" href="{{ give_address }}" hx-get="{{ give_address }}" hx-target="#box">{% icon "undo-2" %}{% translate "Give back, keep or move" %}</a></div>
     {% else %}<p class="field__hint sums__note">{% translate "It waits in Accounts for the Owner or the Accountant." %}</p>{% endif %}
   {% endif %}

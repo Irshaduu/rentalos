@@ -252,8 +252,9 @@ def _refuse_a_wrong_day(day, now):
 
 @transaction.atomic
 def give_money_back(business, branch, booking_key, key, by, *, part, paid_on, now=None):
-    """Money that went back to the customer (BILL-21, BILL-22): paid on a cancelled booking, or
-    above a final bill. All that waits, or a part; the rest still waits.
+    """Money that went back to the customer (BILL-21, BILL-22): paid on a cancelled booking, on an
+    estimate whose date has passed, or above a final bill. All that waits, or a part; the rest still
+    waits.
 
     Answers with the rows and whether this call saved them, like add_payment(). So do the other two.
     """
@@ -262,22 +263,26 @@ def give_money_back(business, branch, booking_key, key, by, *, part, paid_on, no
         return saved, False
     now = now or timezone.now()
     _refuse_a_wrong_day(paid_on, now)
-    _refuse_above_what_waits(booking, part.amount)
+    _refuse_above_what_waits(booking, part.amount, now)
     _refuse_a_used_key(key)
     return _write(booking, Kind.GIVEN_BACK, key, by, [part], paid_on, now), True
 
 
 @transaction.atomic
 def keep_money(business, branch, booking_key, key, by, *, amount, now=None):
-    """Money of a cancelled booking that the business keeps, as a cancellation charge (BILL-23).
-    Money paid above a final bill is never kept (BILL-21)."""
+    """Money of a cancelled booking that the business keeps, as a cancellation charge (BILL-23), or
+    of an estimate whose date has passed. Money paid above a final bill is never kept (BILL-21)."""
     booking = lock_booking(business, branch, booking_key)
     if saved := payments_of_form(business, branch, booking, key):
         return saved, False
     now = now or timezone.now()
-    if not can_be_kept(booking):
-        raise ValidationError(_("Only money of a cancelled booking can be kept."))
-    _refuse_above_what_waits(booking, amount)
+    if not can_be_kept(booking, now):
+        said = _(
+            "Only money of a cancelled booking, or of an estimate whose date has passed, can be "
+            "kept."
+        )
+        raise ValidationError(said)
+    _refuse_above_what_waits(booking, amount, now)
     _refuse_a_used_key(key)
     parts, today = [Part("", amount)], timezone.localdate(now)
     return _write(booking, Kind.KEPT, key, by, parts, today, now), True
@@ -300,7 +305,7 @@ def move_money(business, branch, booking_key, key, by, *, amount, to_key, now=No
     if to.status == Status.CANCELLED:
         said = _("Booking %(number)s is cancelled, so it takes no money.")
         raise ValidationError({"to": said % {"number": to.number}})
-    _refuse_above_what_waits(booking, amount)
+    _refuse_above_what_waits(booking, amount, now)
     parts, today = [Part("", amount)], timezone.localdate(now)
     _refuse_above_the_balance(to, parts, is_moved=True)
     _refuse_a_used_key(key)
@@ -309,8 +314,8 @@ def move_money(business, branch, booking_key, key, by, *, amount, to_key, now=No
     return left, True
 
 
-def _refuse_above_what_waits(booking, amount):
-    waits = waits_on(booking.business, booking.branch, booking)
+def _refuse_above_what_waits(booking, amount, now):
+    waits = waits_on(booking.business, booking.branch, booking, now)
     if amount <= waits:
         return
     if not waits:

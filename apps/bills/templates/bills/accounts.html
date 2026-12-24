@@ -22,8 +22,8 @@ the day they were typed. The one big fact is under the page's name.
       <ul class="ledger__rows" role="list">{% for one, new_key in to_give_back %}{% with booking=one.booking %}{% url "bills:money_to_give_back" booking.pk new_key as address %}
         <li><a class="ledger__row" href="{{ address }}{{ from_accounts }}" hx-get="{{ address }}{{ from_accounts }}" hx-target="#box">
           {% partial event_day %}
-          <span class="ledger__main"><span class="ledger__name">{{ booking.customer.name }}</span><span class="ledger__under">{{ booking.event }}<span class="ledger__word">. <span class="nowrap">{% if one.can_be_kept %}{% translate "Cancelled" %}{% else %}{% translate "Paid too much" %}{% endif %}</span></span></span></span>
-          <span class="ledger__status" aria-hidden="true"><span class="badge badge--warning">{% if one.can_be_kept %}{% translate "Cancelled" %}{% else %}{% translate "Paid too much" %}{% endif %}</span></span>
+          <span class="ledger__main"><span class="ledger__name">{{ booking.customer.name }}</span><span class="ledger__under">{{ booking.event }}<span class="ledger__word">. <span class="nowrap">{{ one.why }}</span></span></span></span>
+          <span class="ledger__status" aria-hidden="true"><span class="badge badge--warning">{{ one.why }}</span></span>
           <span class="ledger__money">&#8377;{{ one.amount|floatformat:"-2g" }}</span>
         </a></li>
       {% endwith %}{% endfor %}</ul>

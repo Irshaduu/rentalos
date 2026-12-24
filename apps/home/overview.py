@@ -122,7 +122,7 @@ def what_needs_you(business, branch, *, now, balances):
                 if looks[booking.pk].pieces_short_in_red
             ],
         ),
-        Need(What.GIVE_BACK, money_to_give_back(business, branch, balances)),
+        Need(What.GIVE_BACK, money_to_give_back(business, branch, now, balances)),
         Need(What.BILL, sorted(counted, key=lambda booking: booking.counted_at)),
         Need(What.BALANCE, [one for one in old if one.days > DAYS_TO_PAY]),
         Need(What.NO_PRICE, items_with_no_price(business)),

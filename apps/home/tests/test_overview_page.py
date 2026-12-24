@@ -186,6 +186,8 @@ def test_over_2_money_to_give_back_says_how_much_and_opens_its_booking(client, t
     too_much = till.back({dish: 4}, day=20, customer=named(till, "Ravi"))
     till.pay(too_much, cash(1300))
     till.bill(too_much)
+    passed = till.make({dish: 1}, day=11, now=at(9), customer=named(till, "Beena"))
+    till.pay(passed, cash(700))
 
     rows = rows_of(client)
 
@@ -200,6 +202,11 @@ def test_over_2_money_to_give_back_says_how_much_and_opens_its_booking(client, t
                 reverse("bookings:booking", args=[too_much.pk]),
                 f"Ravi Booking {too_much.number}, ₹300 paid above its bill. "
                 "Give it back or move it. To give back",
+            ),
+            (
+                reverse("bookings:booking", args=[passed.pk]),
+                f"Beena Estimate {passed.number}, date passed, and ₹700 still waits. "
+                "Give it back, keep it or move it. To give back",
             ),
         ]
     )

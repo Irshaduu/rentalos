@@ -93,8 +93,8 @@ class Desk(Office):
         asked = (*self.place, row.pk, key or uuid.uuid7(), self.person)
         return correct_taken(*asked, why=why, now=now, **more)
 
-    def waits(self, booking):
-        return waits_on(*self.place, self.saved(booking))
+    def waits(self, booking, now=NOW):
+        return waits_on(*self.place, self.saved(booking), now)
 
     def payments(self, booking):
         """Every row of this booking, in the order they were typed."""
@@ -105,8 +105,8 @@ class Desk(Office):
         """What was paid so far, from the rows as they are saved."""
         return paid_on_each(*self.place, [booking]).get(booking.pk, 0)
 
-    def money(self, booking):
-        return money_of(*self.place, booking)
+    def money(self, booking, now=NOW):
+        return money_of(*self.place, booking, now)
 
 
 @pytest.fixture

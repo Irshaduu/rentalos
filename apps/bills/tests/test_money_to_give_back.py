@@ -74,7 +74,7 @@ def test_bill_22_money_on_a_cancelled_booking_waits_until_all_of_it_is_gone(desk
     desk.move(cancelled, other, 2500)
 
     assert desk.waits(cancelled) == 0
-    assert money_to_give_back(*desk.place) == []
+    assert money_to_give_back(*desk.place, NOW) == []
     # Its money adds up to 0 like any other (BILL-23), and what was moved is on the other one.
     assert desk.paid(cancelled) == 0
     assert desk.paid(other) == 2500
@@ -83,26 +83,71 @@ def test_bill_22_money_on_a_cancelled_booking_waits_until_all_of_it_is_gone(desk
 def test_bill_21_what_was_paid_above_the_final_bill_waits_and_the_booking_is_paid(till, paid_above):
     assert till.balance(paid_above) == -500
     assert till.waits(paid_above) == 500
-    (one,) = money_to_give_back(*till.place)
-    assert (one.booking, one.amount, one.can_be_kept) == (paid_above, 500, False)
+    (one,) = money_to_give_back(*till.place, NOW)
+    assert (one.booking, one.amount, one.why) == (paid_above, 500, "Paid too much")
 
     till.money_back(paid_above, upi(500))
 
     assert (till.balance(paid_above), till.waits(paid_above)) == (0, 0)
-    assert money_to_give_back(*till.place) == []
+    assert money_to_give_back(*till.place, NOW) == []
 
 
 def test_bill_21_nothing_waits_before_the_final_bill(desk, booking):
     desk.pay(booking, cash(12000))
 
     assert desk.waits(booking) == 0
-    assert money_to_give_back(*desk.place) == []
+    assert money_to_give_back(*desk.place, NOW) == []
     for act in (
         lambda: desk.money_back(booking, cash(1)),
         lambda: desk.move(booking, desk.booked({desk.item(5): 1}), 1),
     ):
         with pytest.raises(ValidationError, match="Nothing waits"):
             act()
+
+
+def test_bill_22_money_on_an_estimate_waits_from_the_day_after_its_event_began(till, dish):
+    """Nobody can book it any more (FOLLOW-5), so its money would be forgotten. The day of the event
+    itself it can still be booked."""
+    estimate = till.make({dish: 2}, day=18)
+    till.pay(estimate, cash(300))
+    moved_from = till.booked({dish: 1})
+    till.pay(moved_from, cash(5000))
+    till.cancel(moved_from)
+    till.move(moved_from, estimate, 5000)
+
+    assert till.waits(estimate, now=at(18, 23, 59)) == 0
+    assert money_to_give_back(*till.place, at(18, 23, 59)) == []
+    with pytest.raises(ValidationError, match="Only money of a cancelled booking"):
+        till.keep(estimate, 1, now=at(18, 23, 59))
+
+    later = at(19, 0)
+    assert till.waits(estimate, now=later) == 5300
+    (one,) = money_to_give_back(*till.place, later)
+    assert (one.booking, one.amount, one.why) == (estimate, 5300, "Date passed")
+    # Not one with no money, nor a booking whose event is over.
+    till.make({dish: 1}, day=13)
+    till.pay(till.booked({dish: 1}, day=13), cash(80))
+    assert [one.booking for one in money_to_give_back(*till.place, later)] == [estimate]
+
+    other = till.booked({dish: 1}, day=25)
+    till.money_back(estimate, upi(1000), now=later)
+    till.keep(estimate, 300, now=later)
+    till.move(estimate, other, 4000, now=later)
+    assert (till.waits(estimate, now=later), till.paid(other)) == (0, 4000)
+    assert money_to_give_back(*till.place, later) == []
+
+
+def test_bill_22_an_estimate_that_gets_a_later_day_can_be_booked_so_its_money_waits_no_more(
+    till, dish
+):
+    estimate = till.make({dish: 2}, day=11, now=at(9, 9))
+    till.pay(estimate, cash(300))
+    assert till.waits(estimate) == 300
+
+    till.change(estimate, changes={"first_day": on(20), "last_day": on(20)})
+
+    assert till.waits(estimate) == 0
+    assert money_to_give_back(*till.place, NOW) == []
 
 
 def test_bill_22_and_24_both_kinds_stand_in_one_list_the_oldest_event_first(till, dish):
@@ -127,10 +172,10 @@ def test_bill_22_and_24_both_kinds_stand_in_one_list_the_oldest_event_first(till
     elsewhere.pay(theirs, cash(90))
     elsewhere.cancel(theirs)
 
-    waiting = money_to_give_back(*till.place)
+    waiting = money_to_give_back(*till.place, NOW)
 
     assert [(one.booking, one.amount) for one in waiting] == [(billed, 100), (later, 700)]
-    assert [(one.amount) for one in money_to_give_back(*elsewhere.place)] == [90]
+    assert [(one.amount) for one in money_to_give_back(*elsewhere.place, NOW)] == [90]
     assert [one.amount for one in waiting] == [till.waits(one.booking) for one in waiting]
 
 
@@ -156,8 +201,8 @@ def test_bill_23_money_kept_is_a_cancellation_charge_and_no_money_received(desk,
 
 
 def test_bill_21_money_above_a_final_bill_is_never_kept(till, paid_above, desk, cancelled):
-    assert can_be_kept(cancelled)
-    assert not can_be_kept(paid_above)
+    assert can_be_kept(cancelled, NOW)
+    assert not can_be_kept(paid_above, NOW)
     with pytest.raises(ValidationError, match="Only money of a cancelled booking"):
         till.keep(paid_above, 100)
     assert till.waits(paid_above) == 500
@@ -505,7 +550,7 @@ def test_bill_17_22_and_23_after_any_mix_the_money_of_a_customer_adds_up(till, d
         on_bookings = [till.paid(each) for each in everything]
         assert min(on_bookings) >= 0
         assert sum(on_bookings) == (sums[Kind.RECEIVED] - sums[Kind.GIVEN_BACK] - sums[Kind.KEPT])
-        assert {one.booking.pk: one.amount for one in money_to_give_back(*till.place)} == {
+        assert {one.booking.pk: one.amount for one in money_to_give_back(*till.place, NOW)} == {
             each.pk: till.waits(each) for each in everything if till.waits(each)
         }
     assert done > 5

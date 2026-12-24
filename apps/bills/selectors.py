@@ -550,16 +550,24 @@ class WaitingMoney:
     amount: Decimal
 
     @property
-    def can_be_kept(self):
-        return can_be_kept(self.booking)
+    def why(self):
+        if self.booking.status == Status.BILLED:
+            return _("Paid too much")
+        if self.booking.status == Status.CANCELLED:
+            return _("Cancelled")
+        return _("Date passed")
 
 
-def can_be_kept(booking):
-    """Money paid above a final bill is the customer's, so it is never kept (BILL-21)."""
+def can_be_kept(booking, now):
+    """Whether nothing came of it: it was cancelled, or it is an estimate whose date has passed. All
+    of its money waits then, and may be kept (BILL-22). Money paid above a final bill is the
+    customer's, so it is never kept (BILL-21)."""
+    if booking.status == Status.ESTIMATE:
+        return booking.date_has_passed(now)
     return booking.status == Status.CANCELLED
 
 
-def money_to_give_back(business, branch, balances=None):
+def money_to_give_back(business, branch, now, balances=None):
     """The bookings of this branch with money to give back, keep or move, the oldest event first,
     each with how much still waits. Accounts and the Overview both ask here. `balances` is as in
     balances_due()."""
@@ -568,24 +576,28 @@ def money_to_give_back(business, branch, balances=None):
     above = [WaitingMoney(one.booking, -one.balance) for one in balances if one.balance < 0]
     paid_on = Payment.objects.for_business(business).for_branch(branch).counted().values("booking")
     bookings = Booking.objects.for_business(business).for_branch(branch)
-    cancelled = list(
-        _with_customer(bookings.filter(status=Status.CANCELLED, pk__in=paid_on)),
-    )
-    paid = paid_on_each(business, branch, cancelled)
+    came_to_nothing = [
+        one
+        for one in _with_customer(
+            bookings.filter(status__in=(Status.CANCELLED, Status.ESTIMATE), pk__in=paid_on)
+        )
+        if can_be_kept(one, now)
+    ]
+    paid = paid_on_each(business, branch, came_to_nothing)
     # The last payment of one can be corrected between the two reads. Then nothing waits on it.
     left = [
         WaitingMoney(one, amount)
-        for one in cancelled
+        for one in came_to_nothing
         if (amount := paid.get(one.pk, Decimal(0))) > 0
     ]
     return sorted([*above, *left], key=lambda one: (one.booking.first_day, one.booking.number))
 
 
-def waits_on(business, branch, booking):
-    """How much of the money on one booking waits to be given back, kept or moved: what is left on a
-    cancelled one, or what was paid above a final bill. 0 on every other booking, because nothing is
-    final yet."""
-    if booking.status == Status.CANCELLED:
+def waits_on(business, branch, booking, now):
+    """How much of the money on one booking waits to be given back, kept or moved: what is left on
+    one that came to nothing, or what was paid above a final bill. 0 on every other booking, because
+    nothing is final yet."""
+    if can_be_kept(booking, now):
         paid = paid_on_each(business, branch, [booking]).get(booking.pk, Decimal(0))
         return max(paid, Decimal(0))
     balance = balance_on_each(business, branch, [booking]).get(booking.pk, Decimal(0))
@@ -653,6 +665,8 @@ class MoneyOfABooking:
     #: A cancelled booking owes nothing, also when nothing was paid on it. Its card then adds up
     #: only what was paid, and what it came to before stands outside that sum (BOOK-21).
     is_cancelled: bool
+    #: Whether all that was paid waits: it was cancelled, or its date passed as an estimate.
+    can_be_kept: bool
     #: A cancelled booking takes no payment, nor does a final bill that is paid (BILL-14, BILL-18).
     takes_payment: bool
     #: Its extra charges can be typed, and its final bill cannot be made yet (BILL-4).
@@ -677,12 +691,12 @@ class MoneyOfABooking:
 
     @property
     def waits(self):
-        """How much of what was paid on a cancelled booking still waits to be given back, kept or
-        moved (BILL-22). The next step of a Billed one says what waits on it."""
-        return max(self.so_far.paid, Decimal(0)) if self.is_cancelled else Decimal(0)
+        """How much of what was paid still waits to be given back, kept or moved, on a booking that
+        came to nothing (BILL-22). The next step of a Billed one says what waits on it."""
+        return max(self.so_far.paid, Decimal(0)) if self.can_be_kept else Decimal(0)
 
 
-def money_of(business, branch, booking):
+def money_of(business, branch, booking, now):
     # with corrected: the page shows the wrong ones too, marked. What counts is picked below.
     payments = Payment.objects.for_business(business).for_branch(branch)
     typed = (
@@ -709,6 +723,7 @@ def money_of(business, branch, booking):
         every=every,
         new_key=uuid.uuid7(),
         is_cancelled=is_cancelled,
+        can_be_kept=can_be_kept(booking, now),
         takes_payment=not is_cancelled and not (bill and not so_far.to_pay),
         waits_for_its_bill=booking.status in TAKES_CHARGES and booking.status != Status.BACK,
         borrowed=_left_after_the_cost(business, branch, booking, sums),
