@@ -4,6 +4,7 @@ It is Saturday 12 December 2026, 10 in the morning. The booking of these tests h
 """
 
 import uuid
+from datetime import UTC
 from decimal import Decimal
 
 import pytest
@@ -93,8 +94,8 @@ def test_bill_16_the_day_is_never_in_the_future(desk, booking):
         desk.pay(booking, cash(100), day=13)
 
     assert list(refused.value.message_dict) == ["paid_on"]
-    # Half past midnight is a new day in India, and still the day before in London.
-    desk.pay(booking, cash(100), day=13, now=at(13, 0, 30))
+    # Half past midnight is a new day in India, and still the day before on the clock of the server.
+    desk.pay(booking, cash(100), day=13, now=at(13, 0, 30).astimezone(UTC))
     assert desk.paid(booking) == 100
 
 
