@@ -353,9 +353,10 @@ class TypedBooking:
         person set. These move with the event."""
         first_day = typed["first_day"]
         first_moved = first_day - (shown["first_day"] or first_day)
-        last_day = typed["last_day"] or first_day
-        if typed["last_day"] and "last_day" not in by_hand:
-            last_day += first_moved
+        # While its box is empty, the last day is still the one that was shown. So a time back that
+        # was set by hand stays where it is.
+        moved_along = shown["last_day"] and shown["last_day"] + first_moved
+        last_day = by_hand.get("last_day") or moved_along or first_day
         last_moved = last_day - (shown["last_day"] or last_day)
         usual = usual_times(first_day, last_day, self.now)
         set_before = self._set_by_hand()
