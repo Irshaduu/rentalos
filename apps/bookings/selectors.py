@@ -788,6 +788,14 @@ def booking_page(business, branch, key, *, now, with_money=False):
     )
 
 
+def when_it_became(business, branch, status, *, booking="pk"):
+    """The last time that a booking became this, as a part of a query. `booking` is where that query
+    has the booking's key."""
+    changes = StatusChange.objects.for_business(business).for_branch(branch)
+    of_it = changes.filter(booking=OuterRef(booking), status=status)
+    return Subquery(of_it.order_by("-made_at").values("made_at")[:1])
+
+
 def _by_category(rows, line_of):
     """Rows in the order of lines_of(), as each category with its own."""
     by_category = groupby(rows, key=lambda row: line_of(row).item.category)

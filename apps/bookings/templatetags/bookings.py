@@ -1,4 +1,4 @@
-"""How the pages of bookings say a day and a change. No rules: what they show comes from the
+"""How the pages with a booking say a day and a change. No rules: what they show comes from the
 selectors."""
 
 from datetime import date, datetime
@@ -38,6 +38,45 @@ def day_tag(booking):
     if days == 1:
         return DayTag("tomorrow", _("Tomorrow"))
     return DayTag("later", ngettext("In %(n)s day", "In %(n)s days", days) % {"n": days})
+
+
+@register.filter
+def short_day(moment, is_far=False):
+    """The day of a stop in few words, for a card: Today, Tomorrow, Yesterday, a weekday when it is
+    less than a week away, or its date. `is_far` always gives the date."""
+    day = _day_of(moment)
+    away = (day - timezone.localdate()).days
+    if abs(away) <= 1:
+        return _near(away)
+    return date_format(day, "D" if abs(away) < 7 and not is_far else "D j M")
+
+
+@register.filter
+def full_day(moment):
+    """A day as a box says it: Today, Sat 12 Dec. With its year only when it is another year."""
+    return _full_day(moment, str)
+
+
+@register.filter
+def full_day_inside(moment):
+    """The same, inside a sentence: today, Sat 12 Dec."""
+    return _full_day(moment, str.lower)
+
+
+def _full_day(moment, written):
+    day, today = _day_of(moment), timezone.localdate()
+    date_of_it = date_format(day, "D j M" if day.year == today.year else "D j M Y")
+    near = _near((day - today).days)
+    return f"{written(near)}, {date_of_it}" if near else date_of_it
+
+
+def _near(away):
+    return {0: _("Today"), 1: _("Tomorrow"), -1: _("Yesterday")}.get(away, "")
+
+
+def _day_of(moment):
+    # A time is a day too, so it is asked first.
+    return timezone.localdate(moment) if isinstance(moment, datetime) else moment
 
 
 @register.filter

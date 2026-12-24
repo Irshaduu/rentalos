@@ -6,28 +6,22 @@ with them (AVAIL-7). The rules: docs/rules/availability.md.
 
 from datetime import timedelta
 
-from django.db.models import OuterRef, Subquery
 from django.utils import timezone
 
-from apps.bookings.models import HOLDING, BookingLine, Status, StatusChange
+from apps.bookings.models import HOLDING, BookingLine, Status
+from apps.bookings.selectors import when_it_became
 from apps.stock.availability import start_of
 from apps.stock.holds import Hold, HoldKind
 
 
 def booking_holds(business, branch, items, now):
     """What the bookings of this branch hold of these items, as it stands at this moment."""
-    went_out = (
-        StatusChange.objects.for_business(business)
-        .for_branch(branch)
-        .filter(booking=OuterRef("booking"), status=Status.OUT)
-        .order_by("-made_at")
-    )
     lines = (
         BookingLine.objects.for_business(business)
         .for_branch(branch)
         .filter(item__in=items, pieces__gt=0, booking__status__in=HOLDING)
         .select_related("booking__customer")
-        .annotate(went_out_at=Subquery(went_out.values("made_at")[:1]))
+        .annotate(went_out_at=when_it_became(business, branch, Status.OUT, booking="booking"))
     )
     return [hold for line in lines for hold in holds_of_line(line, line.went_out_at, now)]
 

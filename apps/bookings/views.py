@@ -346,12 +346,19 @@ def _said_cancelled(paid):
 @page("bookings.save_map_link")
 @require_http_methods(["GET", "POST"])
 def map_link(request, key):
+    return map_link_box(request, key, leave=to_the_booking)
+
+
+def map_link_box(request, key, *, leave, back=""):
     """Adds or changes the map link of a booking's venue, for every booking there (VENUE-3). The
-    page says for which venue it was opened: the booking may have another one by now."""
+    page says for which venue it was opened: the booking may have another one by now.
+
+    `leave` answers once the box is done. Another box that opens this one, like Home's, gives its
+    own address as `back`, so the person goes back to it."""
     found = selectors.find_booking(request.business, request.branch, key)
     venue = found.venue
     if venue is None:
-        return to_the_booking(request, found)
+        return leave(request, found)
     form = MapLinkForm(request.POST if request.method == "POST" else None, venue=venue)
     if form.is_valid():
         if request.POST.get("venue") != str(venue.pk):
@@ -364,9 +371,9 @@ def map_link(request, key):
                 messages.success(request, said % {"venue": venue})
             else:
                 messages.info(request, _("Nothing changed, so nothing was saved."))
-            return to_the_booking(request, found)
+            return leave(request, found)
     point_at_the_problem(form)
-    context = {"form": form, "booking": found}
+    context = {"form": form, "booking": found, "address": request.path, "box_before": back}
     return render_box(request, "bookings/map_link_box.html", context, 422 if form.errors else 200)
 
 
