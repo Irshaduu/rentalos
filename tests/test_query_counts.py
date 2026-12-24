@@ -311,6 +311,8 @@ def lines_that_left(member):
     """The delivery list: one more item, and a borrowed one."""
     booking = BookingFactory(branch=member.branch, status=Status.OUT)
     OutFactory(branch=member.branch, booking=booking)
+    # The row that says when it left, as in loads().
+    StatusChangeFactory(branch=member.branch, booking=booking, status=Status.OUT)
 
     def add_row():
         BookingLineFactory(branch=member.branch, booking=booking, pieces_out=12)
