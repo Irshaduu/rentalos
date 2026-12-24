@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from itertools import groupby
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404
 from django.template.defaultfilters import floatformat
 from django.utils.translation import gettext as _
@@ -406,6 +406,43 @@ def balance_on_each(business, branch, bookings):
         booking: amount - discount + round_off - paid.get(booking, Decimal(0))
         for booking, discount, round_off, amount in billed
     }
+
+
+@dataclass(frozen=True)
+class BalanceDue:
+    """A booking whose final bill is not paid yet, and what is still to pay on it."""
+
+    booking: Booking
+    amount: Decimal
+
+
+def balances_due(business, branch):
+    """Every balance that is still to pay, the event longest ago first. Money to give back is on
+    none of them: it is not taken off what others owe (BILL-21)."""
+    billed = list(
+        Booking.objects.for_business(business)
+        .for_branch(branch)
+        .filter(status=Status.BILLED)
+        .select_related("customer")
+        .order_by("last_day", "number")
+    )
+    balances = balance_on_each(business, branch, billed)
+    return [
+        BalanceDue(booking, balances[booking.pk])
+        for booking in billed
+        if balances.get(booking.pk, 0) > 0
+    ]
+
+
+def received_between(business, branch, first, last):
+    """The money that came in on these days, less what was given back on them, by the day it was
+    paid. Money kept or moved came in before, as a payment, so it is no money received (BILL-23)."""
+    payments = Payment.objects.for_business(business).for_branch(branch).counted()
+    sums = payments.filter(paid_on__gte=first, paid_on__lte=last).aggregate(
+        came=Sum("amount", filter=Q(kind=Kind.RECEIVED), default=Decimal(0)),
+        went=Sum("amount", filter=Q(kind=Kind.GIVEN_BACK), default=Decimal(0)),
+    )
+    return sums["came"] - sums["went"]
 
 
 def paid_by(payments):

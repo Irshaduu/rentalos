@@ -35,11 +35,6 @@
     font-size: var(--text-13);
   }
 
-  .ledger__none {
-    padding: var(--space-5);
-    color: var(--color-text-faint);
-  }
-
   @container ledger (min-width: 680px) {
     .ledger--moves .ledger__row {
       grid-template-columns: var(--ledger-columns);

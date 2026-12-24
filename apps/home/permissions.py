@@ -14,4 +14,6 @@ PERMISSIONS = {
     "see_events_by_day": {Role.OWNER, Role.ACCOUNTANT, Role.OFFICE_STAFF},
     # HOME-4 and HOME-6: a past day says which loads were due on it and are still open.
     "see_late_loads": {Role.OWNER, Role.GODOWN_MANAGER},
+    # ROLE-39: what needs the Owner, and the month in money.
+    "see_overview": {Role.OWNER},
 }

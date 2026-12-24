@@ -211,6 +211,26 @@ def lines_of_an_event(member):
     return reverse("home:event", args=[key]), add_row
 
 
+def what_needs_the_owner(member):
+    """The Overview: one more of everything that can need the Owner, and one more item that earns
+    in this month."""
+    now = timezone.now()
+
+    def add_row():
+        event_on(member, now - timedelta(days=3), Status.OUT)
+        counted = event_on(member, now - timedelta(days=2), Status.BACK)
+        StatusChangeFactory(branch=member.branch, booking=counted, status=Status.BACK, made_at=now)
+        add_a_billed_booking(member, first_day=timezone.localdate() - timedelta(days=30))
+        # Nobody owns these pieces, so it is short.
+        short = event_on(member, now + timedelta(days=1), Status.BOOKED)
+        item = ItemFactory(business=member.business, purchase_price=None)
+        ItemPhotoFactory(business=member.business, item=item)
+        BookingLineFactory(branch=member.branch, booking=short, item=item)
+        BookingLineFactory(branch=member.branch, booking=counted, item=item)
+
+    return reverse("home:overview"), add_row
+
+
 def items_on_a_day(member):
     """Availability: one more item with its photo, more of it booked today than there is."""
 
@@ -594,6 +614,7 @@ WITH_ROWS = {
     "home:event": lines_of_an_event,
     "home:mark_out": lines_to_load_over_home,
     "home:availability": items_on_a_day,
+    "home:overview": what_needs_the_owner,
     "godown:return_check": lines_to_count,
     "godown:save_count": lines_with_a_key,
     "godown:damage_bill": lines_that_are_gone,

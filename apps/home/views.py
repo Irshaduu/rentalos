@@ -18,6 +18,7 @@ from apps.core.days import day_named, month_named
 from apps.core.htmx import asks_for_a_part, render_box
 from apps.godown.selectors import next_steps, old_sheets
 from apps.godown.views import CHECK_RETURN, MARK_OUT, mark_out_box
+from apps.home.overview import overview_of
 from apps.home.selectors import (
     MONTHS_EACH_WAY,
     coming_events,
@@ -250,3 +251,37 @@ def availability(request):
         answer["HX-Replace-Url"] = address()
         return answer
     return render(request, "home/availability.html", context)
+
+
+# ---------------------------------------------------------------------------
+# Overview
+
+
+@page("home.see_overview")
+@require_safe
+def overview(request):
+    """What needs the Owner, then one month in money (docs/rules/overview.md). Its address keeps the
+    month. An ask from inside the page, for another month or after a save in a box over it, gets
+    everything again but the frame."""
+    shown = overview_of(
+        request.business,
+        request.branch,
+        now=timezone.now(),
+        month=month_named(request.GET.get("month", "")),
+    )
+    month = shown.month
+    this_month = reverse("home:overview")
+
+    def address(first):
+        return f"{this_month}?month={first:%Y-%m}"
+
+    context = {
+        "shown": shown,
+        "month_before": month.before and address(month.before),
+        "month_after": month.after and address(month.after),
+    }
+    if asks_for_a_part(request):
+        answer = render(request, "home/overview.html#answer", context)
+        answer["HX-Replace-Url"] = this_month if month.is_now else address(month.first)
+        return answer
+    return render(request, "home/overview.html", context)

@@ -12,4 +12,5 @@ urlpatterns = [
     path("events/<uuid:key>/map-link/", views.map_link, name="map_link"),
     path("events/<uuid:key>/mark-out/", views.mark_out, name="mark_out"),
     path("availability/", views.availability, name="availability"),
+    path("overview/", views.overview, name="overview"),
 ]

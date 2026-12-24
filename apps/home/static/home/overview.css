@@ -1,0 +1,101 @@
+/*
+ * Overview (docs/DESIGN.md, The screens): the Owner's page. The rows are the shared ledger.
+ * Needs tokens.css, base.css and components.css first.
+ */
+
+@layer page {
+  /* What needs the Owner: who and why, then its word. No columns, so its head keeps its line. */
+  .ledger--needs {
+    --ledger-columns: minmax(0, 1fr) auto;
+  }
+
+  .ledger--needs .ledger__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  @container ledger (min-width: 680px) {
+    .ledger--needs .ledger__head {
+      display: flex;
+      align-items: center;
+    }
+  }
+
+  /* The rest of one kind, behind one tap: its button is a row too */
+  .needs-more > .fold__toggle {
+    padding-inline: var(--space-5);
+  }
+
+  .needs-more > .ledger__rows {
+    border-top: 1px solid var(--color-border);
+  }
+
+  @container ledger (max-width: 420px) {
+    .needs-more > .fold__toggle {
+      padding-inline: var(--space-4);
+    }
+  }
+
+  /* The shown month, with the ways to the ones beside it */
+  .month-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin-bottom: var(--space-3);
+  }
+
+  .month-line__moves {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .ledger--earn {
+    --ledger-columns: var(--ledger-lead) minmax(0, 1fr) var(--ledger-number) var(--ledger-money);
+  }
+
+  .ledger--earn .ledger__money {
+    text-align: right;
+  }
+
+  /* On a phone the events stand under the name, and the rent beside both */
+  @container ledger (max-width: 679px) {
+    .ledger--earn .ledger__fact {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .ledger--earn .tile,
+    .ledger--earn .ledger__money {
+      grid-row: 1 / span 2;
+    }
+  }
+
+  /* The rent of each month as a bar, beside the others */
+  .months {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .months__one {
+    display: grid;
+    grid-template-columns: var(--ledger-time) minmax(0, 1fr) var(--ledger-money);
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-14);
+  }
+
+  .months__one b {
+    text-align: right;
+  }
+
+  .months__bar {
+    width: 100%;
+    height: var(--bar-height);
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-sunken);
+    fill: var(--color-gold);
+  }
+}

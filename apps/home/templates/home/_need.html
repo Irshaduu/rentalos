@@ -1,0 +1,33 @@
+{% load i18n bookings %}
+{% comment %}
+One thing that needs the Owner (OVER-2), `one`, and `what` it is: who or which, what is wrong, what to do
+about it, and its word. A tap opens the page where it is put right; an item opens in its box.
+{% endcomment %}
+{% partialdef row %}<li><a class="ledger__row" href="{{ address }}"{% if in_a_box %} hx-get="{{ address }}" hx-target="#box"{% endif %}><span class="ledger__main"><span class="ledger__name">{{ name }}</span><span class="ledger__under">{{ wrong }} {{ to_do }}</span></span><span class="badge badge--{{ tone }}">{{ word }}</span></a></li>{% endpartialdef %}
+{% if what == "late" %}{% with booking=one.booking name=one.booking.customer.name tone="danger" %}
+  {% url "bookings:booking" booking.pk as address %}
+  {% blocktranslate asvar wrong count days=one.days with number=booking.number %}Booking {{ number }}, {{ days }} day late.{% plural %}Booking {{ number }}, {{ days }} days late.{% endblocktranslate %}
+  {% if booking.status == "out" %}{% translate "Not back yet" as word %}{% translate "Count it, or type a new time back." as to_do %}{% else %}{% translate "Not marked Out" as word %}{% translate "Mark it Out if it left." as to_do %}{% endif %}
+  {% partial row %}
+{% endwith %}{% elif what == "short" %}{% with booking=one.booking name=one.booking.customer.name tone="danger" late=one.waits_for_late %}
+  {% url "bookings:booking" booking.pk as address %}
+  {% if booking.status == "out" %}{% blocktranslate asvar wrong with number=booking.number %}Booking {{ number }}, for a second trip.{% endblocktranslate %}{% else %}{% blocktranslate asvar wrong with number=booking.number day=booking.loading_at|full_day_inside time=booking.loading_at|date:"g:i A" %}Booking {{ number }}, loading {{ day }}, {{ time }}.{% endblocktranslate %}{% endif %}
+  {% if one.look.short_anyway %}{% translate "Short" as word %}{% blocktranslate asvar to_do count n=one.look.pieces_short_anyway with shown=one.look.pieces_short_anyway|floatformat:"0g" %}{{ shown }} piece short: borrow it, or lower the booking.{% plural %}{{ shown }} pieces short: borrow them, or lower the booking.{% endblocktranslate %}{% else %}{% translate "Waits for pieces" as word %}{% blocktranslate asvar to_do count n=late.pieces with shown=late.pieces|floatformat:"0g" who=late.who %}{{ shown }} piece is late, from {{ who }}.{% plural %}{{ shown }} pieces are late, from {{ who }}.{% endblocktranslate %}{% endif %}
+  {% partial row %}
+{% endwith %}{% elif what == "bill" %}{% with name=one.customer.name tone="warning" %}
+  {% url "bills:final_bill" one.pk as address %}{% translate "Bill to make" as word %}
+  {% blocktranslate asvar wrong with number=one.number day=one.counted_at|full_day_inside %}Booking {{ number }}, back {{ day }}.{% endblocktranslate %}
+  {% partial row %}
+{% endwith %}{% elif what == "balance" %}{% with name=one.booking.customer.name tone="warning" %}
+  {% url "bills:final_bill" one.booking.pk as address %}{% translate "Balance due" as word %}
+  {% blocktranslate asvar wrong with number=one.booking.number amount=one.amount|floatformat:"-2g" days=one.days %}Booking {{ number }}, ₹{{ amount }} to pay, {{ days }} days after the event.{% endblocktranslate %}
+  {% partial row %}
+{% endwith %}{% elif what == "no_price" %}{% with name=one.name tone="warning" in_a_box=True %}
+  {% url "stock:item" one.pk as address %}{% translate "No purchase price" as word %}
+  {% translate "A broken piece cannot be charged." as wrong %}
+  {% partial row %}
+{% endwith %}{% else %}{% with tone="warning" %}
+  {% url "users:business_details" as address %}{% translate "Business details" as name %}{% translate "Not filled in" as word %}
+  {% translate "Every paper shows only the name of the business." as wrong %}
+  {% partial row %}
+{% endwith %}{% endif %}
