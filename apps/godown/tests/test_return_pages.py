@@ -484,8 +484,8 @@ def test_godown_19_some_come_back_whole_and_some_broken(client, signed_in, yard,
     assert notices(answer) == ["Saved: 2 came back whole, and 1 broken."]
     who = GoneStep.objects.for_business(yard.business).first().made_by.shown_name()
     assert card_of(client, out, "gone-title") == (
-        "Missing and broken 2 Dish Did not come back Came back 1 Dish Came back broken Broken "
-        f"Came back later Dish 2 whole, 1 broken Sat 12 Dec, 10:00 AM, {who} Undo"
+        "Missing and broken 2 Dish Did not come back Came back , Dish 1 Dish Came back broken "
+        f"Broken Came back later Dish 2 whole, 1 broken Sat 12 Dec, 10:00 AM, {who} Undo , Dish"
     )
 
 
@@ -578,6 +578,28 @@ def give_back_box(yard, booking, key=None):
     return reverse("godown:give_back", args=[fountain.pk, key or uuid.uuid7()])
 
 
+def test_a_link_beside_a_piece_says_which_item_it_marks(client, signed_in, yard, out):
+    signed_in(Role.OWNER)
+    yard.counted(out, {"Dish": (6, 0), "Lamp": (0, 0), "Fountain": (2, 0)})
+    yard.came_back(out, "Dish", whole=1)
+    yard.give_back(out, "Fountain", 1)
+
+    html = main_of(client, page_of(out))
+
+    links = [words(link) for link in re.findall(r"<a [^>]*hx-target.*?</a>", html, re.S)]
+    links = [link.replace(" ,", ",") for link in links]
+    for said in (
+        "Came back, Dish",
+        "Came back, Lamp",
+        "Came back, Fountain",
+        "Undo, Dish",
+        "Type what one costs, Fountain",
+        "Given back, Fountain",
+        "Undo, Fountain",
+    ):
+        assert links.count(said) == 1, said
+
+
 def test_borrow_4_given_back_opens_with_all_that_is_left(client, signed_in, yard, out):
     signed_in()
     yard.counted(out)
@@ -591,7 +613,7 @@ def test_borrow_4_given_back_opens_with_all_that_is_left(client, signed_in, yard
     assert notices(answer) == ["Saved: 2 pieces went back to their owner."]
     said = card_of(client, out, "borrowed-title")
     assert said.startswith(
-        "Borrowed items to give back 1 Fountain To Another event group Given back "
+        "Borrowed items to give back 1 Fountain To Another event group Given back , Fountain "
         "Given back to their owner 2 Fountain To Another event group. Sat 12 Dec, 10:00 AM,"
     )
     # Sent again, it says the same. With another number it is an old page.

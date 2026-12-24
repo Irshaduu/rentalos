@@ -2,6 +2,7 @@
 weak signal, and nothing typed is lost; then what was missing comes back, and what was borrowed goes
 back to its owner."""
 
+import re
 import uuid
 from datetime import timedelta
 from decimal import Decimal
@@ -68,6 +69,12 @@ def line_of(page, name):
     return page.get_by_role("group", name=name, exact=True)
 
 
+def marks(words, name):
+    """The name of a link that marks one item, as a screen reader says it. A browser can put a space
+    before the comma, because the item's name is hidden from the eye."""
+    return re.compile(rf"^{words} ?, {name}$")
+
+
 def tap(line, words):
     line.get_by_role("radio", name=words, exact=True).check()
 
@@ -125,7 +132,7 @@ def test_the_godown_counts_a_load_and_what_was_missing_comes_back(
 
     page.wait_for_load_state()
     gone = page.get_by_role("region", name="Missing and broken")
-    gone.get_by_role("link", name="Came back").click()
+    gone.get_by_role("link", name=marks("Came back", "Chafing dish")).click()
     box = page.get_by_role("dialog", name="Came back")
     whole = box.get_by_role("group", name="Came back whole")
     whole.get_by_role("button", name="One more").click()
@@ -136,7 +143,7 @@ def test_the_godown_counts_a_load_and_what_was_missing_comes_back(
 
     # A wrong tap.
     page.wait_for_load_state()
-    gone.get_by_role("link", name="Undo").click()
+    gone.get_by_role("link", name=marks("Undo", "Chafing dish")).click()
     box = page.get_by_role("dialog", name="Undo this?")
     box.get_by_role("button", name="Undo").click()
     expect(page.get_by_text("Undone. They are missing again.")).to_be_visible()
