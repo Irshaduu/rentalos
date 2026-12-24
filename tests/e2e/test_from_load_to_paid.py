@@ -53,7 +53,7 @@ def page_of(new_context, sign_in, till):
 
 
 def test_a_booking_goes_out_comes_back_with_one_missing_and_is_paid_to_a_balance_of_0(
-    page_of, till, booking
+    page_of, till, booking, listening
 ):
     # The godown marks it Out, and counts it when it is back.
     godown = page_of(Role.GODOWN_MANAGER)
@@ -61,6 +61,8 @@ def test_a_booking_goes_out_comes_back_with_one_missing_and_is_paid_to_a_balance
     godown.goto(reverse("godown:godown"))
     today = godown.get_by_role("region", name="today")
     today.get_by_role("link", name="Pearl Events").click()
+    expect(godown.get_by_role("heading", level=1, name="Pearl Events")).to_be_visible()
+    godown.wait_for_load_state()
     godown.get_by_role("link", name="Mark Out").click()
     box = godown.get_by_role("dialog", name="Mark Out")
     box.get_by_role("button", name="Yes, everything loaded").click()
@@ -98,6 +100,8 @@ def test_a_booking_goes_out_comes_back_with_one_missing_and_is_paid_to_a_balance
     accountant = page_of(Role.ACCOUNTANT)
     accountant.goto(reverse("bookings:booking", args=[booking.pk]))
     accountant.get_by_role("link", name="Final bill").click()
+    # The total follows what is typed, once the page listens.
+    listening(accountant.locator("#final-bill"))
     accountant.get_by_label("Transport").fill("1200")
     total = accountant.locator("#bill-answer .bill-total b")
     expect(total).to_have_text("₹9,000")
