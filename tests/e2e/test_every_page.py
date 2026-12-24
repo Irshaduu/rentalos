@@ -169,7 +169,9 @@ def test_the_menus_and_the_pages_that_say_no(page, sign_in, measured):
     none_of(measured.problems)
 
 
-def test_what_a_page_shows_only_after_a_form_is_sent(page, sign_in, owner, business, measured):
+def test_what_a_page_shows_only_after_a_form_is_sent(
+    page, sign_in, owner, business, measured, listening
+):
     """What the walk above cannot reach: no address opens it, or it opens the box of another
     record."""
 
@@ -230,7 +232,7 @@ def test_what_a_page_shows_only_after_a_form_is_sent(page, sign_in, owner, busin
     item = item_with(20, owner.branch, name="Chafing dish, steel")
     page.goto(reverse("stock:stock"))
     page.get_by_role("link", name="Add item").click()
-    box = page.get_by_role("dialog")
+    box = listening(page.get_by_role("dialog"))
     box.get_by_label("Name").fill(item.name)
     expect(box.get_by_text("Already in the stock:")).to_be_visible()
     box.get_by_role("radio", name=item.category.name).check()

@@ -125,7 +125,7 @@ def scrolled(page):
     return page.evaluate("Math.round(window.scrollY)")
 
 
-def test_a_save_in_a_box_keeps_the_place_on_the_list(owners_page, owner, vessels):
+def test_a_save_in_a_box_keeps_the_place_on_the_list(owners_page, owner, vessels, listening):
     page = owners_page
     for n in range(1, 31):
         item_with(20, owner.branch, name=f"Tray {n:02}", category=vessels)
@@ -138,7 +138,7 @@ def test_a_save_in_a_box_keeps_the_place_on_the_list(owners_page, owner, vessels
     assert place > 0
 
     box.get_by_role("link", name="Change the count").click()
-    counting = page.get_by_role("dialog", name="Change the count")
+    counting = listening(page.get_by_role("dialog", name="Change the count"))
     counting.get_by_role("textbox", name="How many pieces").fill("5")
     counting.get_by_role("button", name="Add 5 pieces").click()
 
