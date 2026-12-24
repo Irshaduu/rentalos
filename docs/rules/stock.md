@@ -77,8 +77,7 @@ box. What is free on a day:
 - **STOCK-16** An item with no purchase price is named to the Owner and the
   Accountant at the top of Stock: a broken or missing piece is charged at
   it (BILL-9). With more than eight, the first eight are named and the rest
-  counted; each one also says it on its own row. The total the stock was bought
-  for then says "at least", and is left out while no price is known.
+  counted; each one also says it on its own row.
 
 ## Photos
 
