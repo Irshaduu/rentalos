@@ -342,13 +342,15 @@ tests in the same pull request.
 
 ### Step 8: Close Release 1
 
-- [ ] One browser test of the whole journey: sign in, make a booking, load
+- [x] One browser test of the whole journey: sign in, make a booking, load
       it, return it, make its bill, take its payment
-- [ ] The full test suite timed, with a time limit in CI
+- [x] The full test suite timed, with a time limit in CI
+- [x] Every main page measured with 500 items and 2,000 bookings, and what was slow
+      made quick (BOOK-26)
 - [x] The Overview (`docs/rules/overview.md`)
 - [x] Money to give back, keep or move on the Overview (OVER-2)
 - [x] Loading the first stock list from a file (STOCK-22)
-- [ ] A page size limit, measured with a browser set to act like a slow
+- [x] A page size limit, measured with a browser set to act like a slow
       phone, checked in CI
 - [ ] A short guide for each role, in plain words
 - [ ] Each part signed off by the client
