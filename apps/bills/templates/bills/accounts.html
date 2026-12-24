@@ -32,7 +32,7 @@ the day they were typed. The one big fact is under the page's name.
   <section class="card ledger ledger--money" aria-labelledby="make-title">
     <div class="ledger__head"><span class="tile tile--small">{% icon "file-text" %}</span><div class="ledger__titles"><h2 class="ledger__title" id="make-title">{% translate "Final bills to make" %}</h2></div>{% if shown.to_make %}<span class="ledger__column" aria-hidden="true">{% translate "Back" %}</span><span class="ledger__column" aria-hidden="true">{% translate "Rent" %}</span>{% endif %}</div>
     {% if shown.to_make %}<ul class="ledger__rows" role="list">{% for one in shown.to_make %}{% with booking=one.booking %}
-      <li><a class="ledger__row" href="{% url 'bills:final_bill' booking.pk %}">
+      <li><a class="ledger__row" href="{% url 'bills:final_bill' booking.pk %}{{ from_accounts }}">
         {% partial event_day %}
         <span class="ledger__main"><span class="ledger__name">{{ booking.customer.name }}</span><span class="ledger__under">{{ booking.event }}{% if one.back_on %}<span class="ledger__word">. <span class="nowrap">{% translate "Back" %} {{ one.back_on|date:"D j M" }}</span></span>{% endif %}</span></span>
         <span class="ledger__status" aria-hidden="true">{{ one.back_on|date:"D j M" }}</span>

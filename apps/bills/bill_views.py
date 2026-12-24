@@ -104,7 +104,7 @@ def _form_context(request, found, form):
         "so_far": draft
         and selectors.MoneySoFar(draft.sums, _paid(request, found), is_billed=False),
         "cancelled": selectors.cancelled_bills(*place, found),
-        "address": reverse("bills:final_bill", args=[found.pk]),
+        "address": _bill_address(request, found),
     }
 
 
@@ -165,13 +165,15 @@ def _ask(request, found, form):
 
 
 def _question(request, found, form, draft, new_key, status=200):
+    make_address = reverse("bills:make_final_bill", args=[found.pk, new_key])
     context = {
         "form": form,
         "booking": found,
         "draft": draft,
         "so_far": selectors.MoneySoFar(draft.sums, _paid(request, found), is_billed=False),
         "moved": form.moved_under(draft.saved),
-        "new_key": new_key,
+        "address": f"{make_address}{from_accounts(request)}",
+        "back": _bill_address(request, found),
     }
     return render_box(request, "bills/make_box.html", context, status)
 
@@ -224,7 +226,13 @@ def _made(request, found, bill):
 
 
 def _to_the_bill(request, found):
-    return whole_page_to(request, reverse("bills:final_bill", args=[found.pk]))
+    return whole_page_to(request, _bill_address(request, found))
+
+
+def _bill_address(request, found):
+    """The page of its final bill. One that was opened from Accounts says so all along: also through
+    the box that makes or cancels the bill, so the payment after it leads back there (BILL-24)."""
+    return f"{reverse('bills:final_bill', args=[found.pk])}{from_accounts(request)}"
 
 
 # ---------------------------------------------------------------------------
@@ -298,5 +306,11 @@ def cancel_final_bill(request, key):
             messages.info(request, _("It was cancelled already."))
         return _to_the_bill(request, bill.booking)
     point_at_the_problem(form)
-    context = {"form": form, "bill": bill, "booking": bill.booking}
+    context = {
+        "form": form,
+        "bill": bill,
+        "booking": bill.booking,
+        "address": f"{request.path}{from_accounts(request)}",
+        "back": _bill_address(request, bill.booking),
+    }
     return render_box(request, "bills/cancel_bill_box.html", context, 422 if form.errors else 200)

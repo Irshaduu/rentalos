@@ -12,8 +12,10 @@ other decisions: `docs/DESIGN.md`, The screens.
   paid too much.
 - **One fact under the name:** how much there is to collect, and from how many
   bookings.
-- **A tap opens the box, or the bill, and a save there comes back to this page.** So
-  five balances are five short rounds, and never a search for the way back.
+- **A tap opens the box, or the bill, and the money saved there leads back to this
+  page.** So five balances are five short rounds, and never a search for the way back.
+  A bill that is made from here shows itself first, to send it, and its payment then
+  leads back too.
 - **The last 7 days go by the day a payment was typed.** One that is typed late says
   its own date, so it is not missed in the books.
 - **All payments is the last card again, for one month,** by the day of each payment. The
@@ -22,8 +24,9 @@ other decisions: `docs/DESIGN.md`, The screens.
 
 ![On a phone: the Money card of a cancelled booking, and the box for its money, once to give it back and once to move it](money-to-give-back.png)
 
-- **Nothing is picked for anybody.** What happens to a customer's money is a choice each
-  time. Only the amount is filled in, because it is most often all of it.
+- **What happens to a customer's money is never picked for anybody.** It is a choice each
+  time. The rest opens with the usual answer: all that waits, UPI, today, and the other
+  booking when the customer has only one that takes money.
 - **Each choice asks only for what it needs:** how and when for money that is given back,
   the booking for money that is moved, and nothing more for money that is kept.
 - **The booking's own money still adds up downwards.** What was given back, kept or moved

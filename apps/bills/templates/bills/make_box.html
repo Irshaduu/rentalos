@@ -9,7 +9,7 @@ saved under the one typed here is named, because the total does not show it.
 {% block title %}{% translate "Make the final bill" %}{% endblock %}
 {% block page_name %}{% translate "Make the final bill" %}{% endblock %}
 {% block box %}{% partialdef box inline %}
-{% translate "Make the final bill" as title %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% url "bills:final_bill" booking.pk as back %}
+{% translate "Make the final bill" as title %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}
 {% if not alone %}{% comment %}With no script, Close sends what was typed back to the page of the bill, or it would be lost.{% endcomment %}
 <form id="back-to-the-bill" method="post" action="{{ back }}" hidden>
   {% csrf_token %}
@@ -17,7 +17,6 @@ saved under the one typed here is named, because the total does not show it.
   <input type="hidden" name="do" value="look">
 </form>{% endif %}
 {% include "components/box_head.html" with back_form="back-to-the-bill" %}
-{% url "bills:make_final_bill" booking.pk new_key as address %}
 <form class="stack" id="make-bill" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
   {% csrf_token %}
   {% for name, value in form.as_sent %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}

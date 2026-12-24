@@ -42,7 +42,9 @@ def add_payment(request, key, new_key):
     if before:
         return _paid_before(request, found, before)
     if request.method == "GET" and found.status == Status.CANCELLED:
-        # Cancelled meanwhile: its page says so.
+        # Cancelled meanwhile.
+        said = _("Booking %(number)s is cancelled, so it takes no payment.")
+        messages.info(request, said % {"number": found.number})
         return _leave(request, found)
     today = timezone.localdate()
     data = request.POST if request.method == "POST" else None
@@ -170,7 +172,9 @@ def money_to_give_back(request, key, new_key):
         return _taken_before(request, found, before)
     waits = selectors.waits_on(*place, found)
     if request.method == "GET" and not waits:
-        # Somebody else did it meanwhile: its page says what became of it.
+        # Somebody else did it meanwhile. Accounts, where this can lead back to, would not say so.
+        said = _("Nothing waits on booking %(number)s any more.") % {"number": found.number}
+        messages.info(request, said)
         return _leave(request, found)
     takes = selectors.bookings_that_take_money(*place, found, timezone.now())
     form = _waiting_form(request, found, waits, takes, opened_on=day_opened(request.POST))
