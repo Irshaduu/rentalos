@@ -8,14 +8,25 @@ Like the permission matrix, this test finds every page by itself, so a new page 
 whether it shows rows.
 """
 
+from datetime import timedelta
+
 import pytest
 from django.contrib.auth.decorators import login_not_required
 from django.db import connection
 from django.http import HttpResponse
 from django.test.utils import CaptureQueriesContext
 from django.urls import path, reverse
+from django.utils import timezone
 from test_permissions import PAGES
 
+from apps.bookings.models import Status
+from apps.bookings.tests.factories import (
+    BookingChangeFactory,
+    BookingFactory,
+    BookingLineFactory,
+    BorrowedItemFactory,
+    FollowUpFactory,
+)
 from apps.businesses.models import Branch
 from apps.businesses.tests.factories import BranchFactory
 from apps.customers.tests.factories import CustomerFactory
@@ -50,8 +61,10 @@ NO_ROWS = {
     "stock:count",
     "stock:small_photo",
     "stock:big_photo",
-    # Their bookings come with the bookings.
-    "bookings:customer",
+    # One booking has one follow-up, one reason and one venue.
+    "bookings:follow_up",
+    "bookings:cancel",
+    "bookings:map_link",
     "bookings:new_customer",
     "bookings:edit_customer",
 }
@@ -89,12 +102,78 @@ def changes_of_an_item(member):
 
 
 def customers(member):
-    """The customers: one more."""
+    """The customers: one more, with a booking."""
 
     def add_row():
-        CustomerFactory(business=member.business)
+        customer = CustomerFactory(business=member.business)
+        BookingFactory(branch=member.branch, customer=customer)
 
     return reverse("bookings:customers"), add_row
+
+
+def bookings(member):
+    """The bookings: one more, with a line and a borrowed item, and one more call that is due."""
+
+    def add_row():
+        booking = BookingFactory(branch=member.branch)
+        BookingLineFactory(branch=member.branch, booking=booking)
+        BorrowedItemFactory(branch=member.branch, booking=booking)
+        FollowUpFactory(branch=member.branch, booking=booking, call_on=timezone.localdate())
+
+    return reverse("bookings:bookings"), add_row
+
+
+def lines_of_a_booking(member):
+    """A booking's page: one more item, a borrowed one, another booking that takes the same item
+    next, and a change by another person."""
+    booking = BookingFactory(branch=member.branch, status=Status.BOOKED)
+
+    def add_row():
+        line = BookingLineFactory(branch=member.branch, booking=booking)
+        ItemPhotoFactory(business=member.business, item=line.item)
+        CountChangeFactory(branch=member.branch, item=line.item, pieces=line.pieces)
+        BorrowedItemFactory(branch=member.branch, booking=booking)
+        after = {
+            "loading_at": booking.back_at + timedelta(hours=2),
+            "setup_at": booking.back_at + timedelta(hours=4),
+            "back_at": booking.back_at + timedelta(days=2),
+        }
+        next_one = BookingFactory(
+            branch=member.branch,
+            status=Status.BOOKED,
+            first_day=timezone.localdate(booking.back_at) + timedelta(days=1),
+            **after,
+        )
+        BookingLineFactory(branch=member.branch, booking=next_one, item=line.item)
+        BookingChangeFactory(branch=member.branch, booking=booking)
+
+    return reverse("bookings:booking", args=[booking.pk]), add_row
+
+
+def the_same_booking(member):
+    """The same page, opened by the address that makes an estimate a booking."""
+    address, add_row = lines_of_a_booking(member)
+    return f"{address}book/", add_row
+
+
+def bookings_of_a_customer(member):
+    customer = CustomerFactory(business=member.business)
+
+    def add_row():
+        booking = BookingFactory(branch=member.branch, customer=customer)
+        BookingLineFactory(branch=member.branch, booking=booking)
+
+    return reverse("bookings:customer", args=[customer.pk]), add_row
+
+
+def customers_with_nearly_one_name(member):
+    """The box to put two customers together: a few more to pick from, and then how many more."""
+    customer = CustomerFactory(business=member.business, name="Pearl")
+
+    def add_row():
+        CustomerFactory(business=member.business, name="Pearl")
+
+    return reverse("bookings:put_together", args=[customer.pk]), add_row
 
 
 def changes_under_its_photo(member):
@@ -111,7 +190,12 @@ WITH_ROWS = {
     "stock:stock": items,
     "stock:item": changes_of_an_item,
     "stock:set_photo": changes_under_its_photo,
+    "bookings:bookings": bookings,
+    "bookings:booking": lines_of_a_booking,
+    "bookings:book": the_same_booking,
     "bookings:customers": customers,
+    "bookings:customer": bookings_of_a_customer,
+    "bookings:put_together": customers_with_nearly_one_name,
 }
 
 

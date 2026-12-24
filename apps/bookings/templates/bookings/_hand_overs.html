@@ -1,0 +1,11 @@
+{% load i18n icons %}
+{% comment %}
+The hand-overs of a booking, each one block for the other booking (AVAIL-18): what it waits for, then
+where its pieces go next. A tap opens that booking. `look` is a BookingLook.
+{% endcomment %}
+{% for load in look.comes_from %}
+  <a class="hand-over" href="{% url 'bookings:booking' load.hold.booking %}">{% icon "arrow-down-left" %}<span class="hand-over__body"><span class="hand-over__kind">{% translate "Waits for pieces from" %}</span><b class="hand-over__who">{{ load.hold.customer }}</b><span class="hand-over__when">{% if load.hold.was_due_earlier_today %}{% blocktranslate with number=load.hold.number time=load.hold.back_at|date:"g:i A" %}Booking {{ number }}, due back today, {{ time }}, not counted yet{% endblocktranslate %}{% else %}{% blocktranslate with number=load.hold.number time=load.hold.back_at|date:"D j M, g:i A" %}Booking {{ number }}, back {{ time }}{% endblocktranslate %}{% endif %}</span><span class="piece-list">{% for item, pieces in load.items %}<span class="piece-list__one"><b>{{ pieces|floatformat:"0g" }}</b> <span>{{ item.name }}</span></span>{% endfor %}</span></span>{% icon "chevron-right" %}</a>
+{% endfor %}
+{% for load in look.goes_to %}
+  <a class="hand-over" href="{% url 'bookings:booking' load.hold.booking %}">{% icon "arrow-up-right" %}<span class="hand-over__body"><span class="hand-over__kind">{% translate "Then pieces go to" %}</span><b class="hand-over__who">{{ load.hold.customer }}</b><span class="hand-over__when">{% blocktranslate with number=load.hold.number time=load.hold.starts|date:"D j M, g:i A" %}Booking {{ number }}, loading {{ time }}{% endblocktranslate %}</span><span class="piece-list">{% for item, pieces in load.items %}<span class="piece-list__one"><b>{{ pieces|floatformat:"0g" }}</b> <span>{{ item.name }}</span></span>{% endfor %}</span></span>{% icon "chevron-right" %}</a>
+{% endfor %}

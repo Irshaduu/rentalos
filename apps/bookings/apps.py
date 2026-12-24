@@ -11,6 +11,9 @@ class BookingsConfig(AppConfig):
 
     def ready(self):
         from apps.bookings.holds import booking_holds
+        from apps.bookings.permissions import PERMISSIONS
         from apps.stock.holds import hold_sources
+        from apps.users.roles import add_permissions
 
+        add_permissions(self.label, PERMISSIONS)
         hold_sources.add(booking_holds)

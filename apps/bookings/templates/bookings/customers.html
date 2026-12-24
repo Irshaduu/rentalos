@@ -35,15 +35,16 @@ that says how many are shown.
 <div class="ledgers" id="customer-list">{% partialdef customer_list inline %}
   {% if listed.customers %}
     <section class="card ledger ledger--customers" aria-labelledby="customers-name">
-      <div class="ledger__head"><span class="tile tile--small">{% icon "users" %}</span><div class="ledger__titles"><h2 class="ledger__title" id="customers-name">{% translate "Name" %}</h2></div></div>
+      <div class="ledger__head"><span class="tile tile--small">{% icon "users" %}</span><div class="ledger__titles"><h2 class="ledger__title" id="customers-name">{% translate "Name" %}</h2></div><span class="ledger__column" aria-hidden="true">{% translate "Bookings" %}</span></div>
       <ul class="ledger__rows" role="list">
-        {% for customer in listed.customers %}
+        {% for customer, bookings in rows %}
           <li><a class="ledger__row" href="{% url 'bookings:customer' customer.pk %}">
             <span class="tile tile--small letter" aria-hidden="true">{{ customer.name|first|upper }}</span>
             <span class="ledger__main">
               <span class="ledger__name">{{ customer.name|marked:listed.search }}</span>
               {% if customer.place or customer.kind == "party" %}<span class="ledger__under">{% if customer.place %}<span>{{ customer.place }}</span>{% endif %}{% if customer.kind == "party" %} <span>{{ customer.get_kind_display }}</span>{% endif %}</span>{% endif %}
             </span>
+            <span class="ledger__fact ledger__fact--wide">{{ bookings|floatformat:"0g" }}<span class="ledger__word"> {% blocktranslate count n=bookings %}booking{% plural %}bookings{% endblocktranslate %}</span></span>
           </a></li>
         {% endfor %}
       </ul>

@@ -1,0 +1,24 @@
+{% extends "box_page.html" %}
+{% load i18n icons %}
+{% comment %}Cancel, always with a reason (BOOK-20). It is kept and never opened again (BOOK-22); its pieces are free at once.{% endcomment %}
+{% block title %}{% translate "Cancel" %}{% endblock %}
+{% block page_name %}{% translate "Cancel" %}{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% if booking.status == "estimate" %}{% translate "Cancel this estimate" as title %}{% else %}{% translate "Cancel this booking" as title %}{% endif %}{% url "bookings:booking" booking.pk as back %}
+{% include "components/box_head.html" with under=booking.customer.name %}
+{% url "bookings:cancel" booking.pk as address %}
+<form class="stack" id="cancel" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+  {% csrf_token %}
+  {% include "components/form_problem.html" %}
+  {% with field=form.why %}
+  <fieldset class="choice-field"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+    <legend class="field__label">{{ field.label }}</legend>
+    <div class="chips chips--wrap">{% for radio in field %}<label class="chips__one">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}</div>
+    {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}
+  </fieldset>
+  {% endwith %}
+  {% include "components/field.html" with field=form.note %}
+  <div class="notice">{% icon "info" %}<p class="notice__text">{% if pieces %}{% blocktranslate count n=pieces with shown=pieces|floatformat:"0g" %}Its {{ shown }} piece is free again at once.{% plural %}Its {{ shown }} pieces are free again at once.{% endblocktranslate %} {% endif %}{% translate "It is kept, and cannot be opened again." %}</p></div>
+  <button class="btn btn--danger btn--large btn--block" type="submit">{{ title }}</button>
+</form>
+{% endpartialdef %}{% endblock %}

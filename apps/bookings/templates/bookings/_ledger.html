@@ -1,0 +1,28 @@
+{% load i18n icons %}
+{% comment %}
+Bookings by month, one card for each, in the shape of Stock's cards: the day stands once for its
+rows, then who and where, and on a wide screen the pieces, the rent and the status in straight
+columns. `months` comes from booking_list() or bookings_of_customer(). Used by both their pages.
+{% endcomment %}
+{% for month in months %}
+  <section class="card ledger ledger--bookings{% if not perms.bookings.see_money %} ledger--bookings-plain{% endif %}" aria-labelledby="month-{{ month.first|date:'Y-m' }}{% if month.date_passed %}-passed{% endif %}">
+    <div class="ledger__head">
+      <span class="tile tile--small">{% icon "calendar-days" %}</span>
+      <div class="ledger__titles"><h2 class="ledger__title" id="month-{{ month.first|date:'Y-m' }}{% if month.date_passed %}-passed{% endif %}">{{ month.first|date:"YEAR_MONTH_FORMAT" }}</h2>{% if month.date_passed %}<p class="ledger__facts">{% translate "Their date has passed" %}</p>{% endif %}</div>
+      <span class="ledger__column" aria-hidden="true">{% translate "Pieces" %}</span>
+      {% if perms.bookings.see_money %}<span class="ledger__column" aria-hidden="true">{% translate "Rent" %}</span>{% endif %}
+      <span class="ledger__column" aria-hidden="true">{% translate "Status" %}</span>
+    </div>
+    <ul class="ledger__rows" role="list">
+      {% for row in month.rows %}{% with booking=row.booking %}
+        <li><a class="ledger__row" href="{% url 'bookings:booking' booking.pk %}">
+          <span class="ledger__day">{% ifchanged booking.first_day %}<b>{{ booking.first_day|date:"j" }}</b><span>{{ booking.first_day|date:"D" }}</span>{% else %}<span class="sr-only">{{ booking.first_day|date:"D j" }}</span>{% endifchanged %}</span>
+          <span class="ledger__main"><span class="ledger__name">{{ booking.customer.name }}</span><span class="ledger__under">{{ booking.event }}{% if booking.venue %}, {{ booking.venue.town }}{% endif %}</span></span>
+          <span class="ledger__fact">{{ row.pieces|floatformat:"0g" }}<span class="ledger__word"> {% blocktranslate count n=row.pieces %}piece{% plural %}pieces{% endblocktranslate %}</span></span>
+          {% if perms.bookings.see_money %}<span class="ledger__money">&#8377;{{ row.rent|floatformat:"-2g" }}</span>{% endif %}
+          <span class="ledger__status"><span class="badge{% if row.status.tone %} badge--{{ row.status.tone }}{% endif %}">{{ row.status.word }}</span></span>
+        </a></li>
+      {% endwith %}{% endfor %}
+    </ul>
+  </section>
+{% endfor %}

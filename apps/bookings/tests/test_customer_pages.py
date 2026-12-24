@@ -6,11 +6,13 @@ with htmx and without, and what each role gets on them.
 
 import re
 import uuid
+from html import unescape
 
 import pytest
 from django.contrib.messages import get_messages
 from django.urls import reverse
 
+from apps.bookings.tests.factories import BookingFactory
 from apps.businesses.tests.factories import BusinessFactory
 from apps.core.tests.page_reader import boxes_of
 from apps.customers.models import Customer, Kind
@@ -77,7 +79,7 @@ def test_cust_3_the_list_shows_each_customer_with_their_place(client, signed_in,
     said = words(client.get(LIST).text)
 
     assert "2 customers." in said
-    assert "Pearl Events Other Town Direct party P Pearl Events Sample Town" in said
+    assert "Pearl Events Other Town Direct party 0 bookings P Pearl Events Sample Town" in said
     assert "Theirs" not in said
 
 
@@ -325,3 +327,133 @@ def test_a_name_is_shown_as_typed_never_as_html(client, signed_in, business):
         html = client.get(address).text
         assert "&lt;b&gt;Pearl&lt;/b&gt; &amp; " in html
         assert "<b>Pearl" not in html
+
+
+# ---------------------------------------------------------------------------
+# Their bookings
+
+
+@pytest.fixture
+def books(office):
+    """Makes an estimate for this customer, in the business of these tests."""
+
+    def book(customer, **more):
+        return BookingFactory(branch=office, customer=customer, **more)
+
+    return book
+
+
+@pytest.fixture
+def office(client, business):
+    """The branch of a person of the office who is signed in here."""
+    member = MembershipFactory(business=business, role=Role.OFFICE_STAFF)
+    client.force_login(member.user)
+    return member.branch
+
+
+def test_cust_6_a_customers_page_shows_their_bookings_and_nobody_elses(
+    client, business, books, pearl
+):
+    theirs = books(pearl, event="Nikah")
+    books(CustomerFactory(business=business), event="Housewarming")
+
+    html = client.get(page_of(pearl)).text
+
+    assert f'href="{reverse("bookings:booking", args=[theirs.pk])}"' in html
+    assert "Nikah, Sample Town" in words(html)
+    assert "Housewarming" not in html
+
+
+def test_a_customer_with_no_booking_yet_says_so(client, office, pearl):
+    assert "No bookings yet" in client.get(page_of(pearl)).text
+
+
+def test_cust_6_the_list_says_how_many_bookings_each_has(client, books, pearl):
+    for status in ("estimate", "booked", "cancelled"):
+        books(pearl, status=status)
+
+    assert "Pearl Events Sample Town 2 bookings" in words(client.get(LIST).text)
+
+
+# ---------------------------------------------------------------------------
+# A customer that was typed twice
+
+
+@pytest.fixture
+def perl(business):
+    return CustomerFactory(business=business, name="Perl Events", place="", phone="")
+
+
+def together_of(customer):
+    return reverse("bookings:put_together", args=[customer.pk])
+
+
+def test_cust_8_the_box_offers_those_with_nearly_the_same_name(
+    client, office, business, pearl, perl
+):
+    CustomerFactory(business=business, name="Grand Weddings")
+    assert f'href="{together_of(perl)}"' in client.get(page_of(perl)).text
+
+    html = client.get(together_of(perl), headers=IN_A_BOX).text
+
+    assert "<html" not in html
+    assert re.findall(r'name="right" value="([^"]*)"', html) == [str(pearl.pk)]
+    assert "Pearl Events Sample Town, 90000 00001" in words(html)
+    assert "It cannot be undone." in html
+
+
+def test_cust_8_any_other_is_found_as_a_name_is_typed(client, office, business, pearl, perl):
+    grand = CustomerFactory(business=business, name="Grand Weddings")
+
+    def found(typed):
+        part = client.get(together_of(perl), {"q": typed}, headers=IN_A_BOX).text
+        assert "<form" not in part
+        return part
+
+    assert f'value="{grand.pk}"' in found("grand")
+    # Never the customer itself, and nobody is no end of the way.
+    assert 'No other customer matches "perl".' in unescape(found("perl"))
+    for n in range(8):
+        CustomerFactory(business=business, name=f"Lotus {n}")
+    many = found("lotus")
+    assert many.count('name="right"') == 6
+    assert "2 more match. Type more of the name." in many
+    # With no script the whole page comes back, with the same ones to pick from.
+    page = client.get(together_of(perl), {"q": "grand"}).text
+    assert "<html" in page
+    assert f'value="{grand.pk}"' in page
+
+
+def test_cust_8_the_bookings_go_to_the_right_one_whose_page_opens(
+    client, office, books, pearl, perl
+):
+    booking = books(perl)
+    sent = {"right": pearl.pk}
+
+    answers = [client.post(together_of(perl), sent, headers=IN_A_BOX) for _ in range(2)]
+
+    # A second tap finds it done, and says the same.
+    assert [answer["HX-Redirect"] for answer in answers] == [page_of(pearl)] * 2
+    assert set(notices(answers[1])) == {"Put together. Every booking of both is here now."}
+    booking.refresh_from_db()
+    assert booking.customer == pearl
+    assert "Perl Events" not in client.get(LIST).text
+    assert client.get(page_of(perl)).status_code == 404
+
+
+def test_cust_8_the_right_one_must_be_picked_and_be_ours(client, office, pearl, perl):
+    for right in ({}, {"right": CustomerFactory().pk}, {"right": "nobody"}):
+        refused = client.post(together_of(perl), right, headers=IN_A_BOX)
+
+        assert refused.status_code == 422
+        assert "Pick the right one." in refused.text
+    same = client.post(together_of(perl), {"right": perl.pk}, headers=IN_A_BOX)
+    assert "This is the same customer. Pick the other one." in same.text
+    perl.refresh_from_db()
+    assert perl.right_one is None
+
+
+def test_role_19_the_accountant_puts_nobody_together(client, signed_in, pearl):
+    signed_in(Role.ACCOUNTANT)
+
+    assert "typed twice" not in client.get(page_of(pearl)).text

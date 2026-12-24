@@ -20,22 +20,24 @@ TABS = 5
 
 @dataclass(frozen=True)
 class Row:
-    """One row of a menu: its page's address name, like "stock:stock", its word and its icon."""
+    """One row of a menu: its page's address name, like "stock:stock", its word and its icon.
+    `also` is the pages of the same section that stand under an address of their own."""
 
     page: str
     word: str
     icon: str
+    also: tuple[str, ...] = ()
 
 
+# The customers are reached from it (docs/SCREENS.md).
+BOOKINGS = Row("bookings:bookings", _("Bookings"), "clipboard-list", also=("bookings:customers",))
 STOCK = Row("stock:stock", _("Stock"), "package")
-# Until Bookings is built, which then leads here (docs/SCREENS.md).
-CUSTOMERS = Row("bookings:customers", _("Customers"), "users")
 
 #: The sections of each role, in their order.
 SECTIONS: dict[str, list[Row]] = {
-    Role.OWNER: [STOCK, CUSTOMERS],
-    Role.ACCOUNTANT: [STOCK, CUSTOMERS],
-    Role.OFFICE_STAFF: [STOCK, CUSTOMERS],
+    Role.OWNER: [BOOKINGS, STOCK],
+    Role.ACCOUNTANT: [BOOKINGS, STOCK],
+    Role.OFFICE_STAFF: [BOOKINGS, STOCK],
     Role.GODOWN_MANAGER: [STOCK],
 }
 
@@ -88,7 +90,9 @@ def _shown(rows, request):
     for row in rows:
         address = reverse(row.page)
         if may_open(request.user, resolve(address).func):
-            shown.append(ShownRow(address, row.word, row.icon, _is_open(address, request.path)))
+            section = [address, *map(reverse, row.also)]
+            lit = any(_is_open(one, request.path) for one in section)
+            shown.append(ShownRow(address, row.word, row.icon, lit))
     return shown
 
 

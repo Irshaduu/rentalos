@@ -121,7 +121,8 @@
   }
 
   /* The page's name again, for the eye only: the page's own heading is
-     what a screen reader reads. */
+     what a screen reader reads. A long one is cut, because the whole name is
+     the heading right under it. */
   .topbar__title {
     flex: 1;
     min-width: 0;
@@ -129,7 +130,9 @@
     font-size: var(--text-18);
     font-weight: var(--weight-bold);
     line-height: var(--leading-tight);
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* The phone's tab bar: at most five tabs (docs/SCREENS.md). */

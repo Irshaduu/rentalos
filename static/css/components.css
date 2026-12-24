@@ -273,7 +273,8 @@
     gap: var(--space-2);
   }
 
-  .button-row > .btn {
+  .button-row > .btn,
+  .button-row > form {
     flex: 1 1 auto;
   }
 
@@ -460,6 +461,13 @@
     padding: var(--space-1);
     border-radius: var(--radius-md);
     background: var(--color-surface-sunken);
+  }
+
+  /* A few short words, always on one line */
+  .choices--short {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
   }
 
   .choices__one {
@@ -942,6 +950,345 @@
     overflow-wrap: anywhere;
   }
 
+  /* A link that stands alone in a line of facts is as easy to tap as a button */
+  .tap-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-min);
+  }
+
+  /* What stands last on a page, said quietly, like Cancel */
+  .page-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+
+  /* How near an event is, or how late a call: the word with its colour */
+  .day-tag {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--badge-height);
+    padding: 0 var(--badge-padding);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+    font-size: var(--text-13);
+    font-weight: var(--weight-bold);
+    white-space: nowrap;
+  }
+
+  .day-tag--today::before,
+  .day-tag--tomorrow::before,
+  .day-tag--late::before {
+    content: "";
+    width: var(--badge-dot-size);
+    height: var(--badge-dot-size);
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .day-tag--today {
+    background: var(--color-today-soft);
+    color: var(--color-today-text);
+  }
+
+  .day-tag--tomorrow {
+    background: var(--color-tomorrow-soft);
+    color: var(--color-tomorrow-text);
+  }
+
+  .day-tag--late {
+    background: var(--color-danger-soft);
+    color: var(--color-danger-text);
+  }
+
+  /* The steps of one booking, top to bottom. Done is gold, now is gold with a
+     ring, next is a gold ring. */
+  .steps {
+    display: grid;
+  }
+
+  .steps__one {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--step-dot) minmax(0, 1fr);
+    column-gap: var(--space-3);
+    padding-bottom: var(--space-5);
+  }
+
+  .steps__one:last-child {
+    padding-bottom: 0;
+  }
+
+  .steps__one:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: calc(var(--step-dot) + var(--field-gap));
+    bottom: 2px;
+    left: var(--step-dot-half);
+    width: 2px;
+    border-radius: 2px;
+    background: var(--color-border-strong);
+  }
+
+  .steps__one--done:not(:last-child)::before {
+    background: var(--color-gold);
+  }
+
+  .steps__dot {
+    width: var(--step-dot);
+    height: var(--step-dot);
+    margin-top: var(--step-dot-top);
+    border: 2px solid var(--color-border-strong);
+    border-radius: 50%;
+    background: var(--color-surface);
+  }
+
+  .steps__one--next .steps__dot {
+    border-color: var(--color-gold);
+  }
+
+  .steps__one--done .steps__dot,
+  .steps__one--now .steps__dot {
+    border-color: var(--color-gold);
+    background: var(--color-gold);
+  }
+
+  .steps__one--now .steps__dot {
+    box-shadow: 0 0 0 var(--space-1) var(--color-brand-soft);
+  }
+
+  .steps__body {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .steps__body > .next-step {
+    margin-top: var(--space-2);
+  }
+
+  .steps__value {
+    font-weight: var(--weight-heading);
+  }
+
+  .steps__label {
+    color: var(--color-text-faint);
+    font-size: var(--text-13);
+  }
+
+  .steps__detail {
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+  }
+
+  /* The lines of a problem, inside its red notice */
+  .problem {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .problem__holders {
+    display: grid;
+    justify-items: start;
+    font-size: var(--text-13);
+  }
+
+  /* Pieces of items: the count in a straight column, then the name */
+  .piece-list {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 2px;
+    font-size: var(--text-14);
+  }
+
+  .piece-list > * {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: var(--space-2);
+  }
+
+  .piece-list b {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A place, with its map beside it, or under it when the room is small */
+  .place {
+    container: place / inline-size;
+  }
+
+  .place__row {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .place__name {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .place__name .icon {
+    margin-top: var(--step-dot-top);
+    color: var(--color-text-faint);
+  }
+
+  .place__said {
+    flex-basis: 100%;
+    color: var(--color-text-muted);
+    font-size: var(--text-13);
+  }
+
+  .place__said:empty {
+    display: none;
+  }
+
+  @container place (min-width: 390px) {
+    .place__row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: var(--space-4);
+    }
+  }
+
+  /* A hand-over: one block for the other booking, and a tap opens it */
+  .hand-over {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .hand-over > .icon {
+    margin-top: 2px;
+    color: var(--color-text-faint);
+  }
+
+  .hand-over__body {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    font-size: var(--text-13);
+    overflow-wrap: anywhere;
+  }
+
+  .hand-over__kind {
+    color: var(--color-text-faint);
+  }
+
+  .hand-over__who {
+    font-size: var(--text-16);
+    font-weight: var(--weight-heading);
+  }
+
+  .hand-over__when {
+    color: var(--color-text-muted);
+  }
+
+  /* The lines of a booking, by category: the tile, the name, and at the end
+     the pieces */
+  .lines__group {
+    padding: var(--space-4) 0 var(--space-1);
+    color: var(--color-text-faint);
+    font-family: var(--font-sans);
+    font-size: var(--text-12);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+  }
+
+  .lines__group:first-child {
+    padding-top: 0;
+  }
+
+  .lines__one {
+    display: grid;
+    grid-template-columns: var(--tile-line) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .lines__what {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .lines__name {
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+  }
+
+  .lines__under {
+    color: var(--color-text-faint);
+    font-size: var(--text-13);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lines__end {
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Amounts that add up: each line, and the total, big */
+  .sums {
+    display: grid;
+    gap: var(--space-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sums__one {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .sums__one dt {
+    min-width: 0;
+    color: var(--color-text-muted);
+  }
+
+  .sums__one dd {
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+  }
+
+  .sums__one--total:not(:first-child) {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border-strong);
+  }
+
+  .sums__one--total dt {
+    color: var(--color-text);
+    font-weight: var(--weight-heading);
+  }
+
+  .sums__one--total dd {
+    font-family: var(--font-display);
+    font-size: var(--text-30);
+    font-weight: var(--weight-bold);
+    line-height: 1;
+  }
+
   /* Card: one surface that groups one thing. */
   .card {
     min-width: 0;
@@ -1175,6 +1522,37 @@
     letter-spacing: var(--tracking-heading);
     line-height: 1;
     font-variant-numeric: tabular-nums;
+  }
+
+  .ledger__money {
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* The day at the left of a row, said once for its rows */
+  .ledger__day {
+    display: grid;
+    align-self: start;
+    justify-items: center;
+    width: var(--ledger-lead-narrow);
+    padding-top: 2px;
+    line-height: 1.1;
+  }
+
+  .ledger__day b {
+    font-family: var(--font-display);
+    font-size: var(--text-20);
+  }
+
+  .ledger__day span {
+    color: var(--color-text-faint);
+    font-size: var(--text-12);
+  }
+
+  .ledger__status {
+    display: grid;
+    justify-items: end;
   }
 
   /* A problem of the row, in its own words */

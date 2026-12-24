@@ -1,7 +1,7 @@
-"""The pages of the customers: the list, one customer, and the box that adds or changes one. Thin:
-from the request to a form, a service and the answer (docs/ARCHITECTURE.md).
+"""The pages of the bookings: the list, one estimate or booking with its boxes, and the customers.
+Thin: from the request to a form, a service and the answer (docs/ARCHITECTURE.md).
 
-They are here and not in `customers`, because they show bookings too, once those are built.
+The customers' pages are here and not in `customers`, because they show bookings too.
 """
 
 import uuid
@@ -9,17 +9,256 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_safe
 
+from apps.bookings import selectors, services
+from apps.bookings.cards import cards_of
+from apps.bookings.forms import CancelForm, FollowUpForm, MapLinkForm
+from apps.bookings.models import Status
 from apps.core.forms import point_at_the_problem, refuse
 from apps.core.htmx import asks_for_a_part, render_box, whole_page_to
 from apps.core.text import tidy
-from apps.customers import selectors, services
-from apps.customers.forms import CustomerForm, EditCustomerForm
+from apps.customers import selectors as customer_selectors
+from apps.customers import services as customer_services
+from apps.customers.forms import CustomerForm, EditCustomerForm, RightOneForm
 from apps.users.decorators import page
+
+SEE_MONEY = "bookings.see_money"
+SAVE_ESTIMATE = "bookings.save_estimate"
+
+
+# ---------------------------------------------------------------------------
+# The list
+
+
+@page("bookings.see_bookings")
+@require_safe
+def bookings(request):
+    """The calls that are due, then the estimates and bookings by month. Its address keeps the
+    search and the chip. An ask from inside the page, like the search as it is typed, gets only what
+    changes."""
+    listed = selectors.booking_list(
+        request.business,
+        request.branch,
+        now=timezone.now(),
+        search=request.GET.get("q", ""),
+        show=request.GET.get("show", ""),
+        with_calls=request.user.has_perm(SAVE_ESTIMATE),
+        with_money=request.user.has_perm(SEE_MONEY),
+    )
+    # The first chip is what the page opens with, so it stands in no address.
+    show = "" if listed.picked.key == selectors.OPEN else listed.picked.key
+    context = {
+        "listed": listed,
+        "show": show,
+        "chips": [
+            {
+                "name": chip.name,
+                "address": _bookings_address(
+                    listed.search, "" if chip.key == selectors.OPEN else chip.key
+                ),
+                "count": chip.count,
+                "lit": chip.lit,
+            }
+            for chip in listed.chips
+        ],
+        "cleared": _bookings_address(show=show),
+    }
+    if asks_for_a_part(request):
+        answer = render(request, "bookings/bookings.html#list_answer", context)
+        answer["HX-Replace-Url"] = _bookings_address(listed.search, show)
+        return answer
+    return render(request, "bookings/bookings.html", context)
+
+
+def _bookings_address(search="", show=""):
+    asked = {"q": search, "show": show}
+    query = urlencode({key: value for key, value in asked.items() if value})
+    return reverse("bookings:bookings") + (f"?{query}" if query else "")
+
+
+# ---------------------------------------------------------------------------
+# One estimate or booking
+
+
+@page("bookings.open_booking")
+@require_safe
+def booking(request, key):
+    return _booking_page(request, key)
+
+
+def _booking_page(request, key):
+    now = timezone.now()
+    shown = selectors.booking_page(
+        request.business,
+        request.branch,
+        key,
+        now=now,
+        with_money=request.user.has_perm(SEE_MONEY),
+    )
+    context = {
+        "shown": shown,
+        "booking": shown.booking,
+        "cards": cards_of(shown.booking, request.user, now),
+        "call_key": uuid.uuid7(),
+    }
+    return render(request, "bookings/booking.html", context)
+
+
+def _to_the_booking(request, saved):
+    return whole_page_to(request, reverse("bookings:booking", args=[saved.pk]))
+
+
+@page("bookings.make_booking")
+@require_http_methods(["GET", "POST"])
+def book(request, key):
+    """Makes an estimate a booking (BOOK-12). Its answer is the booking's page again: when pieces
+    are short, that page names each item and who holds it (AVAIL-13), as things stand now. Opened by
+    its address, it is that page."""
+    if request.method == "GET":
+        return _booking_page(request, key)
+    try:
+        made, _done_now = services.make_it_a_booking(
+            request.business, request.branch, key, request.user
+        )
+    except services.PiecesShort:
+        messages.error(request, _("It was not booked: some pieces are short. See below."))
+    except ValidationError as refused:
+        why = " ".join(refused.messages)
+        messages.error(request, _("It was not booked. %(why)s") % {"why": why})
+    else:
+        # From an old page it may be Out by now. Then its page says so itself.
+        if made.status == Status.BOOKED:
+            leaves = date_format(timezone.localtime(made.loading_at), "D j M, g:i A")
+            said = _("It is booked. Its pieces are held from %(time)s.")
+            messages.success(request, said % {"time": leaves})
+    return redirect("bookings:booking", key)
+
+
+@page(SAVE_ESTIMATE)
+@require_http_methods(["GET", "POST"])
+def follow_up(request, key, new_key):
+    """After a call: what the customer said, and when to call again (FOLLOW-2)."""
+    place = (request.business, request.branch)
+    found = selectors.find_booking(*place, key)
+    before = selectors.saved_follow_up(*place, found, new_key)
+    if before is not None:
+        return _called_before(request, found, before)
+    now = timezone.now()
+    if request.method == "GET" and not selectors.is_waiting(found, now):
+        # Booked or cancelled meanwhile, or its date has passed: its page says so.
+        return _to_the_booking(request, found)
+    form = _follow_up_form(request, found, now)
+    if form.is_valid():
+        typed = form.cleaned_data
+        try:
+            saved, _saved_now = services.call_again(
+                *place, key, new_key, request.user, call_on=typed["call_on"], said=typed["said"]
+            )
+        except ValidationError as refused:
+            refuse(form, refused)
+        else:
+            return _called(request, found, saved)
+    point_at_the_problem(form)
+    context = {"form": form, "booking": found, "new_key": new_key}
+    return render_box(request, "bookings/follow_up_box.html", context, 422 if form.errors else 200)
+
+
+def _follow_up_form(request, found, now):
+    data = request.POST if request.method == "POST" else None
+    return FollowUpForm(data, booking=found, today=timezone.localdate(now))
+
+
+def _called(request, found, saved):
+    said = _("Saved. Call again on %(day)s.") % {"day": date_format(saved.call_on, "D j M")}
+    messages.success(request, said)
+    return _to_the_booking(request, found)
+
+
+def _called_before(request, found, before):
+    """A form whose key is saved already. The same boxes are the same tap sent twice, and get the
+    same answer. Anything else is an old page brought back by Back, which saved nothing."""
+    if request.method == "POST":
+        form = _follow_up_form(request, found, timezone.now())
+        if form.is_valid():
+            typed = form.cleaned_data
+            if (typed["call_on"], tidy(typed["said"])) == (before.call_on, before.last_said or ""):
+                return _called(request, found, before)
+        messages.warning(
+            request,
+            _(
+                "Nothing new was saved: this form was used already. Press Call again later for "
+                "another call."
+            ),
+        )
+    return _to_the_booking(request, found)
+
+
+@page("bookings.cancel_booking")
+@require_http_methods(["GET", "POST"])
+def cancel(request, key):
+    """Asks why, then cancels an estimate or a booking (BOOK-20)."""
+    place = (request.business, request.branch)
+    found = selectors.find_booking(*place, key)
+    if request.method == "GET" and not found.can_be_cancelled:
+        return _to_the_booking(request, found)
+    form = CancelForm(request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        try:
+            cancelled, done_now = services.cancel_booking(
+                *place, key, request.user, **form.cleaned_data
+            )
+        except ValidationError as refused:
+            refuse(form, refused)
+        else:
+            if done_now:
+                messages.success(request, _("Cancelled. It is kept, with why."))
+            else:
+                messages.info(request, _("It was cancelled already."))
+            return _to_the_booking(request, cancelled)
+    point_at_the_problem(form)
+    context = {
+        "form": form,
+        "booking": found,
+        "pieces": selectors.pieces_held(*place, found) if found.status == Status.BOOKED else 0,
+    }
+    return render_box(request, "bookings/cancel_box.html", context, 422 if form.errors else 200)
+
+
+@page("bookings.save_map_link")
+@require_http_methods(["GET", "POST"])
+def map_link(request, key):
+    """Adds or changes the map link of a booking's venue, for every booking there (VENUE-3). The
+    page says for which venue it was opened: the booking may have another one by now."""
+    found = selectors.find_booking(request.business, request.branch, key)
+    venue = found.venue
+    if venue is None:
+        return _to_the_booking(request, found)
+    form = MapLinkForm(request.POST if request.method == "POST" else None, venue=venue)
+    if form.is_valid():
+        if request.POST.get("venue") != str(venue.pk):
+            form.add_error(None, _("This booking has another venue now. Look at it, then save."))
+        else:
+            changes = form.changes()
+            if changes:
+                services.save_map_link(request.business, venue.pk, changes["map_link"])
+                said = _("Saved. Every booking at %(venue)s has this map link now.")
+                messages.success(request, said % {"venue": venue})
+            else:
+                messages.info(request, _("Nothing changed, so nothing was saved."))
+            return _to_the_booking(request, found)
+    point_at_the_problem(form)
+    context = {"form": form, "booking": found}
+    return render_box(request, "bookings/map_link_box.html", context, 422 if form.errors else 200)
+
+
+# ---------------------------------------------------------------------------
+# The customers
 
 
 @page("customers.see_customers")
@@ -27,8 +266,13 @@ from apps.users.decorators import page
 def customers(request):
     """Every customer, by name. Its address keeps the search. An ask from inside the page, like the
     search as it is typed, gets only what changes."""
-    listed = selectors.customer_list(request.business, search=request.GET.get("q", ""))
-    context = {"listed": listed, "new_key": uuid.uuid7()}
+    listed = customer_selectors.customer_list(request.business, search=request.GET.get("q", ""))
+    counts = selectors.how_many_bookings(request.business, request.branch)
+    context = {
+        "listed": listed,
+        "rows": [(customer, counts[customer.pk]) for customer in listed.customers],
+        "new_key": uuid.uuid7(),
+    }
     if asks_for_a_part(request):
         answer = render(request, "bookings/customers.html#list_answer", context)
         answer["HX-Replace-Url"] = _list_address(listed.search)
@@ -44,22 +288,29 @@ def _list_address(search):
 @page("customers.see_customers")
 @require_safe
 def customer(request, key):
-    found = selectors.find_customer(request.business, key)
-    return render(request, "bookings/customer.html", {"customer": found})
+    found = customer_selectors.find_customer(request.business, key)
+    months = selectors.bookings_of_customer(
+        request.business,
+        request.branch,
+        found,
+        now=timezone.now(),
+        with_money=request.user.has_perm(SEE_MONEY),
+    )
+    return render(request, "bookings/customer.html", {"customer": found, "months": months})
 
 
 @page("customers.save_customer")
 @require_http_methods(["GET", "POST"])
 def new_customer(request, key):
     """Adds a customer, and goes on to their page."""
-    saved = selectors.saved_customer(request.business, key)
+    saved = customer_selectors.saved_customer(request.business, key)
     if saved is not None:
         return _added_before(request, saved)
     form = CustomerForm(request.POST if request.method == "POST" else None)
     who_has_it = None
     if request.method == "POST" and form.is_valid():
         try:
-            added, _now = services.add_customer(request.business, key, **form.cleaned_data)
+            added, _now = customer_services.add_customer(request.business, key, **form.cleaned_data)
         except ValidationError as refused:
             refuse(form, refused)
             who_has_it = getattr(refused, "customer", None)
@@ -113,13 +364,13 @@ def _is_this_customer(typed, saved):
 @page("customers.save_customer")
 @require_http_methods(["GET", "POST"])
 def edit_customer(request, key):
-    saved = selectors.find_customer(request.business, key)
+    saved = customer_selectors.find_customer(request.business, key)
     form = EditCustomerForm(request.POST if request.method == "POST" else None, customer=saved)
     who_has_it = None
     if request.method == "POST" and form.is_valid():
         changes = form.changes()
         try:
-            changed = services.edit_customer(request.business, key, changes=changes)
+            changed = customer_services.edit_customer(request.business, key, changes=changes)
         except ValidationError as refused:
             refuse(form, refused)
             who_has_it = getattr(refused, "customer", None)
@@ -132,3 +383,33 @@ def edit_customer(request, key):
             return _to_the_customer(request, changed)
     context = {"form": form, "customer": saved, "who_has_it": who_has_it}
     return _customer_box(request, context)
+
+
+@page("customers.save_customer")
+@require_http_methods(["GET", "POST"])
+def put_together(request, key):
+    """Puts a customer that was typed twice together with the right one (CUST-8), and goes on to
+    that one. While a name is typed, the page asks this address who matches."""
+    form = RightOneForm(
+        request.POST if request.method == "POST" else None, business=request.business
+    )
+    if form.is_valid():
+        try:
+            # Before the customer is looked for: at a second tap it is on no list any more.
+            right, _done_now = services.put_together(
+                request.business, key, form.cleaned_data["right"].pk, request.user
+            )
+        except ValidationError as refused:
+            refuse(form, refused)
+        else:
+            said = _("Put together. Every booking of both is here now.")
+            messages.success(request, said)
+            return _to_the_customer(request, right)
+    wrong = customer_selectors.find_customer(request.business, key)
+    search = request.GET.get("q", "")
+    to_pick = customer_selectors.right_ones(request.business, wrong, search=search)
+    context = {"form": form, "customer": wrong, "to_pick": to_pick, "search": tidy(search)}
+    if asks_for_a_part(request) and "q" in request.GET:
+        return render(request, "bookings/put_together_box.html#right_ones", context)
+    status = 422 if form.errors else 200
+    return render_box(request, "bookings/put_together_box.html", context, status)

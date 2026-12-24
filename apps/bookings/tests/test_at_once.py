@@ -16,7 +16,14 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.bookings.models import Booking, BookingCounter, Status
-from apps.bookings.services import Edit, PiecesShort, call_again, keep_sent_day, put_together
+from apps.bookings.services import (
+    Edit,
+    PiecesShort,
+    call_again,
+    keep_sent_day,
+    put_together,
+    save_map_link,
+)
 from apps.bookings.tests.conftest import NOW, Office, at
 from apps.core.tests.at_once import at_once, wait_for_a_lock
 from apps.customers.tests.factories import CustomerFactory
@@ -26,6 +33,8 @@ from apps.stock.services import LeavesShort, change_count
 pytestmark = pytest.mark.django_db(transaction=True)
 
 TIMES = 4
+
+MAP = "https://maps.app.goo.gl/sample"
 
 
 def split(answers):
@@ -294,6 +303,7 @@ def acts(office):
             *office.place, booking.pk, uuid.uuid7(), office.person, call_on=at(14).date()
         ),
         "put together": lambda: put_together(office.business, twice.pk, right.pk, office.person),
+        "map link": lambda: save_map_link(office.business, office.venue.pk, MAP),
     }
 
 
@@ -313,6 +323,7 @@ def test_avail_16_every_service_takes_its_locks_in_one_order(acts, monkeypatch):
         "send": ["bookings_booking"],
         "call": ["bookings_booking"],
         "put together": ["customers_customer", "bookings_booking", "bookings_venue"],
+        "map link": ["bookings_venue"],
     }
     for tables in seen.values():
         assert tables == sorted(tables, key=ORDER.index)
@@ -320,6 +331,8 @@ def test_avail_16_every_service_takes_its_locks_in_one_order(acts, monkeypatch):
 
 def test_a_save_that_waited_reads_the_clock_after_its_locks(acts, monkeypatch):
     """Or it would decide with the time of before it waited."""
+    # A map link has no moment.
+    del acts["map link"]
     for name, act in acts.items():
         with CaptureQueriesContext(connection) as queries:
             read_after = []

@@ -14,7 +14,9 @@ from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponse
 from django.urls import URLPattern, URLResolver, get_resolver, include, path, reverse
 
-from apps.businesses.tests.factories import BusinessFactory
+from apps.bookings.tests.factories import BookingFactory
+from apps.businesses.models import Branch
+from apps.businesses.tests.factories import BranchFactory, BusinessFactory
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.tests.factories import ItemFactory, ItemPhotoFactory
 from apps.users.decorators import page
@@ -59,14 +61,14 @@ def row(*, owner, accountant, office, godown):
     }
 
 
-START, USERS, STOCK = "/", "/users/", "/stock/"
+START, USERS, STOCK, BOOKINGS = "/", "/users/", "/stock/", "/bookings/"
 
 #: Each page's row, by its address name, like "users:users". Typed by hand. A public page
 #: writes its whole row, without row(). An address that only saves sends a GET to a page that
 #: shows something, because a person whose session ended while they saved comes back with a GET.
 MATRIX: dict[str, dict] = {
     # The first section of each role's menu, until Home is built.
-    "users:start": row(owner=STOCK, accountant=STOCK, office=STOCK, godown=STOCK),
+    "users:start": row(owner=BOOKINGS, accountant=BOOKINGS, office=BOOKINGS, godown=STOCK),
     # Someone already signed in goes to the start page (SIGN-26), which then refuses the
     # developer.
     "users:sign_in": dict.fromkeys(VISITORS, START) | {SIGNED_OUT: 200, TURNED_OFF: 200},
@@ -94,16 +96,35 @@ MATRIX: dict[str, dict] = {
     "stock:set_photo": row(owner=200, accountant=403, office=200, godown=200),
     "stock:small_photo": row(owner=200, accountant=200, office=200, godown=200),
     "stock:big_photo": row(owner=200, accountant=200, office=200, godown=200),
+    # ROLE-44: the list. One booking opens to every role; what it shows follows ROLE-18.
+    "bookings:bookings": row(owner=200, accountant=200, office=200, godown=403),
+    "bookings:booking": row(owner=200, accountant=200, office=200, godown=200),
+    # ROLE-21, ROLE-20 and ROLE-23. Opened by its address, "book" is the booking's page.
+    "bookings:book": row(owner=200, accountant=403, office=200, godown=403),
+    "bookings:follow_up": row(owner=200, accountant=403, office=200, godown=403),
+    "bookings:cancel": row(owner=200, accountant=403, office=200, godown=403),
+    # ROLE-46
+    "bookings:map_link": row(owner=200, accountant=403, office=200, godown=200),
     # ROLE-44 and ROLE-19.
     "bookings:customers": row(owner=200, accountant=200, office=200, godown=403),
     "bookings:customer": row(owner=200, accountant=200, office=200, godown=403),
     "bookings:new_customer": row(owner=200, accountant=403, office=200, godown=403),
     "bookings:edit_customer": row(owner=200, accountant=403, office=200, godown=403),
+    "bookings:put_together": row(owner=200, accountant=403, office=200, godown=403),
 }
 
 #: Addresses that answer with a picture, never with a page to read or to measure.
 PHOTOS = {"stock:small_photo", "stock:big_photo"}
 PICTURES = PHOTOS | {"users:logo"}
+
+
+def booking_in(business=None):
+    """An estimate of this business, in the branch of its people."""
+    if business is None:
+        return BookingFactory()
+    branch = Branch.objects.for_business(business).order_by("pk").first()
+    return BookingFactory(branch=branch or BranchFactory(business=business))
+
 
 #: Each page whose address holds a record's key: how to make such a record for a business.
 RECORD_PAGES = (
@@ -116,7 +137,13 @@ RECORD_PAGES = (
     )
     | dict.fromkeys(PHOTOS, ItemPhotoFactory)
     | {"users:logo": BusinessDetailsFactory}
-    | dict.fromkeys(["bookings:customer", "bookings:edit_customer"], CustomerFactory)
+    | dict.fromkeys(
+        [f"bookings:{page}" for page in ("booking", "book", "follow_up", "cancel", "map_link")],
+        booking_in,
+    )
+    | dict.fromkeys(
+        ["bookings:customer", "bookings:edit_customer", "bookings:put_together"], CustomerFactory
+    )
 )
 
 #: Pages whose one key is a new one, made by the page before.

@@ -1,0 +1,39 @@
+{% extends "box_page.html" %}
+{% load i18n static icons phones %}
+{% comment %}
+A customer that was typed twice (CUST-8): pick the right one. Those with nearly the same name stand
+here first, and the search finds any other.
+{% endcomment %}
+{% block title %}{% translate "Put together" %}{% endblock %}
+{% block page_name %}{% translate "Customer" %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'bookings/customers.css' %}">{% endblock %}
+{% block page_js %}<script src="{% static 'js/search.js' %}" type="module"></script>{% endblock %}
+{% block box %}
+{% partialdef right_ones %}
+{% for one in to_pick.customers %}
+  <label class="choice-card"><input type="radio" name="right" value="{{ one.pk }}"><span class="tile tile--small letter" aria-hidden="true">{{ one.name|first|upper }}</span><span class="choice-card__name">{{ one.name }}<span class="right-ones__under">{{ one.place }}{% if one.place and one.phone %}, {% endif %}{% if one.phone %}<span class="nowrap num">{{ one.phone|phone }}</span>{% endif %}</span></span><span class="choice-card__tick">{% icon "check" %}</span></label>
+{% empty %}
+  <p class="field__hint">{% if search %}{% blocktranslate %}No other customer matches "{{ search }}".{% endblocktranslate %}{% else %}{% translate "No other customer has nearly this name. Type a name to find one." %}{% endif %}</p>
+{% endfor %}
+{% if to_pick.more %}<p class="field__hint">{% blocktranslate count n=to_pick.more %}{{ n }} more matches. Type more of the name.{% plural %}{{ n }} more match. Type more of the name.{% endblocktranslate %}</p>{% endif %}
+{% endpartialdef %}
+{% partialdef box inline %}
+{% translate "Put together" as title %}{% url "bookings:customer" customer.pk as back %}{% url "bookings:put_together" customer.pk as address %}
+{% include "components/box_head.html" with under=customer.name_and_place %}
+<div class="stack">
+  <p>{% blocktranslate with name=customer.name %}Pick the right one. Every booking and home of {{ name }} goes there, and this one leaves every list. It cannot be undone.{% endblocktranslate %}</p>
+  {% translate "Find the right one" as find %}{% include "components/search.html" with label=find asked=search cleared=address part="right-ones" %}
+  <form class="stack" id="put-together" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+    {% csrf_token %}
+    {% include "components/form_problem.html" %}
+    {% with field=form.right %}
+    <fieldset class="choice-field"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+      <legend class="field__label">{{ field.label }}</legend>
+      <div class="right-ones" id="right-ones">{% partial right_ones %}</div>
+      {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error" tabindex="-1" autofocus>{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}
+    </fieldset>
+    {% endwith %}
+    <button class="btn btn--danger btn--large btn--block" type="submit">{% translate "Put together" %}</button>
+  </form>
+</div>
+{% endpartialdef %}{% endblock %}

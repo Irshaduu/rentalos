@@ -1,0 +1,73 @@
+{% extends "app.html" %}
+{% load i18n static icons %}
+{% comment %}
+Bookings: the calls that are due first, because they are today's work, then every estimate and
+booking, one card for each month, the day once. A tap opens the booking. The search as it is typed
+changes three places: the list, and by hx-swap-oob the chips and the line that says how many are shown.
+{% endcomment %}
+{% block title %}{% translate "Bookings" %}{% endblock %}
+{% block page_name %}{% translate "Bookings" %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'bookings/bookings.css' %}">{% endblock %}
+{% block page_js %}
+  <script src="{% static 'js/search.js' %}" type="module"></script>
+  <script src="{% static 'js/chips.js' %}" type="module"></script>
+{% endblock %}
+
+{% block content %}
+{% partialdef chips %}{% translate "Show" as label %}{% include "components/chips.html" %}{% endpartialdef %}
+{% partialdef found %}{% if listed.search %}{% if listed.shown_count %}{% blocktranslate count total=listed.booking_count with n=listed.shown_count %}Showing {{ n }} of {{ total }}.{% plural %}Showing {{ n }} of {{ total }}.{% endblocktranslate %}{% else %}<span class="sr-only">{% translate "Nothing matched" %}</span>{% endif %}{% endif %}{% endpartialdef %}
+{% partialdef list_answer %}{% partial booking_list %}
+<div id="bookings-chips" hx-swap-oob="innerHTML">{% partial chips %}</div>
+<p id="bookings-found" hx-swap-oob="innerHTML">{% partial found %}</p>{% endpartialdef %}
+
+{% url "bookings:bookings" as address %}
+<div class="page-head">
+  <div class="page-head__titles">
+    <h1>{% translate "Bookings" %}</h1>
+    {% if listed.booking_count %}<p class="page-head__sub num">{% blocktranslate with n=listed.booked|floatformat:"0g" %}{{ n }} booked{% endblocktranslate %}, {% blocktranslate count n=listed.waiting with shown=listed.waiting|floatformat:"0g" %}{{ shown }} estimate waiting{% plural %}{{ shown }} estimates waiting{% endblocktranslate %}.</p>{% endif %}
+  </div>
+  {% if perms.customers.see_customers %}<div class="page-head__actions"><a class="btn" href="{% url 'bookings:customers' %}">{% icon "users" %}{% translate "Customers" %}</a></div>{% endif %}
+</div>
+{% if listed.booking_count %}
+  <div class="bookings-tools">
+    {% translate "Find a booking" as find %}{% include "components/search.html" with label=find asked=listed.search kept_name="show" kept=show part="booking-list" %}
+    <div class="bookings-chips" id="bookings-chips">{% partial chips %}</div>
+    <p class="bookings-found num" id="bookings-found" role="status">{% partial found %}</p>
+  </div>
+{% endif %}
+<div class="ledgers" id="booking-list">{% partialdef booking_list inline %}
+  {% if listed.calls %}
+    <section class="card ledger ledger--calls" aria-labelledby="to-call">
+      <div class="ledger__head"><span class="tile tile--small">{% icon "phone" %}</span><div class="ledger__titles"><h2 class="ledger__title" id="to-call">{% translate "To call" %}</h2></div></div>
+      <ul class="ledger__rows" role="list">
+        {% for call in listed.calls %}{% with booking=call.follow_up.booking %}
+          <li><a class="ledger__row" href="{% url 'bookings:booking' booking.pk %}">
+            <span class="ledger__main"><span class="ledger__name">{{ booking.customer.name }}</span><span class="ledger__under">{{ booking.event }}, <span class="nowrap">{{ booking.first_day|date:"D j M" }}</span>{% if call.follow_up.last_said %}. {{ call.follow_up.last_said }}{% endif %}</span></span>
+            {% if perms.bookings.see_money %}<span class="ledger__money">&#8377;{{ call.rent|floatformat:"-2g" }}</span>{% endif %}
+            <span class="ledger__status">{% if call.days_late %}<span class="day-tag day-tag--late">{% blocktranslate count n=call.days_late %}{{ n }} day late{% plural %}{{ n }} days late{% endblocktranslate %}</span>{% else %}<span class="day-tag day-tag--today">{% translate "Today" %}</span>{% endif %}</span>
+          </a></li>
+        {% endwith %}{% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+  {% include "bookings/_ledger.html" with months=listed.months %}
+  {% if not listed.months %}
+    <div class="state">
+      {% if not listed.booking_count %}
+        <span class="state__sign">{% icon "clipboard-list" %}</span>
+        <h2 class="state__title">{% translate "No bookings yet" %}</h2>
+        <p class="state__text">{% translate "A new estimate shows here." %}</p>
+      {% elif listed.search %}
+        <span class="state__sign">{% icon "search-x" %}</span>
+        <h2 class="state__title">{% translate "Nothing matched" %}</h2>
+        <p class="state__text">{% blocktranslate with chip=listed.picked.name search=listed.search %}Nothing under {{ chip }} matches "{{ search }}".{% endblocktranslate %}{% if listed.found_elsewhere %} {% blocktranslate count n=listed.found_elsewhere %}{{ n }} under the others does.{% plural %}{{ n }} under the others do.{% endblocktranslate %}{% endif %}</p>
+        <div class="state__actions"><a class="btn" href="{{ cleared }}">{% translate "Clear the search" %}</a></div>
+      {% else %}
+        <span class="state__sign">{% icon "clipboard-list" %}</span>
+        <h2 class="state__title">{% translate "Nothing here now" %}</h2>
+        <p class="state__text">{% blocktranslate with chip=listed.picked.name %}Nothing is under {{ chip }}.{% endblocktranslate %}</p>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endpartialdef %}</div>
+{% endblock %}

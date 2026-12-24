@@ -91,13 +91,10 @@ class PiecesShort(ValidationError):
 
 def _words_of(one):
     said = {"item": one.line.item.name, "pieces": floatformat(one.look.short, "0g")}
-    holders = list(
-        dict.fromkeys(
-            _("%(customer)s (booking %(number)s)")
-            % {"customer": hold.customer, "number": hold.number}
-            for hold in one.look.held_by
-        )
-    )
+    holders = [
+        _("%(customer)s (booking %(number)s)") % {"customer": hold.customer, "number": hold.number}
+        for hold in one.holders
+    ]
     if not holders:
         said["owned"] = floatformat(one.look.standing.owned, "0g")
         return _("%(item)s: %(pieces)s short. You own %(owned)s.") % said
@@ -336,7 +333,7 @@ def cancel_booking(business, branch, key, by, *, why, note="", now=None):
     booking = _lock_booking(business, branch, key)
     if booking.status == Status.CANCELLED:
         return booking, False
-    if booking.status not in (Status.ESTIMATE, Status.BOOKED):
+    if not booking.can_be_cancelled:
         raise ValidationError(_("It has gone Out, so it cannot be cancelled."))
     # A booking that waits for these pieces then sees them free.
     lock_items(business, _lines_of(booking))
@@ -707,3 +704,15 @@ def add_venue(business, key, *, name, town, customer=None):
         if saved := same_venue(venue):
             raise VenueTaken(saved) from None
         raise
+
+
+@transaction.atomic
+def save_map_link(business, key, link):
+    """Saves the map link of a venue, so every booking there has it (VENUE-3). Answers with the
+    venue."""
+    venues = Venue.objects.for_business(business)
+    venue = get_object_or_404(venues.select_for_update(no_key=True), pk=key)
+    venue.map_link = link
+    venue.full_clean()
+    venue.save(update_fields=["map_link"])
+    return venue
