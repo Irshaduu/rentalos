@@ -12,6 +12,8 @@ urlpatterns = [
     path("bookings/<uuid:key>/", views.booking, name="booking"),
     path("bookings/<uuid:key>/edit/", estimate_views.edit, name="edit"),
     path("bookings/<uuid:key>/book/", views.book, name="book"),
+    path("bookings/<uuid:key>/estimate/", views.estimate_paper, name="estimate_paper"),
+    path("bookings/<uuid:key>/estimate/pdf/", views.estimate_file, name="estimate_file"),
     # A new follow-up has a key of its own, made by the page that opens the box.
     path("bookings/<uuid:key>/call-again/<uuid:new_key>/", views.follow_up, name="follow_up"),
     path("bookings/<uuid:key>/cancel/", views.cancel, name="cancel"),

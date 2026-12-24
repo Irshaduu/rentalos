@@ -44,6 +44,13 @@ def pdf_answer(request, paper, context, files=None):
     return answer
 
 
+def was_tapped(request):
+    """Whether a person asked for this file with a tap on Download or Print, for a paper that keeps
+    when it was sent. A phone also asks for the file by itself, as the page opens, so that it is
+    ready for Share (static/js/paper.js): that ask is no tap."""
+    return "download" in request.GET or "print" in request.GET
+
+
 def render_pdf(paper, context, files=None):
     """The PDF of a paper, from the paper's template and what it shows.
 

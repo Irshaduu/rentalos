@@ -1,0 +1,7 @@
+{% extends "paper_page.html" %}
+{% load i18n %}
+{# The page that sends an estimate (docs/SCREENS.md): the ways it leaves, then the paper itself. #}
+{% block title %}{% translate "Estimate" %} {{ booking.number }}{% endblock %}
+{% block page_name %}{% translate "Estimate" %} {{ booking.number }}{% endblock %}
+{% block paper_name %}{% translate "Send the estimate" %}{% endblock %}
+{% block paper_about %}{{ booking.customer.name }}, {% translate "estimate" %} {{ booking.number }}{% if booking.sent_on %}, {% blocktranslate with day=booking.sent_on|date %}first sent on {{ day }}{% endblocktranslate %}{% endif %}{% endblock %}

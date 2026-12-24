@@ -20,11 +20,11 @@ from django.utils import timezone
 from playwright.sync_api import expect
 from test_permissions import (
     ACCOUNTANT,
+    FILES,
     GODOWN,
     MATRIX,
     OFFICE,
     OWNER,
-    PICTURES,
     SIGNED_OUT,
     address_of,
 )
@@ -96,11 +96,12 @@ def none_of(problems):
 
 def pages_for(visitor, member):
     """The address of each page that this visitor may open. A list has a few rows, made the way
-    the query count test makes them, because each row brings links of its own. A picture has nothing
-    to measure, and Chrome puts a page of its own around it, whose styles our rules refuse (CSP)."""
+    the query count test makes them, because each row brings links of its own. A picture or a
+    paper's file has nothing to measure, and Chrome puts a page of its own around it, whose styles
+    our rules refuse (CSP)."""
     business = member.business
     for name in sorted(MATRIX):
-        if MATRIX[name][visitor] != 200 or name in PICTURES or ONLY_PAGES not in name:
+        if MATRIX[name][visitor] != 200 or name in FILES or ONLY_PAGES not in name:
             continue
         address = address_of(name, business)
         if name in WITH_ROWS:
