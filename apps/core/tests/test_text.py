@@ -4,6 +4,9 @@ import pytest
 
 from apps.core.text import tidy, tidy_lines, words_of
 
+#: The Malayalam word for plate. Like many names it ends in the joining sign, the chandrakkala.
+PLATE = "\u0d2a\u0d4d\u0d32\u0d47\u0d31\u0d4d\u0d31\u0d4d"
+
 
 @pytest.mark.parametrize(
     ("typed", "kept"),
@@ -17,15 +20,31 @@ from apps.core.text import tidy, tidy_lines, words_of
         (" \u200b ", ""),
         # An accent typed as a letter of its own becomes one letter.
         ("Jose\u0301", "Jos\u00e9"),
-        # A Malayalam name keeps its joiner: the letters need it.
-        ("\u0d28\u0d4d\u200d", "\u0d28\u0d4d\u200d"),
+        # A Malayalam name keeps its joiner where the letters need it.
         ("\u0d28\u0d4d\u200d\u0d31", "\u0d28\u0d4d\u200d\u0d31"),
         ("\u0d15\u0d4d\u200c\u0d37", "\u0d15\u0d4d\u200c\u0d37"),
+        ("\u0d15\u0d4d\u200d\u0d37", "\u0d7f\u0d37"),
+        ("\u0d2e\u0d4d\u200d", "\u0d2e\u0d4d\u200d"),
+        # A chillu letter as older text writes it is the one letter that phones write now.
+        ("\u0d28\u0d4d\u200d", "\u0d7b"),
+        ("\u0d2a\u0d3e\u0d32\u0d4d\u200d", "\u0d2a\u0d3e\u0d7d"),
+        (
+            "\u0d2a\u0d3e\u0d32\u0d4d\u200d\u0d15\u0d4d\u0d15\u0d2a\u0d4d",
+            "\u0d2a\u0d3e\u0d7d\u0d15\u0d4d\u0d15\u0d2a\u0d4d",
+        ),
+        # Hindi writes a half letter with one, also at the end.
+        ("\u0915\u094d\u200d", "\u0915\u094d\u200d"),
         # Bengali writes one before its joining sign too.
         ("\u09b0\u200d\u09cd\u09af", "\u09b0\u200d\u09cd\u09af"),
         # A joiner that changes nothing goes: two in a row, at the end, or beside a plain letter.
-        ("\u0d28\u0d4d\u200d\u200d", "\u0d28\u0d4d\u200d"),
+        ("\u0d28\u0d4d\u200d\u200d", "\u0d7b"),
+        ("\u0d15\u0d4d\u200c\u200c\u0d37", "\u0d15\u0d4d\u200c\u0d37"),
+        ("\u0d2a\u0d4d\u200d\u200d\u0d32", "\u0d2a\u0d4d\u200d\u0d32"),
         ("\u0d15\u0d4d\u200c", "\u0d15\u0d4d"),
+        # At the end of a Malayalam word, after a letter with no chillu form, and before its sign.
+        (f"{PLATE}\u200d", PLATE),
+        (f"{PLATE}\u200d, {PLATE}\u200d", f"{PLATE}, {PLATE}"),
+        (f"{PLATE[:-1]}\u200d{PLATE[-1]}", PLATE),
         ("\u0d28\u200d\u0d28", "\u0d28\u0d28"),
     ],
 )
