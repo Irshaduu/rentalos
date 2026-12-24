@@ -7,7 +7,8 @@ from html import unescape
 def without_made_up_names(html):
     """A page without the numbers that the factories give their names, like Sample Events 180. So a
     test that looks for a figure never finds one of those."""
-    return re.sub(r"\b(Sample Events|Sample Hall|Person|Category|Item) \d+", r"\1", html)
+    names = "Sample Events|Sample Hall|Sample Rentals|Person|Category|Item"
+    return re.sub(rf"\b({names}) \d+", r"\1", html)
 
 
 def boxes_of(html, form_id):
