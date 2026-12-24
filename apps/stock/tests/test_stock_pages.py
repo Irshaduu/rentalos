@@ -318,6 +318,33 @@ def test_the_box_opens_on_the_day_it_is_asked_for(client, signed_in, dish):
     assert re.match(rf'"><span>{day.day}<', picked)
 
 
+def test_the_day_of_the_box_stays_through_the_boxes_that_open_from_it(client, signed_in, dish):
+    """From Availability the box opens on the picked day. Changing the count, and Back, lead to the
+    item on that day again."""
+    signed_in()
+    day = f"?day={timezone.localdate() + timedelta(days=9)}"
+    count, edit = address("count", dish, uuid.uuid7()), address("edit_item", dish)
+    box = client.get(address("item", dish) + day).text
+
+    for name in ("count", "edit", "photo"):
+        links = set(re.findall(rf'"(/stock/{dish.pk}/{name}/[^"]*)"', box))
+        assert links
+        assert all(link.endswith(day) for link in links)
+    for name in (count, edit):
+        html = client.get(name + day).text
+        assert html.count(f'"{name}{day}"') == 2
+        assert html.count(f'"{address("item", dish)}{day}"') == 2
+    sent = {"way": "in", "pieces": "5", "why_in": Why.BOUGHT, "why_out": Why.LOST}
+    saved = client.post(count + day, sent, headers=IN_A_BOX)
+    assert "Today, " not in saved.text
+    assert "In stock now" not in saved.text
+    # A page of its own goes on to the item on that day too.
+    sent = boxes_of(client.get(edit).text, "edit-item")
+    assert client.post(edit + day, sent).url == address("item", dish) + day
+    # With no day, or one that is none, nothing is kept.
+    assert "day=" not in client.get(address("item", dish), {"day": "tomorrow"}).text
+
+
 def test_stock_11_every_count_change_shows_newest_first_with_who_and_why(
     client, signed_in, business, branch, dish
 ):

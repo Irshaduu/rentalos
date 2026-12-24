@@ -4,6 +4,7 @@
 The item's box (approved 2026-11-22), the same from every page that opens it: its photo, its rent, where the
 pieces are on the day (the lines add up to the pieces owned), this role's next steps, who has the
 pieces, the next three weeks, and every change to its count and its prices, with who and when.
+`at_day` keeps the day for what opens from here, so the way back shows the same day.
 {% endcomment %}
 {% block title %}{{ box.item.name }}{% endblock %}
 {% block page_name %}{% translate "Item" %}{% endblock %}
@@ -18,7 +19,7 @@ pieces, the next three weeks, and every change to its count and its prices, with
 {% endpartialdef %}
 {% partialdef photo_form %}
 {% url "stock:set_photo" item.pk as photo_address %}
-<form class="photo-form" id="item-photo" method="post" action="{{ photo_address }}" enctype="multipart/form-data" hx-post="{{ photo_address }}" hx-target="#box" data-photo-now>{% csrf_token %}<button class="btn photo-form__save" type="submit">{% translate "Save the photo" %}</button>{% include "stock/_photo_button.html" with field=photo_form.photo %}</form>
+<form class="photo-form" id="item-photo" method="post" action="{{ photo_address }}{{ at_day }}" enctype="multipart/form-data" hx-post="{{ photo_address }}{{ at_day }}" hx-target="#box" data-photo-now>{% csrf_token %}<button class="btn photo-form__save" type="submit">{% translate "Save the photo" %}</button>{% include "stock/_photo_button.html" with field=photo_form.photo %}</form>
 {% endpartialdef %}
 {% partialdef box inline %}
 {% url "stock:stock" as back %}
@@ -58,8 +59,8 @@ pieces, the next three weeks, and every change to its count and its prices, with
   {% if perms.stock.count_pieces or perms.stock.edit_item or perms.stock.set_rent or perms.stock.set_purchase_price %}
     {% url "stock:count" item.pk count_key as count_address %}{% url "stock:edit_item" item.pk as edit_address %}
     <div class="button-row item-actions">
-      {% if perms.stock.count_pieces %}<a class="btn btn--primary" href="{{ count_address }}" hx-get="{{ count_address }}" hx-target="#box">{% icon "arrow-down-up" %}{% translate "Change the count" %}</a>{% endif %}
-      {% if perms.stock.edit_item or perms.stock.set_rent or perms.stock.set_purchase_price %}<a class="btn" href="{{ edit_address }}" hx-get="{{ edit_address }}" hx-target="#box">{% icon "pencil" %}{% translate "Edit the item" %}</a>{% endif %}
+      {% if perms.stock.count_pieces %}<a class="btn btn--primary" href="{{ count_address }}{{ at_day }}" hx-get="{{ count_address }}{{ at_day }}" hx-target="#box">{% icon "arrow-down-up" %}{% translate "Change the count" %}</a>{% endif %}
+      {% if perms.stock.edit_item or perms.stock.set_rent or perms.stock.set_purchase_price %}<a class="btn" href="{{ edit_address }}{{ at_day }}" hx-get="{{ edit_address }}{{ at_day }}" hx-target="#box">{% icon "pencil" %}{% translate "Edit the item" %}</a>{% endif %}
     </div>
   {% endif %}
 
@@ -68,7 +69,8 @@ pieces, the next three weeks, and every change to its count and its prices, with
       <h3 class="label-heading" id="held-title">{% translate "Who has them" %}</h3>
       <ul class="list" role="list">
         {% for hold in box.held_by %}
-          <li class="list__row"><span class="list__main"><span class="list__title">{{ hold.customer }}</span><span class="list__meta"><span>{% translate "Booking" %} {{ hold.number }}</span><span>{% if hold.kind == "missing" %}{% translate "Did not come back" %}{% elif hold.kind == "broken" %}{% translate "Came back broken" %}{% else %}{{ hold.starts|date:"D j M" }}{% if hold.ends %} {% translate "to" %} {{ hold.ends|date:"D j M" }}{% endif %}{% endif %}</span></span></span><span class="list__end"><b class="num">{{ hold.pieces|floatformat:"0g" }}</b><span class="badge{% if hold.kind == 'missing' or hold.kind == 'broken' %} badge--danger{% endif %}">{% if hold.kind == "missing" %}{% translate "Missing" %}{% elif hold.kind == "broken" %}{% translate "Broken" %}{% elif hold.kind == "out" %}{% translate "Out" %}{% else %}{% translate "Booked" %}{% endif %}</span></span></li>
+          {% if hold.kind == "missing" %}{% translate "Did not come back" as when %}{% translate "Missing" as word %}{% elif hold.kind == "broken" %}{% translate "Came back broken" as when %}{% translate "Broken" as word %}{% else %}{% blocktranslate with first=hold.starts|date:"D j M" last=hold.back_at|date:"D j M" asvar when %}{{ first }} to {{ last }}{% endblocktranslate %}{% if hold.kind == "out" %}{% if hold.days_late %}{% translate "Not back yet" as word %}{% else %}{% translate "Out" as word %}{% endif %}{% elif hold.days_late %}{% translate "Not marked Out" as word %}{% else %}{% translate "Booked" as word %}{% endif %}{% endif %}
+          <li><a class="list__row" href="{% url 'bookings:booking' hold.booking %}"><span class="list__main"><span class="list__title">{{ hold.customer }}</span><span class="list__meta"><span>{% translate "Booking" %} {{ hold.number }}</span><span>{{ when }}</span></span></span><span class="list__end"><b class="num">{{ hold.pieces|floatformat:"0g" }}</b><span class="badge{% if hold.is_gone or hold.days_late %} badge--danger{% endif %}">{{ word }}</span></span></a></li>
         {% endfor %}
       </ul>
     </section>

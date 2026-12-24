@@ -15,11 +15,11 @@ from django.shortcuts import redirect, render
 from django.template.defaultfilters import floatformat
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods, require_safe
 
+from apps.core.days import day_named
 from apps.core.forms import point_at_the_problem, refuse
 from apps.core.htmx import asks_for_a_part, render_box, whole_page_to
 from apps.core.pieces import PiecesFormField
@@ -120,23 +120,28 @@ def _item_box(request, key, photo_form=None):
         "today": timezone.localdate(now),
         "count_key": uuid.uuid7(),
         "photo_form": photo_form or PhotoForm(),
+        "at_day": _at_day(request),
     }
     return render_box(request, "stock/item_box.html", context, 422 if photo_form else 200)
 
 
 def _day_asked(request):
-    """The day in the address. None when it names none, or one that no calendar has."""
-    try:
-        return parse_date(request.GET.get("day", ""))
-    except ValueError:
-        return None
+    """The day in the address, or None."""
+    return day_named(request.GET.get("day", ""))
+
+
+def _at_day(request):
+    """The day in the address, for the boxes that open from the item's box and lead back to it. The
+    item's box shows the nearest day when it is none that can be picked."""
+    day = _day_asked(request)
+    return f"?day={day.isoformat()}" if day else ""
 
 
 def _back_to_the_item(request, key):
     """The item again after a save in its box, in the same place. A page of its own goes on to the
     item's page."""
     if not asks_for_a_part(request):
-        return redirect("stock:item", key)
+        return redirect(reverse("stock:item", args=[key]) + _at_day(request))
     answer = _item_box(request, key)
     answer["HX-Trigger"] = STOCK_CHANGED
     return answer
@@ -301,7 +306,7 @@ def edit_item(request, key):
             _say_what_changed(request, changed, changes)
             return _back_to_the_item(request, key)
     point_at_the_problem(form)
-    context = {"form": form, "item": saved}
+    context = {"form": form, "item": saved, "at_day": _at_day(request)}
     return render_box(request, "stock/edit_item_box.html", context, 422 if form.errors else 200)
 
 
@@ -391,7 +396,13 @@ def _look(request, changed, data):
 
 
 def _count_box(request, changed, new_key, form, look):
-    context = {"form": form, "item": changed, "new_key": new_key, **look}
+    context = {
+        "form": form,
+        "item": changed,
+        "new_key": new_key,
+        "at_day": _at_day(request),
+        **look,
+    }
     status = 422 if form.errors or look.get("stopped") else 200
     return render_box(request, "stock/count_box.html", context, status)
 

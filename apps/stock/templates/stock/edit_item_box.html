@@ -9,7 +9,7 @@ Edit an item. Each role gets only the boxes it may change (ROLE-9). The count is
 {% block box %}{% partialdef box inline %}
 {% translate "Edit the item" as title %}{% url "stock:item" item.pk as back %}{% include "components/box_head.html" with under=item.name %}
 {% url "stock:edit_item" item.pk as address %}
-<form class="stack" id="edit-item" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+<form class="stack" id="edit-item" method="post" action="{{ address }}{{ at_day }}" hx-post="{{ address }}{{ at_day }}" hx-target="#box">
   {% csrf_token %}
   {% include "components/form_problem.html" %}
   {% if form.name %}{% include "components/field.html" with field=form.name %}{% endif %}
@@ -18,6 +18,6 @@ Edit an item. Each role gets only the boxes it may change (ROLE-9). The count is
   {% if form.purchase_price %}{% include "components/field.html" with field=form.purchase_price %}{% endif %}
   {% if perms.stock.count_pieces %}<p class="field__hint">{% translate "The count is not changed here. Use Change the count, so every change is kept." %}</p>{% endif %}
   <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Save the changes" %}</button>
-  <a class="btn btn--block" href="{{ back }}" hx-get="{{ back }}" hx-target="#box">{% translate "Back" %}</a>
+  <a class="btn btn--block" href="{{ back }}{{ at_day }}" hx-get="{{ back }}{{ at_day }}" hx-target="#box">{% translate "Back" %}</a>
 </form>
 {% endpartialdef %}{% endblock %}
