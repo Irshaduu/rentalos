@@ -55,6 +55,8 @@ class MoneyField(models.DecimalField):
 
     MoneyField() is money that moved, like a payment: it must be above zero.
     MoneyField(allow_zero=True) is a charge, like transport: zero is fine.
+    MoneyField(allow_negative=True) goes both ways, like a round-off. It is worked out and never
+    typed, so it has no box, and its check says how far it may go each way.
 
     Each one also has its check in its model's Meta, so PostgreSQL refuses a wrong amount
     too, and tests/test_money.py finds one that is missing. The check is not built in
@@ -64,8 +66,9 @@ class MoneyField(models.DecimalField):
 
     default_error_messages = {**WORDS, "null": TYPE_AN_AMOUNT, "blank": TYPE_AN_AMOUNT}
 
-    def __init__(self, *args, allow_zero=False, **kwargs):
+    def __init__(self, *args, allow_zero=False, allow_negative=False, **kwargs):
         self.allow_zero = allow_zero
+        self.allow_negative = allow_negative
         # Not forced: a migration keeps the size it was written with, so a later change of
         # size shows up as a new migration. tests/test_money.py checks the size on a model.
         kwargs.setdefault("max_digits", MAX_DIGITS)
@@ -74,6 +77,8 @@ class MoneyField(models.DecimalField):
 
     @cached_property
     def validators(self):
+        if self.allow_negative:
+            return super().validators
         return [*super().validators, lowest_amount(allow_zero=self.allow_zero)]
 
     def to_python(self, value):
@@ -108,9 +113,14 @@ class MoneyField(models.DecimalField):
         name, path, args, kwargs = super().deconstruct()
         if self.allow_zero:
             kwargs["allow_zero"] = True
+        if self.allow_negative:
+            kwargs["allow_negative"] = True
         return name, path, args, kwargs
 
     def formfield(self, **kwargs):
+        if self.allow_negative:
+            # Django then leaves the column out of a form.
+            return None
         return super().formfield(
             **{
                 "form_class": MoneyFormField,
