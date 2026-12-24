@@ -120,7 +120,9 @@ added there later, item by item.
   a pushed branch with no pull request yet: `gh workflow run CI --ref <branch>`.
 - CI also builds the image that a server runs, starts it as the host will, signs
   a person in and makes a paper
-  ([try_image.py](tests/image/try_image.py)). This needs Docker, so it does not
+  ([try_image.py](tests/image/try_image.py)). Then it makes a copy of the database,
+  restores it and compares every row
+  ([try_backup.py](tests/image/try_backup.py)). Both need Docker, so they do not
   run on a laptop without it.
 - `/health/` answers 200 when the site and its database work, 503 when the
   database does not answer.
@@ -133,7 +135,9 @@ Everything a server needs is in this repo, so no setting lives only at the host
 - [Dockerfile](Dockerfile): the image, with the same Python and packages as here,
   and what draws the papers
 - [render.yaml](render.yaml): staging and production, their databases, the
-  nightly clean-up, and the name of every setting
+  nightly clean-up and copy, and the name of every setting
+- [deploy/backup/](deploy/backup/): the nightly copy of the database, and how it
+  comes back
 - [production.py](config/settings/production.py): the settings of a server. It
   needs its values from the environment, never from a file in the repo
 - [release.yml](.github/workflows/release.yml): sends a release tag to production,
@@ -152,6 +156,35 @@ No server runs yet. When staging does, two things are proved there first:
   of the site, on the name that people will use. When it says Good, set it at the
   real server too. When it does not, leave it empty: sign-in then works with its
   other limits.
+
+### The nightly copy
+
+The host keeps the database of the last days by itself. Each night one more copy
+goes to a bucket outside the host, in case its account is ever lost. Before the
+real server is used:
+
+1. `age-keygen -o private-key.txt` on your own machine
+   ([age](https://github.com/FiloSottile/age)). It prints the public key: that one
+   goes into `BACKUP_RECIPIENT`. The file opens every copy, and without it nobody
+   can. Keep it in two places, never at the host and never in this repo.
+2. A private bucket, at another company than the host. Lock it, so that nobody can
+   change or delete a copy for 30 days, and let it delete each one after 90. Its
+   name, its address and a token for this bucket alone go into the other
+   settings. `render.yaml` names Cloudflare R2; for another one, change
+   `RCLONE_S3_PROVIDER` there.
+3. Run the job once by hand at the host, and see the copy in the bucket.
+
+Then, and each month, bring the newest copy back on your own machine. Its date also
+says that the job still runs:
+
+```
+createdb -U postgres --owner rentalos rentalos_restored
+export PGHOST=localhost PGUSER=rentalos PGPASSWORD=... PGDATABASE=rentalos_restored
+bash deploy/backup/restore.sh rentalos-2027-01-15T203000Z.dump.age private-key.txt
+```
+
+With `DB_NAME=rentalos_restored`, the app then shows it. It is the real business:
+delete the copy and the database when you are done.
 
 ## The design system
 

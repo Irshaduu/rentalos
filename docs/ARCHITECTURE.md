@@ -48,6 +48,8 @@ rentalos/
 │                      tests/js/ for the JavaScript modules;
 │                      tests/e2e/ for the browser tests (ADR-0025);
 │                      tests/image/ for the server's image (ADR-0026)
+├── deploy/backup/     the image of the nightly copy, and the two scripts that make
+│                      one and bring one back (ADR-0026)
 ├── docs/
 ├── .github/           CI, the release, and the pull request template
 ├── Dockerfile, .dockerignore, gunicorn.conf.py, render.yaml
@@ -383,6 +385,9 @@ bookings/
   differs between servers comes from environment variables, named in
   `render.yaml`. Its log says where the code broke and never an error's own words,
   which can hold what a person typed (`config/logs.py`).
+- **An error is told to Sentry** (`config/errors.py`, ADR-0027), only on a server
+  that has its address. What goes out is a short list: where the code broke,
+  never whose data it was.
 - **Safe defaults** (`config/settings/base.py`): every page needs sign-in,
   unless marked `@login_not_required`; a page shown to a signed-in person is
   never kept by the browser (`apps/users/middleware.py`), except an item's

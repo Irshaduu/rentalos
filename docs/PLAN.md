@@ -232,8 +232,13 @@ tests in the same pull request.
       image and tries it
 - [ ] Staging (fake data) and production; `main` goes to staging, a release
       tag goes to production
-- [ ] Automatic backups, an off-site copy, a test restore
-- [ ] Error tracking and an uptime monitor; logs never hold customer data
+- [x] The nightly copy outside the host, in the repo; CI makes one and restores
+      it (ADR-0026)
+- [ ] The bucket and its keys, and one restore of a real copy (`README.md`, A
+      server)
+- [x] Error tracking with no customer data in a report or a log (ADR-0027)
+- [ ] The accounts for errors and for the uptime monitor, which asks `/health/`;
+      one made-up error seen from staging
 - [ ] The production mailer, for the Owner's sign-in codes (ADR-0019),
       with the domain's SPF, DKIM and DMARC records
 - [x] Static files with hashed names, served by the app (ADR-0026). The papers
