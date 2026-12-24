@@ -2,7 +2,8 @@
 
 Stock owns the question; the apps above it own the answers. Each adds one function to
 hold_sources from the ready() of its apps.py. A function takes the business, the branch, the
-items and the moment to answer for, and gives back Holds, with one query. It only reads.
+items and the moment to answer for, and gives back Holds, with the same few queries
+however many there are. It only reads.
 """
 
 import uuid

@@ -9,9 +9,10 @@ import uuid
 from datetime import timedelta
 
 import pytest
+from django.db import connection
 from django.utils import timezone
 
-from apps.bookings.holds import held_until, holds_of_line
+from apps.bookings.holds import held_until, holds_of_booking
 from apps.bookings.models import HOLDING, Booking, BookingLine, Status, StatusChange
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import BookingFactory, BookingLineFactory, move_to
@@ -207,7 +208,7 @@ def test_a_line_taken_off_and_a_booking_of_another_branch_hold_nothing(office):
     assert held(office, dish) == []
 
 
-def test_however_many_bookings_there_are_the_holds_take_one_query_a_source(
+def test_however_many_bookings_there_are_the_holds_take_the_same_queries(
     office, django_assert_num_queries
 ):
     items = [office.item(100) for _ in range(3)]
@@ -215,11 +216,29 @@ def test_however_many_bookings_there_are_the_holds_take_one_query_a_source(
         office.booked({item: 5 for item in items}, day)
     office.out({items[0]: 5}, at(11, 14), at(13, 11))
 
-    # The bookings, and what is missing or broken.
-    with django_assert_num_queries(2):
+    # The lines, their bookings, and what is missing or broken.
+    with django_assert_num_queries(3):
         found = holds_of(*office.place, items, NOW)
 
     assert [len(found[item.pk]) for item in items] == [7, 6, 6]
+
+
+def test_book_20_a_booking_cancelled_while_a_page_reads_it_holds_nothing(office):
+    """Its lines are read, then somebody cancels it, and then the booking itself is read."""
+    dish = office.item(10)
+    booking = office.booked({dish: 8})
+    waiting = [booking]
+
+    def cancel_in_between(execute, sql, params, many, context):
+        found = execute(sql, params, many, context)
+        if waiting and 'FROM "bookings_bookingline"' in sql:
+            office.cancel(waiting.pop())
+        return found
+
+    with connection.execute_wrapper(cancel_in_between):
+        assert held(office, dish) == []
+
+    assert waiting == []
 
 
 # A slow and simple count beside the quick one
@@ -271,7 +290,7 @@ def random_bookings(pick, now):
         )
         bookings.append((booking, left_at, pieces))
         if status in HOLDING:
-            holds += holds_of_line(line, left_at, now)
+            holds += holds_of_booking(booking, [line], left_at, now)
     return bookings, holds
 
 

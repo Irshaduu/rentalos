@@ -4,53 +4,73 @@ Worked out from the bookings each time it is read, and stored nowhere, so it can
 with them (AVAIL-7). The rules: docs/rules/availability.md.
 """
 
+from collections import defaultdict
 from datetime import timedelta
 
+from django.db.models import Prefetch
 from django.utils import timezone
 
-from apps.bookings.models import HOLDING, BookingLine, Status
+from apps.bookings.models import HOLDING, Booking, BookingLine, Status
 from apps.bookings.selectors import when_it_became
 from apps.stock.availability import start_of
 from apps.stock.holds import Hold, HoldKind
 
 
 def booking_holds(business, branch, items, now):
-    """What the bookings of this branch hold of these items, as it stands at this moment."""
+    """What the bookings of this branch hold of these items, as it stands at this moment.
+
+    A booking has many lines, so it is read once, in a query of its own, and so is worked out once
+    how long it holds. Every page with a list of items asks here: with a booking read again for each
+    line, that was the slowest part of them all.
+    """
+    bookings = (
+        Booking.objects.for_business(business)
+        .for_branch(branch)
+        .select_related("customer")
+        .annotate(went_out_at=when_it_became(business, branch, Status.OUT))
+    )
     lines = (
         BookingLine.objects.for_business(business)
         .for_branch(branch)
         .filter(item__in=items, pieces__gt=0, booking__status__in=HOLDING)
-        .select_related("booking__customer")
-        .annotate(went_out_at=when_it_became(business, branch, Status.OUT, booking="booking"))
+        .prefetch_related(Prefetch("booking", bookings))
     )
-    return [hold for line in lines for hold in holds_of_line(line, line.went_out_at, now)]
-
-
-def holds_of_line(line, went_out_at, now):
-    """The holds of one line. On a booking that is Out, the pieces that left are out, and the ones
-    that wait for a second trip are booked (AVAIL-9)."""
-    booking = line.booking
-    # A load that left holds its pieces from that moment, before or after its loading time
-    # (AVAIL-5).
-    starts = booking.loading_at if booking.status == Status.BOOKED else went_out_at
-    kinds = ((HoldKind.OUT, line.pieces_out), (HoldKind.BOOKED, line.pieces - line.pieces_out))
+    by_booking = defaultdict(list)
+    for line in lines:
+        by_booking[line.booking].append(line)
     return [
-        Hold(
-            item=line.item_id,
-            pieces=pieces,
-            starts=starts,
-            ends=held_until(booking.back_at, now),
-            kind=kind,
-            booking=booking.pk,
-            number=booking.number,
-            customer=booking.customer.name,
-            event=booking.event,
-            back_at=booking.back_at,
-            days_late=booking.days_late(now),
-            booking_is_out=booking.status == Status.OUT,
-            event_is_over=booking.last_day < timezone.localdate(now),
+        hold
+        for booking, its_lines in by_booking.items()
+        # One that was cancelled or counted between the two queries holds nothing any more.
+        if booking.status in HOLDING
+        for hold in holds_of_booking(booking, its_lines, booking.went_out_at, now)
+    ]
+
+
+def holds_of_booking(booking, lines, went_out_at, now):
+    """The holds of some lines of a booking. When it is Out, the pieces that left are out, and the
+    ones that wait for a second trip are booked (AVAIL-9)."""
+    of_them_all = {
+        # A load that left holds its pieces from that moment, before or after its loading time
+        # (AVAIL-5).
+        "starts": booking.loading_at if booking.status == Status.BOOKED else went_out_at,
+        "ends": held_until(booking.back_at, now),
+        "booking": booking.pk,
+        "number": booking.number,
+        "customer": booking.customer.name,
+        "event": booking.event,
+        "back_at": booking.back_at,
+        "days_late": booking.days_late(now),
+        "booking_is_out": booking.status == Status.OUT,
+        "event_is_over": booking.last_day < timezone.localdate(now),
+    }
+    return [
+        Hold(item=line.item_id, pieces=pieces, kind=kind, **of_them_all)
+        for line in lines
+        for kind, pieces in (
+            (HoldKind.OUT, line.pieces_out),
+            (HoldKind.BOOKED, line.pieces - line.pieces_out),
         )
-        for kind, pieces in kinds
         if pieces
     ]
 
