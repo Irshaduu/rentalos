@@ -19,7 +19,7 @@ says who, with the way to them (CUST-2).
   {% include "components/field.html" with field=form.name %}
   {% include "components/field.html" with field=form.phone %}
   {% if who_has_it %}<a class="btn btn--block" href="{% url 'bookings:customer' who_has_it.pk %}">{% icon "users" %}{% translate "Open this customer" %}</a>{% endif %}
-  {% if customer %}{{ form.as_opened.kind }}{% endif %}{% include "components/choices.html" with field=form.kind %}
+  {% if customer %}{{ form.as_opened.kind }}{% endif %}{% include "components/choices.html" with field=form.kind short=True %}
   {% include "components/field.html" with field=form.place %}
   <button class="btn btn--primary btn--large btn--block" type="submit">{% if customer %}{% translate "Save the changes" %}{% else %}{% translate "Save customer" %}{% endif %}</button>
 </form>
