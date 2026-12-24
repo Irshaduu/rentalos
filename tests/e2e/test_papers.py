@@ -1,16 +1,21 @@
 """The page of a paper in a real browser (docs/rules/papers.md, PAPER-6): a phone shares the file
 itself, a laptop downloads it, and both open it to print. On the small paper of
 tests/sample_paper.py; the real ones have the same page. What is in the file: tests/test_papers.py.
+At the end, the estimate itself: the day it was sent (BOOK-11).
 
 Safari's engine is an iPhone here, and Chrome's a laptop (conftest.py)."""
 
 import re
+from datetime import timedelta
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 from playwright.sync_api import expect
 
+from apps.bookings.tests.conftest import Office
+from apps.customers.tests.factories import CustomerFactory
 from apps.users.tests.factories import BusinessDetailsFactory
 
 pytestmark = pytest.mark.usefixtures("sample_paper")
@@ -209,3 +214,89 @@ def test_paper_2_a_print_of_the_page_itself_is_the_paper_alone(paper):
     if page.asked:
         page.emulate_media(media="screen")
         ready(page)
+
+
+# ---------------------------------------------------------------------------
+# The estimate
+
+
+@pytest.fixture
+def office(owner):
+    BusinessDetailsFactory(business=owner.business)
+    return Office(branch=owner.branch)
+
+
+@pytest.fixture
+def estimate(office):
+    pearl = CustomerFactory(business=office.business, name="Pearl Events")
+    day = timezone.localdate() + timedelta(days=20)
+    return office.make({office.item(10): 4}, first_day=day, now=None, customer=pearl)
+
+
+@pytest.fixture
+def its_page(owners_page, estimate):
+    """The estimate's paper, opened from the booking's page, in a browser that can share files. It
+    keeps the status of each answer to a send of this page."""
+    page = owners_page
+    page.add_init_script(SHARE_MENU)
+    page.told = []
+    page.on(
+        "response",
+        lambda answer: page.told.append(answer.status) if answer.request.method == "POST" else None,
+    )
+    page.goto(reverse("bookings:booking", args=[estimate.pk]))
+    page.get_by_role("link", name="Send the estimate").click()
+    expect(page.get_by_role("heading", name="Send the estimate")).to_be_visible()
+    return page
+
+
+@pytest.mark.only_browser("webkit")
+def test_book_11_on_a_phone_the_first_share_is_the_day_it_was_sent(its_page, office, estimate):
+    page = its_page
+    share = ready(page)
+    # The file is there already, and nobody has sent anything.
+    assert office.saved(estimate).sent_on is None
+
+    # The internet is gone. The file is on the phone, so it still goes, and a later tap says so.
+    page.context.set_offline(True)
+    share.click()
+    page.wait_for_function("() => window.shared.length === 1")
+    page.context.set_offline(False)
+    assert office.saved(estimate).sent_on is None
+    with page.expect_response(lambda answer: answer.request.method == "POST"):
+        share.click()
+    assert office.saved(estimate).sent_on == timezone.localdate()
+
+    # Said once: another share asks the server nothing.
+    share.click()
+    page.wait_for_function("() => window.shared.length === 3")
+    name = f"Pearl Events Estimate {estimate.number}.pdf"
+    assert page.evaluate("shared[2]") == [["files"], [[name, "application/pdf", True]]]
+    page.reload()
+    ready(page)
+    expect(page.get_by_text("first sent on")).to_be_visible()
+    assert page.told == [204]
+
+
+@pytest.mark.only_browser("chromium")
+def test_book_11_on_a_laptop_a_download_is_the_day_it_was_sent(its_page, office, estimate):
+    page = its_page
+    assert office.saved(estimate).sent_on is None
+
+    with page.expect_download() as saved:
+        page.get_by_role("link", name="Download").click()
+
+    assert saved.value.suggested_filename == f"Pearl Events Estimate {estimate.number}.pdf"
+    # Kept once the file is made, and the file is here.
+    assert saved.value.path().read_bytes().startswith(b"%PDF-")
+    assert office.saved(estimate).sent_on == timezone.localdate()
+
+
+def test_book_11_print_counts_with_no_script_too(plain_page, office, estimate):
+    plain_page.goto(reverse("bookings:estimate_paper", args=[estimate.pk]))
+
+    address = plain_page.get_by_role("link", name="Print").get_attribute("href")
+    answer = plain_page.context.request.get(address)
+
+    assert answer.headers["content-type"] == "application/pdf"
+    assert office.saved(estimate).sent_on == timezone.localdate()
