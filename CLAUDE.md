@@ -13,7 +13,7 @@ in with a code, the Owner has the Users screen and Business details, and the men
 has Bookings and Stock. Making an estimate has no page yet. Every part's rules, every screen's design and every open decision
 are written. The Django project exists (`manage.py`, `config/`) with
 code checks, tests and CI. The apps so far: `core` (the base model, the icon
-tag, money and pieces, phone numbers, reading a photo, Indian formats, typed text, what a
+tag, money and pieces, phone numbers, reading a photo, the paper tool, Indian formats, typed text, what a
 search finds, the answers to htmx, and the list of sources), `businesses` (the business, its branches and
 godowns, the base of every business record, the base of a row written once,
 and saving once), `users` (the user, the roles and their permissions, the

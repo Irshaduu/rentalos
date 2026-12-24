@@ -19,11 +19,12 @@ How they are made: ADR-0023. Look: `docs/DESIGN.md`, Printing.
   were when the paper was made: a bill made last month never changes.
 - **PAPER-4** On a longer paper, the column names repeat on each page, a row
   is never cut in two, the total stays with the last row, and each page says
-  its number and which booking it belongs to.
+  its number and which paper it belongs to, with that paper's number.
 - **PAPER-5** Amounts have two decimals, so a customer can add up a column.
 - **PAPER-6** A phone shares the file itself through its own share menu, so
   it goes straight into WhatsApp. A laptop opens or saves it. The system
-  never sends anything by itself.
+  never sends anything by itself. A page kept on an iPhone's Home Screen has
+  only Share, because a file opened there has no way back.
 - **PAPER-7** The file's name says what it is, its number and whose it is,
   in plain letters.
 - **PAPER-8** A paper is made only for a role that may send or print it

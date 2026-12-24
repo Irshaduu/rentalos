@@ -267,6 +267,12 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   static folder). Its rules are plain functions, tested with Node's own
   test runner in `tests/js/` (ADR-0018); it touches the page only in a
   browser.
+- **A paper is one template,** `<article class="paper">` with
+  `components/letterhead.html` at its top (ADR-0023). Its page extends
+  `paper_page.html`, and its file is `pdf_answer()` (`apps/core/pdf.py`): both
+  get the same context, from one selector. It takes its classes from
+  `static/css/paper.css` alone, shows an amount with `"2g"`, and gets its logo
+  through `letterhead_files()`. `tests/test_papers.py` reads every paper.
 - **An icon comes from the sprite, through `{% icon "name" %}`**
   (ADR-0016): only the icons we use, each copied from the pinned Lucide
   release. A test checks that every icon asked for is there.

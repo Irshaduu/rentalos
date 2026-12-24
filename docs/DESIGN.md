@@ -158,7 +158,9 @@ in its rules (`docs/rules/`).
   Under the title, who saved them last. The logo stands on the white of a
   paper, also in the dark.
 - **Sign in:** one box and one button.
-- **Papers:** the paper as it prints, under Share and Print.
+- **Papers:** the paper as it prints, under its buttons: Share and Print on a
+  phone, Download and Print on a laptop. On a narrow screen the paper keeps its
+  size and scrolls inside its own frame.
 
 ## Devices and their users
 
@@ -199,6 +201,10 @@ the office laptop, which runs Windows, and the Accountant's own.
   printer. No colour printer is needed.
 - A paper on the screen is always light, like the sheet that comes out of the
   printer, also in dark mode.
+- A paper has one stylesheet, `static/css/paper.css`, for the screen and for its
+  file (ADR-0023). Its sizes are in millimetres and points, and its font is Bill
+  Sans. It uses no class of the screens' components, because its file does not
+  load them: a test says so.
 - What each paper shows: `docs/rules/papers.md`.
 
 ## Screen states
