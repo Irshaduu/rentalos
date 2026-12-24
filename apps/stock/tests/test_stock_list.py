@@ -64,6 +64,17 @@ def test_stock_4_items_stand_under_their_categories_in_the_one_order(listed):
     ]
 
 
+def test_stock_4_the_order_is_the_businesss_own_and_never_a_to_z(listed, branch, categories):
+    for name in ("Premium", "Cloths"):
+        item_with(1, branch, name=f"One of {name}", category=categories[name])
+
+    stock = listed()
+
+    in_order = ["Counters", "Serving Vessels", "Cloths", "Premium"]
+    assert [shelf.category.name for shelf in stock.shelves] == in_order
+    assert [chip.category.name for chip in stock.chips[1:]] == in_order
+
+
 def test_stock_5_an_item_with_no_pieces_is_still_in_the_list(listed, stocked, branch):
     item = stocked["Juice counter"]
     CountChangeFactory(branch=branch, item=item, pieces=-10, why=Why.LOST)

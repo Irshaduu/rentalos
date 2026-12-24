@@ -3,7 +3,8 @@
 The rules of Stock (`docs/MODULES.md`): the items the business rents out, how
 many pieces it owns, and what each costs. Built in stage 1 (`docs/PLAN.md`);
 what needs bookings is finished in stage 2: STOCK-9 and STOCK-10 with real
-loads, and who has the pieces on the item box. What is free on a day:
+loads, STOCK-13 on saved lines (BOOK-7), and who has the pieces on the item
+box. What is free on a day:
 `docs/rules/availability.md`. Who may do what: `docs/rules/roles.md`. Look:
 `docs/DESIGN.md`, Stock.
 
@@ -18,7 +19,7 @@ loads, and who has the pieces on the item box. What is free on a day:
   is above 0. An item can be added before its pieces come, with a count
   of 0.
 - **STOCK-2** An item belongs to the whole business; its pieces are counted
-  per godown. With one godown, nobody sees the word (BUS-9).
+  per godown. With one godown, nobody sees its name or chooses one (BUS-9).
 - **STOCK-3** A name is used once in the business, whatever the case of its
   letters and the spaces at its ends or between its words. What nobody can see
   is not part of a name, so two items never look the same. While a name is

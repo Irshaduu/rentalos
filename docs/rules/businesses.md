@@ -44,5 +44,6 @@ and ADR-0014 for how. Words: `docs/GLOSSARY.md`.
 
 ## On screen
 
-- **BUS-9** Nobody sees a branch or a godown until a second one exists.
-  Its test comes with the first screen that could show one (step 3).
+- **BUS-9** Nobody sees the name of a branch or a godown, or chooses one,
+  until a second one exists. The plain word may stand on a screen, as in "in
+  the godown now".

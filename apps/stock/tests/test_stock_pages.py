@@ -99,11 +99,27 @@ def test_stock_15_and_role_12_no_page_sends_a_purchase_price_to_another_role(
     ItemFactory(business=business, purchase_price=None)
     edit_item(business, dish.pk, person, changes={"purchase_price": Decimal("3218")})
     signed_in(role)
-    pages = [LIST, address("item", dish), address("edit_item", dish)]
+    forms = [
+        address("edit_item", dish),
+        address("set_photo", dish),
+        reverse("stock:new_item", args=[uuid.uuid7()]),
+        address("count", dish, uuid.uuid7()),
+    ]
 
-    for page in [*pages, reverse("stock:new_item", args=[uuid.uuid7()])]:
-        html = client.get(page).text
-        assert not re.search(r"3,?21[78]|Bought|no purchase price|purchase_price", html), page
+    def assert_no_price_in(answer):
+        said = re.search(r"3,?21[78]|Bought (for|at)|no purchase price|purchase_price", answer.text)
+        assert not said, (answer.request["PATH_INFO"], said)
+
+    for page in [LIST, address("item", dish), *forms]:
+        answer = client.get(page)
+        # Only the page Change the count is not open to every role here (ROLE-17).
+        assert answer.status_code == 200 or (role, page) == (OFFICE, forms[-1])
+        assert_no_price_in(answer)
+    # The same boxes come back when a form is refused.
+    for page in forms:
+        answer = client.post(page, {"name": "", "purchase_price": "x"}, headers=IN_A_BOX)
+        assert answer.status_code == (403 if (role, page) == (OFFICE, forms[-1]) else 422)
+        assert_no_price_in(answer)
 
 
 def test_stock_16_the_items_with_no_purchase_price_are_named_at_the_top(client, signed_in, branch):
@@ -453,6 +469,16 @@ def test_after_save_and_add_another_the_lists_own_button_opens_a_new_form(
     assert key != used
     boxes = boxes_of(opened.text, "new-item")
     assert (boxes["name"], boxes["category"]) == ("", cloths)
+
+
+def test_stock_4_the_forms_of_an_item_offer_the_categories_in_the_one_order(
+    client, signed_in, dish
+):
+    signed_in()
+
+    for page in [reverse("stock:new_item", args=[uuid.uuid7()]), address("edit_item", dish)]:
+        offered = re.findall(r'choice-card__name">([^<]+)<', client.get(page).text)
+        assert offered == ["Counters", "Serving Vessels", "Cloths", "Premium"]
 
 
 def test_a_new_item_opens_in_the_category_of_the_list(client, signed_in, categories, dish):
