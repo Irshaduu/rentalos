@@ -368,6 +368,32 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
 - **No dead files, no experiments on `main`.**
 - **Every new dependency needs an ADR.**
 
+## Migrations
+
+They run before a release takes over, while people still work in the version
+before, and a rollback puts that version back on the new tables (ADR-0026,
+`docs/RUNBOOK.md`). So from the first real data on, **each migration also works
+with the version before it: add first, remove one release later.**
+
+- **A new column is `null=True` or has a `db_default`.** A plain `default` is
+  not enough: Django takes it out of the database again, and then the version
+  before can save no new row.
+- **A column or a table goes in two releases.** The first takes it out of the
+  models only (`SeparateDatabaseAndState`), when it may be empty or has a
+  `db_default`. The next one takes it out of the database.
+- **Nothing is renamed or gets another type in place.** Add the new one, fill it,
+  use it, and take the old one out as above.
+- **A new constraint comes one release after the code that keeps it,** when a
+  query has shown that no saved row breaks it.
+- **Rows are changed in a migration of their own,** with the models from
+  `apps.get_model()`. It can run twice with no harm, and no error of its own
+  names a customer.
+- **A migration that is on `main` is never edited.** A wrong one is put right by
+  the next.
+- **Read what it does before the review:** `uv run python manage.py sqlmigrate
+  <app> <number>`. It runs on staging before the release, and one that changes
+  many rows runs on a copy that was brought back too.
+
 ## Tests
 
 - **Every rule has a test**, named after the rule it protects, and linked to
