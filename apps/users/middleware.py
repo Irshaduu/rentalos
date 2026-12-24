@@ -13,6 +13,7 @@ from django.utils.cache import add_never_cache_headers, patch_cache_control
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.htmx import whole_page_to
+from apps.core.pdf import is_download
 from apps.users.selectors import may_open, membership_of, on_this_site
 from apps.users.services import forget_notices, note_visit
 
@@ -34,6 +35,9 @@ def to_sign_in(request):
 
     An ask from inside a page (htmx) sends the whole page to sign in, never just a part of
     it, and back to that page after it, not to the part it asked for (SIGN-29).
+
+    A file to save opens no page: after it the sign-in page would still stand there, as if the
+    code had failed. So it leads back to the page whose Download was tapped.
     """
     # Of the person whose session ended here.
     forget_notices(request)
@@ -47,14 +51,16 @@ def to_sign_in(request):
     login_url = reverse("admin:login") if in_the_admin(request) else None
     back_to = request.get_full_path()
     if request.headers.get("HX-Request") == "true":
-        back_to = page_behind(request)
+        back_to = page_behind(request, "HX-Current-URL")
+    elif is_download(request):
+        back_to = page_behind(request, "Referer")
     return whole_page_to(request, redirect_to_login(back_to, login_url).url)
 
 
-def page_behind(request):
-    """The page that htmx asked from, as a path of this site; the start page when it is not
-    one."""
-    page = request.headers.get("HX-Current-URL", "")
+def page_behind(request, header):
+    """The page that this was asked from, as this header names it: a path of this site. The start
+    page when it is not one."""
+    page = request.headers.get(header, "")
     parts = urlsplit(page if on_this_site(request, page) else "")
     return (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
 

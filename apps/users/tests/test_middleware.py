@@ -192,6 +192,23 @@ def test_sign_28_a_visitor_who_was_saving_is_told_it_was_not_saved(client, setti
     assert NOT_SAVED in client.get("/public/").text
 
 
+@pytest.mark.parametrize(
+    ("page", "back_to"),
+    [
+        ("http://testserver/bookings/?month=2026-12", "/bookings/%3Fmonth%3D2026-12"),
+        ("https://elsewhere.example/bookings/", "/"),
+        (None, "/"),
+    ],
+)
+def test_sign_28_a_download_leads_back_to_its_page_never_to_the_file(client, page, back_to):
+    """A file that is only saved leaves the sign-in page standing there, as if the code failed."""
+    headers = {"Referer": page} if page else {}
+
+    response = client.get("/everyone/?download", headers=headers)
+
+    assert response.url == f"/sign-in/?next={back_to}"
+
+
 FROM_A_PAGE = {
     "HX-Request": "true",
     "HX-Current-URL": "http://testserver/users/?q=anjali",
