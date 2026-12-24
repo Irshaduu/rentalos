@@ -77,12 +77,13 @@ LOGO_SIZE = (800, 400)
 
 
 @transaction.atomic
-def set_up_business(*, name, branch_name, godown_name, owner_name, owner_email):
+def set_up_business(*, name, branch_name, godown_name, owner_name, owner_email, key=None):
     """A new business with its first branch, its godown and its first Owner (ADR-0020).
 
-    Everything is saved together, or nothing is. Answers with the business.
+    Everything is saved together, or nothing is. Answers with the business. `key` is for the
+    made-up business, which is found again by it. Every other one gets a new key.
     """
-    business = Business(name=tidy(name))
+    business = Business(id=key or uuid.uuid7(), name=tidy(name))
     branch = Branch(business=business, name=tidy(branch_name))
     godown = Godown(business=business, branch=branch, name=tidy(godown_name))
     for record in (business, branch, godown):
