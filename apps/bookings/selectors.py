@@ -856,6 +856,12 @@ def when_it_became(business, branch, status, *, booking="pk"):
     return Subquery(of_it.order_by(order).values("made_at")[:1])
 
 
+def when_it_was_made(business, branch, booking):
+    """The moment it was saved first, as an estimate or as a booking at once."""
+    changes = StatusChange.objects.for_business(business).for_branch(branch)
+    return changes.filter(booking=booking).earliest("made_at").made_at
+
+
 def _by_category(rows, line_of):
     """Rows in the order of lines_of(), as each category with its own."""
     by_category = groupby(rows, key=lambda row: line_of(row).item.category)

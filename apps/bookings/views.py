@@ -145,7 +145,11 @@ def to_the_booking(request, saved):
 def drop_unread_notices(request):
     """Drops what an earlier answer said when it never came, on a weak signal. The same form sent
     again says it once more, and anything else would read as if it were about this send."""
-    list(messages.get_messages(request))
+    storage = messages.get_messages(request)
+    # Reading them drops them for the next page.
+    list(storage)
+    # Django keeps what was read for the rest of this request, so this page would still show it.
+    storage._loaded_data = []
 
 
 def warn_left_short(request, booking, now, *, before):
