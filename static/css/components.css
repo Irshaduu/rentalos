@@ -957,12 +957,17 @@
     min-height: var(--tap-min);
   }
 
-  /* What stands last on a page, said quietly, like Cancel */
+  /* What stands last on a page, said quietly, like Cancel. Its words have no
+     edge around them, so a bigger tap costs nothing. */
   .page-foot {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-2);
+  }
+
+  .page-foot > .btn {
+    min-height: var(--tap-large);
   }
 
   /* How near an event is, or how late a call: the word with its colour */

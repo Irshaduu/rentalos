@@ -79,7 +79,10 @@
     text-size-adjust: 100%;
   }
 
+  /* A long word with no space, like a pasted name, breaks before it pushes
+     the page wider. */
   body {
+    overflow-wrap: break-word;
     min-height: 100dvh;
     background: var(--color-page);
     color: var(--color-text);

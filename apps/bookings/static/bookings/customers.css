@@ -53,6 +53,7 @@
   /* The customers to pick the right one from, one under the other */
   .right-ones {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
 

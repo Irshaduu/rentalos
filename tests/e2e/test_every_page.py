@@ -7,11 +7,15 @@ so a new page needs no new line. Chrome's engine only: sizes and contrast do not
 """
 
 import re
+import uuid
+from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils import timezone
 from playwright.sync_api import expect
 from test_permissions import (
     ACCOUNTANT,
@@ -25,6 +29,8 @@ from test_permissions import (
 )
 from test_query_counts import FEW, WITH_ROWS
 
+from apps.bookings.services import Edit
+from apps.bookings.tests.conftest import Office
 from apps.core.tests.photos import photo_file
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.tests.factories import ItemPhotoFactory, item_with
@@ -283,6 +289,11 @@ def test_what_a_page_shows_only_after_a_form_is_sent(
     customer = CustomerFactory(business=business, **long)
     page.goto(reverse("bookings:customer", args=[customer.pk]))
     measured("a customer with a long name")
+    # The phone's top bar cuts it: the whole name is the heading right under it.
+    set_width(page, WIDTHS[0])
+    name = page.locator(".topbar__title")
+    assert name.evaluate("line => line.scrollWidth > line.clientWidth")
+    assert name.bounding_box()["height"] < 30
     page.goto(reverse("bookings:customers"))
     page.get_by_role("link", name="Add customer").click()
     box = page.get_by_role("dialog")
@@ -310,6 +321,92 @@ def test_what_a_page_shows_only_after_a_form_is_sent(
     send("Save")
     expect(page.locator(".field__error")).to_have_count(2)
     measured("Business details, refused")
+
+    none_of(measured.problems)
+
+
+def test_a_booking_in_every_state(page, sign_in, owner, business, measured):
+    """What a booking shows only in some states: what is short, what is late, its hand-overs, its
+    changes, and the boxes of an estimate."""
+    office = Office(branch=owner.branch)
+    dish, tray = office.item(10, name="Chafing dish, steel"), office.item(1500, name="Tray")
+    now = timezone.localtime().replace(hour=9, minute=0, second=0, microsecond=0)
+
+    def day(days, hours=0):
+        return now + timedelta(days=days, hours=hours)
+
+    def trip(pieces, start, end, *, made=0, **more):
+        customer = CustomerFactory(business=business)
+        return office.trip(
+            pieces, day(start), day(end), now=day(made or start, -1), customer=customer, **more
+        )
+
+    long = "Conventioncentretown" * 4
+    office.out({dish: 5}, day(-5), day(-3), customer=CustomerFactory(business=business))
+    trip({dish: 1}, -4, -2)
+    first = trip({tray: 1200, dish: 3}, 3, 5, made=-10)
+    second = trip({tray: 1100, dish: 1}, 6, 8, made=-10)
+    estimate = trip(
+        {dish: 9, tray: 1500},
+        6,
+        8,
+        made=-1,
+        booked=False,
+        event=long,
+        note=long * 4,
+        contact_name=long,
+        contact_phone="+919000000001",
+        borrowed={
+            uuid.uuid7(): {"name": long, "lender": long, "pieces": 1200, "rent": Decimal(99999)}
+        },
+    )
+    office.change(first, now=day(0), changes={"note": long}, pieces={tray.pk: Edit(1200, 1100)})
+    cancelled, _now = office.cancel(trip({tray: 1}, 20, 22, made=-1), note=long, now=timezone.now())
+    sign_in(page.context, owner.user)
+
+    def open_page(booking):
+        page.goto(reverse("bookings:booking", args=[booking.pk]))
+
+    open_page(estimate)
+    expect(page.get_by_text("Not enough, even if everything comes back:")).to_be_visible()
+    expect(page.get_by_text("Not back yet from")).to_be_visible()
+    expect(page.get_by_text("Not marked Out for")).to_be_visible()
+    measured("an estimate that is short, with long names")
+    set_width(page, PHONE)
+    page.get_by_role("link", name="Call again later").click()
+    box = page.get_by_role("dialog")
+    box.get_by_label("Or pick a day").fill(f"{day(-1):%Y-%m-%d}")
+    # Past its first box, which the browser itself would stop.
+    box.locator("form").evaluate("form => (form.noValidate = true)")
+    box.get_by_role("button", name="Save").click()
+    expect(box.locator(".field__error")).to_be_visible()
+    measured("a call on a day that has passed")
+    for booking in (first, second):
+        open_page(booking)
+        expect(page.get_by_role("region", name="Hand-overs")).to_be_visible()
+    open_page(first)
+    page.get_by_text("Show 2 changes").click()
+    measured("a booking with a hand-over and its changes")
+    set_width(page, PHONE)
+    page.get_by_role("link", name="Cancel this booking").click()
+    box.locator("form").evaluate("form => (form.noValidate = true)")
+    box.get_by_role("button", name="Cancel this booking").click()
+    expect(box.locator(".field__error")).to_be_visible()
+    measured("a cancel with no reason")
+    open_page(cancelled)
+    measured("a cancelled booking")
+    page.goto(reverse("bookings:bookings") + "?show=billed")
+    measured("a chip with nothing")
+
+    twice = CustomerFactory(business=business, name=long)
+    for _ in range(8):
+        CustomerFactory(business=business, name=long, place=long)
+    page.goto(reverse("bookings:put_together", args=[twice.pk]))
+    page.locator("#put-together").evaluate("form => (form.noValidate = true)")
+    page.get_by_role("button", name="Put together").click()
+    expect(page.locator(".field__error")).to_be_visible()
+    page.locator(".choice-card").first.click()
+    measured("two customers to put together")
 
     none_of(measured.problems)
 
