@@ -313,6 +313,10 @@ bookings/
   service call.
 - **No CSS or JS inside templates.** It lives in static files, which allows a
   strict Content-Security-Policy.
+- **A part with more to it has a file of its own** beside these, named after what
+  it holds, like `times.py` and `hand_overs.py` in `bookings`. The form of an
+  estimate has two: `typed_booking.py` says what its boxes mean between two sends
+  of the page, and `estimate_views.py` has its two pages.
 
 ---
 

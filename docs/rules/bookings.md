@@ -83,6 +83,9 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
   copied from the stock when it is added, and is never typed or changed
   there, so nobody can give a hidden discount. One that was taken off and is put
   back is added again, at the rent of that day.
+- **BOOK-25** One estimate holds at most 300 items and 30 borrowed items, so
+  its form is never too long to send. One more is refused when it is added, and
+  nothing that was typed is lost.
 - **BOOK-8** The form shows, for each item, how many are free over this
   booking's own trip, as soon as the pieces or the times change.
 - **BOOK-9** An estimate can be saved while an item is short. It says so,

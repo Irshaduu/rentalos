@@ -141,7 +141,12 @@ in its rules (`docs/rules/`).
   `docs/design/customers.md`.
 - **New estimate:** one column in the order of a phone call: who, what and
   when and where, the items, and the total always in reach of a thumb. The
-  times are one line that opens only to change them.
+  times are one line that opens only to change them. What is not there yet, a
+  customer or a venue, is added in its place, so the call goes on. After an item
+  is added the keyboard is in its count, and Enter goes back to the search. A
+  short line says who holds the pieces, and borrows them with one tap. Leaving
+  a half typed form asks first. Why it looks like this:
+  `docs/design/estimate.md`.
 - **Godown:** a timetable. What is late first, then each day once, its loads
   by the clock. A tap opens the booking, with the godown's next step at its
   place. Why it looks like this: `docs/design/godown.md`.
