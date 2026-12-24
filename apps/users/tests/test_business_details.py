@@ -148,7 +148,12 @@ def test_paper_16_what_was_typed_is_tidied_and_only_the_address_keeps_its_lines(
 
 @pytest.mark.parametrize(
     ("wrong", "box"),
-    [({"name": " "}, "name"), ({"phone": "12"}, "phone"), ({"bill_note": "x" * 301}, "bill_note")],
+    [
+        ({"name": " "}, "name"),
+        ({"name": "\u200d"}, "name"),
+        ({"phone": "12"}, "phone"),
+        ({"bill_note": "x" * 301}, "bill_note"),
+    ],
 )
 def test_paper_16_what_cannot_be_printed_is_refused_and_nothing_is_saved(owner, wrong, box):
     with pytest.raises(ValidationError) as refused:

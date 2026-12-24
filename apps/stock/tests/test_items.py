@@ -135,6 +135,29 @@ def test_stock_3_a_name_is_used_once(add, business, typed):
     assert items_of(business).count() == 1
 
 
+@pytest.mark.parametrize("unseen", ["\u200c", "\u200d", "\ufe0f", "\u034f", "\u3164"])
+def test_stock_3_a_name_that_looks_the_same_is_the_same(add, business, rename, unseen):
+    add()
+
+    for typed in (f"Chafing dish, steel{unseen}", f"Chaf{unseen}ing dish, steel"):
+        with pytest.raises(ValidationError) as refused:
+            add(name=typed)
+        assert list(refused.value.message_dict) == ["name"]
+        with pytest.raises(ValidationError):
+            rename(typed)
+
+    assert items_of(business).filter(name__startswith="Chafing").count() == 1
+
+
+@pytest.mark.parametrize("unseen", ["\u200d", "\u3164"])
+def test_stock_1_a_name_nobody_can_see_is_no_name(add, business, unseen):
+    with pytest.raises(ValidationError) as refused:
+        add(name=unseen)
+
+    assert list(refused.value.message_dict) == ["name"]
+    assert not items_of(business).exists()
+
+
 @pytest.mark.parametrize("typed", ["CHAFING DISH", " Chafing dish ", "Chafing \t  dish"])
 def test_stock_3_postgresql_refuses_a_second_one_too(business, typed):
     ItemFactory(business=business, name="Chafing dish")
