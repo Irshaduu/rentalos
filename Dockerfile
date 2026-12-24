@@ -29,6 +29,10 @@ COPY --from=uv /uv /usr/local/bin/uv
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --locked --no-dev
 
+# "uv run", as the README writes every command, takes these packages as they are. Without this it
+# first tries to add the developer's own, and the user below may change nothing here.
+ENV UV_NO_SYNC=1
+
 COPY . .
 
 # Never the settings of a developer's machine, whatever runs in here.

@@ -27,6 +27,8 @@ HOST = "rentalos.example"
 MEMORY = "512m"
 #: Asked for on a page, to see that no log keeps it.
 SEARCHED = "9000000001"
+#: The Owner of the made-up business (the command "demo").
+OWNER = "ramesh@example.com"
 
 
 def run(*command, **options):
@@ -145,7 +147,11 @@ def main():
 
     print("The database is made ready")
     run(*docker_run(web, "--rm", command=web["preDeployCommand"]))
-    codes = run(*docker_run(web, "--rm", command="python manage.py demo --staging"))
+    # As the README says it, for a person at the server: with "uv run".
+    codes = run(*docker_run(web, "--rm", command="uv run python manage.py demo --staging"))
+    by_phone = f"uv run python manage.py sign_in_code {OWNER}"
+    told = run(*docker_run(web, "--rm", command=by_phone))
+    hold(told.startswith("Code "), "an Owner whom no email reaches gets a code by phone")
     script = shlex.quote((HERE / "make_estimate.py").read_text(encoding="utf-8"))
     in_shell = f"python manage.py shell --verbosity 0 --command {script}"
     paper = run(*docker_run(web, "--rm", command=in_shell))
