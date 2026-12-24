@@ -46,7 +46,7 @@ def services():
     return {service["name"]: service for service in told["services"]}
 
 
-def docker_run(service, *options, command=""):
+def docker_run(service, *options, command="", image=IMAGE):
     """The arguments that start one service with its own variables and no other. When only the name
     is given, Docker takes the value from this environment."""
     names = [
@@ -54,7 +54,7 @@ def docker_run(service, *options, command=""):
         for one in service["envVars"]
     ]
     limits = ["--network=host", f"--memory={MEMORY}", f"--memory-swap={MEMORY}"]
-    return ["docker", "run", *options, *limits, *names, IMAGE, *shlex.split(command)]
+    return ["docker", "run", *options, *limits, *names, image, *shlex.split(command)]
 
 
 class Visitor:

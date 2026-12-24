@@ -19,6 +19,26 @@ def test_the_image_has_the_python_of_the_laptop_and_the_uv_of_ci():
     )
 
 
+def test_the_nightly_copy_is_made_with_the_databases_own_version():
+    """An older pg_dump refuses a newer database, and one of another version is never tried."""
+    version = in_file("deploy/backup/Dockerfile", r"^FROM postgres:(\d+)\.\d+-")
+    databases = re.findall(
+        r'postgresMajorVersion: "(\d+)"', (ROOT / "render.yaml").read_text(encoding="utf-8")
+    )
+
+    assert set(databases) == {version}
+    assert in_file(".github/actions/postgres/action.yml", r"library/postgres:(\d+)\"") == version
+
+
+def test_every_setting_of_the_nightly_copy_is_named_with_the_servers():
+    script = (ROOT / "deploy/backup/backup.sh").read_text(encoding="utf-8")
+    needed = re.search(r"^for name in (.+?); do$", script, re.MULTILINE | re.DOTALL)[1]
+    told = (ROOT / "render.yaml").read_text(encoding="utf-8")
+
+    for name in needed.replace("\\", "").split():
+        assert f"- key: {name}\n" in told
+
+
 def test_the_image_takes_only_the_files_that_are_named():
     """So no .env, no backup and no private file is ever in it."""
     lines = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
