@@ -95,11 +95,11 @@ cannot help at night.
    Object Read & Write for this bucket only. **Its secret part is shown once.** At another
    company than Cloudflare, change `RCLONE_S3_PROVIDER` in `render.yaml`.
 4. On your own machine, install [age](https://github.com/FiloSottile/age) (Windows:
-   `winget install FiloSottile.age`). Then, outside this folder:
-   `age-keygen -o ~/rentalos-key.txt`. It prints a public key that begins with `age1`: that
-   one goes into `BACKUP_RECIPIENT`. **The file opens every copy, and without it nobody
-   can.** Keep it in two places, like your password manager and a printed page with the
-   client. Never at the host.
+   `winget install FiloSottile.age`). Then, outside this folder, and on Windows in a new
+   Git Bash window, not PowerShell: `age-keygen -o ~/rentalos-key.txt`. It prints a public
+   key that begins with `age1`: that one goes into `BACKUP_RECIPIENT`. **The file opens every
+   copy, and without it nobody can.** Keep it in two places, like your password manager and a
+   printed page with the client. Never at the host.
 5. At Sentry, make a project for Django and take its DSN. Both servers use the same one.
 6. Make two secret keys, one for each `DJANGO_SECRET_KEY`, and keep both:
    `uv run python -c "import secrets; print(secrets.token_urlsafe(64))"`
@@ -132,7 +132,9 @@ Each row is done once, on staging, before the real server is used.
    Domains, Add Custom Domain, type the record it shows at the domain's DNS, Verify. In the
    other order the host takes the site for down.
 2. **Made-up data.** In the shell: `uv run python manage.py demo --staging`. It prints a
-   sign-in code for each role. **Never at the real server.**
+   sign-in code for each role. **Never at the real server.** The shell does not open:
+   [its page](https://render.com/docs/ssh) says what an image needs. Put that right in the
+   `Dockerfile` before you go on, because many steps here need the shell.
 3. **A code by email.** In the shell, with your own email:
    `uv run python manage.py set_up_business "Mail try" "Me" me@example.com`. Sign in with
    that email. The code must land in the inbox, not in spam.
@@ -155,9 +157,12 @@ Each row is done once, on staging, before the real server is used.
 7. **Memory.** After a few papers and photos, the page Metrics stays under about 400 MB of
    the 512. If not, take the next plan before go-live.
 8. **A way back.** Do [Back to the version before](#back-to-the-version-before) once, and
-   [Bring the database back](#bring-the-database-back) once, both on staging. Afterwards
-   type the old database's values in again, delete the new one, and turn Auto-Deploy on again
-   on the page Settings: a rollback turns it off.
+   [Bring the database back](#bring-the-database-back) once, both on staging: at
+   `rentalos-staging` and `rentalos-staging-db`, from the host's own days. Of
+   [Point the app at another database](#point-the-app-at-another-database) do only steps 1,
+   3 and 4. **Leave `rentalos-cleanup` and `rentalos-backup` alone:** they belong to the real
+   server. Afterwards type the old database's values in again, delete the new one, and turn
+   Auto-Deploy on again on the page Settings: a rollback turns it off.
 
 ### The real server
 
@@ -314,15 +319,39 @@ Neither one touches the database that is there: both fill a new one.
 2. The same five at `rentalos-cleanup`. At `rentalos-backup` they are called `PGHOST`,
    `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`. Save and deploy at both, before 02:00:
    otherwise the next copy is of the old database.
-3. Maintenance Mode off. Sign in, and look at the newest bookings.
-4. The Owner opens Users: somebody turned off after that moment is on again. Turn them off.
-5. What was saved after that moment is typed again, as after
-   [a day the system was down](#afterwards-type-the-day-in). Estimates come first, in their
-   old order: the numbers are given again, and a customer may hold a paper with one.
+3. **A phone that was signed out after that moment is signed in again,** and Users does not
+   show it. Ask the Owner: was a phone lost or a person turned off since then? Yes, or
+   nobody is sure: sign everybody out, in the shell, before anybody can come in.
+
+   ```
+   uv run python manage.py shell --verbosity 0 --command "from django.contrib.sessions.models import Session; Session.objects.all().delete(); print('Everybody is signed out')"
+   ```
+
+4. Maintenance Mode off. The Owner signs in, and opens Users: somebody turned off after that
+   moment is on again. Turn them off. When you signed everybody out, the Owner makes a code
+   for each of the others. Look at the newest bookings.
+5. What was saved after that moment is typed again,
+   [in this order](#after-a-restore-type-it-again).
 6. **Do not press Manual sync yet: it would bring the old database back.** With the next
    release, `render.yaml` names the new one: under `databases`, and in every `fromDatabase`
    of the three services. A database's name can never be changed.
 7. After a good week, delete the old one. **That cannot be undone.**
+
+### After a restore: type it again
+
+The numbers of estimates, bookings and final bills are given again, and a customer may hold a
+paper with one. So do this before anybody makes something new.
+
+1. **Estimates and bookings together, in the order of their old numbers:** they share one
+   count. When Book now is refused, because pieces are short, press Save estimate: it keeps
+   its number, and is booked in the next step. One whose day is over gets today as its day.
+   A cancelled one, or a number that nobody
+   knows, takes its place too: save an estimate and cancel it.
+2. **The rest,** as after [a day the system was down](#afterwards-type-the-day-in).
+3. **The final bills, in the order of their old numbers,** with the same extra charges,
+   discount and round-off. One that was cancelled is made and cancelled again. Compare each
+   number with the paper that the customer holds. The new bill has today's date, so send it
+   to them.
 
 ### On your own machine
 
@@ -372,31 +401,41 @@ more when it works again. The client tells the staff.
 | It answers | It means | Do |
 |---|---|---|
 | `{"status": "ok"}` | The site works | One person's internet, or [sign-in](#people-and-sign-in). Or one page is broken: look at Sentry |
-| `unavailable` (503) | The database does not answer | `rentalos-db`: suspended because its disk is full? Info, Resume Database, then add storage on Plan |
+| `unavailable` (503) | The database does not answer | Step 2 below |
 | The host's maintenance page | Maintenance Mode is on | Turn it off, if you are done |
-| Nothing, or 502 | The site does not run | The three steps below |
+| Nothing, 502, or an error page of the host | The site does not run, or the database does not answer: the host soon sends nobody to a site whose `/health/` fails, and restarts it ([its page](https://render.com/docs/health-checks)) | The four steps below |
 | No such name, or a warning about safety | The domain ran out, or its DNS changed | The seller of the domain |
 
 1. [The host's own state](https://status.render.com). Is it down for everybody: wait, and
    tell the client. Is there an unpaid bill: the client pays.
-2. Was there a release today: [go back](#back-to-the-version-before).
-3. Otherwise `rentalos`, Logs, and then Deploys, Manual Deploy, Restart service.
+2. **The database, before any restart or way back,** because neither one mends it. Open
+   `rentalos-db`: does it say Available? It is suspended because its disk is full: Info,
+   Resume Database, then add storage on Plan. In the Logs of `rentalos` the line is
+   `Health check: the database did not answer.`
+3. Was there a release today: [go back](#back-to-the-version-before).
+4. Otherwise `rentalos`, Logs, and then Deploys, Manual Deploy, Restart service.
 
 ### Afterwards: type the day in
 
 The order matters, because each step decides which pieces are free for the next.
 
 1. **What left.** Mark Out, with what was really loaded. A booking that was new, or changed
-   before it left: type that first, then its Mark Out.
+   before it left: type that first, then its Mark Out. The page says that a new one is short:
+   type it as in the last lines of this part, and count it when it is back.
 2. **What came back.** The return check, from the paper.
 3. **New bookings and changes.** Now they are checked against what is really there. One that
    is short was promised too often: call the customer today.
 4. **Payments,** each with its real day.
 5. Read the Godown page and Home against the notebook, line by line.
 
-An Out and a count carry the time they are typed. An event that is over cannot be typed with
-its real day any more: make it with today as its day, write the real one in the note, mark
-it Out and count it back. So its bill and its payments have a home.
+An Out and a count carry the time they are typed. **An event that is over** cannot be typed
+with its real day any more. Its bill and its payments still need a booking:
+
+- Make it with today as its day. Its pieces are promised for today, so the page says that it
+  is short: take the next day on which they are free.
+- Write the real day beside the name of the event, like "Wedding on 14 December", because the
+  final bill prints that name.
+- Then mark it Out and count it back at once, so its pieces are free again.
 
 ## People and sign-in
 
