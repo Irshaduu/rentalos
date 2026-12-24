@@ -206,3 +206,18 @@ def test_stock_10_an_estimate_is_never_left_short(office, dish, look):
     office.make({dish: 90}, day=20)
 
     assert look(100).short is None
+
+
+def test_stock_7_and_10_a_repeat_is_never_warned_about_what_it_took_itself(office, dish):
+    office.booked({dish: 60}, day=20)
+    key = uuid.uuid7()
+
+    def take(warned):
+        boxes = {"item": dish, "pieces": 50, "why": Why.LOST, "warned": warned}
+        return change_count(*office.place, key, office.person, **boxes)
+
+    _change, first = take(warned=True)
+    # The same tap sent again, from the page before its warning.
+    _change, again = take(warned=False)
+
+    assert (first, again, office.owned([dish])) == (True, False, [50])

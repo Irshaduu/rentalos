@@ -221,6 +221,26 @@ def test_book_16_two_people_who_save_at_one_moment_keep_both_changes(office):
         assert office.lines(booking) == {"Dish": pieces + 1}
 
 
+def test_avail_14_and_16_more_time_locks_every_item_and_not_only_the_one_that_was_typed(office):
+    """A booking gets a later time back and one more tray in one save. At that moment another one
+    takes the plates of the added days."""
+    plate, tray = (office.item(10, name=name) for name in ("Plate", "Tray"))
+    first = office.trip({plate: 10, tray: 1}, at(14, 14), at(16, 11))
+
+    answers = one_after_the_other(
+        partial(
+            office.change,
+            first,
+            changes={"back_at": at(18, 11)},
+            pieces={tray.pk: Edit(1, 2)},
+        ),
+        partial(office.trip, {plate: 5}, at(16, 14), at(17, 11)),
+    )
+
+    assert isinstance(answers[1], PiecesShort)
+    assert office.short(first) == {}
+
+
 # A customer that is put together with another
 
 
