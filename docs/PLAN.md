@@ -4,12 +4,12 @@ What we build, in what order, and where we are.
 How we work: `CONTRIBUTING.md`. Structure: `docs/ARCHITECTURE.md`.
 Parts: `docs/MODULES.md`. Design: `docs/DESIGN.md`. Why: `docs/adr/`.
 
-**Now:** stage 1 and stage 2, Bookings, of the four stages below are built, and
-stage 3, Godown and money, has begun. The whole map is drawn, and every part's rules and every screen's
+**Now:** the first three of the four stages below are built: the base and stock,
+Bookings, and Godown and money. Stage 4 has begun. The whole map is drawn, and every part's rules and every screen's
 design are written. Each role signs in and stands in the app's frame, the
 Owner has the Users screen and the business details for the papers, the
 stock list can be filled, with photos, and one command fills an empty
-database with a made-up business to try it with, its bookings too. Of stage 2, every rule under
+database with a made-up business to try it with, from its first calls to its last payments. Of stage 2, every rule under
 the bookings is built, with their list, the page of one booking, the form
 that makes and changes them, the paper that goes to the customer, the
 customers' pages, Availability, and Home, where everyone lands. Of stage 3, the
@@ -325,6 +325,10 @@ tests in the same pull request.
 - [x] Accounts, all payments, and money to give back, keep or move
 - [x] The money on earlier pages: a bill to make and a balance on Home's
       calendar (HOME-4), and what a customer owes (CUST-6)
+- [x] Loads, counts, final bills and payments in the made-up business, with the
+      five months before; a journey in a browser from the load to a balance of 0;
+      and a test of random stories, after which the stock, the holds and the
+      balances equal their rows
 
 ### Step 7: Borrowed items
 

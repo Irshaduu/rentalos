@@ -423,8 +423,9 @@ with the version before it: add first, remove one release later.**
   `demo`), through its services, so every screen can be tried on any machine.
   A second run never changes what is there. Its days are counted from today, and
   what happened to a booking is a step with its own `now`, done in the order of
-  time (`apps/godown/management/demo_bookings.py`). So it works at any moment, and
-  its test runs it at a few.
+  time (`apps/bills/management/demo_bookings.py`). So it works at any moment, and
+  its test runs it at a few. A new kind of step is a small record there, and its
+  line in `STEPS` (`demo_work.py`).
 - **A longer list never means more queries.** Every page says in
   `tests/test_query_counts.py` whether it shows rows, and one that does is
   opened with a few and with many.
@@ -437,6 +438,10 @@ with the version before it: add first, remove one release later.**
   (ROLE-8). Both find a new page by themselves.
 - **`transaction=True` only when a test needs a real commit.** It empties
   every table after each test, so it is slow.
+- **What changes the stock, the pieces that are held or money joins the test of
+  random stories** (`apps/bills/tests/test_any_story.py`): one method for the
+  step, and its place in `USUAL`. After every step it counts the stock, the holds
+  and the balances by hand from their rows.
 - **Factories, not hand-made fixtures:** factory-boy, one `<Model>Factory`
   per model in its app's `tests/factories.py` (ADR-0015). Every business
   model needs one, for the leak test; a record with a branch builds its

@@ -1,11 +1,10 @@
 """A final bill that was cancelled, and what is found after a bill that counts (docs/rules/bills.md,
 BILL-13; docs/rules/godown.md, GODOWN-20 to GODOWN-23).
 
-The stock and the open pieces must be the same after every story, so one test makes stories by
-chance. It is Saturday 12 December 2026, 10 in the morning.
+That the stock and the open pieces are right after any mix of these: test_any_story.py. It is
+Saturday 12 December 2026, 10 in the morning.
 """
 
-import random
 import uuid
 from decimal import Decimal
 
@@ -22,11 +21,9 @@ from apps.bookings.models import Status, StatusChange
 from apps.bookings.selectors import booking_page
 from apps.bookings.tests.conftest import NOW, at
 from apps.godown import selectors as godown
-from apps.godown.models import GoneStep, Step
+from apps.godown.models import GoneStep
 from apps.godown.selectors import all_gone, gone_of
 from apps.godown.services import set_borrowed_price
-from apps.stock.models import Item
-from apps.stock.selectors import pieces_owned
 from apps.users.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -391,108 +388,6 @@ def test_godown_21_a_found_fountain_that_its_owner_has_again_stays_found(till, w
 
     with pytest.raises(ValidationError, match="went back to their owner already"):
         till.undo_came_back(step)
-
-
-# ---------------------------------------------------------------------------
-# Any story
-
-
-def test_after_any_mix_of_stories_the_stock_the_pieces_and_the_balance_equal_their_rows(till):
-    """Counts, pieces that come back, bills, cancels, pieces that are found, and payments, by
-    chance. After every step all of it is counted by hand from the rows."""
-    pick = random.Random(26)  # noqa: S311
-    items = [till.item(50, name=f"Item {n}", rent=Decimal("33.35")) for n in range(2)]
-    bookings = [
-        till.back(
-            {item: 9 for item in items},
-            {"Item 0": (5, 1), "Fountain": (1, 0)},
-            borrowed={uuid.uuid7(): FOUNTAIN},
-        )
-        for _ in range(2)
-    ]
-    for booking in bookings:
-        price_of_the_fountain(till, booking)
-    done, refused = set(), 0
-
-    def count(booking):
-        back = {item.name: (pick.randint(6, 9), pick.randint(0, 2)) for item in items}
-        till.counted(booking, back | {"Fountain": (pick.randint(1, 2), pick.randint(0, 1))})
-
-    def come_back(booking):
-        missing = [one.row for one in gone_of(*till.place, booking).rows if one.kind == "missing"]
-        row = pick.choice(missing)
-        till.came_back(booking, "", whole=pick.randint(0, 2), broken=pick.randint(0, 1), row=row)
-
-    def find(booking):
-        row = pick.choice(gone_of(*till.place, booking).charged).row
-        till.found(booking, "", pick.randint(1, 2), row=row)
-
-    def undo(booking):
-        till.undo_came_back(pick.choice(till.times_back(booking)).first)
-
-    def bill(booking):
-        charge = {pick.choice(["transport", "setup"]): pick.randint(0, 900)}
-        till.bill(booking, charges=charge, discount=5, round_to=pick.choice(list(RoundTo)))
-
-    def cancel(booking):
-        till.cancel_bill(pick.choice(till.bills(booking)))
-
-    def pay(booking):
-        till.pay(booking, cash(pick.randint(1, 900)))
-
-    def correct(booking):
-        payment = pick.choice(till.payments(booking))
-        till.correct(payment, cash(pick.randint(1, 900)))
-
-    before_the_bill = [count, come_back, come_back, undo, bill, bill, pay]
-    after_it = [find, find, undo, cancel, cancel, pay, correct]
-    for _ in range(80):
-        booking = till.saved(pick.choice(bookings))
-        # Now and then one that is refused there.
-        is_billed = (booking.status == Status.BILLED) != (pick.random() < 0.2)
-        act = pick.choice(after_it if is_billed else before_the_bill)
-        try:
-            with transaction.atomic():
-                act(booking)
-            done.add(act.__name__)
-        except ValidationError:
-            refused += 1
-        except IndexError:
-            # Nothing there to act on.
-            continue
-        till.assert_everything_agrees()
-        assert_the_stock_agrees(till, items)
-        assert_the_money_agrees(till, bookings)
-
-    assert done == {act.__name__ for act in [*before_the_bill, *after_it]}
-    assert refused > 5
-
-
-def assert_the_stock_agrees(till, items):
-    """50 of each, less what is charged and not found: the count was only ever moved by a bill."""
-    steps = GoneStep.objects.for_business(till.business).filter(undone_at=None)
-    for item in items:
-        of_it = steps.filter(gone__line__item=item)
-        charged = sum(one.pieces for one in of_it.filter(step=Step.CHARGED))
-        found = sum(one.pieces for one in of_it.filter(step=Step.FOUND))
-        assert pieces_owned(*till.place, [item])[item.pk] == 50 - charged + found
-    assert Item.objects.for_business(till.business).count() == len(items)
-
-
-def assert_the_money_agrees(till, bookings):
-    """Each balance is the sum of its rows, whatever way it is asked for."""
-    for booking in bookings:
-        counted = [bill for bill in till.bills(booking) if bill.cancelled_at is None]
-        assert len(counted) == (till.saved(booking).status == Status.BILLED)
-        paid = sum(one.amount for one in till.payments(booking) if one.corrected_at is None)
-        assert till.paid(booking) == paid
-        if not counted:
-            assert till.balance(booking) is None
-            continue
-        (bill,) = counted
-        amounts = [amount for *_line, amount in till.lines(bill)]
-        assert till.balance(booking) == sum(amounts) - bill.discount + bill.round_off - paid
-        assert till.money(till.saved(booking)).so_far.balance == till.balance(booking)
 
 
 def test_avail_6_what_was_charged_is_not_even_read_when_somebody_looks_at_what_is_free(

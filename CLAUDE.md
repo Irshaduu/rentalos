@@ -6,8 +6,8 @@ return, final bills and payments.
 
 ## Status
 
-**Release 1 is being built in four stages: stages 1 and 2 are
-built, and stage 3 has begun** (`docs/PLAN.md`, The four stages). The setup, the business base, the page
+**Release 1 is being built in four stages: stages 1 to 3 are
+built, and stage 4 has begun** (`docs/PLAN.md`, The four stages). The setup, the business base, the page
 base, users and roles, Stock, the pages of Bookings and the Godown's timetable, Mark
 Out, the Loading Sheet, the delivery list, the return check and the Missing & Damage bill are built: each role signs
 in with a code and lands on Home, the Owner has the Users screen and Business details, and the menu
