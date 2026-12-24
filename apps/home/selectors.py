@@ -98,7 +98,7 @@ def month_calendar(
     weeks = -(-(after - monday).days // 7)
     days = [monday + timedelta(days=n) for n in range(weeks * 7)]
     if of_loads:
-        loads = loads_by_day(business, branch, max(days[0], today), days[-1])
+        loads = loads_by_day(business, branch, max(days[0], today), days[-1], now=now)
         counts = Counter({day: len(on_it) for day, on_it in loads.items()})
     else:
         counts = events_by_day(business, branch, days[0], days[-1])
@@ -184,10 +184,12 @@ class LoadOnADay:
     comes_back: bool
 
 
-def loads_by_day(business, branch, first, last):
+def loads_by_day(business, branch, first, last, *, now):
     """The loads that go out or come back on each day from `first` to `last`, by the clock (HOME-3).
     One that has left stands on the day it did, whatever was planned, and one that is counted on the
-    day it came back. The others stand on the day they are due."""
+    day it came back. The others stand on the day they are due. One that never left cannot have come
+    back, so on a past day it stands only where it was due to leave."""
+    today = timezone.localdate(now)
     begin, end = start_of(first), start_of(last + A_DAY)
     left_at = when_it_became(business, branch, Status.OUT)
     counted_at = when_it_became(business, branch, Status.BACK)
@@ -205,6 +207,8 @@ def loads_by_day(business, branch, first, last):
     moves = []
     for booking in bookings:
         goes, comes = _day_of(booking.goes_at), _day_of(booking.comes_at)
+        if booking.status == Status.BOOKED and comes < today:
+            comes = None
         if goes:
             load = LoadOnADay(booking, goes_out=True, comes_back=comes == goes)
             moves.append((booking.goes_at, booking.number, goes, load))
@@ -251,7 +255,7 @@ def day_box(business, branch, day, *, now, of_loads, with_late_loads, with_money
     """The events of a day, or its loads for a role that works with those. `with_late_loads` adds to
     the events each load that was due then and is still open."""
     if of_loads:
-        loads = loads_by_day(business, branch, day, day)[day]
+        loads = loads_by_day(business, branch, day, day, now=now)[day]
         rows = [
             DayRow(load.booking, _status_of_load(load.booking, now), load.goes_out, load.comes_back)
             for load in loads
