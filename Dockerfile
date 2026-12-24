@@ -31,7 +31,7 @@ COPY --from=uv /uv /usr/local/bin/uv
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --locked --no-dev
 
-# "uv run", as the README writes every command, takes these packages as they are. Without this it
+# "uv run", as the README and the runbook write every command, takes these packages as they are. Without this it
 # first tries to add the developer's own, and the user below may change nothing here.
 ENV UV_NO_SYNC=1
 
@@ -44,8 +44,11 @@ ENV DJANGO_SETTINGS_MODULE=config.settings.production
 RUN ALLOWED_HOSTS=build DJANGO_SECRET_KEY=build DB_NAME=build DB_USER=build DB_PASSWORD=build \
     python manage.py collectstatic --noinput
 
-# The app runs as a user who may change nothing in it.
-RUN useradd --system --create-home app
+# The app runs as a user who may change nothing in it. The host opens its Shell page only where this
+# user has a shell and a folder .ssh that nobody else reads, and the runbook needs that page
+# (docs/RUNBOOK.md).
+RUN useradd --system --create-home --shell /bin/bash app \
+    && install --directory --owner=app --mode=700 /home/app/.ssh
 USER app
 
 CMD ["gunicorn"]
