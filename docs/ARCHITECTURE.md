@@ -173,6 +173,7 @@ flowchart LR
         category["Category"]
         countchange["Count change"]
         pricechange["Price change"]
+        namechange["Name change"]
         photo["Item photo"]
     end
     subgraph app_users ["users"]
@@ -209,6 +210,7 @@ flowchart LR
     countchange --> item
     countchange --> godownplace
     pricechange --> item
+    namechange --> item
     photo --> item
     details --> business
     membership --> user
@@ -235,6 +237,7 @@ flowchart LR
 | Item | `stock` | | One type of thing rented out: its name, rent and purchase price. Its pieces are counted per godown |
 | Item photo | `stock` | | An item's one photo in two sizes, never read with the item itself (ADR-0022). A new photo takes the place of the old one |
 | Price change | `stock` | | One change of a rent or a purchase price: what it was, what it is, who and when |
+| Name change | `stock` | | One new name of an item: what it was, what it is, who and when |
 | Count change | `stock` | Yes | One change to the pieces of an item in a godown: how many in or out, why, who and when. A charged piece writes one too, so the pieces owned are the sum of these rows |
 | Customer | `customers` | | An event company or a direct party, with a phone number. One that was typed twice keeps a link to the right one, with who put them together and when (CUST-8) |
 | Venue | `bookings` | | Where events happen, with its map link, typed once. A customer's own home belongs to that customer |

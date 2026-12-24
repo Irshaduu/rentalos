@@ -9,7 +9,16 @@ from factory.django import DjangoModelFactory
 from apps.businesses.models import Godown
 from apps.businesses.tests.factories import BranchRecordFactory, BusinessFactory, GodownFactory
 from apps.core.tests.photos import two_colours
-from apps.stock.models import Category, CountChange, Item, ItemPhoto, Price, PriceChange, Why
+from apps.stock.models import (
+    Category,
+    CountChange,
+    Item,
+    ItemPhoto,
+    NameChange,
+    Price,
+    PriceChange,
+    Why,
+)
 from apps.stock.services import photo_sizes
 from apps.users.tests.factories import UserFactory
 
@@ -75,6 +84,18 @@ class PriceChangeFactory(DjangoModelFactory):
     price = Price.RENT
     old_amount = Decimal("150.00")
     new_amount = Decimal("180.00")
+    made_by = factory.SubFactory(UserFactory)
+    made_at = factory.LazyFunction(timezone.now)
+
+
+class NameChangeFactory(DjangoModelFactory):
+    class Meta:
+        model = NameChange
+
+    business = factory.SubFactory(BusinessFactory)
+    item = factory.SubFactory(ItemFactory, business=factory.SelfAttribute("..business"))
+    old_name = factory.Sequence(lambda n: f"Old name {n}")
+    new_name = factory.SelfAttribute("item.name")
     made_by = factory.SubFactory(UserFactory)
     made_at = factory.LazyFunction(timezone.now)
 

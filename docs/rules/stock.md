@@ -33,6 +33,11 @@ box. What is free on a day:
 - **STOCK-5** An item is never deleted. With no pieces left it stays, with
   a count of 0, so past bookings and bills stay true.
 
+- **STOCK-24** Every new name of an item is kept: what it was, what it is, who
+  and when. The changes show at the end of the item's box, newest first, when
+  there is one. So the Owner sees when an item was renamed and added again at a
+  lower rent, which goes round ROLE-15.
+
 ## The count
 
 - **STOCK-6** The pieces owned are the sum of the item's count changes.

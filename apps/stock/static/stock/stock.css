@@ -489,6 +489,10 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
+  .changes__one--name {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .changes__one:first-child {
     border-top: 0;
   }

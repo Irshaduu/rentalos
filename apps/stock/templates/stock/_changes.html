@@ -1,0 +1,14 @@
+{% load i18n icons %}
+{% comment %}
+What changed on an item, newest first: the newest four, and the rest behind one tap. `part` is the
+template of one row, which calls its change `row`. With no changes there is nothing.
+{% endcomment %}
+{% if changes %}
+  <section aria-labelledby="{{ id }}-title">
+    <h3 class="label-heading" id="{{ id }}-title">{{ title }}</h3>
+    <ol class="changes" role="list">{% for row in changes|slice:":4" %}{% include part %}{% endfor %}</ol>
+    {% if changes|length > 4 %}
+      <details class="fold"><summary class="fold__toggle"><span class="fold__show">{% blocktranslate with n=changes|length %}Show all {{ n }} changes{% endblocktranslate %}</span><span class="fold__hide">{% translate "Show fewer" %}</span>{% icon "chevron-down" %}</summary><ol class="changes" role="list">{% for row in changes|slice:"4:" %}{% include part %}{% endfor %}</ol></details>
+    {% endif %}
+  </section>
+{% endif %}

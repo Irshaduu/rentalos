@@ -42,6 +42,7 @@ BUSINESS_WIDE_MODELS = {
     "bookings.Venue": "a hall is the same place for every branch",
     "users.BusinessDetails": "the papers of every branch print one name and one address",
     "stock.PriceChange": "an item has one rent and one purchase price in the whole business",
+    "stock.NameChange": "an item has one name in the whole business",
 }
 
 #: The only business records that may be deleted, and why. All others are kept, and marked.
