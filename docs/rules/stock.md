@@ -34,9 +34,10 @@ box. What is free on a day:
   a count of 0, so past bookings and bills stay true.
 
 - **STOCK-24** Every new name of an item is kept: what it was, what it is, who
-  and when. The changes show at the end of the item's box, newest first, when
-  there is one. So the Owner sees when an item was renamed and added again at a
-  lower rent, which goes round ROLE-15.
+  and when. So it can be found when an item was renamed and added again at a
+  lower rent, which goes round ROLE-15. No screen shows the names yet: the
+  design of the item's box is approved without them, and a place for them is
+  still to be decided.
 
 ## The count
 

@@ -18,7 +18,7 @@ from django.utils.formats import date_format
 
 from apps.core.tests.page_reader import boxes_of
 from apps.stock.holds import HoldKind
-from apps.stock.models import Category, CountChange, Item, Price, PriceChange, Why
+from apps.stock.models import Category, CountChange, Item, NameChange, Price, PriceChange, Why
 from apps.stock.selectors import pieces_owned
 from apps.stock.services import CATEGORIES, change_count, edit_item, make_categories
 from apps.stock.tests.factories import CountChangeFactory, ItemFactory, item_with
@@ -349,8 +349,8 @@ def test_stock_14_every_price_change_shows_with_who_and_what_it_was(
     assert "Not set was &#8377;3,217" in said
 
 
-def test_stock_24_the_owner_sees_an_old_name_that_was_used_again_at_a_lower_rent(
-    client, signed_in, business, categories, dish
+def test_stock_24_a_name_that_was_used_again_at_a_lower_rent_says_who_did_it(
+    client, signed_in, business, dish
 ):
     # Office Staff may not lower a saved rent (ROLE-15), but may rename an item and add another.
     staff = signed_in(OFFICE)
@@ -358,14 +358,11 @@ def test_stock_24_the_owner_sees_an_old_name_that_was_used_again_at_a_lower_rent
     client.post(address("edit_item", dish), {**opened, "name": "Old dish"})
     boxes = {"name": "Chafing dish, steel", "category": dish.category_id, "pieces": "1"}
     client.post(reverse("stock:new_item", args=[uuid.uuid7()]), {**boxes, "rent": "1"})
-    signed_in(OWNER)
-
-    said = words(client.get(address("item", dish)).text)
 
     assert Item.objects.for_business(business).count() == 2
-    today = date_format(timezone.localdate())
-    named = f"Name changes Old dish was Chafing dish, steel {staff.first_name}, {today}"
-    assert named in said
+    kept = NameChange.objects.for_business(business).get()
+    assert (kept.item, kept.made_by) == (dish, staff)
+    assert (kept.old_name, kept.new_name) == ("Chafing dish, steel", "Old dish")
 
 
 @pytest.mark.parametrize("name", ["item", "edit_item", "count", "new_item"])

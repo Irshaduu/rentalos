@@ -10,8 +10,8 @@ from django.http import Http404
 
 from apps.businesses.tests.factories import BranchFactory, BusinessFactory, GodownFactory
 from apps.core.tests.at_once import at_once
-from apps.stock.models import Category, CountChange, Item, Price, PriceChange, Why
-from apps.stock.selectors import name_changes, pieces_owned, price_changes, similar_items
+from apps.stock.models import Category, CountChange, Item, NameChange, Price, PriceChange, Why
+from apps.stock.selectors import pieces_owned, price_changes, similar_items
 from apps.stock.services import add_item, change_count, edit_item, make_categories
 from apps.stock.tests.factories import (
     CategoryFactory,
@@ -342,17 +342,26 @@ def test_an_edit_with_nothing_changed_is_fine(business, person):
     assert edit_item(business, item.pk, person, changes={}) == item
 
 
+def names_kept(business):
+    """Every new name of the business's items, oldest first."""
+    changes = NameChange.objects.for_business(business).order_by("made_at", "pk")
+    return [(row.item, row.old_name, row.new_name, row.made_by) for row in changes]
+
+
 def test_stock_24_every_new_name_is_kept_with_what_it_was(business, person):
-    item = ItemFactory(business=business, name="Chafing dish, steel")
+    dish = ItemFactory(business=business, name="Chafing dish, steel")
+    tray = ItemFactory(business=business, name="Tray")
     other = UserFactory()
 
-    edit_item(business, item.pk, person, changes={"name": "Old dish"})
-    edit_item(business, item.pk, other, changes={"name": "old dish", "rent": Decimal("200")})
+    edit_item(business, dish.pk, person, changes={"name": "Old dish"})
+    edit_item(business, tray.pk, person, changes={"name": "Round tray"})
+    edit_item(business, dish.pk, other, changes={"name": "old dish", "rent": Decimal("200")})
 
-    newest, first = name_changes(business, item)
-    assert (first.old_name, first.new_name) == ("Chafing dish, steel", "Old dish")
-    assert first.made_by == person
-    assert (newest.old_name, newest.new_name, newest.made_by) == ("Old dish", "old dish", other)
+    assert names_kept(business) == [
+        (dish, "Chafing dish, steel", "Old dish", person),
+        (tray, "Tray", "Round tray", person),
+        (dish, "Old dish", "old dish", other),
+    ]
 
 
 def test_stock_24_the_same_name_and_a_refused_one_are_no_change(business, person):
@@ -362,7 +371,7 @@ def test_stock_24_the_same_name_and_a_refused_one_are_no_change(business, person
     with pytest.raises(ValidationError):
         edit_item(business, item.pk, person, changes={"name": ""})
 
-    assert name_changes(business, item) == []
+    assert names_kept(business) == []
 
 
 def test_an_item_can_get_its_own_name_in_other_letters(business, person):
