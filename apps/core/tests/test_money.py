@@ -39,6 +39,8 @@ def planted(db):
             charge = MoneyField(allow_zero=True, blank=True, default=Decimal("0"))
             # A price, like a purchase price: empty means not known yet, and 0 is an answer.
             price = MoneyField(allow_zero=True, null=True, blank=True)
+            # What goes both ways, like a round-off.
+            round_off = MoneyField(allow_negative=True, default=Decimal("0"))
 
             class Meta:
                 app_label = "core"
@@ -51,6 +53,10 @@ def planted(db):
                     ),
                     models.CheckConstraint(
                         condition=models.Q(price__gte=0), name="core_planted_price_not_negative"
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(round_off__gt=-10, round_off__lt=10),
+                        name="core_planted_round_off_is_small",
                     ),
                 ]
 
@@ -82,6 +88,26 @@ def test_a_migration_carries_the_size_and_the_kind():
 
 def test_a_migration_of_the_default_kind_says_nothing_about_it():
     assert "allow_zero" not in MoneyField().deconstruct()[3]
+    assert "allow_negative" not in MoneyField().deconstruct()[3]
+
+
+def test_a_column_that_goes_both_ways_says_so_and_has_no_box():
+    """It is worked out, and never typed."""
+    column = MoneyField(allow_negative=True)
+
+    assert column.deconstruct()[3]["allow_negative"] is True
+    assert column.formfield() is None
+
+
+def test_a_column_that_goes_both_ways_is_as_exact_as_the_others(planted):
+    record = planted.objects.create(paid=Decimal("1"), round_off=Decimal("-9.99"))
+    record.refresh_from_db()
+
+    assert record.round_off == Decimal("-9.99")
+    with pytest.raises(ValueError, match="round_off"), transaction.atomic():
+        planted.objects.create(paid=Decimal("1"), round_off=Decimal("0.005"))
+    with pytest.raises(IntegrityError, match="round_off_is_small"), transaction.atomic():
+        planted.objects.create(paid=Decimal("1"), round_off=Decimal("-10"))
 
 
 def test_an_old_migration_keeps_the_size_it_was_written_with():

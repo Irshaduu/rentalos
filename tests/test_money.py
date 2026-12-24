@@ -28,6 +28,11 @@ NOT_NEGATIVE_CHECK = (
     "add to its Meta: models.CheckConstraint(condition=models.Q(amount__gte=0), name=...)"
 )
 
+A_LIMIT_EACH_WAY = (
+    "it goes both ways, so add to its Meta a check with how far: "
+    "models.CheckConstraint(condition=models.Q(amount__gt=-10, amount__lt=10), name=...)"
+)
+
 A_NUMBER_BOX = "a number box: use a text box with inputmode (CONTRIBUTING.md)"
 NOT_THE_MONEY_BOX = "a decimal box that is not MoneyFormField, so it reads 2_95 as 295"
 NOT_THE_PIECES_BOX = "a whole number box that is not PiecesFormField, so it reads 4.0 as 4"
@@ -63,15 +68,30 @@ def column_problem(field):
 
 def check_problem(column):
     """A money column's check in Meta must match its kind, so PostgreSQL has the same rule."""
-    lookup = f"{column.name}__{'gte' if column.allow_zero else 'gt'}"
     checks = [
         constraint.condition
         for constraint in column.model._meta.constraints
         if isinstance(constraint, models.CheckConstraint)
     ]
+    if column.allow_negative:
+        return (
+            None
+            if any(has_a_limit_each_way(column, check) for check in checks)
+            else (A_LIMIT_EACH_WAY)
+        )
+    lookup = f"{column.name}__{'gte' if column.allow_zero else 'gt'}"
     if models.Q(**{lookup: 0}) in checks:
         return None
     return f"add to its Meta: models.CheckConstraint(condition=models.Q({lookup}=0), name=...)"
+
+
+def has_a_limit_each_way(column, check):
+    """Whether this check says how low and how high the column may go, and both at once."""
+    lookups = {part[0] for part in check.children if isinstance(part, tuple)}
+    lowest = {f"{column.name}__gt", f"{column.name}__gte"}
+    highest = {f"{column.name}__lt", f"{column.name}__lte"}
+    is_both = check.connector == models.Q.AND and not check.negated
+    return is_both and bool(lookups & lowest) and bool(lookups & highest)
 
 
 def box_problem(field):
@@ -157,6 +177,21 @@ def generated(output_field):
             MoneyField(max_digits=10), models.Q(amount__gt=0), NOT_THE_SIZE, id="another size"
         ),
         pytest.param(
+            MoneyField(allow_negative=True), None, A_LIMIT_EACH_WAY, id="both ways, no check"
+        ),
+        pytest.param(
+            MoneyField(allow_negative=True),
+            models.Q(amount__gt=-10),
+            A_LIMIT_EACH_WAY,
+            id="both ways, with a limit on one side",
+        ),
+        pytest.param(
+            MoneyField(allow_negative=True),
+            models.Q(amount__gt=-10) | models.Q(amount__lt=10),
+            A_LIMIT_EACH_WAY,
+            id="both ways, with limits that let everything in",
+        ),
+        pytest.param(
             MoneyField(blank=True, default=Decimal("0")),
             models.Q(amount__gt=0),
             REFUSES_EMPTY,
@@ -194,6 +229,11 @@ def test_a_wrong_column_is_caught(column, condition, problem):
             MoneyField(allow_zero=True, null=True, blank=True),
             models.Q(amount__gte=0),
             id="a price that may be empty",
+        ),
+        pytest.param(
+            MoneyField(allow_negative=True),
+            models.Q(amount__gt=-10, amount__lt=10),
+            id="a round-off, with how far it goes each way",
         ),
         pytest.param(models.IntegerField(), None, id="a whole number is not money"),
         pytest.param(generated(models.IntegerField()), None, id="a worked out whole number"),
