@@ -202,7 +202,7 @@ def test_godown_5_the_booking_the_timetable_and_mark_out_say_it(
 
     page = words(main_of(client, page_of(booking)))
     box = client.get(box_of(booking), headers=IN_A_BOX).text
-    timetable = words(main_of(client, godown))
+    timetable = main_of(client, godown)
 
     for text in quiet:
         assert NOT_RIGHT not in text
@@ -214,7 +214,9 @@ def test_godown_5_the_booking_the_timetable_and_mark_out_say_it(
     assert said in page
     assert said in words(box)
     assert f'href="{sheet_of(booking)}"' in box
-    assert "Print the Loading Sheet again" in timetable
+    # Amber, because it is work to do. Red is for what is late, short or missing.
+    flag = '<span class="ledger__flag ledger__flag--warning">Print the Loading Sheet again</span>'
+    assert flag in timetable
     # It never stops a load: the truck is real (GODOWN-8).
     client.post(box_of(booking), {"load": yard.load(booking).mark, "everything": "yes"})
     assert yard.saved(booking).status == Status.OUT

@@ -1667,6 +1667,11 @@
     background: currentColor;
   }
 
+  /* Work to do, not a fault */
+  .ledger__flag--warning {
+    color: var(--color-warning-text);
+  }
+
   .ledger__unit {
     color: var(--color-text-faint);
     font-size: var(--text-12);
