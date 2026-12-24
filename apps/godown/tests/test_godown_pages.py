@@ -211,6 +211,33 @@ def test_godown_7_a_line_is_put_right_higher_or_lower(client, signed_in, yard, d
     assert yard.parts(booking) == {"Dish": (10, 10), "Fountain": (0, 0)}
 
 
+def test_godown_7_and_avail_15_one_that_was_as_short_before_is_not_named(
+    client, signed_in, yard, dish
+):
+    signed_in()
+    late = yard.trip({dish: 15}, at(8, 9), at(10, 9), now=at(8, 8))
+    yard.leaves(late, now=at(8, 9))
+    load = yard.trip({dish: 2}, at(12, 14), at(17, 9), now=at(9, 8))
+    short = yard.trip({dish: 18}, at(16, 9), at(18, 9), now=at(9, 8))
+    assert yard.short(short) == {"Dish": 15}
+
+    # It leaves as it was booked, is expected back earlier, and is undone: each time the other one
+    # is as short as before.
+    assert notices(send(client, load)) == ["It is Out, with 2 pieces."]
+    time_back = reverse("bookings:time_back", args=[load.pk])
+    client.post(time_back, {"back_at": "2026-12-17T08:00"}, headers=IN_A_BOX)
+    undone = notices(client.post(undo_of(yard.last_out(load)), headers=IN_A_BOX))
+    assert yard.saved(load).back_at == at(17, 8)
+    assert "Undone. It is Booked again." in undone
+    assert not any("Short now" in said for said in undone)
+
+    # One more than was booked is one that the other one misses.
+    more = send(client, load, "counts", **{count_box(yard, load, "Dish"): "3"})
+    assert notices(more)[-1] == (
+        f"Short now: {short.customer.name}, booking {short.number} (16 pieces)."
+    )
+
+
 def test_godown_8_more_than_the_stock_has_asks_for_a_count(client, signed_in, yard, booking):
     signed_in()
 

@@ -38,7 +38,7 @@ ADR-0021. Look: `docs/DESIGN.md`, Availability.
 - **AVAIL-9** The parts always add up: owned, less booked, less out, less
   missing or broken, gives available. Below 0, it shows 0 available and how
   many are short. On a booking that is Out, only the pieces that left count as
-  out; a second load that still waits counts as booked.
+  out; what waits for a second trip counts as booked.
 - **AVAIL-10** Few left is under a fifth of the pieces owned; none left is
   0. Only these two have a colour, and both say it in words too.
 - **AVAIL-11** Past days cannot be picked: availability is about what can
@@ -65,8 +65,9 @@ ADR-0021. Look: `docs/DESIGN.md`, Availability.
   early, the return check frees them.
 - **AVAIL-15** A new expected back time on a load that is Out is a fact, not
   a wish: it is never refused. The page then names the bookings it leaves
-  short. Putting a booking back to Booked (GODOWN-9), and typing what was
-  really loaded (GODOWN-7), are facts too.
+  short, but not one that was just as short before. Putting a booking back to
+  Booked (GODOWN-9), and typing what was really loaded (GODOWN-7), are facts
+  too.
 - **AVAIL-16** Two saves at the same moment never take the same pieces:
   both lock the items they need, in one order, before they look. The second
   one sees what the first one took.

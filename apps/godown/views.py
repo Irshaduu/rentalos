@@ -11,7 +11,7 @@ from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods, require_safe
 
 from apps.bookings.models import Status
-from apps.bookings.selectors import find_booking, look_at_bookings, waiting_load
+from apps.bookings.selectors import find_booking, look_at_bookings, short_beside, waiting_load
 from apps.bookings.services import LoadChanged
 from apps.bookings.views import to_the_booking, warn_left_short
 from apps.core.forms import point_at_the_problem
@@ -55,6 +55,7 @@ def mark_out(request, key):
     if not (everything or form.is_valid()):
         point_at_the_problem(form)
         return _out_box(request, booking, form, is_open=True, status=422)
+    short_before = short_beside(*place, booking, timezone.now())
     try:
         out, done_now = services.mark_out(
             *place, key, request.user, mark=load.mark, loaded=None if everything else form.loaded()
@@ -65,7 +66,7 @@ def mark_out(request, key):
         # Cancelled or counted meanwhile.
         messages.error(request, " ".join(refused.messages))
         return to_the_booking(request, booking)
-    return _marked_out(request, booking, out, done_now)
+    return _marked_out(request, booking, out, done_now, short_before)
 
 
 def _out_box(request, booking, form, *, is_open=False, changed="", status=200):
@@ -95,7 +96,7 @@ def _load_changed(request, booking):
     return _out_box(request, booking, form, is_open=is_open, changed=said, status=422)
 
 
-def _marked_out(request, booking, out, done_now):
+def _marked_out(request, booking, out, done_now, short_before):
     if not done_now:
         messages.info(request, _("It was marked Out already."))
         return to_the_booking(request, booking)
@@ -111,7 +112,7 @@ def _marked_out(request, booking, out, done_now):
         said = ngettext("It is Out, with %(n)s piece.", "It is Out, with %(n)s pieces.", pieces)
     messages.success(request, said % {"n": floatformat(pieces, "0g")})
     _ask_for_a_count(request, out, now)
-    warn_left_short(request, booking, now)
+    warn_left_short(request, booking, now, before=short_before)
     return to_the_booking(request, booking)
 
 
@@ -145,19 +146,20 @@ def undo_out(request, key):
             return to_the_booking(request, booking)
         context = {"out": out, "booking": booking, "pieces": selectors.pieces_of_out(*place, out)}
         return render_box(request, "godown/undo_out_box.html", context)
+    short_before = short_beside(*place, booking, timezone.now())
     try:
         undone, done_now = services.undo_out(*place, key, request.user)
     except ValidationError as refused:
         messages.error(request, " ".join(refused.messages))
         return to_the_booking(request, booking)
     if done_now:
-        _undone(request, undone.booking)
+        _undone(request, undone.booking, short_before)
     else:
         messages.info(request, _("It was undone already."))
     return to_the_booking(request, booking)
 
 
-def _undone(request, booking):
+def _undone(request, booking, short_before):
     place, now = (request.business, request.branch), timezone.now()
     if booking.status == Status.BOOKED:
         messages.success(request, _("Undone. It is Booked again."))
@@ -167,4 +169,4 @@ def _undone(request, booking):
     if short:
         said = ngettext("It is %(n)s piece short now.", "It is %(n)s pieces short now.", short)
         messages.warning(request, said % {"n": floatformat(short, "0g")})
-    warn_left_short(request, booking, now)
+    warn_left_short(request, booking, now, before=short_before)

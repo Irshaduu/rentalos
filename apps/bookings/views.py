@@ -117,9 +117,10 @@ def to_the_booking(request, saved):
     return whole_page_to(request, reverse("bookings:booking", args=[saved.pk]))
 
 
-def warn_left_short(request, booking, now):
-    """Names the bookings that miss pieces because this one has them (AVAIL-15). It is said after
-    the save, because what is true is never refused."""
+def warn_left_short(request, booking, now, *, before):
+    """Names the bookings that this save left short (AVAIL-15). It is said after the save, because
+    what is true is never refused. `before` is what short_beside() said before it."""
+    left_short = selectors.left_short(request.business, request.branch, booking, now, before=before)
     names = [
         ngettext(
             "%(who)s, booking %(number)s (%(n)s piece)",
@@ -131,7 +132,7 @@ def warn_left_short(request, booking, now):
             "number": left.booking.number,
             "n": floatformat(left.pieces, "0g"),
         }
-        for left in selectors.left_short(request.business, request.branch, booking, now)
+        for left in left_short
     ]
     if names:
         messages.warning(request, _("Short now: %(names)s.") % {"names": "; ".join(names)})
@@ -300,6 +301,7 @@ def time_back(request, key):
         initial={"back_at": found.back_at if now < found.back_at else next_usual_back(now)},
     )
     if form.is_valid():
+        short_before = selectors.short_beside(*place, found, now)
         try:
             saved = services.give_time_back(
                 *place, key, request.user, back_at=form.cleaned_data["back_at"]
@@ -310,7 +312,7 @@ def time_back(request, key):
             said = _("Saved. Booking %(number)s is expected back on %(time)s.")
             back = date_format(timezone.localtime(saved.back_at), "D j M, g:i A")
             messages.success(request, said % {"number": saved.number, "time": back})
-            warn_left_short(request, saved, timezone.now())
+            warn_left_short(request, saved, timezone.now(), before=short_before)
             return to_the_booking(request, opened_from)
     point_at_the_problem(form)
     context = {"form": form, "booking": found, "opened_from": opened_from}
