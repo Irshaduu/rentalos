@@ -12,6 +12,11 @@ def text_box(**attrs):
     return forms.TextInput(attrs={"class": "field__input", "autocomplete": "off", **attrs})
 
 
+def tall_box():
+    """A box for a few lines."""
+    return forms.Textarea(attrs={"class": "field__input", "rows": 3, "autocomplete": "off"})
+
+
 class ChangeForm(forms.Form):
     """A form that changes a saved record. It saves only what this person changed, so two people
     with one record open never undo each other's work.

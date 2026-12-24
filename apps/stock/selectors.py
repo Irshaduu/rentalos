@@ -7,7 +7,6 @@ price (STOCK-15); without it, nothing here reads one.
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
-from difflib import get_close_matches
 from itertools import accumulate, groupby
 
 from django.db.models import F, Sum
@@ -15,6 +14,7 @@ from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
+from apps.core.searches import nearly_same
 from apps.core.text import tidy, words_of
 from apps.stock.availability import (
     ShortDay,
@@ -37,10 +37,8 @@ DAYS_AHEAD = 730
 #: Who has an item's pieces: those out first, then the bookings, then what did not come back whole.
 HELD_ORDER = (HoldKind.OUT, HoldKind.BOOKED, HoldKind.MISSING, HoldKind.BROKEN)
 
-#: How many items with nearly the same name show while a name is typed, and the words that say
-#: nothing about an item.
+#: How many items with nearly the same name show while a name is typed.
 SIMILAR_SHOWN = 3
-SMALL_WORDS = {"and", "with", "the", "for"}
 
 #: The longest name an item can have. What stands after it in a longer text is not looked at: each
 #: word is compared with every item, so a long text would keep the server busy for seconds.
@@ -190,27 +188,9 @@ def _is_found(item, words):
 
 def similar_items(business, name):
     """The items with nearly the same name as the one being typed, the nearest first
-    (STOCK-3). A word counts when it is part of the item's name, or a slip away from a word
-    of it. Two of the typed words must count, or the only one: half the stock is steel. Words of
-    one or two letters, like the 6 and the ft of a size, say nothing alone."""
-    typed = words_of(name[:NAME_LENGTH])
-    words = [word for word in typed if len(word) > 2 and word not in SMALL_WORDS]
-    if not words:
-        return []
-
-    def alike(item):
-        theirs = words_of(item.name)
-        return sum(
-            word in item.name.casefold() or bool(get_close_matches(word, theirs, cutoff=0.8))
-            for word in words
-        )
-
+    (STOCK-3)."""
     items = _items(business, with_prices=False).order_by(Lower("name"), "pk")
-    scores = [(alike(item), item) for item in items]
-    # Sorting keeps items with the same score by name.
-    enough = min(2, len(words))
-    near = sorted((pair for pair in scores if pair[0] >= enough), key=lambda pair: -pair[0])
-    return [item for _score, item in near[:SIMILAR_SHOWN]]
+    return nearly_same(name[:NAME_LENGTH], items)[:SIMILAR_SHOWN]
 
 
 # ---------------------------------------------------------------------------
