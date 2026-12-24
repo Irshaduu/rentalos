@@ -4,12 +4,12 @@ What we build, in what order, and where we are.
 How we work: `CONTRIBUTING.md`. Structure: `docs/ARCHITECTURE.md`.
 Parts: `docs/MODULES.md`. Design: `docs/DESIGN.md`. Why: `docs/adr/`.
 
-**Now:** stage 1 of the four stages below. The whole map is drawn, every
-part's rules and every screen's design are written, and the business base
-and the page base are built. Each role signs in and stands in the app's
-frame, the Owner has the Users screen and the business details for the
-papers, and the stock list can be filled, with photos. The made-up business
-that fills an empty database is next.
+**Now:** stage 1 of the four stages below is built, and stage 2, Bookings,
+has begun. The whole map is drawn, and every part's rules and every screen's
+design are written. Each role signs in and stands in the app's frame, the
+Owner has the Users screen and the business details for the papers, the
+stock list can be filled, with photos, and one command fills an empty
+database with a made-up business to try it with.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -112,7 +112,7 @@ first uses it.
 | # | Step | Stage | Status |
 |---|---|---|---|
 | 0 | Setup | | `[x]` |
-| 1 | Core base | 1 | `[~]` |
+| 1 | Core base | 1 | `[x]` |
 | 2 | Going live | 4 | `[ ]` |
 | 3 | Stock | 1 | `[x]` |
 | 4 | Availability and bookings | 2 | `[~]` |
@@ -212,8 +212,9 @@ tests in the same pull request.
       role, and signing in (ADR-0025)
 - [x] Business details, for the top of every paper
       (`docs/rules/papers.md`)
-- [ ] One command that fills an empty database with a made-up business, for
-      the developer's laptop, staging and the pictures in the README
+- [x] One command that fills an empty database with a made-up business, for
+      the developer's laptop, staging and the pictures in the README. Each
+      later part adds its own records to it
 
 ### Step 2: Going live
 
