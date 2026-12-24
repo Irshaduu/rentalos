@@ -63,8 +63,9 @@
   ended in a deadlock, this one saved both. A test reads the code for it.
 - **One order of locks for the whole system,** so two saves never wait for each
   other: customers by key, the booking counter, bookings by key, venues by key,
-  the final bill, missing rows by key, items by key, the bill counter. It is a
-  rule in `CONTRIBUTING.md`.
+  items by key, the bill counter. Everything under one booking, like its final
+  bill, its payments and its missing pieces, has no lock of its own: whoever
+  changes it locks the booking first. It is a rule in `CONTRIBUTING.md`.
 
 ## Consequences
 
