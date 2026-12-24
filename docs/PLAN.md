@@ -123,7 +123,7 @@ first uses it.
 | 2 | Going live | 4 | `[~]` |
 | 3 | Stock | 1 | `[x]` |
 | 4 | Availability and bookings | 2 | `[x]` |
-| 5 | Godown out and return | 3 | `[~]` |
+| 5 | Godown out and return | 3 | `[x]` |
 | 6 | Accounts and bills | 3 | `[~]` |
 | 7 | Borrowed items | 2, 3 | `[~]` |
 | 8 | Close Release 1 | 4 | `[~]` |
