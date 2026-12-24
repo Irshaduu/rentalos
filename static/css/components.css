@@ -1493,11 +1493,11 @@
     flex: 1;
     gap: 2px;
     min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .list__title {
     font-weight: var(--weight-semibold);
-    overflow-wrap: anywhere;
   }
 
   .list__meta {

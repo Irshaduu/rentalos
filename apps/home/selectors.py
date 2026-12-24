@@ -17,6 +17,7 @@ from apps.bookings.selectors import (
     ShownStatus,
     look_at_bookings,
     shown_status,
+    shown_statuses,
     when_it_became,
 )
 from apps.stock.availability import start_of
@@ -265,7 +266,8 @@ def day_box(business, branch, day, *, now, of_loads, with_late_loads, with_money
         if with_late_loads and day < timezone.localdate(now):
             found = found | late_loads(business, branch, day, day)
         events = found.select_related("customer", "venue").order_by("first_day", "loading_at")
-        rows = [DayRow(one, shown_status(one, now, with_money=with_money)) for one in events]
+        statuses = shown_statuses(business, branch, events, now, with_money=with_money)
+        rows = [DayRow(one, statuses[one.pk]) for one in events]
     return DayBox(
         date=day,
         rows=rows,

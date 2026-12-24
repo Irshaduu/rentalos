@@ -198,6 +198,12 @@ def late_loads_of_a_day(member):
     return f"{reverse('home:day')}?day={timezone.localdate(due).isoformat()}", add_row
 
 
+def billed_events_of_a_day(member):
+    """The box of a day: one more event, with its balance."""
+    today = timezone.localdate()
+    return reverse("home:day"), lambda: add_a_billed_booking(member, first_day=today)
+
+
 def lines_of_an_event(member):
     """The box of an event: the rows of a booking's page."""
     address, add_row = lines_of_a_booking(member)
@@ -604,6 +610,7 @@ IN_ANOTHER_STATE = {
     "home:day that has passed": late_loads_of_a_day,
     "bookings:bookings that are Billed": billed_bookings,
     "bookings:customer with bills": billed_bookings_of_a_customer,
+    "home:day with bills": billed_events_of_a_day,
     "bills:final_bill that is made": lines_that_were_billed,
 }
 
