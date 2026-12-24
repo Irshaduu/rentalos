@@ -75,7 +75,8 @@ ADR-0021. Look: `docs/DESIGN.md`, Availability.
   pieces are taken out of the stock. It never changes a booking by itself.
   It shows in red on that booking, on its event card, on Availability and
   on the Owner's Overview. Every page counts it in the same way, over the
-  booking's own trip, as when it is booked (AVAIL-12).
+  booking's own trip, as when it is booked (AVAIL-12). What only waits for a
+  load due back earlier today is not red (AVAIL-19).
 
 ## Hand-overs
 
@@ -89,7 +90,9 @@ ADR-0021. Look: `docs/DESIGN.md`, Availability.
   is. The ones held by a load that was due back earlier today, and is not
   counted yet, show as a plain hand-over, with that load, and only once: with
   the number that is short. The rest is short even when everything comes back,
-  and shows in red with how many.
+  and shows in red with how many. Availability says of each item on that day how
+  many pieces it waits for in this way, in plain words, and only the others are
+  red there.
 - **AVAIL-20** Once the first booking is counted, the hand-over is gone:
   its pieces are simply in the godown.
 

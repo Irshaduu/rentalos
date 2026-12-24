@@ -15,6 +15,10 @@ HOME-3 and HOME-7 in `docs/rules/bookings.md`. The other decisions:
   make one. The question on the phone is most often the start of an estimate.
 - **What is short comes before the search,** and stays whatever is searched. It
   is the one thing on the page that must be put right.
+- **Pieces that were due back earlier today are no alarm.** On a day with a hand-over
+  they are late for the page from the time back until the godown counts them, so it
+  says in plain words what waits for them. Red that comes on every such day would teach
+  the team to look past it.
 - **Owned, less booked, less out, less missing or broken, gives available.** The
   row adds up, so nobody has to trust the big number. It counts the day's busiest
   moment, so it never looks freer than it is.
