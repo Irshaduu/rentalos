@@ -77,7 +77,18 @@ def _name_refused_beside_its_box():
 @_name_refused_beside_its_box()
 @transaction.atomic
 def add_item(
-    business, branch, key, by, *, name, category, rent, pieces, purchase_price=None, photo=None
+    business,
+    branch,
+    key,
+    by,
+    *,
+    name,
+    category,
+    rent,
+    pieces,
+    purchase_price=None,
+    photo=None,
+    now=None,
 ):
     """Adds an item with its first count and its photo, under the key its form was opened with
     (STOCK-1). `photo` is a picture as read_picture() gives it (apps/core/pictures.py).
@@ -104,7 +115,7 @@ def add_item(
             pieces=pieces,
             why=Why.FIRST,
             made_by=by,
-            made_at=timezone.now(),
+            made_at=now or timezone.now(),
         )
         first.full_clean()
         first.save()
@@ -205,7 +216,7 @@ class LeavesShort(Exception):
 
 
 @transaction.atomic
-def change_count(business, branch, key, by, *, item, pieces, why, note="", warned=False):
+def change_count(business, branch, key, by, *, item, pieces, why, note="", warned=False, now=None):
     """Adds pieces to an item, or takes them out, for a reason a person picks (STOCK-7).
 
     `pieces` is how many, above 0; the reason says which way. Answers with the count change
@@ -220,7 +231,7 @@ def change_count(business, branch, key, by, *, item, pieces, why, note="", warne
         raise ValueError(f"{why!r} is not a reason a person picks.")
     # Two changes meet here, so the second sees the count of the first (STOCK-12).
     lock_items(business, [item.pk])
-    now = timezone.now()
+    now = now or timezone.now()
     taking = why in PICKED_OUT
     look = look_at_count(business, branch, item, pieces=pieces, taking=taking, now=now)
     change, saved_now = save_once(

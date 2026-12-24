@@ -64,6 +64,10 @@ Run `demo` again for new ones: it changes nothing else. It refuses to run where
 DEBUG is off, so it never fills a real business's server; on staging, add
 `--staging`.
 
+The made-up bookings stand around the day `demo` was first run, so after a few
+days many loads are late. To begin again on your own machine,
+`uv run python manage.py flush` empties the whole database, then run `demo`.
+
 To begin with an empty business instead:
 `uv run python manage.py set_up_business "My Rentals" "Anjali" anjali@example.com`.
 Its Owner signs in with that email and a code sent to it; on your own machine

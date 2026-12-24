@@ -107,6 +107,8 @@ def test_a_second_run_changes_nothing_and_gives_new_codes():
     second = demo()
 
     assert "Nothing in it was changed" in second
+    # Its bookings grow old, so it says how to begin again.
+    assert "manage.py flush" in second
     assert rows_of(business) == before
     assert Business.objects.count() == 1
     # A new code ends the one before it.

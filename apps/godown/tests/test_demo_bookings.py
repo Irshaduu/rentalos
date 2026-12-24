@@ -12,6 +12,7 @@ from django.utils import timezone
 from apps.bookings.models import (
     Booking,
     BookingChange,
+    BookingLine,
     BorrowedItem,
     FollowUp,
     Status,
@@ -24,6 +25,7 @@ from apps.godown.management.commands.demo import DEMO
 from apps.godown.management.demo_bookings import CORNER
 from apps.godown.models import Out, ReturnCheck
 from apps.godown.selectors import timetable, to_give_back
+from apps.stock.models import CountChange, Price, PriceChange, Why
 from apps.users.models import Role
 from apps.users.selectors import people_of
 
@@ -74,6 +76,8 @@ def test_the_bookings_fill_every_page_at_any_moment(monkeypatch, settings, clien
     the_bookings_are_of_every_kind(filled)
     each_step_was_before_now_and_by_the_right_person(filled)
     a_later_number_is_never_older(filled)
+    the_stock_was_there_before_the_bookings(filled)
+    each_booking_keeps_the_rent_of_its_day(filled)
 
 
 def home_is_filled_and_red_only_where_it_should_be(filled, client):
@@ -172,3 +176,23 @@ def a_later_number_is_never_older(filled):
     assert numbers == list(range(1001, 1001 + len(numbers)))
     made = [first[number] for number in numbers]
     assert made == sorted(made)
+
+
+def the_stock_was_there_before_the_bookings(filled):
+    first_booking = min(row.made_at for row in filled.rows(StatusChange))
+    counts = filled.rows(CountChange).select_related("item")
+    since = [row for row in counts if row.made_at >= first_booking]
+    assert [(row.item.name, row.why) for row in since] == [(CORNER, Why.BROKEN)]
+    added = {row.item_id: row.made_at for row in counts if row.why == Why.FIRST}
+    assert all(row.made_at > added[row.item_id] for row in counts if row.why != Why.FIRST)
+
+
+def each_booking_keeps_the_rent_of_its_day(filled):
+    """BOOK-7: the newest rent is newer than every booking here."""
+    # not for_branch: a price belongs to the whole business.
+    prices = PriceChange.objects.for_business(filled.business).filter(price=Price.RENT)
+    before = {row.item_id: row.old_amount for row in prices}
+    assert all(row.made_at == filled.now for row in prices)
+    lines = filled.rows(BookingLine).filter(item__in=before)
+    assert {line.item_id for line in lines} == set(before)
+    assert all(line.rent == before[line.item_id] for line in lines)
