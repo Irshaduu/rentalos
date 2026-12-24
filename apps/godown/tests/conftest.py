@@ -115,6 +115,15 @@ class Yard(Office):
         rows = gone_of(*self.place, booking, **more).rows
         return {(one.name, one.kind): one.pieces for one in rows}
 
+    def charged(self, booking):
+        """What its final bill charged, less what was found since: {(name, kind): pieces}."""
+        rows = gone_of(*self.place, booking).charged
+        return {(one.name, one.kind): one.pieces for one in rows}
+
+    def charged_row(self, booking, name):
+        rows = gone_of(*self.place, booking).charged
+        return next(one.row for one in rows if (one.name, one.kind) == (name, "missing"))
+
     def missing_row(self, booking, name):
         rows = gone_of(*self.place, booking).rows
         return next(one.row for one in rows if (one.name, one.kind) == (name, "missing"))
@@ -148,8 +157,8 @@ class Yard(Office):
     # One story
 
     def slow_count(self, booking):
-        """What is missing and broken of each part, and how many whole pieces came back, counted by
-        hand from every row there is: the second opinion on the selectors."""
+        """What is missing and broken of each part, open or charged, and how many whole pieces came
+        back, counted by hand from every row there is: the second opinion on the selectors."""
         of_us = {"business": self.business}
         checks = ReturnCheck.objects.for_business(self.business).filter(booking=booking)
         last = [check for check in checks if check.replaced_at is None]
@@ -167,9 +176,12 @@ class Yard(Office):
             if step.undone_at:
                 continue
             assert step.gone.count in last, "a count was replaced, and its step still counts"
+            if step.step == Step.CHARGED:
+                continue
             part = step.gone.part.pk
             missing[part] -= step.pieces
-            (whole if step.step == Step.CAME_BACK_WHOLE else broken)[part] += step.pieces
+            is_whole = step.step in (Step.CAME_BACK_WHOLE, Step.FOUND)
+            (whole if is_whole else broken)[part] += step.pieces
         for found in (missing, broken, whole):
             assert all(pieces >= 0 for pieces in found.values())
         return missing, broken, whole
@@ -200,6 +212,9 @@ class Yard(Office):
                 if bookings[line.booking_id].status in HOLDING:
                     expected[line.booking_id, HoldKind.OUT] = line.pieces_out
                     expected[line.booking_id, HoldKind.BOOKED] = line.waiting
+                # What was charged left the stock, so nothing holds it any more.
+                if bookings[line.booking_id].status == Status.BILLED:
+                    continue
                 missing, broken, _whole = slow[line.booking_id]
                 expected[line.booking_id, HoldKind.MISSING] = missing[line.pk]
                 expected[line.booking_id, HoldKind.BROKEN] = broken[line.pk]
@@ -208,13 +223,17 @@ class Yard(Office):
     def _assert_what_is_gone_agrees(self, bookings, slow):
         for key, booking in bookings.items():
             missing, broken, whole = slow[key]
-            open_rows = {
+            gone = gone_of(*self.place, booking)
+            is_billed = booking.status == Status.BILLED
+            # All of it is open until the final bill, and all of it charged after it.
+            assert not (gone.rows if is_billed else gone.charged)
+            rows = {
                 (one.row.part.pk, one.kind): one.pieces
-                for one in gone_of(*self.place, booking).rows
+                for one in (gone.charged if is_billed else gone.rows)
             }
             expected = {(part, "missing"): pieces for part, pieces in missing.items()}
             expected |= {(part, "broken"): pieces for part, pieces in broken.items()}
-            assert open_rows == {key: pieces for key, pieces in expected.items() if pieces}
+            assert rows == {key: pieces for key, pieces in expected.items() if pieces}
             given = Counter()
             for time in GivenBack.objects.for_business(self.business).filter(undone_at=None):
                 given[time.borrowed_id] += time.pieces

@@ -1,5 +1,5 @@
 """Changes in the godown: a Loading Sheet is printed, a load leaves, comes back and is counted, and
-what was gone from it comes back later (docs/ARCHITECTURE.md).
+what was gone from it comes back later, or is charged on the final bill (docs/ARCHITECTURE.md).
 
 The rules: docs/rules/godown.md. The booking keeps what left, and that it is Back, in the same save,
 through the services of `bookings` (lines_leave(), lines_never_left() and comes_back()). Every
@@ -17,6 +17,7 @@ from django.template.defaultfilters import floatformat
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from apps.bookings.models import BookingLine, Status
 from apps.bookings.services import (
@@ -42,27 +43,37 @@ from apps.godown.models import (
     Step,
 )
 from apps.godown.selectors import (
+    charges_of,
     find_borrowed,
     find_given_back,
     find_gone,
     find_out,
     find_step,
+    found_of,
+    gone_now,
+    gone_of,
     last_out,
     lines_of_out,
     load_to_count,
     loading_sheet,
+    pieces_of_stock,
     price_of_borrowed,
     saved_check,
     saved_given_back,
     steps_sent_with,
+    still_charged,
     still_missing,
     to_give_back,
     why_no_count,
 )
-from apps.stock.services import lock_items
+from apps.stock.models import Why
+from apps.stock.selectors import look_at_count
+from apps.stock.services import count_by_itself, lock_items
 
 #: How long a used key still means the same tap: a double tap, or a second try on a weak signal.
 SAME_TAP = timedelta(minutes=1)
+
+COUNTED_AGAIN = gettext_lazy("It was counted again meanwhile. Look at what is missing now.")
 
 
 @transaction.atomic
@@ -272,7 +283,7 @@ def came_back(business, branch, gone_key, key, by, *, whole, broken, now=None):
         return saved, False
     missing = still_missing(business, branch, row)
     if missing is None:
-        raise ValidationError(_("It was counted again meanwhile. Look at what is missing now."))
+        raise ValidationError(COUNTED_AGAIN)
     _refuse_after_the_bill(booking)
     if not whole + broken:
         raise ValidationError(_("Type at least one piece."))
@@ -283,20 +294,25 @@ def came_back(business, branch, gone_key, key, by, *, whole, broken, now=None):
     steps = []
     for step, pieces in ((Step.CAME_BACK_WHOLE, whole), (Step.CAME_BACK_BROKEN, broken)):
         if pieces:
-            one = GoneStep(
-                business=business,
-                branch=branch,
-                gone=row,
-                step=step,
-                pieces=pieces,
-                send_key=key,
-                made_by=by,
-                made_at=now,
-            )
-            one.full_clean()
-            one.save()
-            steps.append(one)
+            steps.append(_step(row, step, pieces, key, by, now))
     return steps, True
+
+
+def _step(row, step, pieces, key, by, now):
+    """The one place that writes what happened to gone pieces."""
+    one = GoneStep(
+        business=row.business,
+        branch=row.branch,
+        gone=row,
+        step=step,
+        pieces=pieces,
+        send_key=key,
+        made_by=by,
+        made_at=now,
+    )
+    one.full_clean()
+    one.save()
+    return one
 
 
 def _only_missing(missing):
@@ -320,24 +336,51 @@ def _lock_item_of(row):
 
 @transaction.atomic
 def undo_came_back(business, branch, key, by, *, now=None):
-    """Undoes a wrong tap: the pieces are missing again (GODOWN-24). `key` is one step's, and
-    everything that its form saved is undone with it. Answers with those steps, and whether this
-    call did it."""
+    """Undoes a wrong tap: the pieces are missing again (GODOWN-24), or charged again and out of the
+    stock when they were marked as found (GODOWN-21). `key` is one step's, and everything that its
+    form saved is undone with it. Answers with those steps, and whether this call did it."""
     found = find_step(business, branch, key)
     booking = lock_booking(business, branch, found.gone.count.booking_id)
     # Read again: another tap can have undone them while this one waited.
     steps = steps_sent_with(business, branch, found.send_key)
     if steps[0].undone_at:
         return steps, False
-    _refuse_after_the_bill(booking)
+    # Found pieces are charged on a bill that counts: its cancel makes them come back whole.
+    is_found = steps[0].step == Step.FOUND
+    if not is_found:
+        _refuse_after_the_bill(booking)
     row = steps[0].gone
     if row.borrowed:
         _refuse_if_given_back(business, branch, booking, steps)
     _lock_item_of(row)
     now = now or timezone.now()
+    if is_found and row.line:
+        _take_out_again(booking, row.line.item, steps[0].pieces, by, now)
     for one in steps:
         _undo(one, by, now)
     return steps, True
+
+
+def _take_out_again(booking, item, pieces, by, now):
+    """Pieces that were found by mistake leave the stock again. Those that are out or gone by now
+    really were found (STOCK-9)."""
+    look = look_at_count(
+        booking.business, booking.branch, item, pieces=pieces, taking=True, now=now
+    )
+    if look.too_many:
+        said = _("Only %(pieces)s of them are in the godown now, so this cannot be undone.")
+        here = floatformat(look.standing.in_godown, "0g")
+        raise ValidationError(said % {"pieces": here})
+    _move_count(booking, {item: -pieces}, Why.CHARGED, by, now)
+
+
+def _move_count(booking, moves, why, by, now):
+    """The count change says for which booking it is, because a person who reads the item's changes
+    asks that first."""
+    if not moves:
+        return
+    note = _("Booking %(number)s") % {"number": booking.number}
+    count_by_itself(booking.business, booking.branch, moves, why, by, note=note, now=now)
 
 
 def _undo(row, by, now):
@@ -348,10 +391,91 @@ def _undo(row, by, now):
 
 def _refuse_if_given_back(business, branch, booking, steps):
     """A borrowed piece that its owner has again cannot be missing."""
-    whole = sum(one.pieces for one in steps if one.step == Step.CAME_BACK_WHOLE)
+    whole = sum(one.pieces for one in steps if one.step in (Step.CAME_BACK_WHOLE, Step.FOUND))
     (one,) = to_give_back(business, branch, count__booking=booking, borrowed=steps[0].gone.borrowed)
     if whole > one.pieces:
         raise ValidationError(_("They went back to their owner already. Undo that first."))
+
+
+# ---------------------------------------------------------------------------
+# The final bill. It is made and cancelled in the app above (apps/bills/services.py). Here is what
+# that does to the pieces that are gone, in the same save.
+
+
+def lock_gone(booking):
+    """The missing and broken pieces of a booking that are still open, with their prices. Their
+    items are locked until the transaction ends, so no price and no count changes under the bill.
+    `booking` is locked by the caller."""
+    place = (booking.business, booking.branch)
+    lock_items(booking.business, [item.pk for item in gone_of(*place, booking).taken])
+    # Read again: a purchase price can have changed while this waited.
+    return gone_of(*place, booking, with_prices=True)
+
+
+def charge_gone(booking, gone, key, by, *, now):
+    """Marks everything that is still open as charged, and takes it out of the stock (BILL-10). A
+    borrowed piece was never in it (GODOWN-23). `gone` comes from lock_gone(), and `key` is the
+    final bill's."""
+    # Row by row: `gone` says each kind of a line once, and that can be of two rows.
+    for one in gone_now(booking.business, booking.branch, count__booking=booking):
+        if one.missing + one.broken:
+            _step(one.row, Step.CHARGED, one.missing + one.broken, key, by, now)
+    moves = {item: -taken for item, taken in gone.taken.items()}
+    _move_count(booking, moves, Why.CHARGED, by, now)
+
+
+def open_gone_again(booking, by, *, now):
+    """Undoes the charge, because the final bill was cancelled (BILL-13): what it charged is open
+    again and back in the count. A piece that was found meanwhile is in the count already, and comes
+    back whole instead. `booking` is locked by the caller."""
+    place = (booking.business, booking.branch)
+    back = pieces_of_stock(gone_of(*place, booking).charged)
+    lock_items(booking.business, [item.pk for item in back])
+    now = now or timezone.now()
+    _move_count(booking, back, Why.BILL_CANCELLED, by, now)
+    for charge in charges_of(*place, booking):
+        _undo(charge, by, now)
+    for found in found_of(*place, booking).select_related("gone", "made_by"):
+        _undo(found, by, now)
+        # With who found it and when, for the list of what came back later.
+        whole = (Step.CAME_BACK_WHOLE, found.pieces, uuid.uuid7())
+        _step(found.gone, *whole, found.made_by, found.made_at)
+    return now
+
+
+@transaction.atomic
+def mark_found(business, branch, gone_key, key, by, *, pieces, now=None):
+    """Marks charged pieces as found after the final bill (GODOWN-21): they are in the stock again,
+    and the charge stays. `gone_key` is the row of missing pieces, and `key` the one its form was
+    opened with. Answers with the step, and whether this call saved it."""
+    booking = lock_booking(business, branch, find_gone(business, branch, gone_key).count.booking_id)
+    # Read again: another save can have changed it while this one waited.
+    row = find_gone(business, branch, gone_key)
+    if saved := steps_sent_with(business, branch, key):
+        if saved[0].gone_id != row.pk:
+            raise Http404
+        return saved[0], False
+    if booking.status != Status.BILLED:
+        said = _("It is %(status)s now, with no final bill. Mark them as come back.")
+        raise ValidationError(said % {"status": booking.get_status_display()})
+    charged = still_charged(business, branch, row)
+    if charged is None:
+        raise ValidationError(COUNTED_AGAIN)
+    if pieces > charged:
+        raise ValidationError({"pieces": _only_charged(charged)})
+    _lock_item_of(row)
+    now = now or timezone.now()
+    step = _step(row, Step.FOUND, pieces, key, by, now)
+    if row.line:
+        _move_count(booking, {row.line.item: pieces}, Why.CAME_BACK, by, now)
+    return step, True
+
+
+def _only_charged(charged):
+    if not charged:
+        return _("None of these is missing any more.")
+    said = _("Only %(pieces)s of them were charged and are not found yet.")
+    return said % {"pieces": floatformat(charged, "0g")}
 
 
 # ---------------------------------------------------------------------------

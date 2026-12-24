@@ -372,6 +372,16 @@ def pieces_owned(business, branch, items):
     return {item.pk: 0 for item in items} | dict(sums)
 
 
+def more_than_owned(business, branch, taken):
+    """The items of which more pieces are taken than this branch owns, each with how many are
+    missing from its count. `taken` is how many pieces of each item. A load can have left with more
+    than the count says is there (GODOWN-8), and a count never goes below 0 (STOCK-6)."""
+    owned = pieces_owned(business, branch, taken)
+    return {
+        item: pieces - owned[item.pk] for item, pieces in taken.items() if pieces > owned[item.pk]
+    }
+
+
 def _owned_and_holds(business, branch, item, now):
     owned = pieces_owned(business, branch, [item])[item.pk]
     return owned, holds_of(business, branch, [item], now)[item.pk]
