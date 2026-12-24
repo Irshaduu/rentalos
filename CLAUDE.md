@@ -6,14 +6,11 @@ return, final bills and payments.
 
 ## Status
 
-**Release 1 is being built in four stages: stages 1 to 3 are
-built, and stage 4 has begun** (`docs/PLAN.md`, The four stages). The setup, the business base, the page
-base, users and roles, Stock, the pages of Bookings and the Godown's timetable, Mark
-Out, the Loading Sheet, the delivery list, the return check and the Missing & Damage bill are built: each role signs
-in with a code and lands on Home, the Owner has the Users screen and Business details, and the menu
-has Home, Availability, Bookings, Accounts, Godown, Stock and the Overview. The office makes, copies and changes an estimate or a booking in one form,
-and sends an estimate as a paper, a booking's payments are taken on its page, its
-final bill is made, printed and cancelled, and Accounts lists the money work that waits.
+**Release 1 is built** (`docs/PLAN.md`), and no server runs yet. Each role signs in with a code
+and lands on Home. The menu has Home, Availability, Bookings, Accounts, Godown, Stock and the
+Overview, and the Owner also has Users and Business details. A booking runs from the first call to
+a balance of 0: the estimate, the booking, the Loading Sheet, Out, the return check, the Missing &
+Damage bill, the final bill and its payments. A guide for each role is in `docs/guides/`.
 Every part's rules, every screen's design and every open decision are written. The Django project exists (`manage.py`, `config/`) with
 code checks, tests and CI. The apps so far: `core` (the base model, the icon
 tag, money and pieces, phone numbers, reading a photo, the paper tool, Indian formats, typed text, what a

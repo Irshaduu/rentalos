@@ -4,21 +4,11 @@ What we build, in what order, and where we are.
 How we work: `CONTRIBUTING.md`. Structure: `docs/ARCHITECTURE.md`.
 Parts: `docs/MODULES.md`. Design: `docs/DESIGN.md`. Why: `docs/adr/`.
 
-**Now:** the first three of the four stages below are built: the base and stock,
-Bookings, and Godown and money. Stage 4 has begun. The whole map is drawn, and every part's rules and every screen's
-design are written. Each role signs in and stands in the app's frame, the
-Owner has the Users screen and the business details for the papers, the
-stock list can be filled, with photos, and one command fills an empty
-database with a made-up business to try it with, from its first calls to its last payments. Of stage 2, every rule under
-the bookings is built, with their list, the page of one booking, the form
-that makes and changes them, the paper that goes to the customer, the
-customers' pages, Availability, and Home, where everyone lands. Of stage 3, the
-godown has its timetable, prints its Loading Sheet, marks a load Out and counts
-what came back, the office sends the Missing & Damage bill, a booking's payments
-are taken and corrected on its page, its final bill is made, printed and
-cancelled, and Accounts lists the money work that waits. Of stage 4, the first
-stock list can be loaded from a file, everything a server needs is in the repo,
-and the Owner has the Overview.
+**Now:** Release 1 is built: every part of it (`docs/MODULES.md`), every paper,
+and everything a server needs. One command fills an empty database with a
+made-up business to try it with (`README.md`). No server runs yet. What is still
+open stands in steps 2 and 8, and most of it needs a person: the accounts, the
+address, the client's answers, and the try on their own devices.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -257,8 +247,8 @@ tests in the same pull request.
 - [ ] The go-live position, before the client relies on availability: the
       stock owned, and every booking already promised for a future date, on a
       day when nothing is out (BOOK-23)
-- [ ] `CHANGELOG.md`, with release notes in plain words, from the first
-      release tag
+- [x] `CHANGELOG.md`, in plain words, with what the first release brings
+- [ ] The first release tag, with its number and its day in `CHANGELOG.md`
 
 ### Step 3: Stock
 
@@ -352,7 +342,7 @@ tests in the same pull request.
 - [x] Loading the first stock list from a file (STOCK-22)
 - [x] A page size limit, measured with a browser set to act like a slow
       phone, checked in CI
-- [ ] A short guide for each role, in plain words
+- [x] A short guide for each role, in plain words (`docs/guides/`)
 - [ ] Each part signed off by the client
 
 ### Step 9: Release 2: staff and salary
