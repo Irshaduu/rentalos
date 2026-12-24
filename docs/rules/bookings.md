@@ -119,6 +119,14 @@ What a booking may take from the stock:
 - **FOLLOW-5** An estimate whose event date has passed leaves the calls and
   the open list. It stays under Estimates, marked Date passed.
 
+## The list
+
+- **BOOK-26** The list of bookings shows everything that still waits for work.
+  What is over (Billed, Cancelled, and estimates whose date has passed) grows for
+  good, so it comes in parts, the newest first: whole months, with at least 100
+  events together when there are that many. A button says how many more there are,
+  and shows the next part under the last one. The chips and the search count all of them.
+
 ## Making a booking
 
 - **BOOK-12** An estimate becomes a booking in one step. Availability is

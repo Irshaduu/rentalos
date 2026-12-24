@@ -4,6 +4,7 @@
 Bookings: the calls that are due first, because they are today's work, then every estimate and
 booking, one card for each month, the day once. A tap opens the booking. The search as it is typed
 changes three places: the list, and by hx-swap-oob the chips and the line that says how many are shown.
+What is over comes in parts, the newest first, and a button asks for the next one (BOOK-26).
 {% endcomment %}
 {% block title %}{% translate "Bookings" %}{% endblock %}
 {% block page_name %}{% translate "Bookings" %}{% endblock %}
@@ -51,6 +52,7 @@ changes three places: the list, and by hx-swap-oob the chips and the line that s
     </section>
   {% endif %}
   {% include "bookings/_ledger.html" with months=listed.months %}
+  {% if older %}<a class="btn bookings-older" id="bookings-older" href="{{ older }}#month-{{ listed.over.next_month|date:'Y-m' }}{% if show == 'estimate' %}-passed{% endif %}" hx-get="{{ older }}" hx-target="#booking-list" hx-swap="innerMorph">{% blocktranslate count n=listed.over.left with month=listed.over.shown_from|date:"YEAR_MONTH_FORMAT" shown=listed.over.left|floatformat:"0g" %}{{ shown }} more before {{ month }}{% plural %}{{ shown }} more before {{ month }}{% endblocktranslate %}</a>{% endif %}
   {% if not listed.months %}
     <div class="state">
       {% if not listed.booking_count %}

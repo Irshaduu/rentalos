@@ -169,10 +169,10 @@ def look_at_trip(owned, holds, needed, loading_at, back_at, now, *, already_out=
     def standing(some):
         return standing_over(owned, some, start, back_at, without=booking)
 
-    def short_of(some):
+    def short_of(busiest):
         if back_at <= now:
             return 0
-        return min(max(needed - standing(some).available, 0), max(needed - already_out, 0))
+        return min(max(needed - busiest.available, 0), max(needed - already_out, 0))
 
     # Taken away one kind at a time. What the busiest moment is can change with it, so each count
     # looks at the whole trip again.
@@ -180,15 +180,18 @@ def look_at_trip(owned, holds, needed, loading_at, back_at, now, *, already_out=
     late = [hold for hold in others if hold.is_past_its_day]
     due_today = [hold for hold in others if hold.was_due_earlier_today]
     not_due = [hold for hold in holds if not hold.was_due_earlier_today]
-    short = short_of(holds)
-    after_today = short_of(not_due) if short else 0
     all_back = [hold for hold in not_due if not hold.is_past_its_day]
-    short_anyway = short_of(all_back) if after_today else 0
+    as_it_is = standing(holds)
+    # Mostly nothing is late, and then both are the same.
+    once_back = standing(all_back) if len(all_back) < len(holds) else as_it_is
+    short = short_of(as_it_is)
+    after_today = short_of(standing(not_due)) if short else 0
+    short_anyway = short_of(once_back) if after_today else 0
     return TripLook(
         needed=needed,
         already_out=already_out,
-        standing=standing(holds),
-        standing_all_back=standing(all_back),
+        standing=as_it_is,
+        standing_all_back=once_back,
         short=short,
         due_today=_shared_over(due_today, short - after_today),
         late=_shared_over(late, after_today - short_anyway),

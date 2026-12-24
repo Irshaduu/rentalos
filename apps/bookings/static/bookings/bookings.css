@@ -23,6 +23,11 @@
     display: none;
   }
 
+  /* What is over and older than the last card */
+  .bookings-older {
+    justify-self: center;
+  }
+
   /* The columns of a wide screen: the day, who, the pieces, the rent and the status */
   .ledger--bookings {
     --ledger-columns: var(--ledger-lead-narrow) minmax(0, 1fr) var(--ledger-number)
