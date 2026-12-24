@@ -1,0 +1,12 @@
+{% load i18n icons %}
+{% comment %}
+No item to show, in a search or in a category, with the way out. Used by Stock and by Availability.
+`listed` is what the page found; `in_all` and `every_item` are the page's own addresses, with the
+search in every category and with nothing asked.
+{% endcomment %}
+<div class="state">
+  <span class="state__sign">{% icon "search-x" %}</span>
+  <h2 class="state__title">{% translate "Nothing matched" %}</h2>
+  <p class="state__text">{% if not listed.search %}{% translate "No item is in this category yet." %}{% elif listed.picked %}{% blocktranslate with category=listed.picked.name search=listed.search %}No item in {{ category }} matches "{{ search }}".{% endblocktranslate %}{% else %}{% blocktranslate with search=listed.search %}No item matches "{{ search }}".{% endblocktranslate %}{% endif %}{% if listed.search and listed.found_elsewhere %} {% blocktranslate count n=listed.found_elsewhere %}{{ n }} item in another category does.{% plural %}{{ n }} items in other categories do.{% endblocktranslate %}{% endif %}</p>
+  <div class="state__actions">{% if listed.search and listed.found_elsewhere %}<a class="btn btn--primary" href="{{ in_all }}">{% translate "Look in all categories" %}</a>{% endif %}{% if listed.search %}<a class="btn" href="{{ every_item }}">{% translate "Clear the search" %}</a>{% else %}<a class="btn" href="{{ every_item }}">{% translate "See every item" %}</a>{% endif %}</div>
+</div>

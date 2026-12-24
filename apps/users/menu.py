@@ -29,6 +29,7 @@ class Row:
     also: tuple[str, ...] = ()
 
 
+AVAILABILITY = Row("home:availability", _("Availability"), "calendar-days")
 # The customers are reached from it (docs/SCREENS.md).
 BOOKINGS = Row("bookings:bookings", _("Bookings"), "clipboard-list", also=("bookings:customers",))
 GODOWN = Row("godown:godown", _("Godown"), "truck")
@@ -36,11 +37,11 @@ STOCK = Row("stock:stock", _("Stock"), "package")
 
 #: The sections of each role, in their order.
 SECTIONS: dict[str, list[Row]] = {
-    Role.OWNER: [BOOKINGS, GODOWN, STOCK],
+    Role.OWNER: [AVAILABILITY, BOOKINGS, GODOWN, STOCK],
     Role.ACCOUNTANT: [BOOKINGS, STOCK],
-    Role.OFFICE_STAFF: [BOOKINGS, STOCK],
+    Role.OFFICE_STAFF: [AVAILABILITY, BOOKINGS, STOCK],
     # This role comes to a booking from its loads, and has no list of the bookings.
-    Role.GODOWN_MANAGER: [replace(GODOWN, also=("bookings:bookings",)), STOCK],
+    Role.GODOWN_MANAGER: [replace(GODOWN, also=("bookings:bookings",)), AVAILABILITY, STOCK],
 }
 
 #: What a tap on the person's name opens, the same list for every role.

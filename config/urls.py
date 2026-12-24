@@ -13,4 +13,5 @@ urlpatterns = [
     path("", include("apps.bookings.urls")),
     path("", include("apps.godown.urls")),
     path("", include("apps.bills.urls")),
+    path("", include("apps.home.urls")),
 ]

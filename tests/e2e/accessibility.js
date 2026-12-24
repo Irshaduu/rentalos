@@ -24,9 +24,28 @@ export const REACH = [
   [-15, -15],
 ];
 
-// The one text let through with less contrast (docs/DESIGN.md, Accessibility): the past days on an
-// item's box. They are faded on purpose, say nothing anyone acts on, and are not read out.
-const PAST_DAY = ".days__one--past[aria-hidden='true']";
+// The one control that may be narrower (docs/DESIGN.md, Accessibility): a day of the calendar, on a
+// phone too narrow for seven of 44 pixels side by side. It is still 44 high, and at least this far to
+// each side of its middle.
+const DAY = ".calendar__day";
+const SEVEN_FIT = 350;
+const DAY_REACH = 19;
+
+// The points a tap on this control must reach, at this width of the window.
+export function reachOf(isDay, width) {
+  if (!isDay || width >= SEVEN_FIT) {
+    return REACH;
+  }
+  return REACH.map(([right, down]) => [
+    Math.max(-DAY_REACH, Math.min(DAY_REACH, right)),
+    down,
+  ]);
+}
+
+// The only texts let through with less contrast (docs/DESIGN.md, Accessibility): the past days on an
+// item's box, and the days of another month on the calendar. They are faded on purpose, say nothing
+// anyone acts on, and are not read out.
+const FADED_DAY = ":is(.days__one--past, .calendar__outside)[aria-hidden='true']";
 
 const WHITE = [255, 255, 255, 1];
 
@@ -166,7 +185,7 @@ function textFindings() {
   const findings = [];
   const holders = new Set([...shownTexts()].map(([, holder]) => holder));
   for (const holder of holders) {
-    if (isOff(holder) || holder.matches(PAST_DAY)) {
+    if (isOff(holder) || holder.matches(FADED_DAY)) {
       continue;
     }
     const style = getComputedStyle(holder);
@@ -250,7 +269,7 @@ function tapFindings() {
     control.scrollIntoView({ block: "center", inline: "center" });
     const { left, top, width, height } = control.getBoundingClientRect();
     const missed = [];
-    for (const [right, down] of REACH) {
+    for (const [right, down] of reachOf(control.matches(DAY), window.innerWidth)) {
       const hit = document.elementFromPoint(left + width / 2 + right, top + height / 2 + down);
       if (!reaches(control, hit)) {
         missed.push(`${right},${down} on ${hit ? named(hit) : "nothing"}`);

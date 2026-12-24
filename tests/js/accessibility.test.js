@@ -17,6 +17,7 @@ import {
   flatten,
   over,
   ratio,
+  reachOf,
 } from "../e2e/accessibility.js";
 
 const BLACK = [0, 0, 0, 1];
@@ -57,6 +58,16 @@ test("a tap is 44 pixels: every point is inside that circle, and 43 pixels do no
   assert.ok(REACH.some(([right]) => right < -past));
   assert.ok(REACH.some(([, down]) => down > past));
   assert.ok(REACH.some(([, down]) => down < -past));
+});
+
+test("a day of the calendar may be narrower only on a phone with no room for seven", () => {
+  const widest = (points) => Math.max(...points.map(([right]) => right));
+
+  assert.equal(reachOf(true, 320).length, REACH.length);
+  assert.equal(widest(reachOf(true, 320)), 19);
+  assert.deepEqual(reachOf(true, 320).map(([, down]) => down), REACH.map(([, down]) => down));
+  assert.equal(reachOf(true, 350), REACH);
+  assert.equal(reachOf(false, 320), REACH);
 });
 
 test("a text is on two lines when a piece starts below the middle of the first one", () => {

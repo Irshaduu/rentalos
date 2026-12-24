@@ -82,7 +82,15 @@
     --color-tomorrow-soft: light-dark(#fbefc0, #33290b);
     --color-tomorrow-text: light-dark(#5f4700, #f0cf62);
 
-    /* Colour: a day that is past */
+    /* Colour: the month calendar. Darker gold means a busier day. */
+    --color-day-0: light-dark(#f3efe7, #1e1f23);
+    --color-day-1: light-dark(#f3e6c6, #2d2920);
+    --color-day-2: light-dark(#eedcaf, #3c3526);
+    --color-day-3: light-dark(#e8cf91, #4b412b);
+    --color-day-4: light-dark(#e0c070, #5a4d2f);
+    --color-day-5: light-dark(#d4ad52, #6a5a34);
+
+    /* Colour: a past day on an item's box, and a day of another month */
     --color-day-outside: light-dark(#c4bfb4, #4a4c52);
 
     /* Colour: behind an open box, a pressed row, and the shadows */
@@ -202,6 +210,13 @@
     /* One thing on its page (an event, a booking, a form) sits in one column,
        as wide as Home's cards. */
     --column-width: 720px;
+
+    /* The month calendar */
+    --calendar-head-height: 56px;
+    --calendar-day-height: 48px;
+    --calendar-day-height-wide: 60px;
+    --calendar-gap: 3px;
+    --calendar-gap-wide: 6px;
 
     /* A card of rows, with straight columns on a wide screen */
     --ledger-row: 72px;

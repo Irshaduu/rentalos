@@ -67,14 +67,16 @@ def row(*, owner, accountant, office, godown):
 
 
 START, USERS, BOOKINGS = "/", "/users/", "/bookings/"
-GODOWN_PAGE = "/godown/"
+AVAILABILITY, GODOWN_PAGE = "/availability/", "/godown/"
 
 #: Each page's row, by its address name, like "users:users". Typed by hand. A public page
 #: writes its whole row, without row(). An address that only saves sends a GET to a page that
 #: shows something, because a person whose session ended while they saved comes back with a GET.
 MATRIX: dict[str, dict] = {
     # The first section of each role's menu, until Home is built.
-    "users:start": row(owner=BOOKINGS, accountant=BOOKINGS, office=BOOKINGS, godown=GODOWN_PAGE),
+    "users:start": row(
+        owner=AVAILABILITY, accountant=BOOKINGS, office=AVAILABILITY, godown=GODOWN_PAGE
+    ),
     # Someone already signed in goes to the start page (SIGN-26), which then refuses the
     # developer.
     "users:sign_in": dict.fromkeys(VISITORS, START) | {SIGNED_OUT: 200, TURNED_OFF: 200},
@@ -139,6 +141,8 @@ MATRIX: dict[str, dict] = {
     # ROLE-36 and ROLE-37.
     "bills:add_payment": row(owner=200, accountant=200, office=403, godown=403),
     "bills:correct_payment": row(owner=200, accountant=200, office=403, godown=403),
+    # ROLE-43
+    "home:availability": row(owner=200, accountant=403, office=200, godown=200),
 }
 
 #: Addresses that answer with a picture, never with a page to read or to measure.

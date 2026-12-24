@@ -1,0 +1,199 @@
+/*
+ * The pages that look across every part (docs/DESIGN.md, The screens): the month calendar, and
+ * Availability in the shape of Stock's cards. Needs tokens.css, base.css and components.css first.
+ */
+
+@layer page {
+  /* The month calendar: always full width, the first thing on its page, and
+     the same on every page that has one. */
+  .calendar {
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .calendar__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: var(--calendar-head-height);
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .calendar__month {
+    font-family: var(--font-sans);
+    font-size: var(--text-16);
+    font-weight: var(--weight-heading);
+    letter-spacing: 0;
+  }
+
+  .calendar__moves {
+    display: flex;
+    align-items: center;
+  }
+
+  .calendar__moves .btn {
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-text-muted);
+  }
+
+  .calendar__days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--calendar-gap);
+    padding: 2px var(--space-1) var(--space-2);
+  }
+
+  .calendar__weekday {
+    padding: var(--space-2) 0;
+    color: var(--color-text-faint);
+    font-size: var(--text-12);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-wide);
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .calendar__day,
+  .calendar__outside {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    min-height: var(--calendar-day-height);
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-13);
+    font-weight: var(--weight-semibold);
+    line-height: 1.1;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .calendar__outside {
+    color: var(--color-day-outside);
+  }
+
+  .calendar__day {
+    background: var(--color-day-0);
+    color: var(--color-text);
+  }
+
+  .calendar__day--1 { background: var(--color-day-1); }
+  .calendar__day--2 { background: var(--color-day-2); }
+  .calendar__day--3 { background: var(--color-day-3); }
+  .calendar__day--4 { background: var(--color-day-4); }
+  .calendar__day--5 { background: var(--color-day-5); }
+
+  .calendar__day--past {
+    background: var(--color-day-0);
+    color: var(--color-text-faint);
+  }
+
+  /* A tap reaches over half the gap to the next day, so on most phones a day is
+     a whole 44 pixels wide */
+  a.calendar__day::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--calendar-gap) / -2);
+  }
+
+  .calendar__count {
+    align-self: flex-end;
+    font-size: var(--text-12);
+    font-weight: var(--weight-bold);
+    line-height: 1;
+  }
+
+  .calendar__day--today {
+    font-weight: 800;
+  }
+
+  @media (hover: hover) {
+    a.calendar__day:hover {
+      box-shadow: inset 0 0 0 1px var(--color-border-control);
+    }
+  }
+
+  .calendar__day--ring,
+  .calendar__day--ring:hover {
+    box-shadow: inset 0 0 0 2px var(--color-primary);
+  }
+
+  @media (min-width: 600px) {
+    .calendar__days {
+      gap: var(--calendar-gap-wide);
+      padding: var(--space-2) var(--space-4) var(--space-4);
+    }
+
+    .calendar__day,
+    .calendar__outside {
+      min-height: var(--calendar-day-height-wide);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md);
+      font-size: var(--text-14);
+    }
+  }
+
+  /* Availability: the picked day, once, above what it shows */
+  .day-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    min-height: var(--tap-min);
+    margin: var(--space-6) 0 var(--space-3);
+  }
+
+  .day-heading {
+    color: var(--color-text-faint);
+    font-family: var(--font-sans);
+    font-size: var(--text-14);
+    font-weight: var(--weight-normal);
+    letter-spacing: 0;
+    line-height: var(--leading-normal);
+  }
+
+  .day-short:not(:empty) {
+    margin-bottom: var(--space-6);
+  }
+
+  /* The columns of a wide screen: the tile, the name, owned, booked, out and
+     available */
+  .ledger--available {
+    --ledger-columns: var(--ledger-lead) minmax(0, 1fr) var(--ledger-number) var(--ledger-number)
+      var(--ledger-number) var(--ledger-money);
+  }
+
+  .ledger__name-cell {
+    display: grid;
+    justify-items: start;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .ledger__facts-line {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+  }
+
+  /* Nothing booked or nothing out: on a phone it takes no room, on a wide screen
+     its column stays empty */
+  @container ledger (max-width: 679px) {
+    .ledger__facts-line > :empty {
+      display: none;
+    }
+  }
+
+  @container ledger (min-width: 680px) {
+    .ledger--available .ledger__main,
+    .ledger--available .ledger__facts-line {
+      display: contents;
+    }
+  }
+}
