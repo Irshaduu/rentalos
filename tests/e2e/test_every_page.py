@@ -599,6 +599,7 @@ def test_the_form_of_a_booking_that_left_in_every_state(
             now + timedelta(days=3),
             now=now - timedelta(days=1),
             customer=customer,
+            event=long,
             borrowed={uuid.uuid7(): borrowed},
         )
         yard.leaves(booking, now=now)

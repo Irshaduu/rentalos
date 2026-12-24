@@ -430,7 +430,7 @@ def _holds_now(box, value):
 
 @transaction.atomic
 def change_booking(
-    business, branch, key, by, *, changes=None, pieces=None, borrowed=None, left=None, now=None
+    business, branch, key, by, *, changes=None, pieces=None, borrowed=None, left_mark=None, now=None
 ):
     """Changes an estimate or a booking, as far as it still can (BOOK-15), and keeps every change
     (BOOK-17). Answers with it, and whether anything changed.
@@ -438,7 +438,7 @@ def change_booking(
     It is given only what this person changed (BOOK-16): `changes` is the event's details;
     `pieces` an Edit of the count for each item, by its key, where an item not there yet was 0 and
     one taken off is now 0 (BOOK-18); `borrowed` an Edit of the boxes of each borrowed item, by
-    its key, where a new one was {}. `left` is what their page said has left the godown
+    its key, where a new one was {}. `left_mark` is what their page said has left the godown
     (mark_of_what_left()): when that is another load by now, no pieces are changed.
 
     When the first or the last day changed, `changes` also holds the last day and the three times
@@ -475,9 +475,9 @@ def change_booking(
     asks_for = _change_lines(booking, lines, items, pieces, kept)
     there = _change_borrowed(booking, borrowed, kept)
 
-    if left is not None and any(row.what == What.PIECES for row in kept.rows):
+    if left_mark is not None and any(row.what == What.PIECES for row in kept.rows):
         # After the changes: the same form sent twice changes nothing, so it is never refused.
-        if left != mark_of_what_left([*lines.values(), *there]):
+        if left_mark != mark_of_what_left([*lines.values(), *there]):
             raise LeftMeanwhile
 
     has_pieces = any(line.pieces for line in lines.values()) or any(one.pieces for one in there)
@@ -575,12 +575,12 @@ def _change_lines(booking, lines, items, pieces, kept):
     return more
 
 
-def _refuse_less_than_left(one, name, pieces):
+def _refuse_less_than_left(line, name, pieces):
     """The pieces that left are on the truck, so only those that wait can be taken off
     (GODOWN-11)."""
-    if pieces < one.pieces_out:
+    if pieces < line.pieces_out:
         said = _("%(item)s: %(pieces)s left the godown already, so it cannot be less.")
-        left = floatformat(one.pieces_out, "0g")
+        left = floatformat(line.pieces_out, "0g")
         raise ValidationError(said % {"item": name, "pieces": left})
 
 

@@ -90,7 +90,7 @@ class TypedLine:
     #: The rent of its saved line, or of the item today (BOOK-7).
     rent: Decimal
     #: How many of its pieces have left the godown.
-    left: int = 0
+    pieces_out: int = 0
     #: How the item stands over the trip. None while the trip is not known.
     standing: selectors.LineLook | None = None
 
@@ -104,7 +104,7 @@ class TypedLine:
 
     @property
     def is_taken_off(self):
-        return not self.left and not self.form.cleaned_data.get("pieces", True)
+        return not self.pieces_out and not self.form.cleaned_data.get("pieces", True)
 
     @property
     def amount(self):
@@ -209,7 +209,7 @@ class TypedBooking:
         borrowed = selectors.borrowed_of(business, branch, booking)
         data = _boxes_of(form) | {
             "opened_as": booking.status,
-            "left": selectors.mark_of_what_left([*lines, *borrowed]),
+            "left_mark": selectors.mark_of_what_left([*lines, *borrowed]),
         }
         if What.VENUE in may_change:
             data["venue_q"] = str(booking.venue or "")
@@ -311,17 +311,19 @@ class TypedBooking:
     def _read_lines(self):
         keys = _keys_in(self.data, LINE)
         items = stock_selectors.items_by_key(self.business, keys)
-        rents, left = {}, {}
+        rents = {}
+        #: Of every saved line, also one that somebody else added since this page was opened.
+        self._pieces_out = {}
         if self.booking:
             lines = selectors.lines_of(self.business, self.branch, [self.booking])
             rents = {line.item_id: line.rent for line in lines}
-            left = {line.item_id: line.pieces_out for line in lines}
+            self._pieces_out = {line.item_id: line.pieces_out for line in lines}
 
         def form_of(key):
             # A page from before the load left does not know of it: there the save says it, and the
             # form comes back with what has left.
-            least = left.get(key, 0) if self.has_left else 0
-            return LineForm(self.data, prefix=f"line-{key}", item=items[key], left=least)
+            least = self._pieces_out.get(key, 0) if self.has_left else 0
+            return LineForm(self.data, prefix=f"line-{key}", item=items[key], pieces_out=least)
 
         # In the order of the page, where a new one stands last in its category.
         return [
@@ -329,7 +331,7 @@ class TypedBooking:
                 items[key],
                 self._quietly(form_of(key)),
                 rents.get(key, items[key].rent),
-                left.get(key, 0),
+                self._pieces_out.get(key, 0),
             )
             for key in keys
             if key in items
@@ -374,7 +376,7 @@ class TypedBooking:
         self.found_items, self.found_on_it = Found([]), []
         if not self.takes_pieces:
             return
-        on_it = {line.item.pk for line in self.lines if line.pieces or line.left}
+        on_it = {line.item.pk for line in self.lines if line.pieces or line.pieces_out}
         matches = stock_selectors.items_to_pick(self.business, self.data.get("item_q", ""))
         found = Found.first_of([item for item in matches if item.pk not in on_it])
         #: So a search for an item of the form never says that nothing matches.
@@ -393,7 +395,7 @@ class TypedBooking:
                 back_at=back_at,
                 now=self.now,
                 booking=self.booking,
-                already_out={line.item.pk: line.left for line in self.lines},
+                already_out=self._pieces_out,
             )
         for line in self.lines:
             look = looks.get(line.item.pk)
@@ -663,7 +665,7 @@ class TypedBooking:
         self.data["item_q"] = ""
         self.parts.add("items")
         there = {line.item.pk: line for line in self.lines}
-        if key in there and (there[key].pieces or there[key].left):
+        if key in there and (there[key].pieces or there[key].pieces_out):
             return
         if key not in there and len(there) >= MOST_ITEMS:
             self.items_problem = _("One estimate holds at most 300 items.")
@@ -784,7 +786,7 @@ class TypedBooking:
                 if line.form.changed_data
             },
             "borrowed": {key: edit for key, edit in edits.items() if edit},
-            "left": self.data.get("left"),
+            "left_mark": self.data.get("left_mark"),
         }
 
     def _borrowed_edit(self, one):
@@ -872,7 +874,7 @@ class TypedBooking:
         for name in MOVING:
             if f"shown-{name}" in there:
                 self.data.setdefault(f"shown-{name}", there[f"shown-{name}"])
-        self.data |= {name: there[name] for name in ("opened_as", "left")}
+        self.data |= {name: there[name] for name in ("opened_as", "left_mark")}
         return changed
 
     def _let_go(self, there):

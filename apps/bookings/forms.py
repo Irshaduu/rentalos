@@ -265,27 +265,27 @@ class BookingForm(ChangeForm):
 
 
 class LineForm(ChangeForm):
-    """The pieces of one item. Left empty, or 0, it is taken off (BOOK-18). `left` is how many of
-    them have left the godown: they are on the truck, so it is never less (GODOWN-11)."""
+    """The pieces of one item. Left empty, or 0, it is taken off (BOOK-18). `pieces_out` is how
+    many of them have left the godown: they are on the truck, so it is never less (GODOWN-11)."""
 
     pieces = PiecesFormField(label=_("Pieces"), allow_zero=True, required=False)
 
-    def __init__(self, *args, item, left=0, **kwargs):
+    def __init__(self, *args, item, pieces_out=0, **kwargs):
         super().__init__(*args, **kwargs)
-        self.left = left
+        self.pieces_out = pieces_out
         pieces = self.fields["pieces"]
         pieces.label = _("Pieces of %(item)s") % {"item": item.name}
         pieces.widget.attrs["aria-label"] = pieces.label
-        if left:
+        if pieces_out:
             # Where One less stops (static/js/stepper.js).
-            pieces.widget.attrs["data-least"] = left
+            pieces.widget.attrs["data-least"] = pieces_out
 
     def clean_pieces(self):
         pieces = self.cleaned_data["pieces"]
-        if (pieces or 0) < self.left:
+        if (pieces or 0) < self.pieces_out:
             raise ValidationError(
                 _("%(pieces)s left the godown already, so it cannot be less."),
-                params={"pieces": floatformat(self.left, "0g")},
+                params={"pieces": floatformat(self.pieces_out, "0g")},
             )
         return pieces
 

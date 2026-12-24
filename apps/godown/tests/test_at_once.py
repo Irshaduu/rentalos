@@ -80,7 +80,10 @@ def test_book_16_pieces_added_on_a_page_that_never_saw_the_load_leave_are_looked
         left, changed = at_once(
             partial(yard.leaves, booking, mark=mark),
             partial(
-                yard.change, booking, left=mark_of_what_left([]), pieces={dish.pk: Edit(8, 11)}
+                yard.change,
+                booking,
+                left_mark=mark_of_what_left([]),
+                pieces={dish.pk: Edit(8, 11)},
             ),
         )
 

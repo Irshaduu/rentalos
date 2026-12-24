@@ -20,9 +20,11 @@ decisions: `docs/DESIGN.md`, The screens.
   itself, a refused form comes back as it was, and a tap on the menu asks first.
 - **The total and Save are always in reach of a thumb.** Book now is closed while an
   item is short.
-- **Once the booking is Out, a box that is there can be changed.** The rest stands
-  as plain text, never as a box that is refused later. An item says how many are Out
-  and how many more are available, because a second trip can take only those, and One
-  less stops at what is Out.
+- **Once the booking is Out, a box that is there can be changed.** What cannot
+  change any more has none, so no box is refused later: the customer, the event's days,
+  the venue and the times stand there as plain text. An item says how many are Out and
+  how many are available for a second trip, counting those that wait for it already,
+  and One less stops at what is Out. Once it is Back the items are left out, and once
+  it is Billed only the cost to us of a borrowed item has a box.
 - **When the load leaves while the form is open,** the form comes back as the one of
   now, with everything typed that can still be kept, and it names the rest.

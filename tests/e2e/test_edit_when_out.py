@@ -96,7 +96,7 @@ def test_a_second_trip_from_the_office_to_the_truck(page_of, yard, dish, left, l
     for pieces in ("5", "6"):
         dishes.get_by_role("button", name="One more").click()
         expect(pieces_of(form, "Chafing dish")).to_have_value(pieces)
-    expect(form.get_by_text("4 Out, 6 more available, ₹1,080")).to_be_visible()
+    expect(form.get_by_text("4 Out, 6 available for a second trip, ₹1,080")).to_be_visible()
     add_item(office, "Tray", 3)
     expect(office.locator("#estimate-total")).to_contain_text("₹3,700")
     office.get_by_role("button", name="Save the changes").click()
@@ -127,7 +127,7 @@ def test_a_second_trip_from_the_office_to_the_truck(page_of, yard, dish, left, l
     assert yard.parts(left) == {"Chafing dish": (6, 6), "Tray": (0, 0), "Fountain": (1, 1)}
     yard.assert_everything_agrees(now=timezone.now())
     office.goto(reverse("bookings:edit", args=[left.pk]))
-    expect(office.get_by_text("6 Out, 4 more available")).to_be_visible()
+    expect(office.get_by_text("6 Out, 4 available for a second trip")).to_be_visible()
 
 
 def test_a_load_that_leaves_while_its_booking_is_changed(page_of, yard, dish, listening):

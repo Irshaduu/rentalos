@@ -149,11 +149,11 @@ def test_book_15_the_form_has_only_the_boxes_that_can_change(
     # What cannot change is plain text, and no button asks for it.
     assert office.customer.name in form.said
     assert "change_customer" not in form.html
-    if status != Status.BILLED:
-        assert str(office.venue) in form.said
-        assert "Mon 14 Dec 2026" in form.said
-        assert "Loading Sat 12 Dec, 8:00 AM" in form.said
-    assert ("Back, expected Mon 14 Dec, 11:00 AM" in form.said) == (status == Status.BACK)
+    assert ("<dt>What is it</dt><dd>Wedding</dd>" in form.html) == (status == Status.BILLED)
+    assert str(office.venue) in form.said
+    assert "Mon 14 Dec 2026" in form.said
+    assert "Loading Sat 12 Dec, 8:00 AM" in form.said
+    assert ("Back, expected Mon 14 Dec, 11:00 AM" in form.said) == (status != Status.OUT)
     assert "Fountain From Another group 2 pieces, ₹2,500 a piece" in form.said
 
 
@@ -209,7 +209,7 @@ def test_godown_11_what_is_added_once_it_is_out_waits_for_a_second_trip(edit, of
 
     form = edit(out)
     assert "What you add now waits for a second trip." in form.said
-    assert "Dish 4 Out, 6 more available, ₹720" in form.said
+    assert "Dish 4 Out, 6 available for a second trip, ₹720" in form.said
     form.type(**{f"line-{dish.pk}-pieces": "6"}).add(tray, 5).press("look")
     assert "Tray 20 available, ₹200" in form.said
     form.save()
@@ -289,7 +289,7 @@ def test_borrow_1_a_second_borrowed_item_comes_while_the_cost_of_the_first_is_no
 def test_borrow_5_what_is_short_for_a_second_trip_is_borrowed_with_one_tap(edit, office, out, dish):
     office.trip({dish: 5}, at(13, 9), at(14, 9))
     form = edit(out).type(**{f"line-{dish.pk}-pieces": "7"}).press("look")
-    assert "4 Out, 1 more available" in form.said
+    assert "4 Out, 1 available for a second trip" in form.said
     assert "2 short. Only 1 is free for this trip." in form.said
 
     form.press(f"borrow:{dish.pk}")
@@ -337,7 +337,7 @@ def test_avail_12_a_second_trip_is_counted_by_the_form_as_by_the_save(
     leaves(booking, at(12, 9))
 
     said = edit(booking).said
-    free = int(re.search(rf"{left} Out, (\d+) more available", said).group(1))
+    free = int(re.search(rf"{left} Out, (\d+) available for a second trip", said).group(1))
 
     form = edit(booking).type(**{f"line-{dish.pk}-pieces": str(left + free + 1)}).press("look")
     assert "1 short." in form.said
@@ -356,7 +356,7 @@ def test_avail_12_when_every_piece_is_out_on_this_booking_none_is_free(edit, off
     booking = office.out({dish: 10}, at(12, 8), at(14, 11))
 
     form = edit(booking)
-    assert "10 Out, 0 more available" in form.said
+    assert "10 Out, 0 available for a second trip" in form.said
     assert "short" not in form.said
     form.type(**{f"line-{dish.pk}-pieces": "11"}).press("look")
     assert "1 short. None are free for this trip. You own 10." in form.said
@@ -365,6 +365,41 @@ def test_avail_12_when_every_piece_is_out_on_this_booking_none_is_free(edit, off
     assert form.answer.status_code == 422
     assert "Dish: 1 short. You own 10." in form.said
     assert counts(office, booking) == {"Dish": (10, 10)}
+
+
+def test_godown_11_the_pieces_that_wait_already_are_among_those_for_a_second_trip(
+    edit, office, out, dish
+):
+    office.trip({dish: 3}, at(13, 9), at(14, 9))
+    office.change(out, pieces={dish.pk: Edit(4, 7)})
+
+    form = edit(out)
+    assert "4 Out, 3 available for a second trip" in form.said
+    form.type(**{f"line-{dish.pk}-pieces": "8"}).press("look")
+    assert "1 short. Only 3 are free for this trip." in form.said
+
+
+def test_avail_12_the_search_never_offers_what_left_since_the_page_was_opened(
+    edit, office, out, dish
+):
+    """Somebody else added trays meanwhile, and they are out on this booking already."""
+    tray = office.item(10, name="Tray", rent=Decimal("40.00"))
+    form = edit(out)
+    office.change(out, pieces={tray.pk: Edit(0, 6)})
+    leaves(out)
+
+    form.type(item_q="tray").press("look")
+    assert "Tray 4 available" in form.said
+    form.add(tray, 2).press("look")
+    assert "Tray 6 Out, 4 available for a second trip" in form.said
+    form.save()
+    assert form.errors == ["6 left the godown already, so it cannot be less."]
+    # Nor is it saved by guess: they typed it for a line that was not there.
+    form.type(**{f"line-{tray.pk}-pieces": "8"}).save()
+
+    assert form.answer.status_code == 422
+    assert "Tray: somebody else changed it meanwhile. It is 6 now." in form.said
+    assert counts(office, out) == {"Dish": (4, 4), "Tray": (6, 6)}
 
 
 def test_avail_17_the_form_of_one_that_is_out_and_its_page_count_in_the_same_way(office, dish):
@@ -625,12 +660,12 @@ def test_book_16_a_save_with_the_mark_of_another_load_changes_no_pieces(office, 
 
     with pytest.raises(LeftMeanwhile):
         office.change(
-            booking, left=before, pieces={dish.pk: Edit(4, 6)}, changes={"note": "One gate"}
+            booking, left_mark=before, pieces={dish.pk: Edit(4, 6)}, changes={"note": "One gate"}
         )
 
     assert (counts(office, booking), office.saved(booking).note) == ({"Dish": (4, 4)}, "")
     # What is not about the pieces does not ask what left.
-    assert office.change(booking, left=before, changes={"note": "One gate"})[1]
+    assert office.change(booking, left_mark=before, changes={"note": "One gate"})[1]
 
 
 # ---------------------------------------------------------------------------

@@ -10,7 +10,8 @@ may be typing in, but for the times, which move with the event. The asks go one 
 with what the page holds when it leaves (static/bookings/estimate_form.js).
 
 Of a booking that is Out, Back or Billed it is the same form, shorter: what cannot change any more
-stands as plain text (BOOK-15).
+has no box (BOOK-15). The customer, the days, the venue and the times are plain text then, and once
+no pieces can change the items are left out.
 {% endcomment %}
 {% block title %}{% if typed.is_new %}{% translate "New estimate" %}{% else %}{% translate "Edit" %} {{ typed.booking.number }}{% endif %}{% endblock %}
 {% block page_name %}{% if typed.is_new %}{% translate "New estimate" %}{% else %}{% translate "Edit" %} {{ typed.booking.number }}{% endif %}{% endblock %}
@@ -107,7 +108,7 @@ stands as plain text (BOOK-15).
 {% endpartialdef %}
 
 {% comment %} The items {% endcomment %}
-{% partialdef free %}{% if row.left %}{% blocktranslate with n=row.left|floatformat:"0g" %}{{ n }} Out{% endblocktranslate %}, {% endif %}{% if row.standing %}{% if row.left %}{% blocktranslate with n=row.standing.look.free|floatformat:"0g" %}{{ n }} more available{% endblocktranslate %}{% else %}{% blocktranslate with n=row.standing.look.free|floatformat:"0g" %}{{ n }} available{% endblocktranslate %}{% endif %}, {% endif %}&#8377;{{ row.amount|floatformat:"-2g" }}{% endpartialdef %}
+{% partialdef free %}{% if row.pieces_out %}{% blocktranslate with n=row.pieces_out|floatformat:"0g" %}{{ n }} Out{% endblocktranslate %}, {% endif %}{% if row.standing %}{% if row.pieces_out %}{% blocktranslate with n=row.standing.look.free|floatformat:"0g" %}{{ n }} available for a second trip{% endblocktranslate %}{% else %}{% blocktranslate with n=row.standing.look.free|floatformat:"0g" %}{{ n }} available{% endblocktranslate %}{% endif %}, {% endif %}&#8377;{{ row.amount|floatformat:"-2g" }}{% endpartialdef %}
 
 {% partialdef look %}{% if row.is_taken_off %}<p class="lines__under">{% if typed.is_new %}{% translate "0 pieces: it is left out." %}{% else %}{% translate "0 pieces: it is taken off." %}{% endif %}</p>{% elif row.standing.look.short %}{% with look=row.standing.look %}<div class="notice notice--danger">{% icon "triangle-alert" %}<div class="notice__text problem">
   <p><b>{% blocktranslate with n=look.short|floatformat:"0g" %}{{ n }} short.{% endblocktranslate %}</b> {% if look.free %}{% blocktranslate count n=look.free with shown=look.free|floatformat:"0g" %}Only {{ shown }} is free for this trip.{% plural %}Only {{ shown }} are free for this trip.{% endblocktranslate %}{% else %}{% translate "None are free for this trip." %}{% endif %}</p>
@@ -191,7 +192,7 @@ stands as plain text (BOOK-15).
   <button class="enter-button" type="submit" name="do" value="look" hx-post="{{ address }}" hx-target="#estimate-total" hx-sync="#estimate:queue all">{% translate "Look again" %}</button>
   <h1>{% if typed.is_new %}{% translate "New estimate" %}{% elif typed.booking.status == "estimate" %}{% translate "Edit estimate" %} {{ typed.booking.number }}{% else %}{% translate "Edit booking" %} {{ typed.booking.number }}{% endif %}</h1>
   {% if typed.form.non_field_errors %}<div class="stack" tabindex="-1" autofocus>{% include "components/form_problem.html" with form=typed.form %}</div>{% endif %}
-  {% if not typed.is_new %}<input type="hidden" name="opened_as" value="{{ typed.status }}"><input type="hidden" name="left" value="{{ typed.data.left }}">{% endif %}
+  {% if not typed.is_new %}<input type="hidden" name="opened_as" value="{{ typed.status }}"><input type="hidden" name="left_mark" value="{{ typed.data.left_mark }}">{% endif %}
   {% if typed.has_left %}<div class="notice">{% icon "info" %}<p class="notice__text">{% if typed.status == "out" %}{% translate "It is Out, so its customer, days, venue, loading and setup stay as they are." %}{% elif typed.status == "back" %}{% translate "It is Back, so its customer, days, venue, times and pieces stay as they are." %}{% else %}{% translate "Its final bill is made, so only what a borrowed item costs us can change." %}{% endif %}</p></div>{% endif %}
 
   <div class="column" hx-target:inherited="#estimate-total" hx-swap:inherited="innerHTML" hx-sync:inherited="#estimate:queue all" hx-config:inherited='{"timeout": "10s"}'>
@@ -205,17 +206,17 @@ stands as plain text (BOOK-15).
       {% endif %}
     </section>
 
-    {% if typed.form.event %}
     <section class="card stack" aria-labelledby="what-title">
       <h2 class="card__title" id="what-title">{% translate "Event" %}</h2>
-      <div class="field">
+      {% if typed.form.event %}<div class="field">
         <label class="field__label" for="{{ typed.form.event.id_for_label }}">{{ typed.form.event.label }}</label>
         {{ typed.form.event }}
         {% if typed.form.event.errors %}<p class="field__error" id="{{ typed.form.event.auto_id }}_error">{% icon "circle-alert" %}<span>{{ typed.form.event.errors.0 }}</span></p>{% endif %}
         <div class="chips" role="group" aria-label="{% translate 'Usual events' %}">{% for word in usual_events %}<button class="chips__one" type="submit" name="do" value="event:{{ word }}" data-fills="{{ typed.form.event.id_for_label }}" aria-pressed="{% if word == typed.data.event %}true{% else %}false{% endif %}">{{ word }}</button>{% endfor %}</div>
-      </div>
+      </div>{% endif %}
       {% if typed.has_left %}
       {% with booking=typed.booking %}<dl class="pairs">
+        {% if not typed.form.event %}<div><dt>{% translate "What is it" %}</dt><dd>{{ booking.event }}</dd></div>{% endif %}
         <div><dt>{% translate "Event date" %}</dt><dd>{{ booking.first_day|date:"D j M Y" }}</dd></div>
         {% if booking.last_day != booking.first_day %}<div><dt>{% translate "Last day" %}</dt><dd>{{ booking.last_day|date:"D j M Y" }}</dd></div>{% endif %}
         <div><dt>{% translate "Venue" %}</dt><dd>{{ booking.venue }}</dd></div>
@@ -234,6 +235,7 @@ stands as plain text (BOOK-15).
       <div id="estimate-times">{% partial times %}</div>
       <div id="times-shown" hidden>{% partial times_shown %}</div>
       {% endif %}
+      {% if typed.form.event %}
       <div class="field-pair">
         {% include "components/field.html" with field=typed.form.site_manager %}
         {% include "components/field.html" with field=typed.form.service_staff %}
@@ -243,8 +245,8 @@ stands as plain text (BOOK-15).
         {% include "components/field.html" with field=typed.form.contact_phone %}
       </div>
       {% include "components/field.html" with field=typed.form.note %}
+      {% endif %}
     </section>
-    {% endif %}
 
     {% if typed.takes_pieces %}
     <section class="card stack" aria-labelledby="items-title">
