@@ -239,7 +239,8 @@ the office laptop, which runs Windows, and the Accountant's own.
 - The answer to a save never takes the place of a box opened since. A closed
   box stays closed, unless its form was refused.
 - A row that waits for its box goes pale, when the answer is slow.
-- Pages stay light. A size limit is measured and set before Release 1 closes.
+- Pages stay light. The first time a phone opens a page it loads at most 130 KB, a
+  paper 180 KB, and CI holds that (`tests/e2e/test_page_size.py`).
 
 ## Printing
 
