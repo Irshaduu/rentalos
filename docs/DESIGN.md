@@ -197,7 +197,9 @@ the office laptop, which runs Windows, and the Accountant's own.
 - With no internet, a save says "Not saved", and nothing is sent again later
   by itself. A form asks the server whether it answers before it sends, so
   what was typed stays on the page. If the signal goes after that, nobody can
-  say whether it was saved, so the page says to load it again and look.
+  say whether it was saved, so the page says to load it again and look. That
+  stays until the form is sent again or somebody closes it, also when the page
+  answers something else meanwhile.
 - The answer to a save never takes the place of a box opened since. A closed
   box stays closed, unless its form was refused.
 - A row that waits for its box goes pale, when the answer is slow.

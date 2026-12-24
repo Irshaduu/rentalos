@@ -15,6 +15,7 @@ import {
   claim,
   free,
   goes,
+  isAskOf,
   problemOf,
   release,
   saves,
@@ -210,4 +211,15 @@ test("a form that saves says Not saved, where the page has such words", () => {
   assert.equal(wordsFor(app, "silent", true), "Not saved.");
   assert.equal(wordsFor(app, "silent", false), "No internet.");
   assert.equal(wordsFor({ silent: "No internet." }, "silent", true), "No internet.");
+});
+
+test("an ask from inside a form that was not saved is told from its next save", () => {
+  const ask = {};
+  const form = { contains: (element) => element === ask || element === form };
+
+  assert.equal(isAskOf(form, ask), true);
+  assert.equal(isAskOf(form, form), false);
+  assert.equal(isAskOf(form, {}), false);
+  // The notice is not about a save.
+  assert.equal(isAskOf(null, ask), false);
 });
