@@ -120,6 +120,9 @@ def test_of_two_days_for_the_next_call_the_last_one_picked_is_saved(
     expect(typed_day).to_have_value("")
     typed_day.fill(f"{today + 5 * DAY:%Y-%m-%d}")
     box.get_by_text("Tomorrow", exact=True).click()
+    expect(typed_day).to_have_value("")
+    # Or the browser itself stops the form.
+    assert typed_day.evaluate("day => day.checkValidity()")
     box.get_by_role("button", name="Save").click()
 
     expect(page.get_by_text("Saved. Call again on")).to_be_visible()
