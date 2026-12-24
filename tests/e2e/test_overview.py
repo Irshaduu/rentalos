@@ -128,6 +128,25 @@ def test_over_2_a_price_typed_in_the_box_takes_its_item_off_the_list(
     expect(month_of(page)).to_have_text(f"{next_month:%B %Y}")
 
 
+def test_over_2_a_long_list_stays_open_when_a_price_is_typed_from_it(
+    owners_page, office, listening
+):
+    page = owners_page
+    open_the_long_list(page, office)
+
+    page.get_by_role("link", name="Lamp 10").click()
+    box = page.get_by_role("dialog", name="Lamp 10")
+    box.get_by_role("link", name="Edit").click()
+    form = listening(page.get_by_role("dialog", name="Edit"))
+    form.get_by_label("Purchase price").fill("80")
+    form.get_by_role("button", name="Save").click()
+
+    expect(page.get_by_text("7 more items with no purchase price")).to_be_visible()
+    box.get_by_role("button", name="Close").or_(box.get_by_role("link", name="Close")).click()
+    expect(page.get_by_role("link", name="Lamp 10")).to_have_count(0)
+    expect(page.get_by_role("link", name="Lamp 11")).to_be_visible()
+
+
 def test_with_no_script_every_way_of_the_page_still_works(plain_page, office, rented, next_month):
     page = plain_page
     for n in range(6):

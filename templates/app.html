@@ -5,14 +5,15 @@ The frame of every page of the app (docs/SCREENS.md, Each role's menu): on a pho
 at most five tabs; from 900 pixels wide, a sidebar. Its look is design/lab/system/frame.html, and
 its rows come from apps/users/menu.py. The box at the end is empty until a link asks for one
 (static/js/box.js). htmx never puts an error page into a part of a page (noSwap); a refused form,
-422, comes back in its place.
+422, comes back in its place. A part that is brought up to date in place leaves a <details> as the
+person has it, open or shut (morphIgnore; its first name is htmx's own).
 {% endcomment %}
 {% block css %}
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   {% block page_css %}{% endblock %}
 {% endblock %}
 {% block js %}
-  <meta name="htmx-config" content='{"noSwap":[204,304,"40x","41x",429,"5xx"]}'>
+  <meta name="htmx-config" content='{"noSwap":[204,304,"40x","41x",429,"5xx"],"morphIgnore":["data-htmx-powered","open"]}'>
   <script src="{% static 'vendor/htmx/htmx.min.js' %}" defer></script>
   <script src="{% static 'js/box.js' %}" type="module"></script>
   <script src="{% static 'js/menu.js' %}" type="module"></script>

@@ -284,7 +284,8 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   `HX-Trigger` tells the page under it to ask for its list again, as Stock does
   (`apps/stock/views.py`). That list has `hx-swap="innerMorph"`, or Safari jumps
   to the top of the page, and its answer brings a new key for the page's own Add
-  button. What was saved is said with Django's messages: a box
+  button. A `<details>` in it stays open or shut as the person has it (`morphIgnore`,
+  `templates/app.html`). What was saved is said with Django's messages: a box
   shows them itself. A form that is not the end of its box stands in a part
   marked `data-notice-place`, so the notice of a send that did not go shows
   there. An address that only saves sends a GET to a page that shows something.
