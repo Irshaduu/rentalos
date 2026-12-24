@@ -1,4 +1,4 @@
-"""The pages of users: signing in and out, the start page, the Users screen and Business details.
+"""The pages of users: signing in and out, the Users screen and Business details.
 Thin: from the request to a form, a service and the answer (docs/ARCHITECTURE.md).
 
 Signing in is one page with one box (SIGN-36). A code of 8 letters signs the device in there and
@@ -37,7 +37,6 @@ from apps.users.forms import (
     NewUserForm,
     WhoForm,
 )
-from apps.users.menu import menu_of
 from apps.users.selectors import (
     CODE_GAP,
     CODE_HOUR,
@@ -57,6 +56,9 @@ from apps.users.selectors import (
     signs_in_by_email,
     wait_ends_at,
 )
+
+# The start page, by its address name: it is in an app above this one (docs/SCREENS.md).
+START = "home:home"
 
 # What the browser's session keeps while a person signs in, all gone once they are in. PENDING
 # holds what they typed ("who", only ever an email) and the page they first asked for ("next"). On
@@ -82,7 +84,7 @@ WRONG = "sign_in_wrong_codes"
 def sign_in(request):
     """The one box, for every role (SIGN-1, SIGN-36)."""
     if request.user.is_authenticated:
-        return redirect("users:start")  # SIGN-26
+        return redirect(START)  # SIGN-26
     pending = request.session.get(PENDING, {})
     if request.method == "POST":
         form = WhoForm(request.POST)
@@ -118,7 +120,7 @@ def sign_in_code(request):
     browser's session, for every email alike: a code that ended early, because another browser
     asked for a newer one, would otherwise tell that there was a code."""
     if request.user.is_authenticated:
-        return redirect("users:start")
+        return redirect(START)
     pending = request.session.get(PENDING, {})
     if pending.get("step") != "code":
         return redirect("users:sign_in")  # SIGN-13
@@ -246,7 +248,7 @@ def _signed_in(request, user, next_address):
     login(request, user)
     # A code sent to the wrong person shows here at once.
     messages.success(request, _("You are signed in as %(name)s.") % {"name": user.shown_name()})
-    return redirect(next_address or "users:start")
+    return redirect(next_address or START)
 
 
 def _ask_wait(request):
@@ -286,15 +288,7 @@ def _keep_times(request, key, times):
 
 
 # ---------------------------------------------------------------------------
-# The start page, and signing out
-
-
-@page(every_member=True)
-@require_safe
-def start(request):
-    """Where a person lands: the first section of their menu, until Home is built
-    (docs/SCREENS.md)."""
-    return redirect(menu_of(request).rows[0].address)
+# Signing out
 
 
 @page(every_member=True)

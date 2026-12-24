@@ -13,7 +13,7 @@ class PageMark:
 
 def page(permission=None, *, every_member=False):
     """Marks a page with the permission it needs, like @page("users.manage_users"), or
-    says that every member may open it: @page(every_member=True), like the start page.
+    says that every member may open it: @page(every_member=True), like Home.
 
     Every page has this one mark, written first above its view. It only marks the view:
     the middleware reads it (apps/users/middleware.py), and refuses a page with no mark

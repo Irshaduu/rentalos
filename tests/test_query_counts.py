@@ -56,7 +56,6 @@ FEW, MANY = 2, 12
 
 #: Pages that show no rows.
 NO_ROWS = {
-    "users:start",
     "users:sign_in",
     "users:sign_in_code",
     "users:sign_out",
@@ -79,6 +78,7 @@ NO_ROWS = {
     "bookings:follow_up",
     "bookings:cancel",
     "bookings:map_link",
+    "home:map_link",
     "bookings:time_back",
     "bookings:new_customer",
     "bookings:edit_customer",
@@ -133,6 +133,59 @@ def changes_of_an_item(member):
         PriceChangeFactory(business=member.business, item=item)
 
     return reverse("stock:item", args=[item.pk]), add_row
+
+
+def coming_events(member):
+    """Home: one more event tomorrow, which waits for a late load of its own, and one after it that
+    takes its pieces next."""
+    now = timezone.now()
+
+    def add_row():
+        late = event_on(member, now - timedelta(days=4), Status.OUT)
+        first = event_on(member, now + timedelta(days=1), Status.BOOKED)
+        second = event_on(member, now + timedelta(days=3), Status.BOOKED)
+        late_line = BookingLineFactory(branch=member.branch, booking=late, pieces_out=12)
+        shared = BookingLineFactory(branch=member.branch, booking=first)
+        CountChangeFactory(branch=member.branch, item=shared.item, pieces=shared.pieces)
+        CountChangeFactory(branch=member.branch, item=late_line.item, pieces=late_line.pieces)
+        BookingLineFactory(branch=member.branch, booking=first, item=late_line.item)
+        BookingLineFactory(branch=member.branch, booking=second, item=shared.item)
+
+    return reverse("home:home"), add_row
+
+
+def event_on(member, loading_at, status):
+    """An event with a trip of one day, on the day that its load comes back."""
+    booking = BookingFactory(
+        branch=member.branch,
+        status=status,
+        loading_at=loading_at,
+        setup_at=loading_at + timedelta(hours=2),
+        back_at=loading_at + timedelta(days=1),
+        first_day=timezone.localdate(loading_at) + timedelta(days=1),
+    )
+    if status == Status.OUT:
+        # The row that says when it left. Availability counts from it (AVAIL-5).
+        StatusChangeFactory(
+            branch=member.branch, booking=booking, status=status, made_at=loading_at
+        )
+    return booking
+
+
+def events_of_a_day(member):
+    """The box of today: one more event."""
+
+    def add_row():
+        BookingFactory(branch=member.branch, status=Status.BOOKED, first_day=timezone.localdate())
+
+    return reverse("home:day"), add_row
+
+
+def lines_of_an_event(member):
+    """The box of an event: the rows of a booking's page."""
+    address, add_row = lines_of_a_booking(member)
+    key = address.rstrip("/").rpartition("/")[2]
+    return reverse("home:event", args=[key]), add_row
 
 
 def items_on_a_day(member):
@@ -420,6 +473,9 @@ WITH_ROWS = {
     "godown:delivery_list": lines_that_left,
     "godown:delivery_file": that_list_as_a_file,
     "godown:mark_out": lines_to_load,
+    "home:home": coming_events,
+    "home:day": events_of_a_day,
+    "home:event": lines_of_an_event,
     "home:availability": items_on_a_day,
     "godown:return_check": lines_to_count,
     "godown:save_count": lines_with_a_key,

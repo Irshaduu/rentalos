@@ -1,0 +1,38 @@
+{% extends "app.html" %}
+{% load i18n static icons bookings %}
+{% comment %}
+Home (approved 2026-11-22), the same for every role: the month at a glance, then every booked event from
+today on, nearest first, with the day once above its first card (HOME-1). No money, and no button on a
+card: a tap opens its box. The events come in parts of two weeks (HOME-2).
+
+The next part, and a save in a box over this page, ask for the list again. The same answer brings the
+calendar by hx-swap-oob, so a page left open past midnight says one day everywhere. #home-kept holds what
+goes with each ask: htmx reads what stands inside it.
+{% endcomment %}
+{% block title %}{% translate "Home" %}{% endblock %}
+{% block page_name %}{% translate "Home" %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'home/home.css' %}">{% endblock %}
+{% block page_js %}<script src="{% static 'js/share.js' %}" type="module"></script>{% endblock %}
+
+{% block content %}
+{% partialdef list_answer %}{% partial events %}
+<div id="home-calendar" hx-swap-oob="innerMorph">{% include "home/_calendar.html" with in_a_box=True %}</div>{% endpartialdef %}
+
+{% url "home:home" as home_address %}
+<h1 class="sr-only">{% translate "Home" %}</h1>
+<div id="home-calendar">{% include "home/_calendar.html" with in_a_box=True %}</div>
+<section class="events" id="home-events" aria-label="{% translate 'Coming events' %}" hx-get="{{ home_address }}" hx-trigger="events-changed from:body" hx-include="#home-kept" hx-swap="innerMorph" hx-sync="this:replace">{% partialdef events inline %}
+  <div id="home-kept" hidden><input type="hidden" name="month" value="{{ calendar.month|date:'Y-m' }}"><input type="hidden" name="until" value="{{ kept_until }}"></div>
+  {% for day in coming.days %}
+    <section class="events__day" aria-labelledby="day-{{ day.date|date:'Y-m-d' }}">
+      <h2 class="day-heading" id="day-{{ day.date|date:'Y-m-d' }}">{% if day.date.year == today.year %}{{ day.date|date:"D j M" }}{% else %}{{ day.date|date:"D j M Y" }}{% endif %}</h2>
+      <div class="events__list">{% for card in day.cards %}{% include "home/_event_card.html" %}{% endfor %}</div>
+    </section>
+  {% empty %}
+    <p class="events__none">{% translate "No booked events from today on." %}</p>
+  {% endfor %}
+  {% if coming.later %}
+    <a class="btn events__later" id="home-later" href="{{ more }}#day-{{ coming.next_day|date:'Y-m-d' }}" hx-get="{{ more }}" hx-target="#home-events" hx-swap="innerMorph">{% if coming.until.year == today.year %}{% blocktranslate count n=coming.later with day=coming.until|date:"D j M" %}{{ n }} more event after {{ day }}{% plural %}{{ n }} more events after {{ day }}{% endblocktranslate %}{% else %}{% blocktranslate count n=coming.later with day=coming.until|date:"D j M Y" %}{{ n }} more event after {{ day }}{% plural %}{{ n }} more events after {{ day }}{% endblocktranslate %}{% endif %}</a>
+  {% endif %}
+{% endpartialdef %}</section>
+{% endblock %}

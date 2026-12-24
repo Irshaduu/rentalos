@@ -62,7 +62,8 @@ PHONE, LAPTOP = 375, 1280
 #: A link that opens a box over its page. In a box that is a page of its own, the same link only
 #: changes what the box shows, and that is a page of the matrix too.
 OPENER = 'body:has(dialog#box) a[hx-get][hx-target="#box"]:visible'
-KEY = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+#: A record's key in an address, or a day: every day of the calendar opens one kind of box.
+KEY = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{4}-\d{2}-\d{2}")
 
 
 def set_width(page, width):

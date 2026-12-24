@@ -176,6 +176,7 @@
     --icon-nav: 20px;
     --icon-tab: 22px;
     --icon-tile: 28px;
+    --icon-small: 16px;
 
     /* The phone's notch and home bar: 0 on a device without them */
     --safe-top: env(safe-area-inset-top, 0px);
@@ -211,12 +212,24 @@
        as wide as Home's cards. */
     --column-width: 720px;
 
-    /* The month calendar */
+    /* The month calendar: on a phone, from a tablet on (wide), and on a laptop
+       (widest) */
     --calendar-head-height: 56px;
     --calendar-day-height: 48px;
-    --calendar-day-height-wide: 60px;
+    --calendar-day-height-wide: 56px;
+    --calendar-day-height-widest: 60px;
+    --calendar-day-padding: 6px 7px;
+    --calendar-day-padding-wide: 8px 10px;
+    --calendar-day-radius-wide: 10px;
     --calendar-gap: 3px;
     --calendar-gap-wide: 6px;
+    --calendar-gap-widest: 8px;
+
+    /* An event's card on Home */
+    --event-gap: 10px;
+    --event-padding: 18px;
+    --map-sign-height: 22px;
+    --map-sign-icon: 14px;
 
     /* A card of rows, with straight columns on a wide screen */
     --ledger-row: 72px;

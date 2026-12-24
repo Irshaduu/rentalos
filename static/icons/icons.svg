@@ -163,6 +163,10 @@
     <circle cx="17" cy="18" r="2" />
     <circle cx="7" cy="18" r="2" />
   </symbol>
+  <symbol id="user-round" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="5" />
+    <path d="M20 21a8 8 0 0 0-16 0" />
+  </symbol>
   <symbol id="users" viewBox="0 0 24 24">
     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
     <path d="M16 3.128a4 4 0 0 1 0 7.744" />

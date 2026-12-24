@@ -72,8 +72,8 @@ def lit(rows):
 
 def test_role_1_every_role_has_a_menu():
     assert menu.SECTIONS.keys() == set(Role)
-    # The start page opens the first section, so nobody's menu is empty.
-    assert all(menu.SECTIONS.values())
+    # Home is the start page, and stands first for all of them (docs/SCREENS.md).
+    assert {rows[0].page for rows in menu.SECTIONS.values()} == {"home:home"}
 
 
 def test_role_8_a_row_shows_only_to_the_roles_its_page_lets_in(menu_at):
@@ -147,15 +147,6 @@ def test_the_frame_shows_the_sections_and_puts_the_rest_under_more(client, monke
     assert sidebar.count("nav__link") == 7
     assert tabbar.count('class="tabbar__tab"') == 4
     assert tabbar.count("menu__link") == 3
-
-
-@pytest.mark.urls("config.urls")
-def test_the_start_page_opens_the_first_section_of_the_menu(client, monkeypatch):
-    # Until Home is built (docs/SCREENS.md). Users stands in for a section here.
-    monkeypatch.setitem(menu.SECTIONS, Role.OWNER, [Row("users:users", "Users", "users")])
-    client.force_login(MembershipFactory(owner=True).user)
-
-    assert client.get("/").url == "/users/"
 
 
 def test_every_icon_of_the_menu_is_in_the_sprite():
