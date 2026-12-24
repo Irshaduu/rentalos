@@ -34,6 +34,7 @@ from apps.bills.models import Charge, Kind
 from apps.bills.services import save_charges
 from apps.bills.tests.conftest import Desk, Till, cash, cheque, upi
 from apps.bills.tests.factories import PaymentFactory
+from apps.bookings import selectors
 from apps.bookings.models import Status
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import Office
@@ -347,7 +348,7 @@ def test_what_a_page_shows_only_after_a_form_is_sent(
     none_of(measured.problems)
 
 
-def test_a_booking_in_every_state(page, sign_in, owner, business, measured):
+def test_a_booking_in_every_state(page, sign_in, owner, business, measured, monkeypatch):
     """What a booking shows only in some states: what is short, what is late, its hand-overs, its
     changes, and the boxes of an estimate. Then the same bookings on Availability and on the box of
     an item."""
@@ -430,6 +431,11 @@ def test_a_booking_in_every_state(page, sign_in, owner, business, measured):
     measured("a cancelled booking")
     page.goto(reverse("bookings:bookings") + "?show=billed")
     measured("a chip with nothing")
+    monkeypatch.setattr(selectors, "PART", 1)
+    office.cancel(trip({tray: 1}, 60, 62, made=-1), now=timezone.now())
+    page.goto(reverse("bookings:bookings") + "?show=cancelled")
+    expect(page.get_by_role("link", name="1 more before")).to_be_visible()
+    measured("a list of what is over, with older ones")
 
     # What the bookings hold, on Availability and on an item's box: short, few left, late.
     CountChangeFactory(branch=owner.branch, item=tray, pieces=-500, why=Why.LOST)
