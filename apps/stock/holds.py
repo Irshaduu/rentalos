@@ -52,9 +52,13 @@ class Hold:
     booking_is_out: bool = False
 
     @property
+    def is_gone(self):
+        return self.kind in GONE
+
+    @property
     def is_past_its_day(self):
         """Not counted on the day it was due back, so it holds with no end (AVAIL-4)."""
-        return self.kind not in GONE and self.ends is None
+        return not self.is_gone and self.ends is None
 
     @property
     def was_due_earlier_today(self):

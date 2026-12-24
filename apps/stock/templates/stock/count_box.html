@@ -31,7 +31,7 @@ picked way show (stock.css).
 {% partialdef box inline %}
 {% translate "Change the count" as title %}{% url "stock:item" item.pk as back %}{% include "components/box_head.html" with under=item.name %}
 {% url "stock:count" item.pk new_key as address %}
-<form class="sections count-form" id="change-count" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+<form class="sections count-form" id="change-count" method="post" action="{{ address }}{{ at_day }}" hx-post="{{ address }}{{ at_day }}" hx-target="#box">
   {% csrf_token %}
   {% include "components/form_problem.html" %}
   <fieldset class="choice-field" id="count-way">
@@ -54,7 +54,7 @@ picked way show (stock.css).
   <div class="count-look" id="count-look" aria-live="polite" hx-get="{{ address }}" hx-trigger="input from:#count-way, input delay:300ms from:#{{ form.pieces.id_for_label }}" hx-include="#count-way, #{{ form.pieces.id_for_label }}" hx-target="this" hx-sync="this:replace">{% partial look %}</div>
   <div class="save-choices">
     <button class="btn btn--primary btn--large btn--block" type="submit"><span id="count-do">{% partial do %}</span></button>
-    <a class="btn btn--block" href="{{ back }}" hx-get="{{ back }}" hx-target="#box">{% translate "Back" %}</a>
+    <a class="btn btn--block" href="{{ back }}{{ at_day }}" hx-get="{{ back }}{{ at_day }}" hx-target="#box">{% translate "Back" %}</a>
   </div>
 </form>
 {% endpartialdef %}{% endblock %}
