@@ -166,8 +166,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   is `on_delete=PROTECT`. Nothing changes or deletes it; a wrong one is put
   right by a new row.
 - **A payment is never changed in place.** Only the columns of its correction
-  are ever written, once, by `correct_payment()` (`apps/bills/services.py`), and
-  its model refuses the rest. A query on payments says which rows it reads:
+  are ever written, once: by `correct_payment()`, or by `correct_taken()` for money
+  that was given back, kept or moved (`apps/bills/services.py`). Its model refuses
+  the rest. A query on payments says which rows it reads:
   `.counted()`, `.corrected()`, or both with a line above that says why
   (`# with corrected: ...`). A test reads every query for it
   (`tests/test_queries.py`): a corrected payment in a sum would count twice.

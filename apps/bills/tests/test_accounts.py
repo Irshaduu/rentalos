@@ -634,11 +634,11 @@ def test_bill_22_and_23_a_cancelled_booking_adds_up_to_nothing_once_all_is_done(
     assert "/money-to-give-back/" in before
     assert (
         "Paid 5 Dec, Cash , correct it ₹5,000 Given back 11 Dec, Cash , correct it −₹1,000 "
-        f"Moved to booking {other.number} 12 Dec , correct it −₹1,500 "
+        f"Moved to booking {other.number}, 12 Dec , correct it −₹1,500 "
         "Cancellation charge 12 Dec , correct it −₹2,500 Left on it ₹0"
     ) in words(after)
     assert "/money-to-give-back/" not in after
-    assert f"Moved from booking {cancelled.number} 12 Dec , correct it −₹1,500" in words(
+    assert f"Moved from booking {cancelled.number}, 12 Dec , correct it −₹1,500" in words(
         money_card(client, other)
     )
 

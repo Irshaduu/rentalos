@@ -190,6 +190,22 @@ def test_paper_14_what_was_paid_above_the_bill_is_said_and_nobody_is_asked_to_pa
         assert ask not in said
 
 
+def test_bill_23_a_moved_payment_never_runs_into_its_day(client, till, dish):
+    """ "booking 118 25 Dec" would read as one number, on the page and on the customer's paper."""
+    client.force_login(MembershipFactory(branch=till.branch, role=Role.ACCOUNTANT).user)
+    called_off, due = till.booked({dish: 1}), till.back({dish: 4})
+    till.pay(called_off, cash(500))
+    till.cancel(called_off)
+    till.move(called_off, due, 500)
+    till.bill(due)
+
+    said = words(client.get(reverse("bills:final_bill", args=[due.pk])).text)
+
+    moved = f"Moved from booking {called_off.number},"
+    assert f"{moved} 12 Dec −₹500" in said
+    assert f"{moved} 12 Dec 2026 −500.00" in said
+
+
 def test_paper_14_a_bill_that_is_paid_asks_for_nothing(client, till, booking):
     signed_in(client, till)
     bill, _now = till.bill(booking)

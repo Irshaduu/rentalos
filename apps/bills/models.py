@@ -152,7 +152,7 @@ class Payment(MarkedOnce):
     wrong one is marked as corrected, and the right one is a new row (BILL-19)."""
 
     MARK = CORRECTION
-    NEVER_CHANGED = "A payment is never changed: correct it (correct_payment())."
+    NEVER_CHANGED = "A payment is never changed: correct it (correct_payment() or correct_taken())."
     MARKED_ONCE = "A payment is corrected once, and its mark stays."
 
     #: The other booking of money that was moved. A selector that shows payments fills it in.
@@ -248,6 +248,12 @@ class Payment(MarkedOnce):
         if self.takes:
             return _("Moved to booking %(number)s") % number
         return _("Moved from booking %(number)s") % number
+
+    @property
+    def kind_before_its_day(self):
+        """The same with its day after it. A comma keeps the number of a booking apart from it:
+        "booking 118 25 Dec" reads as one number."""
+        return f"{self.kind_in_words}," if self.moved_with else self.kind_in_words
 
     @property
     def shown_amount(self):

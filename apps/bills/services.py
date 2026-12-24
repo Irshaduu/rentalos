@@ -173,7 +173,7 @@ def _refuse_below_what_was_taken(booking, wrong, parts=()):
     rows = [
         _("%(what)s %(day)s, ₹%(amount)s")
         % {
-            "what": one.kind_in_words,
+            "what": one.kind_before_its_day,
             "day": date_format(one.paid_on, "j M"),
             "amount": one.shown_amount,
         }
