@@ -13,9 +13,9 @@ line to write on. So is the loading time of a second trip, which has none (GODOW
   {% include "components/letterhead.html" %}
   <dl class="paper__facts">
     <div><dt>{% translate "Customer" %}</dt><dd>{{ booking.customer.name }}</dd></div>
-    <div><dt>{% translate "Event" %}</dt><dd>{{ booking.event }}, {% if booking.last_day != booking.first_day %}{{ booking.first_day|date:"D j M" }} {% translate "to" %} {% endif %}{{ booking.last_day|date:"D j M Y" }}</dd></div>
+    <div><dt>{% translate "Event" %}</dt><dd>{{ booking.event }}, {% include "components/paper_days.html" with first=booking.first_day last=booking.last_day %}</dd></div>
     <div><dt>{% translate "Venue" %}</dt><dd>{{ booking.venue.name }}, {{ booking.venue.town }}</dd></div>
-    <div><dt>{% translate "Contact at the venue" %}</dt><dd>{% if booking.contact_name or booking.contact_phone %}{{ booking.contact_name }}{% if booking.contact_name and booking.contact_phone %}, {% endif %}<span class="paper__phone">{{ booking.contact_phone|phone }}</span>{% else %}<span class="paper__line"></span>{% endif %}</dd></div>
+    <div><dt>{% translate "Contact at the venue" %}</dt><dd>{% if booking.contact_name or booking.contact_phone %}{{ booking.contact_name }}{% if booking.contact_name and booking.contact_phone %}, {% endif %}<span class="paper__whole">{{ booking.contact_phone|phone }}</span>{% else %}<span class="paper__line"></span>{% endif %}</dd></div>
     <div><dt>{% translate "Loading" %}</dt><dd>{% if sheet.trip == 1 %}{{ booking.loading_at|date:"D j M, g:i A" }}{% else %}<span class="paper__line"></span>{% endif %}</dd></div>
     <div><dt>{% translate "Setup" %}</dt><dd>{{ booking.setup_at|date:"D j M, g:i A" }}</dd></div>
     <div><dt>{% translate "Back, expected" %}</dt><dd>{{ booking.back_at|date:"D j M, g:i A" }}</dd></div>

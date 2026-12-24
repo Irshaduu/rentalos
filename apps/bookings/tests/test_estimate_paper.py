@@ -121,7 +121,7 @@ def test_paper_10_an_event_of_several_days_and_an_estimate_with_no_venue_yet(
 
     said = words(paper_in(client.get(page_of(booking)).text))
 
-    assert "Date Sun 20 Dec 2026 to Tue 22 Dec 2026 Item" in said
+    assert "Date Sun 20 Dec to Tue 22 Dec 2026 Item" in said
     assert "Venue" not in said
 
 

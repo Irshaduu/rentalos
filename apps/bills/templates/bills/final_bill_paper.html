@@ -13,7 +13,7 @@ still has something to pay.
   <dl class="paper__facts">
     <div><dt>{% translate "Customer" %}</dt><dd>{{ bill.customer }}</dd></div>
     <div><dt>{% translate "Event" %}</dt><dd>{{ bill.event }}</dd></div>
-    <div><dt>{% translate "Date" %}</dt><dd>{% if bill.last_day == bill.first_day %}{{ bill.first_day|date:"D j M Y" }}{% else %}{% blocktranslate with first=bill.first_day|date:"D j M Y" last=bill.last_day|date:"D j M Y" %}{{ first }} to {{ last }}{% endblocktranslate %}{% endif %}</dd></div>
+    <div><dt>{% translate "Date" %}</dt><dd>{% include "components/paper_days.html" with first=bill.first_day last=bill.last_day %}</dd></div>
     <div><dt>{% translate "Venue" %}</dt><dd>{{ bill.venue }}</dd></div>
   </dl>
   <table>

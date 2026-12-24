@@ -125,7 +125,8 @@
     white-space: pre-line;
   }
 
-  .paper__phone {
+  /* A phone number, or a date */
+  .paper__whole {
     white-space: nowrap;
   }
 
