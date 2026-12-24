@@ -12,6 +12,7 @@ import pytest
 from django.conf import settings
 from django.test import Client
 from playwright.sync_api import Error as BrowserError
+from playwright.sync_api import expect
 
 from apps.businesses.tests.factories import BusinessFactory
 from apps.users.tests.factories import MembershipFactory
@@ -23,6 +24,9 @@ from apps.users.tests.factories import MembershipFactory
 os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
 
 LAPTOP = {"viewport": {"width": 1280, "height": 720}}
+
+#: What htmx works on, and does not listen to yet.
+NOT_HEARD_YET = ":is([hx-get], [hx-post]):not([data-htmx-powered])"
 
 
 @pytest.fixture(scope="session")
@@ -76,6 +80,23 @@ def plain_page(new_context, sign_in, owner):
     context = new_context(java_script_enabled=False)
     sign_in(context, owner.user)
     return context.new_page()
+
+
+@pytest.fixture
+def listening():
+    """Waits until htmx listens to a box, and gives the box back. For a test that types in a box
+    which asks the server while a person types.
+
+    htmx puts a box on the page, waits a moment, and only then listens to it. No person is that
+    quick, but a test is, and what it types in that moment is never heard. A tap needs no such
+    wait: Playwright makes it only when the box stands still."""
+
+    def wait_for(box):
+        expect(box).to_be_visible()
+        expect(box.locator(NOT_HEARD_YET)).to_have_count(0)
+        return box
+
+    return wait_for
 
 
 @pytest.fixture
