@@ -154,7 +154,10 @@ def main():
 
     print("The database is made ready")
     run(*docker_run(web, "--rm", command=web["preDeployCommand"]))
-    # As the README says it, for a person at the server: with "uv run".
+    asked = "sh -c 'getent passwd app; stat --format=%U-%a /home/app/.ssh'"
+    told = run(*docker_run(web, "--rm", command=asked)).split()
+    hold(told[0].endswith(":/bin/bash") and told[1] == "app-700", "the host can open its shell")
+    # As the runbook says it, for a person at the server: with "uv run".
     codes = run(*docker_run(web, "--rm", command="uv run python manage.py demo --staging"))
     by_phone = f"uv run python manage.py sign_in_code {OWNER}"
     told = run(*docker_run(web, "--rm", command=by_phone))
