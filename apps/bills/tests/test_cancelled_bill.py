@@ -247,9 +247,7 @@ def test_godown_21_never_more_than_were_charged_and_a_broken_one_is_never_found(
     with pytest.raises(ValidationError) as refused:
         till.found(booking, dish.name, 2)
 
-    assert refused.value.message_dict == {
-        "pieces": ["Only 1 of them were charged and are not found yet."]
-    }
+    assert refused.value.message_dict == {"pieces": ["Only 1 charged and not found yet."]}
     # What came back broken is on a row of its own, and is here already.
     broken = next(one.row for one in gone_of(*till.place, booking).charged if one.kind == "broken")
     row = till.charged_row(booking, dish.name)

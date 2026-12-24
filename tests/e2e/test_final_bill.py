@@ -163,7 +163,10 @@ def test_bill_4_the_charges_are_saved_with_no_bill_and_a_half_typed_page_asks_be
     page.get_by_role("link", name="Pearl Events").click()
     expect(page.get_by_role("dialog", name="Not saved yet")).to_be_visible()
     page.get_by_role("button", name="Stay here").click()
+    # The red words are about what stood there before.
     page.get_by_label("Transport").fill("1500")
+    expect(page.locator(".amounts__error")).to_have_count(0)
+    expect(page.get_by_label("Transport")).not_to_have_attribute("aria-invalid", "true")
     page.get_by_role("button", name="Save the charges").click()
 
     expect(
@@ -185,7 +188,7 @@ def test_bill_13_and_godown_21_a_found_piece_and_then_a_cancelled_bill(
     box = page.get_by_role("dialog", name="Found")
     box.get_by_role("textbox").fill("3")
     box.get_by_role("button", name="Save").click()
-    expect(box.get_by_text("Only 2 of them were charged")).to_be_visible()
+    expect(box.get_by_text("Only 2 charged and not found yet.")).to_be_visible()
     box.get_by_role("textbox").fill("1")
     box.get_by_role("button", name="Save").click()
     expect(page.get_by_text("Saved: 1 was found, and is in the stock again.")).to_be_visible()
@@ -202,7 +205,10 @@ def test_bill_13_and_godown_21_a_found_piece_and_then_a_cancelled_bill(
     # The page is the form again, with the discount as it was. The found piece is not on it.
     expect(page.get_by_label("Discount")).to_have_value("100")
     expect(total_of(page)).to_have_text("₹13,100")
+    page.set_viewport_size({"width": 320, "height": 700})
     page.get_by_role("link", name="See the cancelled bill").click()
+    # Its number is what a person looks for: never cut in two at its hyphen.
+    assert page.locator("h1 .nowrap").evaluate("one => one.getClientRects().length") == 1
     expect(page.locator(".paper__cancelled")).to_have_text("Cancelled")
     assert till.saved(booking).status == Status.BACK
     assert till.owned([dish]) == [100]
@@ -217,6 +223,11 @@ def test_with_no_script_the_bill_is_added_up_asked_about_and_made(plain_page, ti
     # Enter only adds up again.
     expect(total_of(page)).to_have_text("₹17,893")
     page.get_by_text("₹17,890").click()
+    page.get_by_role("button", name="Make the final bill").click()
+    # Close loses nothing that was typed.
+    page.get_by_role("button", name="Close").click()
+    expect(page.get_by_label("Transport")).to_have_value("1500")
+    expect(total_of(page)).to_have_text("₹17,890")
     page.get_by_role("button", name="Make the final bill").click()
     expect(page.get_by_text("A final bill cannot be changed.")).to_be_visible()
     expect(page.locator("#box")).to_contain_text("Final bill₹17,890")
