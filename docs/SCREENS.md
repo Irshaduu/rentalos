@@ -41,6 +41,8 @@ role's menu comes from this list. Who may do what on a screen:
   in More once a role has more than five.
 - Customers are reached from Bookings and from a booking, not from the
   menu. Their pages light the row of Bookings.
+- A final bill is a page of its booking, so it lights Bookings too, also when it was
+  opened from Accounts.
 - The Godown Manager comes to a booking from an item, from Home and from the
   Godown, and has no list of them. So a booking lights their row of Godown.
 - Signing in opens Home, the start page of every role.

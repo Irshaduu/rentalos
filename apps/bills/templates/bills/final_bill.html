@@ -33,6 +33,6 @@ it leaves; then its paper as it prints. Cancel stands last, as plain red words (
   </section>
 </div>
 <div class="paper-frame bill-paper" role="region" tabindex="0" aria-label="{% translate 'The paper, as it prints' %}">{% include paper %}</div>
-{% if perms.bills.cancel_final_bill %}{% url "bills:cancel_final_bill" bill.pk as cancel_address %}<div class="page-foot"><a class="btn btn--text-danger" href="{{ cancel_address }}" hx-get="{{ cancel_address }}" hx-target="#box">{% translate "Cancel this bill" %}</a></div>{% endif %}
+{% if perms.bills.cancel_final_bill %}{% url "bills:cancel_final_bill" bill.pk as cancel_address %}<div class="page-foot"><a class="btn btn--text-danger" href="{{ cancel_address }}{{ from_accounts }}" hx-get="{{ cancel_address }}{{ from_accounts }}" hx-target="#box">{% translate "Cancel this bill" %}</a></div>{% endif %}
 {% endwith %}
 {% endblock %}

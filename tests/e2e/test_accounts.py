@@ -123,6 +123,34 @@ def test_the_accountant_does_the_work_that_waits_and_comes_back_each_time(
     assert (till.paid(cancelled), till.balance(due)) == (0, 0)
 
 
+def test_bill_24_a_bill_is_made_from_accounts_and_its_payment_leads_back_there(
+    accountants_page, till, pearl, now
+):
+    page = accountants_page
+    leaves = now - 4 * DAY
+    dish = till.item(100, rent=Decimal("250.00"))
+    booking = till.trip({dish: 8}, leaves, leaves + DAY, now=leaves - DAY, customer=pearl)
+    till.leaves(booking, now=leaves)
+    till.counted(booking, now=leaves + DAY)
+    page.reload()
+
+    page.get_by_role("region", name="Final bills to make").get_by_role("link").click()
+    page.wait_for_load_state()
+    page.get_by_role("button", name="Make the final bill").click()
+    question = page.get_by_role("dialog", name="Make the final bill")
+    question.get_by_role("button", name="Make this bill").click()
+    expect(page.get_by_text("is made.")).to_be_visible()
+    page.wait_for_load_state()
+    page.get_by_role("link", name="Add payment").click()
+    pay = page.get_by_role("dialog", name="Add payment")
+    pay.get_by_role("button", name="The balance, ₹2,000").click()
+    pay.get_by_role("button", name="Save payment").click()
+
+    expect(page.get_by_role("heading", name="Accounts", exact=True)).to_be_visible()
+    expect(page.get_by_text("Saved. UPI ₹2,000.")).to_be_visible()
+    assert till.balance(booking) == 0
+
+
 def test_a_month_is_saved_as_a_file(accountants_page, now):
     page = accountants_page
     page.get_by_role("link", name="All payments").click()

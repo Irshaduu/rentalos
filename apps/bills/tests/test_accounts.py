@@ -521,7 +521,12 @@ def test_the_box_leads_away_once_nothing_waits(client, signed_in, till, cancelle
     signed_in()
     till.keep(cancelled, 5000)
 
-    assert client.get(box_address(cancelled)).url == page_of(cancelled)
+    left = client.get(box_address(cancelled))
+    assert left.url == page_of(cancelled)
+    assert notices(left) == [f"Nothing waits on booking {cancelled.number} any more."]
+    # Accounts shows nothing of money that is kept, so there the notice is the only word about it.
+    assert client.get(box_address(cancelled, way_back="?from=accounts")).url == ACCOUNTS
+    assert "Nothing waits on booking" in words(client.get(ACCOUNTS).text)
     refused = client.post(box_address(cancelled), OPENED | {"choice": "keep", "amount": "1"})
     assert refused.status_code == 422
     assert "Nothing waits on this booking any more." in words(refused.text)
@@ -549,6 +554,47 @@ def test_from_accounts_every_box_leads_back_to_accounts(client, signed_in, till,
     assert client.post(pay, paid).url == ACCOUNTS
     assert client.post(door, OPENED | {"choice": "keep"}).url == ACCOUNTS
     assert till.balance(due) == till.waits(cancelled) == 0
+
+
+def test_bill_24_a_bill_made_from_accounts_leads_back_there_once_it_is_paid(
+    client, signed_in, till, dish
+):
+    """Through every step: the page of the bill to make, its question, a cancel, and the payment."""
+    signed_in()
+    booking = till.back({dish: 4})
+    row = re.search(rf"/bookings/{booking.pk}/final-bill/[^\"]*", client.get(ACCOUNTS).text)[0]
+    assert row.endswith("?from=accounts")
+
+    def make():
+        sent = boxes_of(client.get(row).text, "final-bill")
+        assert client.post(row, sent | {"do": "save"}).url == row
+        question = client.post(row, sent | {"do": "make"}).text
+        # With no script, Close leads to the bill, and that page still knows where it came from.
+        assert f'id="back-to-the-bill" method="post" action="{row}"' in question
+        address = re.search(r'id="make-bill" method="post" action="([^"]+)"', question)[1]
+        assert client.post(address, boxes_of(question, "make-bill")).url == row
+        return client.get(row).text
+
+    made = make()
+    cancel = re.search(r'href="(/bookings/final-bills/[^"]+/cancel/[^"]*)"', made)[1]
+    asked = client.get(cancel).text
+    assert f'<a class="btn btn--icon" href="{row}"' in asked
+    assert f'action="{cancel}"' in asked
+    assert client.post(cancel, {"why": "amount", "note": ""}).url == row
+
+    pay = re.search(rf"/bookings/{booking.pk}/add-payment/[^\"]+", make())[0]
+    assert client.post(pay, OPENED | {"amount": "1000", "more_amount": ""}).url == ACCOUNTS
+    assert till.balance(booking) == 0
+
+
+def test_a_bill_opened_from_its_booking_never_leads_to_accounts(client, signed_in, till, dish):
+    signed_in()
+    booking = till.back({dish: 4})
+    address = reverse("bills:final_bill", args=[booking.pk])
+
+    assert "from=accounts" not in client.get(address).text
+    till.bill(booking)
+    assert "from=accounts" not in client.get(address).text
 
 
 def test_the_way_back_is_one_known_word_and_never_an_address(client, signed_in, till, cancelled):

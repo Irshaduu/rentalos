@@ -437,7 +437,9 @@ def test_bill_14_a_booking_cancelled_meanwhile_takes_no_payment(client, signed_i
 
     assert refused.status_code == 422
     assert "It is cancelled, so it takes no payment." in words(refused.text)
-    assert client.get(pay_address(booking)).url == page_of(booking)
+    left = client.get(pay_address(booking))
+    assert left.url == page_of(booking)
+    assert notices(left) == [f"Booking {booking.number} is cancelled, so it takes no payment."]
 
 
 # ---------------------------------------------------------------------------

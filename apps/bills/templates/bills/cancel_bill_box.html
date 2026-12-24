@@ -4,9 +4,8 @@
 {% block title %}{% translate "Cancel this bill" %}{% endblock %}
 {% block page_name %}{% translate "Cancel this bill" %}{% endblock %}
 {% block box %}{% partialdef box inline %}
-{% translate "Cancel this bill" as title %}{% blocktranslate asvar under with who=booking.customer.name number=bill.number %}{{ who }}, final bill {{ number }}{% endblocktranslate %}{% url "bills:final_bill" booking.pk as back %}
+{% translate "Cancel this bill" as title %}{% blocktranslate asvar under with who=booking.customer.name number=bill.number %}{{ who }}, final bill {{ number }}{% endblocktranslate %}
 {% include "components/box_head.html" %}
-{% url "bills:cancel_final_bill" bill.pk as address %}
 <form class="stack" id="cancel-bill" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
   {% csrf_token %}
   {% include "components/form_problem.html" %}
