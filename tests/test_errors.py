@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 import urllib.parse
+from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -17,17 +18,18 @@ import pytest
 import sentry_sdk
 from django.core.signals import request_finished, request_started
 from django.core.wsgi import get_wsgi_application
-from django.db import IntegrityError, close_old_connections
+from django.db import IntegrityError, OperationalError, close_old_connections, connection
 from django.http import HttpResponse
 from django.test import RequestFactory
 from django.urls import path
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from sentry_sdk.transport import Transport
 from test_production import MADE_UP
 
 from apps.users.decorators import page
 from apps.users.tests.factories import MembershipFactory
-from config.errors import start_telling
+from config.errors import TIMES_A_DAY, start_telling
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -199,6 +201,61 @@ def test_the_library_alone_would_tell_all_of_it(sent, opens):
     assert {name for name, word in PLANTED.items() if word in everything} >= {
         *("name", "phone", "amount", "code", "searched", "email"),
     }
+
+
+# ---------------------------------------------------------------------------
+# What must never use up the month's reports
+
+
+@pytest.mark.django_db
+def test_the_same_error_is_told_a_few_times_a_day_and_never_hides_another(sent, opens, monkeypatch):
+    start_telling("https://key@errors.invalid/1", "production")
+    for _visit in range(TIMES_A_DAY + 2):
+        opens("save")
+    assert len(sent) == TIMES_A_DAY
+
+    opens("log")
+    assert len(sent) == TIMES_A_DAY + 3
+
+    tomorrow = timezone.localdate() + timedelta(days=1)
+    monkeypatch.setattr(timezone, "localdate", lambda: tomorrow)
+    opens("save")
+    assert len(sent) == TIMES_A_DAY + 4
+
+
+@pytest.mark.django_db
+def test_a_database_that_is_down_all_night_is_told_a_few_times(sent, client, monkeypatch):
+    """The host asks for the health check every few seconds."""
+
+    def database_down(*args, **kwargs):
+        raise OperationalError("connection refused")
+
+    start_telling("https://key@errors.invalid/1", "production")
+    with monkeypatch.context() as night:
+        night.setattr(connection, "cursor", database_down)
+        answers = {client.get("/health/").status_code for _ask in range(20)}
+
+    assert answers == {503}
+    assert len(sent) == TIMES_A_DAY
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("query", "headers"),
+    [
+        ("", {"host": "another-site.example"}),
+        ("?" + "&".join(f"q{number}=1" for number in range(1001)), {}),
+    ],
+    ids=["another host", "too many fields"],
+)
+def test_a_strange_request_is_refused_and_logged_and_not_told(sent, client, caplog, query, headers):
+    """Any stranger can send thousands of these, and nothing of ours broke."""
+    start_telling("https://key@errors.invalid/1", "production")
+
+    assert client.get(f"/sign-in/{query}", headers=headers).status_code == 400
+
+    assert any(line.name.startswith("django.security.") for line in caplog.records)
+    assert sent == []
 
 
 # ---------------------------------------------------------------------------

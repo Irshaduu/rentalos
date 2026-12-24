@@ -3,10 +3,12 @@ data it was. tests/test_errors.py plants a customer's data in a page that breaks
 it in what would be sent."""
 
 import logging
+from collections import Counter
 
 import sentry_sdk
+from django.utils import timezone
 from sentry_sdk.integrations.django import DjangoIntegration
-from sentry_sdk.integrations.logging import LoggingIntegration
+from sentry_sdk.integrations.logging import LoggingIntegration, ignore_logger_for_events
 
 _OFF = {"mode": "off"}
 
@@ -35,10 +37,21 @@ _KEPT_OF_A_FRAME = {
     *("pre_context", "context_line", "post_context"),
 }
 
+#: How often the same error is told in one day. The free plan takes 5,000 a month. A database that
+#: is down, or a stranger who sends one broken request again and again, would use them up, and the
+#: next real error would be told to nobody. The server's own log still has each one.
+TIMES_A_DAY = 3
+#: Today's errors, each with how often it came. A new version of the app starts the count again.
+_came = Counter()
+
 
 def start_telling(dsn, environment, release=None):
     """From now on an error that nobody caught, and an error written to the log, are told to
     Sentry. Call it after our own sys.excepthook is set: the library puts its own around it."""
+    _came.clear()
+    # A strange request, like one that names another site. Django refuses it and writes it as an
+    # error, but nothing broke, and any stranger can send thousands.
+    ignore_logger_for_events("django.security.*")
     sentry_sdk.init(
         dsn=dsn,
         environment=environment,
@@ -61,7 +74,8 @@ def start_telling(dsn, environment, release=None):
 
 def only_where_it_broke(event, hint):
     """A new report that holds the kind of each error and the lines of code it passed. An error's
-    own words can hold what a person typed, so they stay here (config/logs.py says the same)."""
+    own words can hold what a person typed, so they stay here (config/logs.py says the same). None,
+    so nothing goes, when the same was told often enough today."""
     told = {name: event[name] for name in _KEPT if name in event}
     # The page's address as it stands in urls.py. One that no page has is told as it was typed, so
     # it stays here.
@@ -85,7 +99,17 @@ def only_where_it_broke(event, hint):
         told["logentry"] = {"message": f"A line in the server's log, from {event.get('logger')}"}
         threads = event.get("threads", {}).get("values", [])
         told["threads"] = {"values": [{"stacktrace": _code_of(thread)} for thread in threads]}
-    return told
+    return None if _told_enough(told) else told
+
+
+def _told_enough(told):
+    """The same error is the same kind that came the same way through the code, on any page."""
+    today = timezone.localdate()
+    if any(day != today for day, _way in _came):
+        _came.clear()
+    way = hash(str([told.get(part) for part in ("exception", "logentry", "threads")]))
+    _came[today, way] += 1
+    return _came[today, way] > TIMES_A_DAY
 
 
 def _code_of(holder):
