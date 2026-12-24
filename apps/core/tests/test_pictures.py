@@ -1,5 +1,8 @@
 """Reading a picture a person chose (apps/core/pictures.py, ADR-0022; STOCK-17)."""
 
+import time
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -178,6 +181,64 @@ def test_stock_17_a_small_file_with_too_many_pixels_is_refused_before_it_is_unpa
     said = refusal_of(file)
 
     assert said == "This photo is over 16 million pixels. Choose a smaller copy of it."
+
+
+@pytest.mark.parametrize("mode", ["RGB", "RGBA", "L", "LA", "P", "1", "CMYK"])
+def test_a_big_picture_is_made_small_before_anything_else(monkeypatch, mode):
+    # Each later step makes a copy, and a copy of 16 million pixels takes 64 MB.
+    sizes = []
+    turn, colour = pictures._the_right_way_up, pictures._in_srgb
+    for name, step in (("_the_right_way_up", turn), ("_in_srgb", colour)):
+        monkeypatch.setattr(
+            pictures, name, lambda picture, step=step: sizes.append(picture.size) or step(picture)
+        )
+    kind = "JPEG" if mode == "CMYK" else "PNG"
+
+    picture = read_picture(file_of(two_colours(3200, 2000).convert(mode), kind))
+
+    assert sizes == [(1600, 1000)] * 2
+    assert picture.size == (1600, 1000)
+    if mode in ("RGB", "RGBA", "P"):
+        assert is_near(picture.getpixel((800, 10))[:3], BLUE)
+        assert is_near(picture.getpixel((800, 990))[:3], YELLOW)
+
+
+def test_a_big_picture_that_is_made_small_is_still_turned_and_keeps_its_clear_parts():
+    details = Image.Exif()
+    details[ExifTags.Base.Orientation] = 6
+    turned = read_picture(file_of(two_colours(3200, 2000), exif=details))
+    # Its blue means clear.
+    clear = read_picture(file_of(two_colours(3200, 2000), "PNG", transparency=BLUE))
+
+    assert turned.size == (1000, 1600)
+    assert is_near(turned.getpixel((990, 800)), BLUE)
+    assert (clear.getpixel((800, 10))[3], clear.getpixel((800, 990))[3]) == (0, 255)
+
+
+def test_two_pictures_are_read_one_after_the_other(monkeypatch):
+    now, most = [], []
+
+    def slowly(picture):
+        now.append(1)
+        most.append(len(now))
+        time.sleep(0.05)
+        now.pop()
+        return picture
+
+    monkeypatch.setattr(pictures, "_in_8_bits", slowly)
+    files = [photo_file() for _ in range(3)]
+
+    with ThreadPoolExecutor(3) as threads:
+        read = list(threads.map(read_picture, files))
+
+    assert [picture.size for picture in read] == [(400, 300)] * 3
+    assert most == [1, 1, 1]
+
+
+def test_a_refused_picture_never_blocks_the_next_one():
+    refusal_of(SimpleUploadedFile("photo.jpg", b"This is no photo."))
+
+    assert read_picture(photo_file()).size == (400, 300)
 
 
 def test_the_box_gives_the_picture_or_nothing():
