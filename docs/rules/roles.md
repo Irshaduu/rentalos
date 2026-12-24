@@ -97,7 +97,7 @@ with the client (`docs/MODULES.md`, point 16). An empty cell means no.
 | ROLE-26 | Print the Loading Sheet and the delivery list (point 22) | | | Yes |
 | ROLE-27 | Mark Out, with what was really loaded; and undo it | | | Yes |
 | ROLE-28 | Do the return check, and save the count | | | Yes |
-| ROLE-29 | Mark missing pieces as come back, whole or broken, once they are in the godown, and undo it; mark a charged piece as Found (GODOWN-21) | | | Yes |
+| ROLE-29 | Mark missing pieces as come back, whole or broken, once they are in the godown, and undo it; mark a charged piece as Found, and undo it (GODOWN-21) | | | Yes |
 | ROLE-30 | Mark a borrowed item given back to its owner (step 7) | | | Yes |
 | ROLE-31 | Print or share the Missing & Damage bill | Yes | Yes | |
 

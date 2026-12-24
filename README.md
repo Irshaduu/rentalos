@@ -11,7 +11,8 @@ and payments.
 > roles, the Users screen, the business details for the papers,
 > [Home](docs/design/home.md), [Stock](docs/design/stock.md), [Availability](docs/design/availability.md), the
 > [bookings](docs/design/bookings.md) with their
-> [payments](docs/design/payments.md) and the
+> [payments](docs/design/payments.md), their
+> [final bill](docs/design/final-bill.md) and the
 > [estimate as a paper](docs/design/estimate-paper.md), the
 > [customers](docs/design/customers.md) and the
 > [Godown's timetable, Mark Out and the return check](docs/design/godown.md),

@@ -93,13 +93,13 @@ the code (models, functions, files, addresses) and in the docs.
 | Broken | | damaged | A piece that came back broken |
 | Missing & Damage bill | `damage_bill` | | The paper of the missing and broken pieces of one booking, with their prices, sent to the customer before the final bill |
 | Missing & Damage list | | | The missing and broken pieces of one booking, with their charges. The godown makes it; the office sends it with its bill |
-| Came back | `GoneStep` | | Missing pieces that came later, whole or broken. In code, a step is one thing that happened to gone pieces after the count |
+| Came back | `GoneStep` | | Missing pieces that came later, whole or broken. In code, a step is one thing that happened to gone pieces after the count, also that they were charged or found |
 | Recovered | step `came_back_whole` | | A missing piece brought back, or collected by our staff. No longer charged, and available again. On screen: came back whole |
 | Gone | `GonePieces` | | Pieces of one line that are missing or broken after a return check: open, recovered or charged. On screen always the word itself, Missing or Broken |
 | Given back (a borrowed item) | `GivenBack` | returned | Pieces of a borrowed item that their owner has again |
 | Price of a borrowed piece | `BorrowedPrice` | | What one piece of a borrowed item costs when it is missing or broken, typed by the Owner or the Accountant. Not its rent, and not its cost to us |
-| Charged | | | A missing or broken piece added to the final bill at its purchase price, and taken out of stock |
-| Found | | | A charged piece that came back after its final bill, and is in the stock again. The charge stays |
+| Charged | step `charged` | | A missing or broken piece added to the final bill at its purchase price, and taken out of stock |
+| Found | step `found`, `mark_found` | | A charged piece that came back whole after its final bill, and is in the stock again. The charge stays |
 | Borrowed item | `BorrowedItem` | sub-rental | An item taken from another event group for one booking. Not stock. On the estimate a customer gets, these stand under Other items |
 
 ## Accounts
@@ -109,14 +109,15 @@ the code (models, functions, files, addresses) and in the docs.
 | Extra charges | `ExtraCharge` | expenses | Transport, Loading & Unloading, Washing, and Setup and Service staff when billed apart. One typed total each, paid by the customer |
 | Discount | `discount` | | An amount taken off the final bill. Decided only by the Accountant or the Owner, when the final bill is made |
 | Round-off | `round_off` | roundup | Rounding the final amount, like 48,763 to 48,760 |
-| Final bill | `FinalBill` | invoice, event bill | Rent, plus extra charges, plus missing and damage, minus the discount, plus or minus the round-off |
+| Final bill | `FinalBill` | invoice, event bill | Rent, plus extra charges, plus missing and damage, minus the discount, plus or minus the round-off. A line of it is a `FinalBillLine`, and its number comes from the `BillCounter` of the branch and the year |
+| Cancel a final bill | `cancel_final_bill` | delete, reopen | A final bill that was wrong counts no more, with why, and keeps its number. The booking is Back, and a new one is made |
 | Payment | `Payment` | installment, advance (alone) | Any money received against a booking: an advance, the full amount, or one of several parts |
 | Reference | `reference` | | What names a payment at the bank, like a cheque's number. Typed only when wanted |
 | UPI | | Google Pay, GPay | Money paid from a phone app, like Google Pay or PhonePe. One of the ways a customer pays (`docs/MODULES.md`, point 19) |
-| Balance | | due, outstanding | What is still to be paid: the final bill minus all payments |
+| Balance | `balance` | due, outstanding | What is still to be paid: the final bill minus all payments |
 | Billed | | | A booking whose final bill is made. It shows Balance due until the balance is 0, then Paid |
 | Paid | | settled | A billed booking whose balance is 0, or below 0 when there is money to give back |
-| To pay so far | `to_pay` | balance (before the final bill) | On a booking with no final bill yet: the rent, less what was paid. The balance comes with the final bill |
+| To pay so far | `to_pay` | balance (before the final bill) | On a booking with no final bill yet: the rent and the extra charges saved, less what was paid. The balance comes with the final bill |
 | Correct a payment | `correct_payment` | edit, delete | Mark a wrong payment, with why, and put the right one beside it. The wrong one stays, and counts in nothing |
 | Give back, Keep, Move | | refund, transfer | The choices for money that is more than a booking owes: to the customer, as a cancellation charge (only on a cancelled booking), or to another booking of the same customer |
 | Paper | | document, print | An estimate, a Loading Sheet, a delivery list or a bill, on the screen, as a file, or printed |

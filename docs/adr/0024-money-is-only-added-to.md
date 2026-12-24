@@ -1,7 +1,6 @@
 # 0024: Money is only added to: corrected payments, a frozen final bill, and no general history
 
-**Status:** Proposed (2026-12-23). Payments and their corrections are built.
-Accepted when the final bill and its cancel are too.
+**Status:** Accepted (2026-12-24)
 
 ## Context
 

@@ -165,6 +165,14 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   `.counted()`, `.corrected()`, or both with a line above that says why
   (`# with corrected: ...`). A test reads every query for it
   (`tests/test_queries.py`): a corrected payment in a sum would count twice.
+- **Nor is a final bill:** only its cancel is ever written, once, by
+  `cancel_final_bill()`. A query on final bills says `.counted()`, `.cancelled()`,
+  or `# with cancelled: ...`, and the same test reads it. Both models are a
+  `MarkedOnce` (`apps/bills/models.py`).
+- **What a final bill adds up to is worked out in one place,** `Sums`
+  (`apps/bills/selectors.py`), before it is made and after: the page, the save, the
+  Money card and the paper all ask there. A page that makes one sends the mark of
+  the bill that the person saw (`Draft.mark`), and never a total to save.
 - **A booking has one card about money,** `bills/_money.html`. What is added to a
   booking's money is a row in it, and it still adds up downwards.
 - **When a lower app needs an answer from the apps above it,** it keeps a
@@ -173,7 +181,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
 - **Every money column is a `MoneyField` with its check in `Meta`, and every
   amount is typed in its box** (`apps/core/money.py`, ADR-0028). Money is
   `Decimal`, never `float`. `tests/test_money.py` reads every column and
-  every form, and says what is missing.
+  every form, and says what is missing. One that goes both ways, like a
+  round-off, is `allow_negative=True`: it has no box, and its check says how far it
+  goes each way.
 - **A typed count of pieces uses `PiecesFormField`** (`apps/core/pieces.py`).
   Django's own box reads `4.0` as 4 and `1_000` as 1000. The same test reads
   every form for it.
@@ -272,6 +282,11 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   shows them itself. A form that is not the end of its box stands in a part
   marked `data-notice-place`, so the notice of a send that did not go shows
   there. An address that only saves sends a GET to a page that shows something.
+- **A form that asks a question before it saves** is sent to its own page, and the
+  answer opens the box over it with the header `HX-Retarget`, as the final bill
+  does (`apps/bills/bill_views.py`). A wrong box then comes back in the form, and
+  the busy button guards the ask too. The box holds what was typed, and only it has
+  the address that saves.
 - **A search finds by `is_found()`, and a name that was typed twice by
   `nearly_same()`** (`apps/core/searches.py`), so every list finds a word and a
   phone number in the same way.

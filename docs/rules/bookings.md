@@ -219,7 +219,8 @@ What a booking may take from the stock:
   stands at the loading (ROLE-26).
 - **HOME-6** A tap on a day opens a box with that day: the loads for the
   Godown Manager, the events for the others, and for the Owner also a late
-  load that was due then (HOME-4). Each row opens its booking.
+  load that was due then (HOME-4). Each row opens its booking, and names a
+  balance that is due to a role that sees money.
 - **HOME-7** The calendar starts on Monday and goes 6 months each way, with a
   way back to today, which has a ring. A busier day is a darker gold, and its
   count stands in the corner. On Availability it counts the events for every

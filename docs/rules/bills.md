@@ -1,8 +1,8 @@
 # Rules: bills and payments
 
 The rules of Accounts and bills (`docs/MODULES.md`): the extra charges, the
-final bill, the payments and the balance. Built in stage 3 (`docs/PLAN.md`):
-the payments and their corrections first, as far as they need no final bill.
+final bill, the payments and the balance. Built in stage 3 (`docs/PLAN.md`).
+Money to give back and the page Accounts come last.
 Why nothing about money is ever changed in place: ADR-0024. Who may do what:
 `docs/rules/roles.md`. Look: `docs/DESIGN.md`, Accounts and Final bill.
 
@@ -24,16 +24,17 @@ Why nothing about money is ever changed in place: ADR-0024. Who may do what:
 - **BILL-4** The extra charges are transport, loading and unloading,
   washing, setup, and service staff. Each is one typed total for a booking.
   An empty one is not on the bill. They can be saved before the bill is
-  made.
+  made, from the moment the customer said yes, and that makes no bill.
 - **BILL-5** The discount is typed by the Accountant or the Owner, from 0 up
   to the sum before it.
 - **BILL-6** The round-off is picked, never typed: down to the nearest 10
-  rupees, none, or up.
+  rupees, none, or up. It comes after the discount.
 - **BILL-7** A final bill is made only for a booking that is Back, and a
   booking has at most one that counts.
 - **BILL-8** Making it asks first, with the total and what it does. If
   anything moved since the person saw that total, nothing is saved and the
-  new total shows.
+  new total shows. That is so too when the lines moved and the total is the
+  same by chance, and on a page from before another bill was made and cancelled.
 - **BILL-9** It cannot be made while a missing or broken piece has no price.
   The page names the item. An empty price is never read as 0. Nor can it be
   made while it would take more pieces of an item out of the stock than are
@@ -41,8 +42,9 @@ Why nothing about money is ever changed in place: ADR-0024. Who may do what:
   found in a count.
 - **BILL-10** Making it charges every missing and broken piece still open:
   each becomes Charged, and leaves the stock with a count change.
-- **BILL-11** The bill keeps its own copy of every line, name and price, so
-  nothing that changes later changes a bill.
+- **BILL-11** The bill keeps its own copy of every line, name and price, and of
+  the customer, the event, its days and the venue, so nothing that changes later
+  changes a bill.
 - **BILL-12** Its number comes when it is made: the financial year, then a
   count that starts at 1 in each branch and each year, like 26-27/0001. No
   number is skipped or used twice. Its date is the day it is made.
@@ -50,7 +52,9 @@ Why nothing about money is ever changed in place: ADR-0024. Who may do what:
   is kept with its number and marked Cancelled. The booking is Back again,
   its charged pieces are open again and back in the count, and its payments
   stay. A charged piece already marked Found (GODOWN-21) becomes Recovered
-  instead, and is not counted twice. A new bill takes the next number.
+  instead, and is not counted twice. A new bill takes the next number. The
+  extra charges are still there for it, and the discount and the round-off are
+  filled in as they were on the cancelled one.
 
 ## Payments
 
@@ -68,7 +72,11 @@ Why nothing about money is ever changed in place: ADR-0024. Who may do what:
 - **BILL-18** After the bill is made, a payment above the balance is refused,
   with the balance named. Before it, any amount is taken, because nothing is
   final yet. The booking's page then says what is still to pay so far: the
-  rent, less what was paid, or how much was paid above it.
+  rent and the extra charges saved, less what was paid, or how much was paid
+  above it. What is missing or broken is not in it, because it can still come
+  back. A right payment in the place of a wrong one can always be as much as that
+  one was, so the way or the day of an old payment can be put right also when
+  there is money to give back.
 - **BILL-19** A payment is never changed or deleted. A wrong one is
   corrected: the old row stays, marked, with who, when and why, and the right
   one stands beside it. The why is picked from a list. A cheque that came back,

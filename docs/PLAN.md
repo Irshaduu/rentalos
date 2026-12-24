@@ -14,9 +14,10 @@ the bookings is built, with their list, the page of one booking, the form
 that makes and changes them, the paper that goes to the customer, the
 customers' pages, Availability, and Home, where everyone lands. Of stage 3, the
 godown has its timetable, prints its Loading Sheet, marks a load Out and counts
-what came back, the office sends the Missing & Damage bill, and a booking's
-payments are taken and corrected on its page. Of stage 4, the first stock list
-can be loaded from a file, and everything a server needs is in the repo.
+what came back, the office sends the Missing & Damage bill, a booking's payments
+are taken and corrected on its page, and its final bill is made, printed and
+cancelled. Of stage 4, the first stock list can be loaded from a file, and
+everything a server needs is in the repo.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -125,7 +126,7 @@ first uses it.
 | 4 | Availability and bookings | 2 | `[x]` |
 | 5 | Godown out and return | 3 | `[x]` |
 | 6 | Accounts and bills | 3 | `[~]` |
-| 7 | Borrowed items | 2, 3 | `[~]` |
+| 7 | Borrowed items | 2, 3 | `[x]` |
 | 8 | Close Release 1 | 4 | `[~]` |
 | 9 | Release 2: staff and salary | | `[ ]` |
 | Later | SaaS business features | | `[ ]` |
@@ -318,8 +319,9 @@ tests in the same pull request.
 
 - [x] Payments: added in one way or in two, corrected, and what is still to pay
       on the booking's page; who cancels is told what was paid (BOOK-21)
-- [ ] Extra charges, the discount, the round-off, the final bill, and the balance
-      with no payment above it (`docs/rules/bills.md`, ADR-0024)
+- [x] Extra charges, the discount, the round-off, the final bill with its paper
+      and its cancel, a charged piece that is found, and the balance with no
+      payment above it (`docs/rules/bills.md`, ADR-0024)
 - [ ] Accounts, all payments, and money to give back, keep or move
 - [ ] The money on earlier pages: a bill to make and a balance on Home's
       calendar (HOME-4), and what a customer owes (CUST-6)
@@ -332,7 +334,7 @@ tests in the same pull request.
 - [x] Borrowed items on the estimate's paper
 - [x] Borrowed items on the return check, and given back to their owner
 - [x] Borrowed items on the Loading Sheet and the delivery list
-- [ ] Borrowed items on the bills
+- [x] Borrowed items on both bills
 
 ### Step 8: Close Release 1
 

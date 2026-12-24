@@ -118,8 +118,12 @@ Out, the return check, the missing and broken pieces. Built in stage 3
 - **GODOWN-21** After the final bill, a charged piece that comes back is put
   right in one of two ways: cancel the bill and make it again; or keep the
   charge and mark the piece Found on the booking, which adds it to the stock
-  with a count change. A borrowed piece marked Found changes no count, because
-  it was never our stock.
+  with a count change. Only a missing piece that came back whole is Found: a
+  broken one stays charged, and out of the stock. A borrowed piece marked Found
+  changes no count, because it was never our stock, and its owner waits for it
+  again (BORROW-4). A wrong tap can be undone while the bill counts: the piece
+  leaves the stock again, unless it went out again meanwhile, and then it really
+  was found.
 - **GODOWN-22** The office sends the Missing & Damage bill, from the card
   Missing and broken on the booking's page. It cannot be sent while an item on it
   has no price; the card names the item.

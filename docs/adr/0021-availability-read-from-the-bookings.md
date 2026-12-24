@@ -1,9 +1,6 @@
 # 0021: Availability is read from the bookings, and an upper app adds its part through a source
 
-**Status:** Proposed (2026-12-23). The bookings, and the missing and broken
-pieces, are sources of holds. Every save meets at the items, and the cards of
-the godown come to a booking's page through their list. Accepted when the
-balance comes through its list too.
+**Status:** Accepted (2026-12-24)
 
 ## Context
 
