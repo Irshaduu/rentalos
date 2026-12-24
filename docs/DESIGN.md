@@ -159,7 +159,12 @@ in its rules (`docs/rules/`).
   tap, and once they are open their own button is the only one.
 - **Return check:** one card for each line of the sheet. The usual line
   takes one tap, All 48 back; only a line that differs opens its two
-  numbers.
+  numbers. Save stays in reach of a thumb, and opens once every line is
+  counted.
+- **Missing and broken, borrowed items:** two cards on the booking's page, each
+  row with the one thing to do about it: Came back, or Given back. What was
+  done stands under them, with its undo. The Godown page lists them last, for
+  every booking.
 - **Accounts:** the money work that waits, in the order to do it, under one
   fact: how much there is to collect.
 - **Final bill:** one column that adds up downwards, the total the biggest

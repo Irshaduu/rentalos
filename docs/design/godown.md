@@ -22,3 +22,14 @@ decisions: `docs/DESIGN.md`, The screens.
   typed is never lost to the other.
 - **The truck is real, so nothing here is refused because of a count.** After the save
   the page names the bookings that are short now, and the items to count again.
+
+![The return check on a phone: one line all back with one tap, and one with its two numbers open](return-check.png)
+
+- **One card for each line, in the order of the paper,** so the count is read straight
+  down the Loading Sheet.
+- **The usual line is one tap.** Only a line that differs asks for its two numbers.
+- **Nothing is filled in,** also when it is counted again, because people then save
+  without counting.
+- **What is counted stays on the phone** until it is saved, so a lost signal or a closed
+  page costs nothing.
+- **Save opens once every line is counted,** and the bar says how many are.

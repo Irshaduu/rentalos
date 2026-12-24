@@ -76,12 +76,14 @@ Out, the return check, the missing and broken pieces. Built in stage 3
 
 - **GODOWN-12** Every line is counted: all of it came back, or how many came
   back and how many of those are broken. Nothing is filled in beforehand,
-  because people then save without counting.
+  because people then save without counting. A piece that is broken is among
+  those that came back.
 - **GODOWN-13** A line never comes back with more pieces than went out. The
   count is saved only when every line is counted.
 - **GODOWN-14** The counts stay on the device while they are typed, so a
   lost signal or a closed page loses nothing. They leave it when the save
-  went through.
+  went through. When what went out changed meanwhile, only that line is
+  counted again.
 - **GODOWN-15** Saving makes the booking Back. A piece that did not come
   back is Missing; one that came back broken is Broken. Every other piece is
   available again at once.
@@ -89,7 +91,10 @@ Out, the return check, the missing and broken pieces. Built in stage 3
   of that day, so the list the office sends and the final bill say the same.
   If the item had none, the price set later counts.
 - **GODOWN-17** The count can be done again until the final bill, while no
-  piece of it was marked as come back. The first count is kept and marked.
+  piece of it was marked as come back. The first count is kept and marked. A
+  count of somebody else is never replaced unseen: the page names who counted
+  meanwhile, and asks once more. It never says that fewer borrowed pieces came
+  back whole than their owner has again (BORROW-4).
 - **GODOWN-18** When a load comes back in two trips, it is counted at the
   first. What comes later is marked as come back (GODOWN-19).
 
@@ -98,9 +103,11 @@ Out, the return check, the missing and broken pieces. Built in stage 3
 - **GODOWN-19** When missing pieces come back, some or all, the godown types
   how many are whole and how many are broken. The whole ones are Recovered:
   not charged, and available again. The broken ones become Broken, at the
-  same price, and are charged.
+  same price, and are charged. An empty number is none.
 - **GODOWN-24** That can be undone until the final bill, for a wrong tap. The
-  pieces are then missing again. Both steps are kept.
+  pieces are then missing again. Both steps are kept. Whole and broken ones
+  that were typed together are undone together, and a borrowed piece that its
+  owner has again is not missing: undo that first.
 - **GODOWN-20** Missing and broken pieces stay open until the final bill,
   which charges them (BILL-10). There is no fixed waiting time.
 - **GODOWN-21** After the final bill, a charged piece that comes back is put

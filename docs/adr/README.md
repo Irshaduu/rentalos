@@ -20,7 +20,7 @@ project, then checked again for this system before they were written here.
 | [0010](0010-plain-css-with-our-own-tokens.md) | Plain CSS with our own tokens; no CSS framework, no build step | Accepted |
 | [0011](0011-htmx-for-server-calls.md) | htmx 4 for server calls; small JavaScript modules for the rest | Accepted |
 | [0012](0012-ready-for-many-businesses.md) | One codebase, ready for many businesses and branches; SaaS features wait | Accepted |
-| [0013](0013-availability-by-time.md) | Availability by time: a booking holds its pieces from loading to back | Proposed |
+| [0013](0013-availability-by-time.md) | Availability by time: a booking holds its pieces from loading to back | Accepted |
 | [0014](0014-the-business-base.md) | The business base: the business passed by hand, links kept inside one business | Accepted |
 | [0015](0015-factory-boy-for-test-data.md) | Test data from factory-boy | Accepted |
 | [0016](0016-lucide-icons-kept-in-the-repo.md) | Icons: Lucide, only the icons we use, kept in the repo | Accepted |

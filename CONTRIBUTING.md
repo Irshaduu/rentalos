@@ -291,6 +291,10 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
 - **A form that takes long to fill asks before it is left:** `data-ask-leaving` on
   the form, `components/leave_card.html` and `static/js/leaving.js`. A search box
   counts for nothing.
+- **What is typed where the signal is weak stays on the device until it is saved:**
+  `data-draft` on the form names the draft by a record's key, never by a name, and
+  `data-draft-of` says what it was typed about (`static/js/draft.js`). The return
+  check is the one that needs it.
 - **A form's first button is what Enter presses.** Where that would save too early,
   a button that nobody sees stands first and only looks again (`.enter-button`).
 - **A script sends a form with `requestSubmit()`, never `submit()`,** which
