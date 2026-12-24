@@ -31,6 +31,7 @@
   .calendar__moves {
     display: flex;
     align-items: center;
+    gap: 2px;
   }
 
   .calendar__moves .btn {

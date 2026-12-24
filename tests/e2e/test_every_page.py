@@ -37,7 +37,8 @@ from apps.core.tests.photos import photo_file
 from apps.customers.tests.factories import CustomerFactory
 from apps.godown.services import print_sheet
 from apps.godown.tests.conftest import Yard
-from apps.stock.tests.factories import ItemPhotoFactory, item_with
+from apps.stock.models import Why
+from apps.stock.tests.factories import CountChangeFactory, ItemPhotoFactory, item_with
 from apps.users.models import Role
 from apps.users.tests.factories import BusinessDetailsFactory, MembershipFactory
 
@@ -336,7 +337,8 @@ def test_what_a_page_shows_only_after_a_form_is_sent(
 
 def test_a_booking_in_every_state(page, sign_in, owner, business, measured):
     """What a booking shows only in some states: what is short, what is late, its hand-overs, its
-    changes, and the boxes of an estimate."""
+    changes, and the boxes of an estimate. Then the same bookings on Availability and on the box of
+    an item."""
     office = Office(branch=owner.branch)
     dish, tray = office.item(10, name="Chafing dish, steel"), office.item(1500, name="Tray")
     now = timezone.localtime().replace(hour=9, minute=0, second=0, microsecond=0)
@@ -416,6 +418,23 @@ def test_a_booking_in_every_state(page, sign_in, owner, business, measured):
     measured("a cancelled booking")
     page.goto(reverse("bookings:bookings") + "?show=billed")
     measured("a chip with nothing")
+
+    # What the bookings hold, on Availability and on an item's box: short, few left, late.
+    CountChangeFactory(branch=owner.branch, item=tray, pieces=-500, why=Why.LOST)
+    office.item(12345, name=long)
+    availability = reverse("home:availability")
+    page.goto(f"{availability}?day={day(4):%Y-%m-%d}")
+    expect(page.get_by_text("Bookings hold more than you own on this day:")).to_be_visible()
+    measured("Availability with a short day and a long name")
+    page.goto(f"{availability}?month={day(40):%Y-%m}")
+    expect(page.locator(".calendar").get_by_role("link", name="Today")).to_be_visible()
+    measured("Availability with another month")
+    page.goto(f"{availability}?q=" + "nothingwiththisname" * 5)
+    expect(page.get_by_role("heading", name="Nothing matched")).to_be_visible()
+    measured("Availability with nothing found")
+    page.goto(reverse("stock:item", args=[dish.pk]))
+    expect(page.get_by_text("Not marked Out")).to_be_visible()
+    measured("an item with a late load")
 
     twice = CustomerFactory(business=business, name=long)
     for _ in range(8):
