@@ -161,10 +161,13 @@ jobs:
         id: store
         run: |
           python=$(sed -n 's/^FROM python:/python:/p' Dockerfile)
-          for store in public.ecr.aws/docker mirror.gcr.io docker.io; do
-            if docker buildx imagetools inspect "$store/library/$python" > /dev/null; then break; fi
+          postgres=$(sed -n 's/^FROM postgres:/postgres:/p' deploy/backup/Dockerfile)
+          for image in "$python" "$postgres"; do
+            for store in public.ecr.aws/docker mirror.gcr.io docker.io; do
+              if docker buildx imagetools inspect "$store/library/$image" > /dev/null; then break; fi
+            done
+            echo "${image%%:*}=$image=docker-image://$store/library/$image" >> "$GITHUB_OUTPUT"
           done
-          echo "python=$python=docker-image://$store/library/$python" >> "$GITHUB_OUTPUT"
           for store in mirror.gcr.io docker.io; do
             if docker buildx imagetools inspect "$store/moby/buildkit:buildx-stable-1" > /dev/null; then break; fi
           done
@@ -190,6 +193,20 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Start it and ask it
         run: python3 tests/image/try_image.py
+      - name: Build the image of the nightly copy
+        timeout-minutes: 5
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          context: deploy/backup
+          build-contexts: ${{ steps.store.outputs.postgres }}
+          tags: rentalos-backup
+          load: true
+          cache-from: type=gha,scope=backup
+          cache-to: type=gha,mode=max,scope=backup
+      - name: Make a copy, bring it back and compare every row
+        run: python3 tests/image/try_backup.py
       - name: What the site wrote, when it failed
         if: failure()
         run: docker logs rentalos-web
