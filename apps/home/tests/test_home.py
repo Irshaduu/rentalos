@@ -6,9 +6,11 @@ It is Saturday 12 December 2026, 10 in the morning.
 
 import uuid
 from datetime import date
+from decimal import Decimal
 
 import pytest
 
+from apps.bills.tests.conftest import Till, cash
 from apps.bookings.models import Status
 from apps.bookings.services import Edit, give_time_back
 from apps.bookings.tests.conftest import NOW, at, on
@@ -26,6 +28,11 @@ from apps.home.selectors import (
 from apps.stock.selectors import look_at_count
 
 pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def till(db):
+    return Till()
 
 
 @pytest.fixture
@@ -643,6 +650,34 @@ def test_role_18_the_word_about_a_bill_needs_a_role_that_sees_money(office, tray
     assert rows(box(office, on(10), of_loads=True)) == [(booking.number, "Back")]
     move_to(booking, Status.BILLED, at(11, 9))
     assert rows(box(office, on(10), of_loads=True)) == [(booking.number, "Back")]
+
+
+def test_book_2_a_day_names_the_balance_only_to_a_role_that_sees_money(till):
+    dish = till.item(10, rent=Decimal(250))
+    booking = till.back({dish: 4})
+    till.bill(booking)
+
+    def said(**who):
+        (status,) = [row.status for row in box(till, on(20), **who).rows]
+        return status.word, status.to_pay
+
+    assert said(with_money=True) == ("Balance due", 1000)
+    assert said() == ("Billed", None)
+    till.pay(booking, cash(1000))
+    assert said(with_money=True) == ("Paid", None)
+
+
+def test_home_3_a_load_stays_on_the_day_it_came_back_when_its_bill_is_cancelled(till):
+    """The booking is Back a second time then, and nothing came back that day."""
+    booking = till.back({till.item(10): 4})
+    bill, _now = till.bill(booking, now=at(14, 9))
+    till.cancel_bill(bill, now=at(15, 9))
+
+    loads = loads_by_day(*till.place, on(10), on(17), now=at(16, 9))
+
+    assert {day: [load.booking.pk for load in found] for day, found in loads.items()} == {
+        on(12): [booking.pk]
+    }
 
 
 def test_a_day_says_whether_it_is_past(office):
