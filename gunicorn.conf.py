@@ -11,7 +11,8 @@ wsgi_app = "config.wsgi"
 bind = f"0.0.0.0:{os.environ.get('PORT', '10000')}"
 
 # One process, for the 512 MB of the smallest plan. Its threads answer several people at once, and
-# it makes one PDF at a time (ADR-0023).
+# it makes one PDF at a time (ADR-0023). Its memory holds the sign-in tries of each internet address
+# (SIGN-21): two processes would allow twice as many.
 workers = 1
 worker_class = "gthread"
 threads = 4

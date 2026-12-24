@@ -139,7 +139,19 @@ Everything a server needs is in this repo, so no setting lives only at the host
 - [release.yml](.github/workflows/release.yml): sends a release tag to production,
   once a person has set the host's address as a secret
 
-No server runs yet.
+No server runs yet. When staging does, two things are proved there first:
+
+- **An error arrives, with no customer data** ([ADR-0027](docs/adr/0027-error-tracking-without-customer-data.md)):
+  put the project's address in `SENTRY_DSN`, then in the server's shell
+  `uv run python manage.py shell --command "raise ValueError('made up')"`. The
+  report at Sentry says "ValueError" and "staging", and nowhere "made up".
+- **Nobody can write their own internet address** (SIGN-21 in
+  [the rules of sign-in](docs/rules/sign-in.md)): set `CLIENT_IP_HEADER` to
+  `CF-Connecting-IP`, the header that the proxy in front of Render writes, then
+  run [try_address_limit.py](tests/image/try_address_limit.py) with the address
+  of the site, on the name that people will use. When it says Good, set it at the
+  real server too. When it does not, leave it empty: sign-in then works with its
+  other limits.
 
 ## The design system
 

@@ -243,8 +243,9 @@ tests in the same pull request.
       server (ADR-0026)
 - [ ] A security review against the OWASP Top 10
 - [x] A clean-up of ended sessions, each night (ADR-0019)
-- [ ] A limit on sign-in tries for each internet address, read safely behind
-      the host's proxy (SIGN-21)
+- [x] A limit on sign-in tries for each internet address, read safely behind
+      the host's proxy (SIGN-21). A setting turns it on, once it is proved on
+      staging (`README.md`)
 - [ ] `RUNBOOK.md`: deploy, roll back, restore a backup, a new secret key only
       with a fallback (ADR-0019); a rollback tried on staging
 - [ ] The go-live position, before the client relies on availability: the

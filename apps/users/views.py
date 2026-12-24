@@ -29,6 +29,7 @@ from apps.core.forms import point_at_the_problem, refuse
 from apps.core.htmx import asks_for_a_part, render_box, whole_page_to
 from apps.core.text import tidy
 from apps.users import services
+from apps.users.addresses import count_try, tries_end_at
 from apps.users.decorators import page
 from apps.users.forms import (
     BusinessDetailsForm,
@@ -186,6 +187,7 @@ def _with_email(request, form, next_address):
         )
         return redirect("users:sign_in")
     _keep_times(request, ASKED, [*_times(request, ASKED, CODE_HOUR), timezone.now()])
+    count_try(request)
     request.session[PENDING] = {
         "who": email,
         "next": next_address,
@@ -229,6 +231,7 @@ def _with_letter_code(request, form, next_address):
         if plain_code(typed) is not None:
             wrong = _times(request, WRONG, WRONG_CODE_TIME)
             _keep_times(request, WRONG, [*wrong, timezone.now()])
+            count_try(request)
         # The fifth wrong code starts the wait. It is said at once, so nobody asks an Owner for
         # a new code that would end before the wait does.
         wait = _code_wait(request)
@@ -252,13 +255,14 @@ def _signed_in(request, user, next_address):
 
 
 def _ask_wait(request):
-    """What to say while this browser may not ask for a code by email; None when it may
-    (SIGN-10). It counts this browser only, so it never tells who has an email here."""
+    """What to say while this browser, or its internet address, may not ask for a code by email;
+    None when it may (SIGN-10, SIGN-21). It counts every email alike, so it never tells who has an
+    email here."""
     asked = _times(request, ASKED, CODE_HOUR)
     waits = [wait_ends_at(asked, 1, CODE_GAP), wait_ends_at(asked, CODES_PER_HOUR, CODE_HOUR)]
     ends = max(filter(None, waits), default=None)
     if ends is None:
-        return None
+        return _address_wait(request)
     return _(
         "A code was asked for on this device a short time ago. You can ask for another after "
         "%(time)s."
@@ -266,15 +270,25 @@ def _ask_wait(request):
 
 
 def _code_wait(request):
-    """What to say while this browser may not try a code of 8 letters; None when it may
-    (SIGN-21)."""
+    """What to say while this browser, or its internet address, may not try a code of 8 letters;
+    None when it may (SIGN-21)."""
     wrong = _times(request, WRONG, WRONG_CODE_TIME)
     ends = wait_ends_at(wrong, WRONG_CODES_ON_A_BROWSER, WRONG_CODE_TIME)
     if ends is None:
-        return None
+        return _address_wait(request)
     return _("Too many wrong codes on this device. Try again after %(time)s.") % {
         "time": time_format(shown_until(ends))
     }
+
+
+def _address_wait(request):
+    """What to say while nobody may try from this internet address; None when they may (SIGN-21)."""
+    ends = tries_end_at(request)
+    if ends is None:
+        return None
+    return _(
+        "Too many tries to sign in from this internet connection. Try again after %(time)s."
+    ) % {"time": time_format(shown_until(ends))}
 
 
 def _times(request, key, within):

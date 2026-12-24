@@ -72,11 +72,16 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
   reason: wrong, used, ended, or for a person who is turned off. So the page
   never tells a stranger who signs in here.
 - **SIGN-21** A browser that types 5 wrong codes in 15 minutes is told to
-  wait, and when it can try again. This only slows guessing, because
-  clearing the browser's cookies starts the count again. The real guard is
-  the code's length (SIGN-16) and its 10 minutes, until a limit per
-  internet address comes in step 2. What cannot be a code, like 7 letters,
-  is a slip and counts nothing.
+  wait, and when it can try again. Clearing the browser's cookies starts that
+  count again, so each internet address has a limit too: 20 tries in a quarter
+  of an hour by the clock, where a try is a wrong code of 8 letters or an ask for
+  a code by email. It is higher, because an office, or many phones of one
+  mobile network, can share an address. What cannot be a code, like 7 letters,
+  is a slip and counts nothing. Both only slow guessing: the real guard is the
+  code's length (SIGN-16) and its 10 minutes. The limit of an address is on only
+  where a setting names the header that the host's own proxy writes. An address
+  in any other header counts for nothing, and with no address there is no such limit,
+  so a stranger can never keep everybody out.
 - **SIGN-22** Two devices that type one code at the same moment meet at a
   lock: only one gets in.
 
@@ -163,6 +168,5 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
 - Giving the Accountant the power to make codes: ROLE-41 moves to that role
   with one line.
 - Changing an Owner's email.
-- A limit per internet address, once the host is known (step 2).
 - Face ID or a fingerprint (passkeys), with its own ADR, once the web
   address is fixed.

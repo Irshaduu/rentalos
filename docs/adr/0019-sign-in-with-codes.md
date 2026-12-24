@@ -98,9 +98,15 @@ checked on the client's iPhone on staging: the last point below.
   developer's earlier project checks it in its own work, against its own
   linked devices ADR. Nothing there changes from here.
 - **Not built now:** a list of signed-in devices with Remove; changing an
-  Owner's email; a limit per internet address (step 2, once the host's
-  proxy is known); passkeys, later, with their own ADR, once the web
-  address is fixed.
+  Owner's email; passkeys, later, with their own ADR, once the web address is
+  fixed.
+- **A limit for each internet address** (SIGN-21, built 2026-12-24,
+  `apps/users/addresses.py`), beside the limit of each browser. The host's proxy
+  says the address in a header, and a visitor can write most headers too, so the
+  limit is off until one setting, `CLIENT_IP_HEADER`, names a header that is
+  proved on staging (`README.md`, A server). The count stays in the app's
+  memory: no address of a person is saved, and one process serves the app
+  (ADR-0026).
 
 ## Consequences
 
@@ -111,7 +117,7 @@ checked on the client's iPhone on staging: the last point below.
   slower than a stranger's, and only an Owner's can answer that the email did
   not go out (SIGN-12). Somebody who looks for it could learn that an address
   is an Owner's. Accepted: it opens nothing without the code, and the limit
-  per internet address (step 2) slows the asking.
+  per internet address slows the asking.
 - **A stranger who knows an Owner's email can keep codes by email from that
   Owner,** with 3 asks an hour: each ask ends the Owner's own code (SIGN-8) and
   spends their limit (SIGN-9), and the page still says a code is on its way.
