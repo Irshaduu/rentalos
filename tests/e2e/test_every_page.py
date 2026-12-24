@@ -30,7 +30,7 @@ from test_permissions import (
 )
 from test_query_counts import FEW, WITH_ROWS
 
-from apps.bills.tests.conftest import Desk, cash, cheque, upi
+from apps.bills.tests.conftest import Desk, Till, cash, cheque, upi
 from apps.bookings.models import Status
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import Office
@@ -776,6 +776,117 @@ def test_the_money_of_a_booking_in_every_state(page, sign_in, owner, business, m
     open_page(cancelled)
     expect(page.get_by_text("Paid on it")).to_be_visible()
     measured("a cancelled booking that was paid on")
+
+    none_of(measured.problems)
+
+
+def test_the_final_bill_in_every_state(page, sign_in, owner, business, measured, listening):
+    """What the final bill and its boxes show only in some states: a price that is not known, what
+    is refused, the round-off, the question, the bill that is made, one that was cancelled, and a
+    piece that is found. With long names and big sums."""
+    till = Till(branch=owner.branch)
+    long = "Conventioncentretown" * 4
+    now = timezone.now()
+    dear = till.item(9999, name=long, rent=Decimal("9999.50"), purchase_price=Decimal(99999))
+    lamp = till.item(20, name="Brass lamp", purchase_price=None)
+    BusinessDetailsFactory(business=business, how_to_pay="samplebank" * 25, made_by=owner.user)
+
+    def counted(pieces, differs, **more):
+        starts, ends = now - timedelta(days=3), now - timedelta(days=1)
+        customer = CustomerFactory(business=business, name=long)
+        booking = till.trip(pieces, starts, ends, now=starts, customer=customer, **more)
+        till.leaves(booking, now=starts)
+        till.counted(booking, differs, now=now)
+        return booking
+
+    fountain = {"name": f"Fountain{long}", "lender": long, "pieces": 3, "rent": Decimal(9)}
+    waits = counted({lamp: 5}, {"Brass lamp": (4, 0)}, borrowed={uuid.uuid7(): fountain})
+    booking = counted({dear: 1200}, {long: (1100, 7)}, event=long)
+    till.pay(booking, cash("1234567.50"), now=now, day=1)
+    sign_in(page.context, owner.user)
+
+    def open_bill(booking):
+        page.goto(reverse("bills:final_bill", args=[booking.pk]))
+
+    open_bill(waits)
+    expect(page.get_by_text("No price yet: Brass lamp.")).to_be_visible()
+    measured("a final bill that waits for a price")
+    open_bill(booking)
+    form = listening(page.locator("#final-bill"))
+    form.get_by_label("Transport").fill("1,500")
+    form.get_by_label("Discount").fill("33333333333")
+    expect(page.locator("#bill-answer .field__error")).to_have_count(2)
+    measured("a final bill while its boxes are wrong")
+    form.get_by_role("button", name="Save the charges").click()
+    expect(page.locator(".amounts__error")).to_have_count(2)
+    measured("a final bill, refused")
+    form.get_by_label("Transport").fill("99999.50")
+    form.get_by_label("Discount").fill("3")
+    expect(form.get_by_role("group", name="Round-off")).to_be_visible()
+    measured("a final bill with its round-off")
+    form.get_by_role("button", name="Make the final bill").click()
+    box = page.get_by_role("dialog", name="Make the final bill")
+    expect(box).to_be_visible()
+    measured("the question before a final bill is made")
+    till.came_back(booking, long, whole=1, now=now)
+    box.get_by_role("button", name="Make this bill").click()
+    expect(box.get_by_text("so no bill was made")).to_be_visible()
+    measured("a final bill that moved meanwhile")
+    box.get_by_role("button", name="Make this bill").click()
+    expect(page.get_by_text("Final bill 26-27/0001 is made.")).to_be_visible()
+    page.wait_for_load_state()
+    measured("a final bill that is made")
+    set_width(page, PHONE)
+    page.get_by_role("link", name="Cancel this bill").click()
+    box = page.get_by_role("dialog", name="Cancel this bill")
+    box.locator("form").evaluate("form => (form.noValidate = true)")
+    box.get_by_role("button", name="Cancel this bill").click()
+    expect(box.locator(".field__error")).to_be_visible()
+    measured("a cancel of a final bill with no reason")
+
+    page.goto(reverse("bookings:booking", args=[booking.pk]))
+    expect(page.get_by_text("is still to pay.")).to_be_visible()
+    measured("a billed booking with charged pieces")
+    set_width(page, PHONE)
+    page.get_by_role("link", name="Found").click()
+    box = page.get_by_role("dialog", name="Found")
+    box.get_by_role("textbox").fill("2000")
+    box.get_by_role("button", name="Save").click()
+    expect(box.locator(".field__error")).to_be_visible()
+    measured("more found than were charged")
+    box.get_by_role("textbox").fill("2")
+    box.get_by_role("button", name="Save").click()
+    expect(page.get_by_text("Saved: 2 were found")).to_be_visible()
+    page.wait_for_load_state()
+    measured("a billed booking with found pieces")
+    page.get_by_role("link", name=re.compile("^Undo ?,")).last.click()
+    expect(page.get_by_text("They leave the stock again then")).to_be_visible()
+    measured("the question before Found is undone")
+
+    till.cancel_bill(till.the_bill(booking), note=long, now=now)
+    open_bill(booking)
+    expect(page.get_by_text("was cancelled.")).to_be_visible()
+    measured("a final bill after one that was cancelled")
+    page.get_by_role("link", name="See the cancelled bill").click()
+    expect(page.locator(".paper__cancelled")).to_be_visible()
+    measured("a cancelled final bill")
+    page.goto(reverse("bookings:booking", args=[booking.pk]))
+    expect(page.get_by_text("Make a new one when it is right.")).to_be_visible()
+    measured("a booking whose final bill was cancelled")
+    till.bill(booking, now=now)
+    day = f"{booking.first_day:%Y-%m-%d}"
+    page.goto(f"{reverse('home:day')}?day={day}")
+    expect(page.get_by_text("Balance due")).to_be_visible()
+    measured("a day of the calendar with a balance")
+    till.cancel_bill(till.the_bill(booking), now=now)
+    till.pay(booking, cash("9999999999.99"), now=now, day=1)
+    till.bill(booking, now=now)
+    open_bill(booking)
+    expect(page.get_by_text("Paid, and to give back")).to_be_visible()
+    measured("a final bill with money to give back")
+    page.goto(reverse("bookings:bookings") + "?show=billed")
+    expect(page.get_by_text("Paid", exact=True)).to_be_visible()
+    measured("the bookings that are billed")
 
     none_of(measured.problems)
 
