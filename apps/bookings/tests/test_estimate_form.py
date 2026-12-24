@@ -764,6 +764,22 @@ def test_cust_5_a_typed_number_opens_the_new_customer_with_it(new):
     assert form.boxes["customer_q"] == "90000 00031"
 
 
+def test_a_second_tap_on_a_part_that_opens_or_closes_keeps_what_was_typed(new):
+    """On a phone the second tap goes after the first answer, with the page as it is by then."""
+    form = new().type(customer_q="Lotus", venue_q="Lake Hall").press("look")
+
+    for _tap in range(2):
+        form.read(form.send("new_customer"))
+        form.read(form.send("new_venue"))
+    assert form.boxes["new_customer-name"] == "Lotus"
+    assert form.boxes["new_venue-name"] == "Lake Hall"
+
+    for _tap in range(2):
+        form.read(form.send("no_new_customer"))
+        form.read(form.send("no_new_venue"))
+    assert (form.boxes["customer_q"], form.boxes["venue_q"]) == ("Lotus", "Lake Hall")
+
+
 def test_cust_5_an_added_customer_stays_when_the_estimate_is_refused(new, office, dish):
     form = new("?day=2026-12-20").press("new_customer").add(dish, 1)
     form.type(**{"new_customer-name": "Lotus"}).save()
@@ -988,6 +1004,17 @@ def test_borrow_1_what_is_missing_is_said_and_one_with_no_pieces_asks_for_nothin
     assert form.save().errors == ["Type what is borrowed.", "Type whose it is.", "Type an amount."]
     form.type(**{f"borrowed-{key}-pieces": ""}).save()
     assert borrowed_of(*office.place, bookings_of(office).get()) == []
+
+
+def test_borrow_1_a_second_tap_adds_no_second_empty_one(filled):
+    form = filled().press("new_borrowed").press("new_borrowed")
+    (key,) = form.borrowed
+
+    # Once something is typed in it, or it is set to 0, the next one comes.
+    form.type(**{f"borrowed-{key}-name": "Arch"}).press("new_borrowed")
+    assert len(form.borrowed) == 2
+    form.type(**{f"borrowed-{form.borrowed[1]}-pieces": "0"}).press("new_borrowed")
+    assert len(form.borrowed) == 3
 
 
 def test_borrow_5_a_short_line_becomes_whole_with_one_tap(filled, office, dish):

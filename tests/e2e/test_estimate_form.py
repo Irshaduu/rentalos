@@ -297,6 +297,56 @@ def test_with_no_internet_nothing_typed_is_lost(owners_page, office, dish, event
     expect(page.get_by_text("Saved. It is estimate")).to_be_visible()
 
 
+def test_a_save_that_failed_is_said_until_it_is_sent_again(
+    owners_page, office, dish, event_day, listening
+):
+    """An ask that comes after it says nothing about the save, whether it goes well or not."""
+    page = owners_page
+    booking = office.booked({dish: 4}, first_day=event_day, now=None)
+    page.goto(reverse("bookings:edit", args=[booking.pk]))
+    listening(page.locator("#estimate"))
+    page.get_by_label("Note, if any").fill("Two gates")
+    page.route("**/edit/", lambda route: route.abort())
+    page.get_by_role("button", name="Save the changes").click()
+    notice = page.locator("#not-sent")
+    not_known = "Load this page again to see if it was saved"
+    expect(notice).to_contain_text(not_known)
+
+    with page.expect_event("requestfailed"):
+        pieces_of(page, "Chafing dish").fill("3")
+    page.unroute("**/edit/")
+    pieces_of(page, "Chafing dish").fill("2")
+    expect(total(page)).to_contain_text("₹360")
+    expect(notice).to_be_visible()
+    expect(notice).to_contain_text(not_known)
+
+    page.get_by_role("button", name="Save the changes").click()
+    expect(page.get_by_text("Saved. What changed is kept")).to_be_visible()
+    expect(notice).to_be_hidden()
+    assert office.lines(booking) == {"Chafing dish": 2}
+
+
+def test_a_double_tap_loses_no_name_and_holds_nothing_up(owners_page, office, listening):
+    """The button of the first double tap is gone when its second tap is asked. What was tapped
+    behind it still goes."""
+    page = owners_page
+    page.goto(new_address())
+    listening(page.locator("#estimate"))
+    page.get_by_label("Find a customer").fill("Rose Events")
+    expect(page.get_by_text("No customer matches.")).to_be_visible()
+    page.get_by_role("button", name="Add a customer").dblclick()
+    page.get_by_role("button", name="Add a borrowed item").dblclick()
+    page.wait_for_load_state("networkidle")
+    expect(page.get_by_label("Name", exact=True)).to_have_value("Rose Events")
+    expect(page.locator(".borrowed-line")).to_have_count(1)
+
+    # A later tap leads to the one that is still empty.
+    page.get_by_label("Note, if any").focus()
+    page.get_by_role("button", name="Add a borrowed item").click()
+    expect(page.locator(".borrowed-line").get_by_label("Borrowed item")).to_be_focused()
+    expect(page.locator(".borrowed-line")).to_have_count(1)
+
+
 def test_with_no_script_an_estimate_is_made_and_changed(plain_page, office, dish, event_day):
     page = plain_page
     page.goto(new_address())

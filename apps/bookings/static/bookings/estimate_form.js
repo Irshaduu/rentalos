@@ -18,9 +18,23 @@ export function isTheTyped(word, typed) {
   return word.trim().toLowerCase() === typed.trim().toLowerCase();
 }
 
+// Whether nothing is typed in a borrowed item yet, but for its 1 piece. The server adds no second one
+// then.
+export function isEmpty(boxes) {
+  return boxes.every(({ name, value }) => name.endsWith("-pieces") || value.trim() === "");
+}
+
 if (typeof document !== "undefined") {
   const form = () => document.getElementById("estimate");
 
+  // An ask that waits looks up its line (hx-sync) again when its turn comes. The button of a second
+  // tap can be gone from the page by then, with nothing to inherit it from, and every ask behind it,
+  // also a save, would stand still. So each one that asks holds it itself.
+  document.addEventListener("htmx:config:request", ({ detail: { ctx } }) => {
+    if (ctx.request.form === form() && ctx.sourceElement !== form()) {
+      ctx.sourceElement.setAttribute("hx-sync", "#estimate:queue all");
+    }
+  });
   document.addEventListener("htmx:before:request", ({ detail: { ctx } }) => {
     if (ctx.request.form === form()) {
       ctx.request.body = asItIsNow(new FormData(form()), ctx.request.body.get("do"));
@@ -40,6 +54,16 @@ if (typeof document !== "undefined") {
       const box = document.getElementById(button.dataset.fills);
       box.value = button.textContent.trim();
       box.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+  // Another borrowed item while one is still empty: that one takes the keyboard.
+  document.addEventListener("click", ({ target }) => {
+    if (target.closest('[value="new_borrowed"]')) {
+      const rows = [...document.querySelectorAll("#borrowed-lines .borrowed-line")];
+      const empty = rows
+        .map((row) => [...row.querySelectorAll(".field__input")])
+        .find((boxes) => isEmpty(boxes));
+      empty?.[0].focus();
     }
   });
   document.addEventListener("input", ({ target }) => {
