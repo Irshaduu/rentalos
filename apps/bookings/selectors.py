@@ -19,6 +19,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from apps.bookings.balance import balances_of
 from apps.bookings.hand_overs import hand_overs
 from apps.bookings.models import (
     ABOUT_MONEY,
@@ -436,20 +437,23 @@ class RentAndCost:
 
     #: Of its items and of what was borrowed.
     rent: Decimal
+    #: What is charged beside the rent. Only the app `bills` knows it.
+    charges: Decimal
     cost: Decimal
     #: The borrowed items whose cost is not known yet, so it is in no sum.
     cost_not_known: list
 
     @property
     def left(self):
-        """Below 0 when what was borrowed cost more than the whole rent."""
-        return self.rent - self.cost
+        """Below 0 when what was borrowed cost more than all of it."""
+        return self.rent + self.charges - self.cost
 
 
-def rent_and_cost(lines, borrowed):
+def rent_and_cost(lines, borrowed, *, charges=Decimal("0")):
     """Added up from the lines and the borrowed items of one booking."""
     return RentAndCost(
         rent=sum((line.amount for line in [*lines, *borrowed]), Decimal("0")),
+        charges=charges,
         cost=sum((one.pieces * one.cost for one in borrowed if one.cost is not None), Decimal("0")),
         cost_not_known=[one for one in borrowed if one.cost is None],
     )
@@ -465,11 +469,26 @@ class ShownStatus:
 
     word: str
     tone: str = ""
+    #: The balance of one that is Balance due, for a page that names it.
+    to_pay: Decimal | None = None
 
 
-def shown_status(booking, now, *, with_money):
+def shown_statuses(business, branch, bookings, now, *, with_money):
+    """What a page says each of these bookings is, by its key. The queries stay the same however
+    many there are. `with_money` is True only for a role that sees money (ROLE-18)."""
+    balances = balances_of(business, branch, bookings) if with_money else {}
+    return {
+        booking.pk: shown_status(
+            booking, now, with_money=with_money, balance=balances.get(booking.pk)
+        )
+        for booking in bookings
+    }
+
+
+def shown_status(booking, now, *, with_money, balance=None):
     """What a page says a booking is. What is late or has passed is worked out here, and never
-    saved (BOOK-2). That a bill is still to make is said only to a role that sees money."""
+    saved (BOOK-2). That a bill is still to make, and whether it is paid, is said only to a role
+    that sees money. A list asks shown_statuses(), which knows each `balance`."""
     if _has_passed(booking, now):
         return ShownStatus(_("Date passed"))
     if booking.status == Status.ESTIMATE:
@@ -479,6 +498,11 @@ def shown_status(booking, now, *, with_money):
         return ShownStatus(late, "danger")
     if booking.status == Status.BACK and with_money:
         return ShownStatus(_("Bill to make"), "warning")
+    if balance is not None and with_money:
+        # Paid too when there is money to give back (BILL-21).
+        if balance > 0:
+            return ShownStatus(_("Balance due"), "warning", to_pay=balance)
+        return ShownStatus(_("Paid"), "success")
     return ShownStatus(booking.get_status_display())
 
 
@@ -585,10 +609,8 @@ def booking_list(business, branch, *, now, search="", show="", with_calls=False,
     calls = calls_due(business, branch, now) if is_first_page else []
 
     sums = sums_of(business, branch, [*shown, *(call.booking for call in calls)])
-    rows = {
-        one.pk: BookingRow(one, shown_status(one, now, with_money=with_money), *sums[one.pk])
-        for one in shown
-    }
+    statuses = shown_statuses(business, branch, shown, now, with_money=with_money)
+    rows = {one.pk: BookingRow(one, statuses[one.pk], *sums[one.pk]) for one in shown}
     today = timezone.localdate(now)
     return BookingList(
         booked=sum(booking.status == Status.BOOKED for booking in every),
@@ -617,10 +639,8 @@ def bookings_of_customer(business, branch, customer, *, now, with_money=False):
         _bookings(business, branch).filter(customer=customer).order_by("-first_day", "-number")
     )
     sums = sums_of(business, branch, theirs)
-    rows = {
-        one.pk: BookingRow(one, shown_status(one, now, with_money=with_money), *sums[one.pk])
-        for one in theirs
-    }
+    statuses = shown_statuses(business, branch, theirs, now, with_money=with_money)
+    rows = {one.pk: BookingRow(one, statuses[one.pk], *sums[one.pk]) for one in theirs}
     return _months(rows, theirs)
 
 
@@ -773,10 +793,16 @@ def booking_page(business, branch, key, *, now, with_money=False):
     is_cancelled = booking.status == Status.CANCELLED
     # An estimate whose date has passed goes nowhere, so nothing of it is expected.
     due = {} if _has_passed(booking, now) else _due(booking)
+    balance = balances_of(business, branch, [booking]).get(booking.pk) if with_money else None
+    is_paid = balance is not None and balance <= 0
     return BookingPage(
         booking=booking,
-        status=shown_status(booking, now, with_money=with_money),
-        steps=[] if is_cancelled else _steps_of(booking, taken, due, with_money=with_money),
+        status=shown_status(booking, now, with_money=with_money, balance=balance),
+        steps=(
+            []
+            if is_cancelled
+            else _steps_of(booking, taken, due, with_money=with_money, is_paid=is_paid)
+        ),
         cancelled=taken.get(Status.CANCELLED),
         look=look,
         groups=_by_category(look.lines, lambda one: one.line),
@@ -790,10 +816,14 @@ def booking_page(business, branch, key, *, now, with_money=False):
 
 def when_it_became(business, branch, status, *, booking="pk"):
     """The last time that a booking became this, as a part of a query. `booking` is where that query
-    has the booking's key."""
+    has the booking's key.
+
+    Of Back it is the first time: that day the load was counted, and it never leaves again. A later
+    one says that a final bill was cancelled (BILL-13)."""
     changes = StatusChange.objects.for_business(business).for_branch(branch)
     of_it = changes.filter(booking=OuterRef(booking), status=status)
-    return Subquery(of_it.order_by("-made_at").values("made_at")[:1])
+    order = "made_at" if status == Status.BACK else "-made_at"
+    return Subquery(of_it.order_by(order).values("made_at")[:1])
 
 
 def _by_category(rows, line_of):
@@ -804,10 +834,14 @@ def _by_category(rows, line_of):
 
 def _steps_taken(business, branch, booking):
     """The newest row of each status the booking has had: a load marked Out by mistake and undone
-    is Booked again."""
+    is Booked again. Of Back the first one, as in when_it_became()."""
     changes = StatusChange.objects.for_business(business).for_branch(branch)
     rows = changes.filter(booking=booking).select_related("made_by").order_by("made_at", "pk")
-    return {row.status: row for row in rows}
+    taken = {}
+    for row in rows:
+        if row.status != Status.BACK or row.status not in taken:
+            taken[row.status] = row
+    return taken
 
 
 def _due(booking):
@@ -815,9 +849,10 @@ def _due(booking):
     return {Status.OUT: booking.loading_at, Status.BACK: booking.back_at}
 
 
-def _steps_of(booking, taken, due, *, with_money):
+def _steps_of(booking, taken, due, *, with_money, is_paid):
     order = list(STEPS)
-    here = order.index(booking.status)
+    # Paid is the step after the last one that is saved.
+    here = len(order) if is_paid else order.index(booking.status)
     steps = [
         Step(
             str(STEPS[status]),
