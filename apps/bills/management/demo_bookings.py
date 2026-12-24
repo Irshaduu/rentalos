@@ -191,6 +191,29 @@ class Found(NamedTuple):
     pieces: int
 
 
+class Kept(NamedTuple):
+    """Money of a cancelled booking that the business keeps."""
+
+    on: int
+    amount: int
+
+
+class MoneyBack(NamedTuple):
+    """Money that went back to the customer."""
+
+    on: int
+    way: Way
+    amount: int
+
+
+class Moved(NamedTuple):
+    """Money that went on to another booking of the customer, by the name of its event."""
+
+    on: int
+    amount: int
+    to: str
+
+
 @dataclass(frozen=True, kw_only=True)
 class MadeUp:
     """One made-up estimate or booking, and what happened to it."""
@@ -320,7 +343,7 @@ BOOKINGS = (
         details={"site_manager": "Biju", "service_staff": 10},
         gone={"Brass uruli, 12 inch": (1, 0)},
         then=(
-            Paid(-21, {Way.CHEQUE: 10000}, "Cheque 000415"),
+            Paid(-21, {Way.CHEQUE: 10000}, "000415"),
             Billed(
                 -11,
                 charges={Charge.TRANSPORT: 2500, Charge.SETUP: 1500, Charge.SERVICE_STAFF: 7000},
@@ -345,7 +368,7 @@ BOOKINGS = (
         details={"site_manager": "Vinod", "service_staff": 6},
         then=(
             Charged(-19, {Charge.TRANSPORT: 1500}),
-            Paid(-18, {Way.BANK_TRANSFER: REST}, "Paid ahead"),
+            Paid(-18, {Way.BANK_TRANSFER: REST}),
             Billed(-6, discount=1660),
         ),
     ),
@@ -655,7 +678,7 @@ BOOKINGS = (
         booked=-4,
         sent=True,
         details={"service_staff": 12},
-        then=(Paid(-3, {Way.CHEQUE: 10000}, "Cheque 000512"),),
+        then=(Paid(-3, {Way.CHEQUE: 10000}, "000512"),),
     ),
     MadeUp(
         customer="Crescent Event Management",
@@ -737,7 +760,8 @@ BOOKINGS = (
         sent=True,
         then=(Call(-2, "Waits until the hall says yes.", next_in=7),),
     ),
-    # Cancelled: an estimate, and a booking whose advance waits in Accounts (BILL-22).
+    # Cancelled: an estimate; a booking whose advance went on to the customer's next event; and one
+    # whose advance still waits in Accounts (BILL-22).
     MadeUp(
         customer="Golden Fork Caterers",
         event="Engagement",
@@ -749,7 +773,21 @@ BOOKINGS = (
         then=(Cancel(-10, WhyCancelled.CHOSE_ANOTHER),),
     ),
     MadeUp(
-        customer="Green Leaf Events",
+        customer="Golden Fork Caterers",
+        event="Product launch",
+        day=9,
+        venue="Convention Centre",
+        pieces=TEA,
+        made=-10,
+        booked=-10,
+        then=(
+            Paid(-9, {Way.UPI: 3000}),
+            Cancel(-6, WhyCancelled.CALLED_OFF),
+            Moved(-5, 3000, to="Reception"),
+        ),
+    ),
+    MadeUp(
+        customer="Crescent Event Management",
         event="Company dinner",
         day=15,
         venue="Lake View Hall",
@@ -836,7 +874,7 @@ PAST = (
         day=11,
         borrowed=(Borrowed("Chocolate fountain", "Hill Town Rentals", 1, 2500, 1500),),
         then=(
-            Paid(-8, {Way.CHEQUE: 15000}, "Cheque 000318"),
+            Paid(-8, {Way.CHEQUE: 15000}, "000318"),
             Corrected(-5, {}, WhyCorrected.CHEQUE_BACK),
             Paid(-4, {Way.BANK_TRANSFER: 15000}),
             GaveBack(1, "Chocolate fountain", 1),
@@ -852,6 +890,21 @@ PAST = (
         months_ago=4,
         day=18,
         then=(Billed(2), Paid(2, {Way.CASH: 2000, Way.UPI: REST})),
+    ),
+    _past(
+        # Called off: a part of its advance was kept, and the rest went back (BILL-22, BILL-23).
+        "Royal Feast Caterers",
+        "Company dinner",
+        "Community Hall",
+        LUNCH,
+        months_ago=4,
+        day=21,
+        then=(
+            Paid(-9, {Way.UPI: 8000}),
+            Cancel(-4, WhyCancelled.CALLED_OFF),
+            Kept(-3, 3000),
+            MoneyBack(-3, Way.UPI, 5000),
+        ),
     ),
     _past(
         # A borrowed piece never came back. It was charged at the price that its owner asked.
@@ -890,7 +943,7 @@ PAST = (
         then=(
             Paid(-7, {Way.BANK_TRANSFER: 12000}),
             Billed(2, charges={Charge.TRANSPORT: 2500, Charge.SERVICE_STAFF: 5600}),
-            Paid(4, {Way.CHEQUE: REST}, "Cheque 000377"),
+            Paid(4, {Way.CHEQUE: REST}, "000377"),
         ),
     ),
     _past(
@@ -908,7 +961,7 @@ PAST = (
     ),
     _past(
         # Its balance is still due.
-        "Royal Feast Caterers",
+        "Crescent Event Management",
         "Nikah",
         "Riverside Hall",
         BIRIYANI | {"Brass kindi": 10},

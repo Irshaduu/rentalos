@@ -11,9 +11,11 @@ from django.core.management import call_command
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.bills.accounts import accounts_page
 from apps.bills.management.commands.demo import DEMO
 from apps.bills.management.demo_bookings import CORNER, PAST
 from apps.bills.models import FinalBill, Payment, Way, WhyBillCancelled, financial_year_of
+from apps.bills.models import Kind as PaymentKind
 from apps.bills.selectors import balance_on_each, bill_paper, draft_of, paid_on_each
 from apps.bookings.models import (
     Booking,
@@ -95,6 +97,7 @@ def test_the_bookings_fill_every_page_at_any_moment(monkeypatch, settings, clien
     each_kind_of_money_work_waits(filled)
     every_bill_has_its_number_and_adds_up(filled)
     each_of_the_five_months_before_has_its_bills(filled)
+    the_overview_has_every_kind_of_work_and_six_months(filled, client)
     each_step_was_before_now_and_by_the_right_person(filled)
     a_later_number_is_never_older(filled)
     the_stock_was_there_before_the_bookings(filled)
@@ -208,15 +211,22 @@ def each_kind_of_money_work_waits(filled):
     assert all((filled.today - one.last_day).days > 14 for one in due)
     assert [balances[one.pk] for one in billed if balances[one.pk] < 0] == [-1660]
     assert len(billed) - len(due) - 1 > 10
-    # An advance on a booking that was called off (BILL-22).
+    # Money on bookings that were called off (BILL-22): some of it waits, and the rest was given
+    # back, kept or moved.
     cancelled = filled.bookings(status=Status.CANCELLED)
-    assert list(paid_on_each(*filled.place, cancelled).values()) == [4000]
+    assert sorted(paid_on_each(*filled.place, cancelled).values()) == [0, 0, 4000]
+    assert {one.kind for one in filled.rows(Payment)} == set(PaymentKind)
+    accounts = accounts_page(*filled.place, now=filled.now)
+    assert len(accounts.to_give_back) == len(accounts.to_make) == len(accounts.due) == 2
+    assert accounts.payments.days
 
 
 def every_bill_has_its_number_and_adds_up(filled):
-    # with corrected: each kind of payment is there, and the wrong ones too.
+    # with corrected: the wrong ones are there too.
     payments = list(filled.rows(Payment))
-    counted = [one for one in payments if one.corrected_at is None]
+    counted = [
+        one for one in payments if one.corrected_at is None and one.kind == PaymentKind.RECEIVED
+    ]
     assert {one.way for one in counted} == set(Way)
     assert {one.corrected_why for one in payments} == {"", "amount", "cheque_back"}
     ways = Counter(one.send_key for one in counted)
@@ -251,6 +261,17 @@ def each_of_the_five_months_before_has_its_bills(filled):
         assert billed[month] >= 2, month
     # Nothing of it is still to come, whatever the length of the months.
     assert all(day <= 21 for _months_ago, day, _one in PAST)
+
+
+def the_overview_has_every_kind_of_work_and_six_months(filled, client):
+    client.force_login(filled.people[Role.OWNER])
+    shown = client.get(reverse("home:overview")).context["shown"]
+    # Only the business details need nobody: they are typed.
+    waits = ["late", "short", "give_back", "bill", "balance", "no_price"]
+    assert [need.what for need in shown.needs] == waits
+    assert len(shown.months) == 6
+    assert all(month.rent > 0 for month in shown.months)
+    assert shown.month.items
 
 
 def day_of(moment):
