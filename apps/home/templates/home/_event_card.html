@@ -30,9 +30,9 @@ load, and its hand-overs, at most one line in and one out. In red only what is s
       {% endwith %}{% elif card.comes_from %}{% with hands=card.comes_from %}{% with last=hands.loads|last %}
         <li class="hands__one">{% icon "arrow-down-left" %}<span class="hands__text">{% blocktranslate count n=hands.pieces with shown=hands.pieces|floatformat:"0g" who=hands.who %}Waits for <b>{{ shown }} piece</b> from <b>{{ who }}</b>{% plural %}Waits for <b>{{ shown }} pieces</b> from <b>{{ who }}</b>{% endblocktranslate %}, {% if last.hold.was_due_earlier_today %}{% translate "due back" %}{% else %}{% translate "back" context "when a load is back" %}{% endif %} {{ last.hold.back_at|short_day }}, <span class="nowrap">{{ last.hold.back_at|date:"g:i A" }}</span></span></li>
       {% endwith %}{% endwith %}{% endif %}
-      {% if card.goes_to %}{% with hands=card.goes_to %}{% with first=hands.loads|first %}
-        <li class="hands__one">{% icon "arrow-up-right" %}<span class="hands__text">{% blocktranslate count n=hands.pieces with shown=hands.pieces|floatformat:"0g" who=hands.who day=first.hold.starts|short_day %}Then <b>{{ shown }} piece</b> goes to <b>{{ who }}</b>, loading {{ day }}{% plural %}Then <b>{{ shown }} pieces</b> go to <b>{{ who }}</b>, loading {{ day }}{% endblocktranslate %}, <span class="nowrap">{{ first.hold.starts|date:"g:i A" }}</span></span></li>
-      {% endwith %}{% endwith %}{% endif %}
+      {% if card.goes_to %}{% with hands=card.goes_to %}
+        <li class="hands__one">{% icon "arrow-up-right" %}<span class="hands__text">{% blocktranslate count n=hands.pieces with shown=hands.pieces|floatformat:"0g" who=hands.who %}Then <b>{{ shown }} piece</b> goes to <b>{{ who }}</b>{% plural %}Then <b>{{ shown }} pieces</b> go to <b>{{ who }}</b>{% endblocktranslate %}, {% if hands.loading_at %}{% blocktranslate with day=hands.loading_at|short_day %}loading {{ day }}{% endblocktranslate %}, <span class="nowrap">{{ hands.loading_at|date:"g:i A" }}</span>{% else %}{% translate "for a second trip" %}{% endif %}</span></li>
+      {% endwith %}{% endif %}
     </ul>
   {% endif %}
 </article>

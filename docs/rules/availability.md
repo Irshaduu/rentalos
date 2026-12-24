@@ -82,6 +82,8 @@ ADR-0021. Look: `docs/DESIGN.md`, Availability.
 - **AVAIL-18** A hand-over is worked out, never typed: a booking waits for
   pieces that come back from another one before its loading. It shows only
   when that return is at most 2 days before the loading.
+  Pieces that go to a second trip say so in place of a loading time, because
+  it has none (GODOWN-11).
 - **AVAIL-19** A shortage says where its pieces are. The ones a late load
   holds show in red as waited for, with that load and how many days late it
   is. The ones held by a load that was due back earlier today, and is not
