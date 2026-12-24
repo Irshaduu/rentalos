@@ -566,6 +566,8 @@ class BookingList:
     chips: list
     calls: list
     months: list
+    #: Those that are over, as far as the list shows them.
+    over: Part
     #: How many match under the other chips, when none does under the lit one.
     found_elsewhere: int
 
@@ -590,17 +592,60 @@ SHOWN = {
 #: Work that is over: the newest first.
 OVER = (Status.BILLED, Status.CANCELLED)
 
+#: How many of those that are over a part of the list has, at least: its months are whole (BOOK-26).
+PART = 100
 
-def booking_list(business, branch, *, now, search="", show="", with_calls=False, with_money=False):
+
+class Part(NamedTuple):
+    """The newest of those that are over, as far as they are shown (BOOK-26)."""
+
+    shown: list
+    #: How many older ones there are, and the first and the last month of the part they begin with.
+    left: int
+    next_month: date | None
+    next_until: date | None
+
+    @property
+    def shown_from(self):
+        """The oldest month that is shown."""
+        return self.shown[-1].first_day
+
+
+def _part_of(over, until):
+    """The first part of these, or everything down to the month `until`. They stand the newest
+    first. Whatever was over once stays on the list for good, so it is never drawn as a whole."""
+
+    def last_month_of(some):
+        return some[:PART][-1].first_day.replace(day=1)
+
+    if not over:
+        return Part([], 0, None, None)
+    down_to = min(until or date.max, last_month_of(over))
+    shown = [booking for booking in over if booking.first_day >= down_to]
+    older = over[len(shown) :]
+    if not older:
+        return Part(shown, 0, None, None)
+    return Part(shown, len(older), older[0].first_day.replace(day=1), last_month_of(older))
+
+
+def booking_list(
+    business, branch, *, now, search="", show="", until=None, with_calls=False, with_money=False
+):
     """This branch's estimates and bookings by the date of their event, that match a search, under
     one chip. `show` is the key of a chip; one that is not there shows the open ones.
 
     The nearest event stands first, because its work is next. Estimates whose date has passed are
     not open (FOLLOW-5): they stand at the end of the estimates, the newest first, like everything
-    that is over. The calls that are due come first of all, for a role that makes them (FOLLOW-3),
-    until something is searched.
+    that is over. Those come in parts, down to the month `until` (BOOK-26). The calls that are due
+    come first of all, for a role that makes them (FOLLOW-3), until something is searched.
     """
-    every = list(_bookings(business, branch).order_by("first_day", "number"))
+    # All of them, for the counts and the search, with each customer and each venue read once.
+    every = list(
+        Booking.objects.for_business(business)
+        .for_branch(branch)
+        .prefetch_related("customer", "venue")
+        .order_by("first_day", "number")
+    )
     words = asked_words(search)
     found = [booking for booking in every if _is_found(booking, words)]
     show = show if show in SHOWN else OPEN
@@ -610,9 +655,12 @@ def booking_list(business, branch, *, now, search="", show="", with_calls=False,
             return [booking for booking in bookings if _is_open(booking, now)]
         return [booking for booking in bookings if booking.status == key]
 
-    shown = under(show, found)
-    passed = [one for one in shown if _has_passed(one, now)]
-    coming = [one for one in shown if not _has_passed(one, now)]
+    of_the_chip = under(show, found)
+    is_over = [show in OVER or _has_passed(one, now) for one in of_the_chip]
+    coming = [one for one, over in zip(of_the_chip, is_over, strict=True) if not over]
+    over = [one for one, over in zip(of_the_chip, is_over, strict=True) if over]
+    part = _part_of(over[::-1], until)
+    shown = [*coming, *part.shown]
     is_first_page = with_calls and show == OPEN and not tidy(search)
     calls = calls_due(business, branch, now) if is_first_page else []
 
@@ -634,9 +682,10 @@ def booking_list(business, branch, *, now, search="", show="", with_calls=False,
             for call in calls
         ],
         months=[
-            *_months(rows, coming[::-1] if show in OVER else coming),
-            *_months(rows, passed[::-1], date_passed=True),
+            *_months(rows, coming),
+            *_months(rows, part.shown, date_passed=show not in OVER),
         ],
+        over=part,
         found_elsewhere=0 if shown else len(found),
     )
 

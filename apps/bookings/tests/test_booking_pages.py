@@ -14,6 +14,7 @@ from django.contrib.messages import get_messages
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.bookings import selectors
 from apps.bookings.cards import Card, card_sources
 from apps.bookings.models import FollowUp, Status, Venue
 from apps.bookings.permissions import PERMISSIONS
@@ -195,6 +196,41 @@ def test_the_search_as_it_is_typed_gets_only_what_changes(client, signed_in, off
     # The chip is kept while typing, and by the way back from the search.
     assert '<input type="hidden" name="show" value="estimate">' in page.text
     assert 'href="/bookings/?show=estimate" aria-label="Clear the search"' in page.text
+
+
+def test_book_26_a_button_leads_to_what_is_older(client, signed_in, office, dish, monkeypatch):
+    monkeypatch.setattr(selectors, "PART", 1)
+    signed_in()
+    for day in (20, 33, 34):
+        office.cancel(office.booked({dish: 1}, day=day))
+    asked = {"show": "cancelled"}
+
+    html = client.get(LIST, asked).text
+    assert html.count('<a class="ledger__row"') == 2
+    assert "1 more before January 2027" in words(html)
+    # With no script it opens the page at the first month that is new.
+    older = "/bookings/?show=cancelled&amp;until=2026-12"
+    assert f'href="{older}#month-2026-12" hx-get="{older}"' in html
+
+    part = client.get(LIST, asked | {"until": "2026-12"}, headers=IN_A_BOX)
+    assert "<html" not in part.text
+    assert part["HX-Replace-Url"] == "/bookings/?show=cancelled&until=2026-12"
+    assert part.text.count('<a class="ledger__row"') == 3
+    assert "bookings-older" not in part.text
+
+
+def test_book_26_an_old_estimate_has_the_card_of_its_own_month(
+    client, signed_in, office, dish, monkeypatch
+):
+    monkeypatch.setattr(selectors, "PART", 1)
+    signed_in()
+    for day in (13, 33):
+        office.make({dish: 1}, day=day)
+    monkeypatch.setattr(timezone, "now", lambda: at(40))
+
+    html = client.get(LIST, {"show": "estimate"}).text
+
+    assert '#month-2026-12-passed" hx-get="' in html
 
 
 def test_an_empty_list_a_chip_with_nothing_and_a_search_with_nothing(

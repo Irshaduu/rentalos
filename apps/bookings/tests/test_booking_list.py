@@ -8,6 +8,7 @@ from decimal import Decimal
 
 import pytest
 
+from apps.bookings import selectors
 from apps.bookings.models import Status
 from apps.bookings.selectors import (
     booking_list,
@@ -126,6 +127,59 @@ def test_what_is_over_shows_the_newest_first(office, dish, status):
         office.cancel(booking) if status == Status.CANCELLED else move_to(booking, status, NOW)
 
     assert shown(listed(office, show=status).months) == [bookings[1], bookings[2], bookings[0]]
+
+
+@pytest.fixture
+def parts_of_3(monkeypatch):
+    monkeypatch.setattr(selectors, "PART", 3)
+
+
+def test_book_26_what_is_over_comes_in_parts_of_whole_months(office, dish, parts_of_3):
+    # One in December, three in January, one in February and one in March.
+    days = (20, 33, 34, 35, 65, 95)
+    december, *january, february, march = (office.booked({dish: 1}, day=day) for day in days)
+    for booking in (december, *january, february, march):
+        office.cancel(booking)
+
+    first = listed(office, show=Status.CANCELLED)
+
+    # The third newest is in January, so all of January shows.
+    assert shown(first.months) == [march, february, *january[::-1]]
+    assert (first.over.left, first.over.shown_from) == (1, january[0].first_day)
+    assert (first.over.next_month, first.over.next_until) == (on(1), on(1))
+    # The chip still counts every one.
+    assert chips(first)[Status.CANCELLED] == 6
+    rest = listed(office, show=Status.CANCELLED, until=first.over.next_until)
+    assert shown(rest.months) == [march, february, *january[::-1], december]
+    assert (rest.over.left, rest.over.next_until) == (0, None)
+    # A month that is shown already asks for nothing more, and hides nothing.
+    assert shown(listed(office, show=Status.CANCELLED, until=on(95)).months) == shown(first.months)
+
+
+def test_book_26_everything_that_waits_for_work_is_shown_and_only_old_estimates_come_in_parts(
+    office, dish, parts_of_3
+):
+    old = [office.make({dish: 1}, day=day) for day in (13, 14, 15, 33, 34, 35)]
+    coming = [office.make({dish: 1}, day=day) for day in range(50, 55)]
+    then = at(40)
+
+    assert shown(listed(office, now=then).months) == coming
+    found = listed(office, now=then, show=Status.ESTIMATE)
+    assert shown(found.months) == [*coming, *old[:2:-1]]
+    assert found.over.left == 3
+    found = listed(office, now=then, show=Status.ESTIMATE, until=found.over.next_until)
+    assert shown(found.months) == [*coming, *old[::-1]]
+
+
+def test_book_26_a_search_looks_through_all_of_them(office, dish, parts_of_3):
+    for day in range(40, 50):
+        office.cancel(office.booked({dish: 1}, day=day))
+    old = office.booked({dish: 1}, day=20, event="Nikah")
+    office.cancel(old)
+
+    found = listed(office, show=Status.CANCELLED, search="nikah")
+
+    assert (shown(found.months), found.over.left) == ([old], 0)
 
 
 def test_follow_5_an_estimate_whose_date_has_passed_leaves_the_open_ones(office, dish):

@@ -135,7 +135,8 @@ in its rules (`docs/rules/`).
   `docs/design/availability.md`.
 - **Bookings:** the calls due first, then one card per month in Stock's
   shape, the day once. The same search and chips as Stock. The nearest event
-  stands first; what is over, the newest first. Estimates whose date has passed
+  stands first; what is over, the newest first, with a button for the older ones,
+  as on Home. Estimates whose date has passed
   stand after the others, in a card of their own month. Why it looks like this:
   `docs/design/bookings.md`.
 - **A booking:** one column. Who and when; a problem; the steps from

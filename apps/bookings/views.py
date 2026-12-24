@@ -26,6 +26,7 @@ from apps.bookings.forms import CancelForm, FollowUpForm, MapLinkForm, TimeBackF
 from apps.bookings.models import Status
 from apps.bookings.paid import paid_so_far
 from apps.bookings.times import next_usual_back
+from apps.core.days import month_named
 from apps.core.forms import point_at_the_problem, refuse
 from apps.core.htmx import asks_for_a_part, render_box, whole_page_to
 from apps.core.pdf import pdf_answer, was_tapped
@@ -52,19 +53,22 @@ ESTIMATE_PAPER = "bookings/estimate_paper.html"
 @require_safe
 def bookings(request):
     """The calls that are due, then the estimates and bookings by month. Its address keeps the
-    search and the chip. An ask from inside the page, like the search as it is typed, gets only what
-    changes."""
+    search, the chip, and how far back what is over is shown. An ask from inside the page, like the
+    search as it is typed, gets only what changes."""
+    until = month_named(request.GET.get("until", ""))
     listed = selectors.booking_list(
         request.business,
         request.branch,
         now=timezone.now(),
         search=request.GET.get("q", ""),
         show=request.GET.get("show", ""),
+        until=until,
         with_calls=request.user.has_perm(SAVE_ESTIMATE),
         with_money=request.user.has_perm(SEE_MONEY),
     )
     # The first chip is what the page opens with, so it stands in no address.
     show = "" if listed.picked.key == selectors.OPEN else listed.picked.key
+    over = listed.over
     context = {
         "listed": listed,
         "show": show,
@@ -80,17 +84,18 @@ def bookings(request):
             for chip in listed.chips
         ],
         "cleared": _bookings_address(show=show),
+        "older": _bookings_address(listed.search, show, over.next_until) if over.left else "",
         "new_key": uuid.uuid7(),
     }
     if asks_for_a_part(request):
         answer = render(request, "bookings/bookings.html#list_answer", context)
-        answer["HX-Replace-Url"] = _bookings_address(listed.search, show)
+        answer["HX-Replace-Url"] = _bookings_address(listed.search, show, until)
         return answer
     return render(request, "bookings/bookings.html", context)
 
 
-def _bookings_address(search="", show=""):
-    asked = {"q": search, "show": show}
+def _bookings_address(search="", show="", until=None):
+    asked = {"q": search, "show": show, "until": until and f"{until:%Y-%m}"}
     query = urlencode({key: value for key, value in asked.items() if value})
     return reverse("bookings:bookings") + (f"?{query}" if query else "")
 
