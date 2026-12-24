@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
+from apps.bookings.balance import balances_of
 from apps.bookings.models import HOLDING, Booking, Status
 from apps.bookings.selectors import (
     BookingLook,
@@ -56,6 +57,10 @@ class CalendarDay:
     #: marked Out. Only on a past day, and only for a role that is told (HOME-4).
     not_back: int = 0
     not_marked_out: int = 0
+    #: Whether an event of this day still waits for its final bill, and whether one has a balance.
+    #: Only on a past day, and only for a role that sees money (HOME-4).
+    has_bill_to_make: bool = False
+    has_balance_due: bool = False
 
     @property
     def heat(self):
@@ -64,8 +69,11 @@ class CalendarDay:
 
     @property
     def sign(self):
-        """The icon of what is still open on a past day, or nothing: then the day is plain."""
-        return "truck" if self.not_back or self.not_marked_out else ""
+        """The icon of what is still open on a past day, or nothing: then the day is plain. A load
+        comes before money."""
+        if self.not_back or self.not_marked_out:
+            return "truck"
+        return "indian-rupee" if self.has_bill_to_make or self.has_balance_due else ""
 
 
 @dataclass(frozen=True)
@@ -84,12 +92,22 @@ class MonthCalendar:
 
 
 def month_calendar(
-    business, branch, month, *, now, first, last, of_loads=False, with_late_loads=False
+    business,
+    branch,
+    month,
+    *,
+    now,
+    first,
+    last,
+    of_loads=False,
+    with_late_loads=False,
+    with_money=False,
 ):
     """The month of this day with its events, or the nearest one from the month of the day `first`
     to the month of the day `last`. With `of_loads` its days count the loads that go out or come
     back, from today on. `with_late_loads` puts on a past day the loads that were due on it and are
-    still open (HOME-4); with `of_loads` too, those are what it counts."""
+    still open (HOME-4); with `of_loads` too, those are what it counts. `with_money` marks a past
+    day whose events still have a bill to make or a balance, for a role that sees money."""
     today = timezone.localdate(now)
     first, last = first.replace(day=1), last.replace(day=1)
     month = min(max(month.replace(day=1), first), last)
@@ -113,6 +131,10 @@ def month_calendar(
                 not_marked_out[_day_of(loading_at)] += 1
         if of_loads:
             counts += not_back + not_marked_out
+    to_bill, due = set(), set()
+    if with_money and days[0] < today:
+        last_past = min(days[-1], today - A_DAY)
+        to_bill, due = days_with_open_money(business, branch, days[0], last_past)
     return MonthCalendar(
         month=month,
         days=[
@@ -124,6 +146,8 @@ def month_calendar(
                 count=counts[day],
                 not_back=not_back[day],
                 not_marked_out=not_marked_out[day],
+                has_bill_to_make=day in to_bill,
+                has_balance_due=day in due,
             )
             for day in days
         ],
@@ -167,6 +191,22 @@ def late_loads(business, branch, first, last):
             Q(status=Status.OUT, back_at__gte=begin, back_at__lt=end)
             | Q(status=Status.BOOKED, loading_at__gte=begin, loading_at__lt=end)
         )
+    )
+
+
+def days_with_open_money(business, branch, first, last):
+    """The days from `first` to `last` with an event that waits for its final bill, and those with
+    one that has a balance (HOME-4). An event of several days counts on its first one."""
+    found = list(
+        Booking.objects.for_business(business)
+        .for_branch(branch)
+        .filter(first_day__gte=first, first_day__lte=last, status__in=(Status.BACK, Status.BILLED))
+        .only("status", "first_day")
+    )
+    balances = balances_of(business, branch, found)
+    return (
+        {one.first_day for one in found if one.status == Status.BACK},
+        {one.first_day for one in found if balances.get(one.pk, 0) > 0},
     )
 
 

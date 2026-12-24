@@ -510,6 +510,81 @@ def test_home_4_a_load_of_another_branch_or_business_marks_nothing(office):
     assert signs(office) == {}
 
 
+# ---------------------------------------------------------------------------
+# The money that is still open on a past day
+
+
+def money_signs(till, now=NOW, **more):
+    """The past days of December that are marked for their money, each with why."""
+    asked = {"now": now, "first": on(1), "last": on(1), "with_money": True} | more
+    return {
+        day.date.day: (day.sign, day.has_bill_to_make, day.has_balance_due)
+        for day in month_calendar(*till.place, on(12), **asked).days
+        if day.sign or day.has_bill_to_make or day.has_balance_due
+    }
+
+
+def counted_on(till, day):
+    """A booking of 1,000 whose event was on this day, and that is Back."""
+    dish = till.item(10, rent=250)
+    booking = till.trip({dish: 4}, at(day - 1, 9), at(day, 20), now=at(day - 2, 9))
+    till.leaves(booking, now=at(day - 1, 9))
+    till.counted(booking, now=at(day, 21))
+    return till.saved(booking)
+
+
+def test_home_4_a_bill_to_make_and_a_balance_mark_the_day_of_the_event(till):
+    booking = counted_on(till, 9)
+    assert money_signs(till) == {9: ("indian-rupee", True, False)}
+
+    till.bill(booking)
+    assert money_signs(till) == {9: ("indian-rupee", False, True)}
+    till.pay(booking, cash(999))
+    assert money_signs(till) == {9: ("indian-rupee", False, True)}
+
+    # Paid, the day is plain again.
+    till.pay(booking, cash(1))
+    assert money_signs(till) == {}
+
+
+def test_home_4_a_role_that_sees_no_money_and_availability_get_a_plain_day(till):
+    counted_on(till, 9)
+
+    assert money_signs(till, with_money=False) == {}
+
+
+def test_home_4_when_both_are_true_the_sign_of_the_load_shows(till):
+    counted_on(till, 9)
+    till.out({till.item(5): 1}, at(8, 9), at(9, 11))
+
+    assert money_signs(till, with_late_loads=True) == {9: ("truck", True, False)}
+
+
+def test_home_4_today_and_later_have_no_sign_of_money(till):
+    """An event of today can be Back already, and its day is not over."""
+    counted_on(till, 9)
+
+    assert money_signs(till, now=at(9, 22)) == {}
+    assert money_signs(till, now=at(10, 0)) == {9: ("indian-rupee", True, False)}
+
+
+def test_home_4_money_to_give_back_and_a_cancelled_booking_mark_nothing(till):
+    booking = counted_on(till, 9)
+    till.pay(booking, cash(1200))
+    till.bill(booking)
+    called_off = till.booked({till.item(5): 1}, day=13)
+    till.cancel(called_off)
+
+    assert money_signs(till, now=at(20, 9)) == {}
+
+
+def test_home_4_the_money_of_another_branch_marks_nothing(till):
+    for branch in (BranchFactory(business=till.business), BranchFactory()):
+        BookingFactory(branch=branch, status=Status.BACK, first_day=on(8))
+
+    assert money_signs(till) == {}
+
+
 def test_home_7_the_calendar_of_home_goes_six_months_each_way(office):
     assert month(office).before == date(2026, 11, 1)
     assert month_away(on(12), -6) == date(2026, 6, 1)
