@@ -153,9 +153,12 @@ No server runs yet. When staging does, two things are proved there first:
   [the rules of sign-in](docs/rules/sign-in.md)): set `CLIENT_IP_HEADER` to
   `CF-Connecting-IP`, the header that the proxy in front of Render writes, then
   run [try_address_limit.py](tests/image/try_address_limit.py) with the address
-  of the site, on the name that people will use. When it says Good, set it at the
-  real server too. When it does not, leave it empty: sign-in then works with its
-  other limits.
+  of the site, on the name that people will use. When it says Good, type
+  `ZZZZ-ZZZZ` on the sign-in page at once, from a phone on mobile data. It must say
+  that the code does not work. When it says that you have to wait, the header holds
+  one address for everybody, and one stranger could keep all of them out. Only
+  when both are right, set it at the real server too. Otherwise leave it empty
+  there: sign-in then works with its other limits.
 
 ### The nightly copy
 

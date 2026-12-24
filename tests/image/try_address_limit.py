@@ -6,6 +6,9 @@ It types made-up codes, each time as a new browser that says it comes from somew
 that writes the header itself overrules that, so the site sees one address and makes it wait. Nobody
 can sign in from this internet connection for up to 15 minutes afterwards. It needs nothing but
 Python.
+
+That is half of the proof. A proxy that writes one address for everybody, like its own, passes it
+too, so a person tries the other half from another connection.
 """
 
 import re
@@ -52,7 +55,13 @@ def main(site):
                 "of HEADERS in this file, and try again: nobody can send that one from outside."
             ) from None
         if "from this internet connection" in page:
-            print(f"Good: after {number} tries this connection waits, whatever it says it is.")
+            print(
+                f"Good: after {number} tries this connection waits, whatever it says it is.\n"
+                "Now the other half, at once: type ZZZZ-ZZZZ on the sign-in page from another "
+                "connection, like a phone on mobile data. It must say that the code does not "
+                "work. When it says to wait, the header holds one address for everybody: leave "
+                "CLIENT_IP_HEADER empty at the real server."
+            )
             return
     raise SystemExit(
         f"No wait after {TRIES} tries. Either CLIENT_IP_HEADER is not set, or it names a header "
