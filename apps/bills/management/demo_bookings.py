@@ -1,58 +1,21 @@
-"""The made-up bookings of the command `demo` (commands/demo.py): what they are, and how they are
-made.
+"""The made-up bookings of the command `demo` (commands/demo.py): what they are, and what happened
+to them. How they are made: demo_work.py.
 
-BOOKINGS says what each one is, with every day counted from today: -3 is three days ago. Each thing
-that happened to one is a step with its own moment, and the steps of all of them are done in the
-order of those moments, through the services that the pages use, each with the `now` of its moment.
-So every rule held when it was done, and a later number is never older. Every step but the last one
-is on a day before today, so the command works at any time of the day.
+Every day is counted from today: -3 is three days ago. Only the past months are by the calendar
+(PAST), because the Overview adds up by month. Every step is on a day before today, so the command
+works at any time of the day.
 
-To add to them: a field of MadeUp says what happened, steps_of() says when, and a method of
-MadeUpWork does it.
+To add to them: what happened to a booking stands in its `then`, each a small record with its day.
+A new kind of step is such a record here, and a line in STEPS of demo_work.py.
 """
 
-import uuid
 from collections.abc import Mapping
-from dataclasses import dataclass, field
-from datetime import datetime, time, timedelta
-from decimal import Decimal
-from functools import partial
-from operator import itemgetter
+from dataclasses import dataclass, field, replace
+from datetime import date, time
 from typing import NamedTuple
 
-from django.utils import timezone
-
+from apps.bills.models import Charge, RoundTo, Way, WhyBillCancelled, WhyCorrected
 from apps.bookings.models import WhyCancelled
-from apps.bookings.selectors import find_booking, waiting_load
-from apps.bookings.services import (
-    Edit,
-    add_venue,
-    call_again,
-    cancel_booking,
-    change_booking,
-    keep_sent_day,
-    make_estimate,
-    make_it_a_booking,
-    save_map_link,
-)
-from apps.customers.models import Customer
-from apps.godown.selectors import Counted, load_to_count
-from apps.godown.services import check_return, mark_out
-from apps.stock.models import Item, Why
-from apps.stock.services import change_count
-from apps.users.models import Role
-
-#: The clock of a made-up day, in the order of its work.
-MADE = time(10, 20)
-SENT = time(11, 5)
-CALLED = time(12, 10)
-BOOKED = time(16, 40)
-CANCELLED = time(17, 30)
-CHANGED = time(19, 10)
-#: A load leaves a little after its loading time, and is counted a while after it is back.
-UNTIL_IT_LEFT = timedelta(minutes=15)
-UNTIL_COUNTED = timedelta(minutes=40)
-LOADING_BEFORE_SETUP = timedelta(hours=2)
 
 #: Each with its town and its map link. The links lead to places in the open sea, so to nobody.
 VENUES = (
@@ -98,6 +61,16 @@ TEA = {
     "Table cloth, white, 6 ft table": 8,
 }
 
+BIRIYANI = {
+    "Biriyani chembu, aluminium, 25 kg rice": 3,
+    "Biriyani chembu, aluminium, 10 kg rice": 4,
+    "Serving bucket, steel, 5 litre": 12,
+    "Insulated food box, 20 litre": 4,
+    "Rice tray, steel, oval, large": 10,
+    "Folding table, 6 x 2 ft": 8,
+    "Table cloth, white, 6 ft table": 8,
+}
+
 #: Six are owned. One event needs all of them, and then two break (STOCK-10, AVAIL-17).
 CORNER = "Buffet counter, corner piece"
 CORNERS_BROKEN = 2
@@ -112,12 +85,16 @@ class Borrowed(NamedTuple):
     cost: int | None
 
 
+# ---------------------------------------------------------------------------
+# What can happen to a booking, each with its day
+
+
 class Call(NamedTuple):
-    """A call to the customer about an estimate, and the day of the next one."""
+    """A call to the customer about an estimate, and in how many days the next one is."""
 
     on: int
     said: str
-    again: int
+    next_in: int
 
 
 class Change(NamedTuple):
@@ -134,9 +111,89 @@ class Cancel(NamedTuple):
     note: str = ""
 
 
+class Printed(NamedTuple):
+    """An early print of its Loading Sheet. One is printed just before each load leaves too."""
+
+    on: int
+
+
+class CameBack(NamedTuple):
+    """Missing pieces that came back after the count."""
+
+    on: int
+    name: str
+    whole: int
+    broken: int = 0
+
+
+class GaveBack(NamedTuple):
+    """Pieces of a borrowed item that went back to their owner."""
+
+    on: int
+    name: str
+    pieces: int
+
+
+class Priced(NamedTuple):
+    """What one missing or broken piece of a borrowed item costs."""
+
+    on: int
+    name: str
+    price: int
+
+
+class Charged(NamedTuple):
+    """Extra charges that were known before the final bill."""
+
+    on: int
+    charges: Mapping
+
+
+#: As an amount: whatever is still to pay at that moment.
+REST = "the rest"
+
+
+class Paid(NamedTuple):
+    """Money received, by the way it was paid."""
+
+    on: int
+    parts: Mapping
+    #: Of what was not paid in cash.
+    reference: str = ""
+
+
+class Corrected(NamedTuple):
+    """The right payment in the place of the last one."""
+
+    on: int
+    parts: Mapping
+    why: WhyCorrected
+
+
+class Billed(NamedTuple):
+    on: int
+    charges: Mapping = {}
+    discount: int = 0
+    round_to: RoundTo = RoundTo.NONE
+
+
+class BillCancelled(NamedTuple):
+    on: int
+    why: WhyBillCancelled
+    note: str = ""
+
+
+class Found(NamedTuple):
+    """Charged pieces that were found after the final bill."""
+
+    on: int
+    name: str
+    pieces: int
+
+
 @dataclass(frozen=True, kw_only=True)
 class MadeUp:
-    """One made-up estimate or booking, and what happened to it. Every day is counted from today."""
+    """One made-up estimate or booking, and what happened to it."""
 
     customer: str
     event: str
@@ -157,9 +214,6 @@ class MadeUp:
     booked: int | None = None
     #: Whether the estimate went to the customer, on the day it was made.
     sent: bool = False
-    call: Call | None = None
-    change: Change | None = None
-    cancel: Cancel | None = None
 
     borrowed: tuple = ()
     #: The event's other details, as on the form.
@@ -168,6 +222,11 @@ class MadeUp:
     #: A load leaves and is counted by itself, when its time is before today. But for these two.
     nobody_marked_it_out: bool = False
     is_late: bool = False
+    #: What did not come back whole when it was counted, by its name: how many were missing, and
+    #: how many broken.
+    gone: Mapping = field(default_factory=dict)
+    #: Everything else that happened to it.
+    then: tuple = ()
 
     @property
     def last_day(self):
@@ -183,18 +242,30 @@ class MadeUp:
 
     @property
     def has_left(self):
-        goes = self.booked is not None and self.cancel is None
+        is_cancelled = any(isinstance(step, Cancel) for step in self.then)
+        goes = self.booked is not None and not is_cancelled
         return goes and self.loading_day < 0 and not self.nobody_marked_it_out
 
     @property
     def is_counted(self):
         return self.has_left and self.back_day < 0 and not self.is_late
 
+    def moved(self, days):
+        """The same story, this many days later."""
+        return replace(
+            self,
+            day=self.day + days,
+            made=self.made + days,
+            booked=None if self.booked is None else self.booked + days,
+            then=tuple(step._replace(on=step.on + days) for step in self.then),
+        )
 
-#: In the order of their events.
+
+#: Around today, in the order of their events.
 BOOKINGS = (
-    # Over, and everything came back.
+    # Over and counted. Most of them have their final bill.
     MadeUp(
+        # Billed, and a part of it is still not paid, so long after the event (OVER-2).
         customer="Royal Feast Caterers",
         event="Wedding",
         day=-19,
@@ -204,8 +275,19 @@ BOOKINGS = (
         booked=-27,
         sent=True,
         details={"site_manager": "Vinod", "service_staff": 8},
+        then=(
+            Paid(-26, {Way.UPI: 10000}),
+            Billed(
+                -17,
+                charges={Charge.TRANSPORT: 2500, Charge.LOADING: 1200, Charge.SERVICE_STAFF: 5600},
+                round_to=RoundTo.DOWN,
+            ),
+            Paid(-12, {Way.CASH: 10000}),
+        ),
     ),
     MadeUp(
+        # Its missing buckets came back after the final bill. So that one was cancelled and made
+        # again (BILL-13), and then paid in two ways at once (BILL-15).
         customer="Golden Fork Caterers",
         event="Company lunch",
         day=-16,
@@ -215,8 +297,18 @@ BOOKINGS = (
         made=-24,
         booked=-24,
         details={"site_manager": "Anand", "service_staff": 4},
+        gone={"Serving bucket, steel, 5 litre": (3, 0), "Rice tray, steel, oval, large": (0, 1)},
+        then=(
+            Billed(-14, charges={Charge.TRANSPORT: 1500, Charge.WASHING: 600}, discount=160),
+            BillCancelled(-12, WhyBillCancelled.CAME_BACK, "The buckets were in their kitchen."),
+            CameBack(-12, "Serving bucket, steel, 5 litre", whole=3),
+            Billed(-12, discount=160),
+            Paid(-11, {Way.CASH: 3000, Way.UPI: REST}),
+        ),
     ),
     MadeUp(
+        # Paid, after an amount was typed wrong (BILL-19). The uruli it was charged for was found
+        # later (GODOWN-21).
         customer="Pearl Events",
         event="Reception",
         day=-13,
@@ -226,8 +318,21 @@ BOOKINGS = (
         booked=-22,
         sent=True,
         details={"site_manager": "Biju", "service_staff": 10},
+        gone={"Brass uruli, 12 inch": (1, 0)},
+        then=(
+            Paid(-21, {Way.CHEQUE: 10000}, "Cheque 000415"),
+            Billed(
+                -11,
+                charges={Charge.TRANSPORT: 2500, Charge.SETUP: 1500, Charge.SERVICE_STAFF: 7000},
+            ),
+            Paid(-9, {Way.UPI: 26000}),
+            Corrected(-8, {Way.UPI: 28000}, WhyCorrected.AMOUNT),
+            Found(-5, "Brass uruli, 12 inch", 1),
+        ),
     ),
     MadeUp(
+        # All of it was paid before the event, and then the bill had a discount. So there is money
+        # to give back (BILL-21).
         customer="Green Leaf Events",
         event="Food festival",
         day=-9,
@@ -238,8 +343,15 @@ BOOKINGS = (
         booked=-19,
         sent=True,
         details={"site_manager": "Vinod", "service_staff": 6},
+        then=(
+            Charged(-19, {Charge.TRANSPORT: 1500}),
+            Paid(-18, {Way.BANK_TRANSFER: REST}, "Paid ahead"),
+            Billed(-6, discount=1660),
+        ),
     ),
     MadeUp(
+        # Counted, with some pieces gone. Each has its price, so the Missing & Damage bill can be
+        # sent (GODOWN-22), and the final bill is next.
         customer="Pearl Events",
         event="Wedding reception",
         day=-6,
@@ -249,9 +361,20 @@ BOOKINGS = (
         booked=-17,
         sent=True,
         details={"site_manager": "Anand", "service_staff": 8},
+        gone={
+            "Chafing dish, gold, 8 litre": (0, 1),
+            "Chair cover, white": (4, 2),
+            "Brass uruli, 12 inch": (3, 0),
+        },
+        then=(
+            Paid(-16, {Way.UPI: 15000}),
+            Charged(-16, {Charge.TRANSPORT: 2000, Charge.SERVICE_STAFF: 5600}),
+            CameBack(-3, "Brass uruli, 12 inch", whole=1, broken=1),
+        ),
     ),
     MadeUp(
-        # What was borrowed for it still waits to go back to its owner (BORROW-4).
+        # One of the borrowed pieces is missing, and nobody has typed what it costs, so no bill can
+        # be made (GODOWN-23). The other three wait to go back to their owner (BORROW-4).
         customer="Crescent Event Management",
         event="Nikah",
         day=-2,
@@ -262,6 +385,8 @@ BOOKINGS = (
         sent=True,
         borrowed=(Borrowed("Rose water sprinkler, silver", "Hill Town Rentals", 4, 150, 100),),
         details={"site_manager": "Biju", "service_staff": 5},
+        gone={"Rose water sprinkler, silver": (1, 0)},
+        then=(Paid(-10, {Way.CASH: 4000}),),
     ),
     # An estimate that came to nothing: its day passed.
     MadeUp(
@@ -272,7 +397,7 @@ BOOKINGS = (
         pieces=LUNCH,
         made=-16,
         sent=True,
-        call=Call(-14, "The family still talks about it.", -8),
+        then=(Call(-14, "The family still talks about it.", next_in=6),),
     ),
     # Out now.
     MadeUp(
@@ -292,6 +417,7 @@ BOOKINGS = (
         sent=True,
         is_late=True,
         details={"site_manager": "Vinod", "service_staff": 6},
+        then=(Paid(-11, {Way.UPI: 8000}),),
     ),
     MadeUp(
         # Due back today. It has both ice cream counters, so none is left until then.
@@ -339,13 +465,16 @@ BOOKINGS = (
         made=-14,
         booked=-10,
         sent=True,
-        change=Change(-1, pieces={"Folding table, 6 x 2 ft": 6, "Chair cover, white": 230}),
         details={
             "site_manager": "Biju",
             "service_staff": 10,
             "contact_name": "Suresh",
             "contact_phone": "+919000000021",
         },
+        then=(
+            Paid(-9, {Way.BANK_TRANSFER: 12000}),
+            Change(-1, pieces={"Folding table, 6 x 2 ft": 6, "Chair cover, white": 230}),
+        ),
     ),
     MadeUp(
         # Today too, and nobody marked its load Out.
@@ -421,9 +550,14 @@ BOOKINGS = (
             "contact_phone": "+919000000022",
             "note": "The lift is small. Bring the counters in by the stage door.",
         },
+        then=(
+            Charged(-13, {Charge.TRANSPORT: 3000, Charge.SETUP: 2000}),
+            Paid(-12, {Way.CASH: 5000, Way.UPI: 10000}),
+        ),
     ),
     MadeUp(
-        # Changed since it was booked, so its page has changes to show (BOOK-17).
+        # Changed since it was booked, so its page has changes to show (BOOK-17). Its Loading Sheet
+        # was printed before that, so it asks for a new print (GODOWN-5).
         customer="Royal Feast Caterers",
         event="Company dinner",
         day=5,
@@ -433,12 +567,15 @@ BOOKINGS = (
         made=-8,
         booked=-6,
         sent=True,
-        change=Change(
-            -2,
-            details={"event": "Company dinner and awards", "service_staff": 8},
-            pieces={"Chafing dish, steel, 8 litre": 18, "Soup warmer, 10 litre": 0},
-        ),
         details={"site_manager": "Vinod", "service_staff": 5},
+        then=(
+            Printed(-3),
+            Change(
+                -2,
+                details={"event": "Company dinner and awards", "service_staff": 8},
+                pieces={"Chafing dish, steel, 8 litre": 18, "Soup warmer, 10 litre": 0},
+            ),
+        ),
     ),
     MadeUp(
         # A direct party, at her own home.
@@ -457,6 +594,7 @@ BOOKINGS = (
         made=-4,
         booked=-3,
         sent=True,
+        then=(Paid(-2, {Way.CASH: 1000}),),
     ),
     MadeUp(
         # Every corner piece, until two of them broke: it is short in red (AVAIL-17).
@@ -517,6 +655,7 @@ BOOKINGS = (
         booked=-4,
         sent=True,
         details={"service_staff": 12},
+        then=(Paid(-3, {Way.CHEQUE: 10000}, "Cheque 000512"),),
     ),
     MadeUp(
         customer="Crescent Event Management",
@@ -566,7 +705,7 @@ BOOKINGS = (
         pieces=WEDDING | {"Tea and coffee counter, 4 ft": 1},
         made=-8,
         sent=True,
-        call=Call(-6, "Asked for a few days to decide.", -2),
+        then=(Call(-6, "Asked for a few days to decide.", next_in=4),),
     ),
     MadeUp(
         # Not sent yet, and nobody knows where it is.
@@ -585,7 +724,7 @@ BOOKINGS = (
         pieces=LUNCH | {"Brass lamp (nilavilakku), 4 ft": 2, "Brass uruli, 12 inch": 4},
         made=-3,
         sent=True,
-        call=Call(-1, "Her brother decides on the food first.", 2),
+        then=(Call(-1, "Her brother decides on the food first.", next_in=3),),
     ),
     MadeUp(
         # A copy of their reception of two weeks ago (BOOK-10).
@@ -596,9 +735,9 @@ BOOKINGS = (
         pieces=WEDDING | {"Dessert counter, 3 steps": 2},
         made=-4,
         sent=True,
-        call=Call(-2, "Waits until the hall says yes.", 5),
+        then=(Call(-2, "Waits until the hall says yes.", next_in=7),),
     ),
-    # Cancelled: an estimate and a booking.
+    # Cancelled: an estimate, and a booking whose advance waits in Accounts (BILL-22).
     MadeUp(
         customer="Golden Fork Caterers",
         event="Engagement",
@@ -607,7 +746,7 @@ BOOKINGS = (
         pieces=LUNCH,
         made=-12,
         sent=True,
-        cancel=Cancel(-10, WhyCancelled.CHOSE_ANOTHER),
+        then=(Cancel(-10, WhyCancelled.CHOSE_ANOTHER),),
     ),
     MadeUp(
         customer="Green Leaf Events",
@@ -618,156 +757,211 @@ BOOKINGS = (
         made=-14,
         booked=-11,
         sent=True,
-        cancel=Cancel(-3, WhyCancelled.CALLED_OFF, "They hope to do it next year."),
+        then=(
+            Paid(-10, {Way.UPI: 4000}),
+            Cancel(-3, WhyCancelled.CALLED_OFF, "They hope to do it next year."),
+        ),
     ),
 )
 
 
-def make_bookings(business, branch, by_role, now):
-    """The made-up bookings, for a business that has its stock and its customers. `by_role` is a
-    person of each role, by the role."""
-    work = MadeUpWork(business, branch, by_role, now)
-    work.add_venues()
-    steps = [step for one in BOOKINGS for step in work.steps_of(one)]
-    for moment, do in sorted(steps, key=itemgetter(0)):
-        do(now=moment)
-    work.break_corner_pieces()
+def _past(customer, event, venue, pieces, *, months_ago, day, **more):
+    """A finished booking of an earlier month, on this day of it. Its other days are counted from
+    the event."""
+    one = MadeUp(
+        customer=customer,
+        event=event,
+        day=0,
+        venue=venue,
+        pieces=pieces,
+        **{"made": -10, "booked": -10} | more,
+    )
+    return months_ago, day, one
 
 
-class MadeUpWork:
-    """The work of the office and the godown on the made-up bookings, each step by a person whose
-    role may do it."""
+#: The five months before this one. No event is later than the 21st and no step later than 6 days
+#: after it, so all of it is over also on the first day of a month.
+PAST = (
+    _past(
+        "Royal Feast Caterers",
+        "Wedding reception",
+        "Town Hall",
+        WEDDING | {"Brass para, large": 2},
+        months_ago=5,
+        day=4,
+        then=(
+            Paid(-9, {Way.UPI: 10000}),
+            Billed(2, charges={Charge.TRANSPORT: 2000, Charge.LOADING: 1000}),
+            Paid(3, {Way.BANK_TRANSFER: REST}),
+        ),
+    ),
+    _past(
+        "Golden Fork Caterers",
+        "Company lunch",
+        "Convention Centre",
+        BIRIYANI,
+        months_ago=5,
+        day=12,
+        then=(Billed(2, charges={Charge.TRANSPORT: 1200}), Paid(2, {Way.CASH: REST})),
+    ),
+    _past(
+        "Crescent Event Management",
+        "Nikah",
+        "Riverside Hall",
+        LUNCH | {"Brass uruli, 24 inch": 2},
+        months_ago=5,
+        day=20,
+        gone={"Water jug, steel, 2 litre": (2, 1)},
+        then=(
+            Billed(3, charges={Charge.WASHING: 500}, round_to=RoundTo.DOWN),
+            Paid(5, {Way.UPI: REST}),
+        ),
+    ),
+    _past(
+        "Pearl Events",
+        "Engagement",
+        "Community Hall",
+        LUNCH | {"Dessert counter, 3 steps": 2},
+        months_ago=4,
+        day=3,
+        then=(Billed(2, charges={Charge.TRANSPORT: 1500}), Paid(4, {Way.UPI: REST})),
+    ),
+    _past(
+        # The bank sent its first cheque back (BILL-19), and what was borrowed went back whole.
+        "Golden Fork Caterers",
+        "Wedding",
+        "Convention Centre",
+        WEDDING | {"Nettipattam, showpiece, 4 ft": 2},
+        months_ago=4,
+        day=11,
+        borrowed=(Borrowed("Chocolate fountain", "Hill Town Rentals", 1, 2500, 1500),),
+        then=(
+            Paid(-8, {Way.CHEQUE: 15000}, "Cheque 000318"),
+            Corrected(-5, {}, WhyCorrected.CHEQUE_BACK),
+            Paid(-4, {Way.BANK_TRANSFER: 15000}),
+            GaveBack(1, "Chocolate fountain", 1),
+            Billed(2, charges={Charge.TRANSPORT: 2500, Charge.SETUP: 1500}),
+            Paid(4, {Way.UPI: REST}),
+        ),
+    ),
+    _past(
+        "Green Leaf Events",
+        "Annual day",
+        "Lake View Hall",
+        TEA | {"Chair cover, white": 300, "Chair bow, gold": 300},
+        months_ago=4,
+        day=18,
+        then=(Billed(2), Paid(2, {Way.CASH: 2000, Way.UPI: REST})),
+    ),
+    _past(
+        # A borrowed piece never came back. It was charged at the price that its owner asked.
+        "Crescent Event Management",
+        "Reception",
+        "Riverside Hall",
+        WEDDING,
+        months_ago=3,
+        day=5,
+        borrowed=(Borrowed("Popcorn machine", "Lake Town Rentals", 2, 900, 600),),
+        gone={"Popcorn machine": (1, 0)},
+        then=(
+            Paid(-6, {Way.UPI: 10000}),
+            GaveBack(1, "Popcorn machine", 1),
+            Priced(2, "Popcorn machine", 8500),
+            Billed(3, charges={Charge.TRANSPORT: 2200}),
+            Paid(5, {Way.BANK_TRANSFER: REST}),
+        ),
+    ),
+    _past(
+        "Royal Feast Caterers",
+        "Company lunch",
+        "Community Hall",
+        BIRIYANI | {"Soup warmer, 10 litre": 2},
+        months_ago=3,
+        day=14,
+        then=(Billed(2, charges={Charge.TRANSPORT: 1200}), Paid(3, {Way.UPI: REST})),
+    ),
+    _past(
+        "Pearl Events",
+        "Wedding",
+        "Town Hall",
+        WEDDING | {"Live counter with roof, 6 ft": 3},
+        months_ago=3,
+        day=21,
+        then=(
+            Paid(-7, {Way.BANK_TRANSFER: 12000}),
+            Billed(2, charges={Charge.TRANSPORT: 2500, Charge.SERVICE_STAFF: 5600}),
+            Paid(4, {Way.CHEQUE: REST}, "Cheque 000377"),
+        ),
+    ),
+    _past(
+        "Golden Fork Caterers",
+        "Reception",
+        "Convention Centre",
+        WEDDING | {"Welcome drink counter, round front": 2},
+        months_ago=2,
+        day=4,
+        then=(
+            Paid(-5, {Way.UPI: 10000}),
+            Billed(2, charges={Charge.TRANSPORT: 2500}, discount=500),
+            Paid(5, {Way.UPI: REST}),
+        ),
+    ),
+    _past(
+        # Its balance is still due.
+        "Royal Feast Caterers",
+        "Nikah",
+        "Riverside Hall",
+        BIRIYANI | {"Brass kindi": 10},
+        months_ago=2,
+        day=13,
+        then=(Paid(-3, {Way.CASH: 3000}), Billed(2, charges={Charge.TRANSPORT: 1500})),
+    ),
+    _past(
+        HOME_OF,
+        "Birthday party",
+        "Family home",
+        TEA,
+        months_ago=2,
+        day=20,
+        then=(Billed(2, charges={Charge.TRANSPORT: 600}), Paid(2, {Way.UPI: REST})),
+    ),
+    _past(
+        "Crescent Event Management",
+        "Wedding",
+        "Riverside Hall",
+        WEDDING | {"Brass uruli, 36 inch": 1},
+        months_ago=1,
+        day=5,
+        then=(
+            Paid(-8, {Way.UPI: 15000}),
+            Billed(2, charges={Charge.TRANSPORT: 2500, Charge.LOADING: 1200}),
+            Paid(6, {Way.BANK_TRANSFER: REST}),
+        ),
+    ),
+    _past(
+        "Green Leaf Events",
+        "Company lunch",
+        "Lake View Hall",
+        LUNCH,
+        months_ago=1,
+        day=12,
+        then=(Billed(2, charges={Charge.TRANSPORT: 1500}), Paid(4, {Way.UPI: REST})),
+    ),
+    _past(
+        "Pearl Events",
+        "Nikah",
+        "Community Hall",
+        BIRIYANI | {"Chafing dish, round roll top, 6 litre": 6},
+        months_ago=1,
+        day=19,
+        then=(Billed(2, charges={Charge.TRANSPORT: 1200}), Paid(3, {Way.CASH: REST})),
+    ),
+)
 
-    def __init__(self, business, branch, by_role, now):
-        self.place = (business, branch)
-        self.owner = by_role[Role.OWNER]
-        self.office = by_role[Role.OFFICE_STAFF]
-        self.godown = by_role[Role.GODOWN_MANAGER]
-        self.today = timezone.localdate(now)
-        self.items = {one.name: one for one in Item.objects.for_business(business)}
-        self.customers = {one.name: one for one in Customer.objects.for_business(business)}
-        self.venues = {None: None}
 
-    def add_venues(self):
-        business, _branch = self.place
-        for name, town, link in VENUES:
-            self.venues[name], _made = add_venue(business, uuid.uuid7(), name=name, town=town)
-            if link:
-                save_map_link(business, self.venues[name].pk, link)
-        name, town = HOME
-        self.venues[name], _made = add_venue(
-            business, uuid.uuid7(), name=name, town=town, customer=self.customers[HOME_OF]
-        )
-
-    def day(self, days):
-        return self.today + timedelta(days=days)
-
-    def at(self, days, clock):
-        return timezone.make_aware(datetime.combine(self.day(days), clock))
-
-    def steps_of(self, one):
-        """What happened to one booking: the moment of each step, and what does it."""
-        key = uuid.uuid7()
-        yield self.at(one.made, MADE), partial(self.make, one, key)
-        if one.sent:
-            yield self.at(one.made, SENT), partial(keep_sent_day, *self.place, key)
-        if one.call:
-            yield self.at(one.call.on, CALLED), partial(self.call, one.call, key)
-        if one.booked is not None and one.booked != one.made:
-            book = partial(make_it_a_booking, *self.place, key, self.office)
-            yield self.at(one.booked, BOOKED), book
-        if one.cancel:
-            yield self.at(one.cancel.on, CANCELLED), partial(self.cancel, one.cancel, key)
-        if one.change:
-            yield self.at(one.change.on, CHANGED), partial(self.change, one, key)
-        if one.has_left:
-            left = self.at(one.loading_day, one.loads) + UNTIL_IT_LEFT
-            yield left, partial(self.leave, key)
-        if one.is_counted:
-            counted = self.at(one.back_day, one.back) + UNTIL_COUNTED
-            yield counted, partial(self.come_back, key)
-
-    def make(self, one, key, *, now):
-        loading_at = self.at(one.loading_day, one.loads)
-        make_estimate(
-            *self.place,
-            key,
-            self.office,
-            customer=self.customers[one.customer],
-            pieces={self.items[name].pk: count for name, count in one.pieces.items()},
-            borrowed={uuid.uuid7(): boxes_of(borrowed) for borrowed in one.borrowed},
-            booked=one.booked == one.made,
-            event=one.event,
-            first_day=self.day(one.day),
-            last_day=self.day(one.last_day),
-            venue=self.venues[one.venue],
-            loading_at=loading_at,
-            setup_at=loading_at + LOADING_BEFORE_SETUP,
-            back_at=self.at(one.back_day, one.back),
-            now=now,
-            **one.details,
-        )
-
-    def call(self, call, key, *, now):
-        call_again(
-            *self.place,
-            key,
-            uuid.uuid7(),
-            self.office,
-            call_on=self.day(call.again),
-            said=call.said,
-            now=now,
-        )
-
-    def change(self, one, key, *, now):
-        change_booking(
-            *self.place,
-            key,
-            self.owner,
-            changes=one.change.details,
-            pieces={
-                self.items[name].pk: Edit(was=one.pieces.get(name, 0), now=count)
-                for name, count in one.change.pieces.items()
-            },
-            now=now,
-        )
-
-    def cancel(self, cancel, key, *, now):
-        cancel_booking(*self.place, key, self.office, why=cancel.why, note=cancel.note, now=now)
-
-    def leave(self, key, *, now):
-        load = waiting_load(*self.place, find_booking(*self.place, key))
-        mark_out(*self.place, key, self.godown, mark=load.mark, now=now)
-
-    def come_back(self, key, *, now):
-        """Every piece came back, and whole."""
-        load = load_to_count(*self.place, find_booking(*self.place, key))
-        counts = {
-            part.pk: Counted(sent=part.pieces_out, back=part.pieces_out, broken=0)
-            for part in load.parts
-        }
-        check_return(
-            *self.place, key, uuid.uuid7(), self.godown, counts=counts, after=load.after, now=now
-        )
-
-    def break_corner_pieces(self):
-        """Leaves one booking short, as only this can: no service books pieces that are not there.
-        It is done now, with everything else as it stands today."""
-        change_count(
-            *self.place,
-            uuid.uuid7(),
-            self.godown,
-            item=self.items[CORNER],
-            pieces=CORNERS_BROKEN,
-            why=Why.BROKEN,
-            note="The tops cracked",
-            warned=True,
-        )
-
-
-def boxes_of(borrowed):
-    """A borrowed item as its form gives it."""
-    return borrowed._asdict() | {
-        "rent": Decimal(borrowed.rent),
-        "cost": None if borrowed.cost is None else Decimal(borrowed.cost),
-    }
+def bookings_of(today):
+    """Every made-up booking, with its days counted from this day."""
+    yield from BOOKINGS
+    for months_ago, day, one in PAST:
+        months = today.year * 12 + today.month - 1 - months_ago
+        yield one.moved((date(months // 12, months % 12 + 1, day) - today).days)

@@ -8,11 +8,11 @@ from django.apps import apps
 from django.contrib.auth import authenticate
 from django.core.management import CommandError, call_command
 
+from apps.bills.management.commands import demo as command
+from apps.bills.management.commands.demo import CUSTOMERS, DEMO, ITEMS, NAME, OWNER
 from apps.businesses.models import Business, BusinessModel
 from apps.businesses.tests.factories import BusinessFactory
 from apps.customers.models import Customer
-from apps.godown.management.commands import demo as command
-from apps.godown.management.commands.demo import CUSTOMERS, DEMO, ITEMS, NAME, OWNER
 from apps.stock.models import CountChange, Item, PriceChange
 from apps.stock.selectors import stock_list
 from apps.stock.services import edit_item

@@ -7,12 +7,12 @@ from datetime import timedelta
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.bills.management.commands.demo import DEMO
 from apps.bookings.services import add_venue, make_estimate
 from apps.bookings.times import usual_times
 from apps.businesses.models import Branch, Business
 from apps.customers.models import Kind
 from apps.customers.services import add_customer
-from apps.godown.management.commands.demo import DEMO
 from apps.stock.models import Item
 from apps.users.models import Role
 from apps.users.selectors import people_of

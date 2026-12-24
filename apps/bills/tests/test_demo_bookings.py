@@ -1,14 +1,20 @@
-"""The made-up bookings of the command `demo` (apps/godown/management/demo_bookings.py): at any
+"""The made-up bookings of the command `demo` (apps/bills/management/demo_bookings.py): at any
 moment it is run, each page has something to show, and only what is meant to be wrong is."""
 
 import io
+from collections import Counter
 from datetime import datetime, timedelta
+from itertools import groupby
 
 import pytest
 from django.core.management import call_command
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.bills.management.commands.demo import DEMO
+from apps.bills.management.demo_bookings import CORNER, PAST
+from apps.bills.models import FinalBill, Payment, Way, WhyBillCancelled, financial_year_of
+from apps.bills.selectors import balance_on_each, bill_paper, draft_of, paid_on_each
 from apps.bookings.models import (
     Booking,
     BookingChange,
@@ -21,10 +27,15 @@ from apps.bookings.models import (
 from apps.bookings.selectors import calls_due, look_at_bookings, to_copy
 from apps.businesses.models import Business
 from apps.customers.models import Kind
-from apps.godown.management.commands.demo import DEMO
-from apps.godown.management.demo_bookings import CORNER
-from apps.godown.models import Out, ReturnCheck
-from apps.godown.selectors import timetable, to_give_back
+from apps.godown.models import GivenBack, GoneStep, Out, ReturnCheck, SheetPrint, Step
+from apps.godown.selectors import (
+    damage_bill,
+    gone_of,
+    old_sheets,
+    timetable,
+    to_give_back,
+    why_no_damage_bill,
+)
 from apps.stock.models import CountChange, Price, PriceChange, Why
 from apps.users.models import Role
 from apps.users.selectors import people_of
@@ -42,6 +53,12 @@ MOMENTS = {
     "a morning": india(2026, 12, 24, 10, 0),
     "five past midnight on 29 February": india(2028, 2, 29, 0, 5),
     "late on the last evening of a year": india(2026, 12, 31, 23, 50),
+    # The bill numbers begin again (BILL-12), and the month before is over since 5 minutes.
+    "five past midnight on 1 April": india(2027, 4, 1, 0, 5),
+    # After the shortest month, so what is over ends nearest to today.
+    "the first day after 28 February": india(2027, 3, 1, 9, 0),
+    # The past goes back furthest, so the stock must be older still.
+    "the last day of a long month": india(2027, 8, 31, 12, 0),
 }
 
 
@@ -74,6 +91,10 @@ def test_the_bookings_fill_every_page_at_any_moment(monkeypatch, settings, clien
     home_is_filled_and_red_only_where_it_should_be(filled, client)
     the_godown_and_the_calls_are_filled(filled)
     the_bookings_are_of_every_kind(filled)
+    what_is_gone_waits_for_its_bill_or_for_a_price(filled)
+    each_kind_of_money_work_waits(filled)
+    every_bill_has_its_number_and_adds_up(filled)
+    each_of_the_five_months_before_has_its_bills(filled)
     each_step_was_before_now_and_by_the_right_person(filled)
     a_later_number_is_never_older(filled)
     the_stock_was_there_before_the_bookings(filled)
@@ -111,7 +132,12 @@ def the_godown_and_the_calls_are_filled(filled):
     # A second trip has no time of its own (GODOWN-11).
     assert [one.at is None for one in loads.today.moves] == [True, False, False]
     assert (loads.today.going_out, loads.today.coming_back) == (2, 1)
-    assert len(to_give_back(*filled.place)) == 1
+    waiting = [one.pieces for one in to_give_back(*filled.place) if one.pieces]
+    assert waiting == [3]
+
+    # One was changed after its Loading Sheet was printed (GODOWN-5).
+    waiting = filled.bookings(status__in=[Status.BOOKED, Status.OUT])
+    assert len(old_sheets(*filled.place, waiting)) == 1
 
     calls = calls_due(*filled.place, filled.now)
     assert [(filled.today - one.call_on).days for one in calls] == [2, 0]
@@ -121,15 +147,19 @@ def the_godown_and_the_calls_are_filled(filled):
 def the_bookings_are_of_every_kind(filled):
     bookings = filled.bookings()
     assert len(bookings) >= 30
-    # A bill comes with the made-up money.
-    assert {one.status for one in bookings} == set(Status) - {Status.BILLED}
+    assert {one.status for one in bookings} == set(Status)
     # What is over came back, but for the late one and for what was never booked.
     over = [
         one
         for one in bookings
         if timezone.localdate(one.back_at) < filled.today and one.status != Status.CANCELLED
     ]
-    assert {one.status for one in over} == {Status.BACK, Status.OUT, Status.ESTIMATE}
+    assert {one.status for one in over} == {
+        Status.BACK,
+        Status.BILLED,
+        Status.OUT,
+        Status.ESTIMATE,
+    }
     assert len([one for one in over if one.status == Status.OUT]) == 1
 
     estimates = [one for one in bookings if one.status == Status.ESTIMATE]
@@ -145,16 +175,98 @@ def the_bookings_are_of_every_kind(filled):
     changed = filled.rows(BookingChange).filter(booking__in=booked)
     assert {row.what for row in changed} == {"event", "service_staff", "pieces"}
     # A copy has the customer and the pieces of an earlier one (BOOK-10).
-    earlier = [to_copy(*filled.place, one.pk) for one in bookings if one.status == Status.BACK]
+    earlier = [to_copy(*filled.place, one.pk) for one in bookings if one.status == Status.BILLED]
     assert [to_copy(*filled.place, one.pk) in earlier for one in estimates].count(True) == 1
 
 
-def each_step_was_before_now_and_by_the_right_person(filled):
-    for model in (StatusChange, BookingChange, Out, ReturnCheck):
-        assert all(row.made_at <= filled.now for row in filled.rows(model))
+def what_is_gone_waits_for_its_bill_or_for_a_price(filled):
+    """GODOWN-22, GODOWN-23."""
+    waits = [
+        (one, gone_of(*filled.place, one, with_prices=True))
+        for one in filled.bookings(status=Status.BACK)
+    ]
+    ready = [one for one, gone in waits if gone.rows and not gone.names_with_no_price]
+    no_price = [gone for _one, gone in waits if gone.names_with_no_price]
+    assert len(ready) == len(no_price) == 1
+    assert damage_bill(*filled.place, ready[0], now=filled.now).gone.amount > 0
+    assert no_price[0].names_with_no_price == ["Rose water sprinkler, silver"]
+    assert why_no_damage_bill(no_price[0])
+    # The other one has all it takes for its final bill.
+    assert not draft_of(*filled.place, ready[0]).in_the_way
 
-    owner, office, godown = (
-        filled.people[role] for role in (Role.OWNER, Role.OFFICE_STAFF, Role.GODOWN_MANAGER)
+    steps = Counter(row.step for row in filled.rows(GoneStep).filter(undone_at=None))
+    assert set(steps) == set(Step)
+    assert filled.rows(GivenBack).exists()
+
+
+def each_kind_of_money_work_waits(filled):
+    billed = filled.bookings(status=Status.BILLED)
+    balances = balance_on_each(*filled.place, billed)
+    due = [one for one in billed if balances[one.pk] > 0]
+    # Long after the event, which the Overview names (OVER-2).
+    assert len(due) == 2
+    assert all((filled.today - one.last_day).days > 14 for one in due)
+    assert [balances[one.pk] for one in billed if balances[one.pk] < 0] == [-1660]
+    assert len(billed) - len(due) - 1 > 10
+    # An advance on a booking that was called off (BILL-22).
+    cancelled = filled.bookings(status=Status.CANCELLED)
+    assert list(paid_on_each(*filled.place, cancelled).values()) == [4000]
+
+
+def every_bill_has_its_number_and_adds_up(filled):
+    # with corrected: each kind of payment is there, and the wrong ones too.
+    payments = list(filled.rows(Payment))
+    counted = [one for one in payments if one.corrected_at is None]
+    assert {one.way for one in counted} == set(Way)
+    assert {one.corrected_why for one in payments} == {"", "amount", "cheque_back"}
+    ways = Counter(one.send_key for one in counted)
+    assert set(ways.values()) == {1, 2}
+
+    # with cancelled: its number stays used (BILL-13).
+    bills = list(filled.rows(FinalBill).order_by("made_at", "number").select_related("booking"))
+    cancelled = [one for one in bills if one.cancelled_at]
+    assert [one.cancelled_why for one in cancelled] == [WhyBillCancelled.CAME_BACK]
+    again = [one for one in bills if one.booking == cancelled[0].booking and not one.cancelled_at]
+    assert len(again) == 1
+    # Each financial year counts from 1, in the order they were made (BILL-12).
+    for year, of_it in groupby(bills, key=lambda one: financial_year_of(day_of(one.made_at))):
+        numbers = [one.number for one in of_it]
+        first = f"{year % 100:02d}-{(year + 1) % 100:02d}"
+        assert numbers == [f"{first}/{n:04d}" for n in range(1, len(numbers) + 1)]
+    for bill in bills:
+        so_far = bill_paper(*filled.place, bill).so_far
+        assert so_far.sums.total > 0
+        assert so_far.sums.discount < so_far.sums.before_discount
+
+
+def each_of_the_five_months_before_has_its_bills(filled):
+    """So the last 6 months of the Overview have something to show (OVER-5)."""
+    billed = Counter(one.first_day.replace(day=1) for one in filled.bookings(status=Status.BILLED))
+    month = filled.today.replace(day=1)
+    for _ in range(5):
+        month = (month - DAY).replace(day=1)
+        assert billed[month] >= 2, month
+    # Nothing of it is still to come, whatever the length of the months.
+    assert all(day <= 21 for _months_ago, day, _one in PAST)
+
+
+def day_of(moment):
+    return timezone.localdate(moment)
+
+
+def each_step_was_before_now_and_by_the_right_person(filled):
+    # with corrected, with cancelled: the wrong ones were made at a moment too.
+    for model in (StatusChange, BookingChange, SheetPrint, Out, ReturnCheck, GoneStep, GivenBack):
+        assert all(row.made_at <= filled.now for row in filled.rows(model))
+    # with corrected, with cancelled: who made and who marked them.
+    for model in (Payment, FinalBill):
+        rows = list(filled.rows(model))
+        assert all(row.made_at <= filled.now for row in rows)
+        assert {row.made_by_id for row in rows} == {filled.people[Role.ACCOUNTANT].pk}
+
+    owner, office, godown, accountant = (
+        filled.people[role]
+        for role in (Role.OWNER, Role.OFFICE_STAFF, Role.GODOWN_MANAGER, Role.ACCOUNTANT)
     )
     by = {(row.status, row.made_by) for row in filled.rows(StatusChange).select_related("made_by")}
     assert by == {
@@ -163,6 +275,9 @@ def each_step_was_before_now_and_by_the_right_person(filled):
         (Status.CANCELLED, office),
         (Status.OUT, godown),
         (Status.BACK, godown),
+        (Status.BILLED, accountant),
+        # Its final bill was cancelled.
+        (Status.BACK, accountant),
     }
     changes = filled.rows(BookingChange).select_related("made_by")
     assert {row.made_by for row in changes} == {owner}
@@ -181,9 +296,11 @@ def a_later_number_is_never_older(filled):
 def the_stock_was_there_before_the_bookings(filled):
     first_booking = min(row.made_at for row in filled.rows(StatusChange))
     counts = filled.rows(CountChange).select_related("item")
-    since = [row for row in counts if row.made_at >= first_booking]
-    assert [(row.item.name, row.why) for row in since] == [(CORNER, Why.BROKEN)]
     added = {row.item_id: row.made_at for row in counts if row.why == Why.FIRST}
+    assert max(added.values()) < first_booking
+    # What broke in the godown, what the final bills charged, and what came back after them.
+    since = {row.why for row in counts if row.made_at >= first_booking}
+    assert since >= {Why.BROKEN, Why.CHARGED, Why.BILL_CANCELLED, Why.CAME_BACK}
     assert all(row.made_at > added[row.item_id] for row in counts if row.why != Why.FIRST)
 
 
