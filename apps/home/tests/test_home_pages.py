@@ -316,7 +316,7 @@ def test_home_3_the_words_of_a_day_for_each_role(client, signed_in, office, dish
     assert said(Role.OFFICE_STAFF, 20) == "20 Dec, 1 event 1"
     assert said(Role.OFFICE_STAFF, 18) == "18 Dec, 0 events"
     assert said(Role.GODOWN_MANAGER, 18) == "18 Dec, 1 load going out or coming back 1"
-    assert said(Role.GODOWN_MANAGER, 11) == "11 Dec, nothing open"
+    assert said(Role.GODOWN_MANAGER, 11) == "11 Dec"
 
 
 @pytest.mark.parametrize(
@@ -334,7 +334,7 @@ def test_home_3_the_words_of_a_day_for_each_role(client, signed_in, office, dish
             Role.GODOWN_MANAGER,
             "9 Dec, 1 load not marked Out 1",
             "10 Dec, 1 load not back yet, 2 loads not marked Out 3",
-            "11 Dec, nothing open",
+            "11 Dec",
         ),
     ],
 )

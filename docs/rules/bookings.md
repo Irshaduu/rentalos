@@ -203,6 +203,8 @@ What a booking may take from the stock:
   ones never count. For the Godown Manager a day on Home counts the loads that
   go out or come back. A load that has left stands on the day it left, and one
   that is counted on the day it came back; the others on the day they are due.
+  One that nobody marked Out cannot have come back: on a past day it stands
+  only on the day it was due to leave.
 - **HOME-4** A past day is plain, unless something is still open for this
   role: a late load (GODOWN-2), on the day it was due, or a bill to make or a
   balance, on the event's day (the roles that see money). A late load is for

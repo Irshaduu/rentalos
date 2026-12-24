@@ -13,7 +13,7 @@ Hand-overs in `docs/rules/availability.md`. The other decisions:
   day, also a past one.
 - **A past day is plain, so what is still open on it stands out:** soft red, with a
   truck for a load that is not back yet, or that nobody marked Out. It stands on the
-  day the load was due, and goes by itself once the load is counted.
+  day the load was due, and goes by itself once the load is counted or marked Out.
 - **The day stands once, at the left edge,** and the cards stand in one column under
   the calendar. The eye only moves down.
 - **The trip of the pieces is one line:** loading, event, back. Gold is done, gold

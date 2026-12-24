@@ -282,9 +282,9 @@ def test_avail_19_and_not_when_a_load_of_today_brings_the_pieces(office, dish, c
 # The loads of the Godown Manager
 
 
-def loads_on(office, first=1, last=40):
+def loads_on(office, first=1, last=40, now=NOW):
     """The number of each load under its day of December, with what it does there."""
-    found = loads_by_day(*office.place, on(first), on(last))
+    found = loads_by_day(*office.place, on(first), on(last), now=now)
     return {
         (day - on(1)).days + 1: [
             (load.booking.number, load.goes_out, load.comes_back) for load in loads
@@ -324,6 +324,18 @@ def test_home_3_a_load_that_was_counted_stands_on_the_day_it_came_back(office, t
     for status, day in ((Status.BACK, 12), (Status.BILLED, 14)):
         move_to(booking, status, at(day, 9))
         assert list(loads_on(office)) == [8, 12]
+
+
+def test_home_3_a_load_that_never_left_does_not_come_back_on_a_past_day(office, tray):
+    booking = office.trip({tray: 1}, at(8, 14), at(10, 11), now=at(7, 9))
+    both_ways = office.trip({tray: 1}, at(9, 6), at(9, 23), now=at(7, 9))
+
+    assert loads_on(office) == {
+        8: [(booking.number, True, False)],
+        9: [(both_ways.number, True, False)],
+    }
+    # On the day it is due back it can still leave late, so it stands there too.
+    assert list(loads_on(office, now=at(10, 23))) == [8, 9, 10]
 
 
 def test_home_3_only_the_loads_inside_the_days_that_were_asked_for(office, tray):
@@ -577,6 +589,14 @@ def test_home_6_the_owner_finds_in_the_box_what_the_sign_of_a_day_stands_for(off
             said = [row.status.word for row in shown.rows]
             assert said.count("Not back yet") == not_back
             assert said.count("Not marked Out") == not_marked_out
+
+
+def test_home_6_the_day_a_load_that_never_left_was_due_back_is_plain_and_empty(office, tray):
+    booking = office.trip({tray: 1}, at(8, 14), at(10, 11), now=at(7, 9))
+
+    assert signs(office, of_loads=True) == {on(8): (0, 1)}
+    assert rows(box(office, on(8), of_loads=True)) == [(booking.number, "Not marked Out")]
+    assert rows(box(office, on(10), of_loads=True)) == []
 
 
 def test_home_6_a_load_due_back_today_is_not_late_yet(office, tray):
