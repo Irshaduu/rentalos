@@ -1,6 +1,6 @@
-"""The pages of the godown: its timetable, its two papers, Mark Out, the return check, what is
-missing or broken, and what was borrowed. Thin: from the request to a form, a service and the answer
-(docs/ARCHITECTURE.md)."""
+"""The pages of the godown: its timetable, its papers, Mark Out, the return check, what is missing
+or broken with its bill, and what was borrowed. Thin: from the request to a form, a service and the
+answer (docs/ARCHITECTURE.md)."""
 
 import uuid
 
@@ -38,9 +38,11 @@ PRINT_PAPERS = "godown.print_papers"
 CHECK_RETURN = "godown.check_return"
 MARK_CAME_BACK = "godown.mark_came_back"
 GIVE_BACK = "godown.give_back"
+SEND_DAMAGE_BILL = "godown.send_damage_bill"
 
 SHEET = "godown/loading_sheet.html"
 DELIVERY = "godown/delivery_list.html"
+DAMAGE = "godown/damage_bill.html"
 
 
 @page("godown.see_godown")
@@ -615,3 +617,50 @@ def borrowed_price(request, key):
     point_at_the_problem(form)
     context = {"form": form, "borrowed": borrowed, "booking": booking}
     return render_box(request, "godown/price_box.html", context, 422 if form.errors else 200)
+
+
+# ---------------------------------------------------------------------------
+# The Missing & Damage bill
+
+
+@page(SEND_DAMAGE_BILL)
+@require_safe
+def damage_bill(request, key):
+    """The bill as it prints, with the ways to send it (PAPER-13)."""
+    booking = find_booking(request.business, request.branch, key)
+    context = _damage_context(request, booking)
+    if context is None:
+        return to_the_booking(request, booking)
+    context |= {
+        "paper": DAMAGE,
+        "pdf_address": reverse("godown:damage_file", args=[booking.pk]),
+    }
+    return render(request, "godown/damage_bill_page.html", context)
+
+
+@page(SEND_DAMAGE_BILL)
+@require_safe
+def damage_file(request, key):
+    booking = find_booking(request.business, request.branch, key)
+    context = _damage_context(request, booking)
+    if context is None:
+        return to_the_booking(request, booking)
+    return pdf_answer(request, DAMAGE, context, letterhead_files(context["details"]))
+
+
+def _damage_context(request, booking):
+    """None when there is no bill to send: all of it came back meanwhile, or the final bill is made.
+    Or an item has no price yet, and then a notice names it (GODOWN-22). The booking's page says the
+    rest."""
+    shown = selectors.damage_bill(request.business, request.branch, booking, now=timezone.now())
+    if shown is None:
+        return None
+    if shown.why_not:
+        messages.warning(request, shown.why_not)
+        return None
+    return {
+        "booking": booking,
+        "shown": shown,
+        "details": shown.details,
+        "file_name": shown.file_name,
+    }

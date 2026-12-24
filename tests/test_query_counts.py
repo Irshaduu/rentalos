@@ -36,6 +36,7 @@ from apps.businesses.tests.factories import BranchFactory
 from apps.customers.tests.factories import CustomerFactory
 from apps.godown.models import GoneKind
 from apps.godown.tests.factories import (
+    BorrowedPriceFactory,
     GivenBackFactory,
     GonePiecesFactory,
     GoneStepFactory,
@@ -437,6 +438,28 @@ def lines_to_count(member):
     return reverse("godown:return_check", args=[booking.pk]), add_row
 
 
+def lines_that_are_gone(member):
+    """The Missing & Damage bill: one more item with a missing and a broken piece, and a borrowed
+    one, each with its price."""
+    count = ReturnCheckFactory(branch=member.branch)
+    place = {"branch": member.branch}
+
+    def add_row():
+        line = BookingLineFactory(**place, booking=count.booking, pieces_out=12)
+        GonePiecesFactory(**place, count=count, line=line)
+        GonePiecesFactory(**place, count=count, line=line, kind=GoneKind.BROKEN)
+        borrowed = BorrowedItemFactory(**place, booking=count.booking, pieces_out=1)
+        GonePiecesFactory(**place, count=count, line=None, borrowed=borrowed, price=None)
+        BorrowedPriceFactory(**place, borrowed=borrowed)
+
+    return reverse("godown:damage_bill", args=[count.booking.pk]), add_row
+
+
+def that_bill_as_a_file(member):
+    address, add_row = lines_that_are_gone(member)
+    return f"{address}pdf/", add_row
+
+
 def lines_with_a_key(member):
     """The same page, opened by the address its count is sent to."""
     address, add_row = lines_to_count(member)
@@ -479,6 +502,8 @@ WITH_ROWS = {
     "home:availability": items_on_a_day,
     "godown:return_check": lines_to_count,
     "godown:save_count": lines_with_a_key,
+    "godown:damage_bill": lines_that_are_gone,
+    "godown:damage_file": that_bill_as_a_file,
 }
 
 #: Pages that show other rows in another state, by a name of their own.

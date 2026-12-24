@@ -5,7 +5,8 @@ later, each with its undo (GODOWN-24). `card` is a GonePart. The amounts are onl
 money (ROLE-18), and each role gets only its own doors (ROLE-8).
 {% endcomment %}
 <section class="card" aria-labelledby="gone-title">
-  <div class="card__head"><h2 class="card__title" id="gone-title">{% translate "Missing and broken" %}</h2></div>
+  <div class="card__head"><h2 class="card__title" id="gone-title">{% translate "Missing and broken" %}</h2>{% if card.has_bill and not card.bill_waits %}<a class="btn" href="{% url 'godown:damage_bill' booking.pk %}">{% icon "share-2" %}{% translate "Send the bill" %}</a>{% endif %}</div>
+  {% if card.bill_waits %}<p class="card__note">{{ card.bill_waits }}</p>{% endif %}
   {% for one in card.gone.rows %}
     <div class="lines__one">
       {% if one.row.line %}{% include "components/tile.html" with item=one.row.line.item size="small" %}{% else %}<span class="tile tile--small">{% icon "undo-2" %}</span>{% endif %}

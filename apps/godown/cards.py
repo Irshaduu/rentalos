@@ -21,6 +21,7 @@ from apps.godown.selectors import (
     times_given_back,
     to_give_back,
     why_no_count,
+    why_no_damage_bill,
 )
 
 
@@ -86,6 +87,9 @@ class GonePart:
     came_back: list
     #: The final bill charged the rest, so nothing here can change any more (GODOWN-20).
     can_change: bool
+    #: The Missing & Damage bill can be sent (ROLE-31), and what it waits for, if anything.
+    has_bill: bool
+    bill_waits: str
     #: For the form that the next tap opens. After its save the page has another one.
     new_key: uuid.UUID = field(default_factory=uuid.uuid7)
 
@@ -96,10 +100,15 @@ def gone_card(booking, user, now):
     if booking.status not in (Status.BACK, Status.BILLED):
         return []
     place = (booking.business, booking.branch)
+    is_open = booking.status == Status.BACK
+    gone = gone_of(*place, booking, with_prices=user.has_perm("bookings.see_money"))
+    has_bill = is_open and bool(gone.rows) and user.has_perm("godown.send_damage_bill")
     shown = GonePart(
-        gone=gone_of(*place, booking, with_prices=user.has_perm("bookings.see_money")),
+        gone=gone,
         came_back=came_back_of(*place, booking),
-        can_change=booking.status == Status.BACK,
+        can_change=is_open,
+        has_bill=has_bill,
+        bill_waits=why_no_damage_bill(gone) if has_bill else "",
     )
     return [Card("godown/_gone.html", shown)] if shown.gone.rows or shown.came_back else []
 

@@ -32,6 +32,7 @@ from apps.bookings.selectors import (
     waiting_load,
     waiting_loads,
 )
+from apps.core.text import named_file
 from apps.godown.models import (
     BorrowedPrice,
     GivenBack,
@@ -49,6 +50,8 @@ from apps.stock.availability import standing_at, start_of
 from apps.stock.holds import holds_of
 from apps.stock.models import Item
 from apps.stock.selectors import pieces_owned
+from apps.users.models import BusinessDetails
+from apps.users.selectors import details_of
 
 #: How many days the timetable shows, from today on (GODOWN-1).
 DAYS_SHOWN = 8
@@ -864,3 +867,56 @@ def price_of_borrowed(business, branch, borrowed):
     typed = BorrowedPrice.objects.for_business(business).for_branch(branch)
     newest = typed.filter(borrowed=borrowed).order_by("-made_at", "-pk").first()
     return newest.price if newest else None
+
+
+# ---------------------------------------------------------------------------
+# The Missing & Damage bill
+
+
+@dataclass(frozen=True)
+class DamageBill:
+    """Everything the Missing & Damage bill prints (PAPER-13), for its page and its file alike
+    (PAPER-1). It goes to the customer, so it never says that something was borrowed."""
+
+    booking: Booking
+    #: The day it is made: its pieces are those that are open now.
+    day: date
+    details: BusinessDetails
+    gone: Gone
+
+    @property
+    def why_not(self):
+        """Why it cannot be sent yet, in words, or nothing when it can."""
+        return why_no_damage_bill(self.gone)
+
+    @property
+    def file_name(self):
+        # In plain letters whatever the language of the page (PAPER-7), so not translated.
+        what = f"Missing and Damage {self.booking.number}"
+        return named_file([self.booking.customer.name], what)
+
+
+def damage_bill(business, branch, booking, *, now):
+    """The paper of what is missing or broken of a booking, with its prices: so only for a role that
+    may send it. None when there is nothing to send: only a booking that is Back has one, because
+    its final bill then charges the same pieces (GODOWN-20)."""
+    if booking.status != Status.BACK:
+        return None
+    gone = gone_of(business, branch, booking, with_prices=True)
+    if not gone.rows:
+        return None
+    day = timezone.localdate(now)
+    return DamageBill(booking=booking, day=day, details=details_of(business), gone=gone)
+
+
+def why_no_damage_bill(gone):
+    """Which items the Missing & Damage bill waits for, in words, or nothing when each has its price
+    (GODOWN-22). For a role that sees money."""
+    names = gone.names_with_no_price
+    if not names:
+        return ""
+    said = _(
+        "No price yet: %(names)s. The bill can be sent once the Owner or the Accountant has typed "
+        "what one costs."
+    )
+    return said % {"names": ", ".join(names)}
