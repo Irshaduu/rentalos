@@ -254,6 +254,21 @@ def test_book_23_a_load_that_is_out_on_the_first_day_is_marked_at_once(yard, dis
     assert (hold.kind, hold.starts) == (HoldKind.OUT, at(12, 10, 5))
 
 
+def test_avail_13_an_event_that_is_over_is_typed_in_on_the_next_free_day(yard, dish):
+    """After a day the system was down (docs/RUNBOOK.md): yesterday's event needs a booking for its
+    bill, and its pieces are promised again today."""
+    today = yard.trip({dish: 20}, at(12, 14), at(13, 11))
+    with pytest.raises(PiecesShort):
+        yard.trip({dish: 15}, at(12, 11), at(13, 11))
+
+    over = yard.trip({dish: 15}, at(13, 14), at(14, 11))
+    yard.leaves(over)
+    yard.counted(over, {"Dish": (14, 0)})
+
+    assert yard.saved(over).status == Status.BACK
+    assert {hold.booking: hold.pieces for hold in held(yard, dish)} == {today.pk: 20, over.pk: 1}
+
+
 # A second trip
 
 
