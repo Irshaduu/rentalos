@@ -219,6 +219,19 @@ def test_book_26_a_button_leads_to_what_is_older(client, signed_in, office, dish
     assert "bookings-older" not in part.text
 
 
+def test_book_26_the_button_keeps_the_search(client, signed_in, office, dish, monkeypatch):
+    monkeypatch.setattr(selectors, "PART", 1)
+    signed_in()
+    for day, event in ((20, "Nikah"), (33, "Nikah"), (34, "Wedding")):
+        office.cancel(office.booked({dish: 1}, day=day, event=event))
+
+    html = client.get(LIST, {"q": "nikah", "show": "cancelled"}).text
+
+    assert html.count('<a class="ledger__row"') == 1
+    older = "/bookings/?q=nikah&amp;show=cancelled&amp;until=2026-12"
+    assert f'href="{older}#month-2026-12" hx-get="{older}"' in html
+
+
 def test_book_26_an_old_estimate_has_the_card_of_its_own_month(
     client, signed_in, office, dish, monkeypatch
 ):
