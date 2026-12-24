@@ -173,6 +173,7 @@
      per row, stand in a column centred under the calendar, so the eye only moves down. */
   .events {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--space-6);
     margin-top: var(--space-6);
