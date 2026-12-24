@@ -121,6 +121,9 @@ the code (models, functions, files, addresses) and in the docs.
 | Correct a payment | `correct_payment` | edit, delete | Mark a wrong payment, with why, and put the right one beside it. The wrong one stays, and counts in nothing |
 | Give back, Keep, Move | | refund, transfer | The choices for money that is more than a booking owes: to the customer, as a cancellation charge (only on a cancelled booking), or to another booking of the same customer |
 | Paper | | document, print | An estimate, a Loading Sheet, a delivery list or a bill, on the screen, as a file, or printed |
+| Rent booked | `rent` | revenue | On the Overview: the rent of a month's events that are booked or later, with the rent of what was borrowed |
+| Received | `received` | income (for the figure) | On the Overview: the payments dated in a month, less what was given back in it |
+| To collect | `to_collect` | receivables, outstanding | On the Overview: every balance still to pay, added up as it is today |
 | Overview | `overview` | dashboard, analytics | The Owner's page: what needs them, the month in money, and the items that earn most |
 
 ## People
