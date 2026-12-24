@@ -35,8 +35,11 @@ printed on the client's printer and shared from the client's iPhone.
   because a server may have no font with one. It is Bill Sans: the regular and
   the bold of Carlito 1.104, cut down and renamed by the developer's earlier
   project, as its licence asks (SIL Open Font Licence 1.1, beside the files). A
-  test holds the SHA-256 of both. A customer's name in Malayalam needs one more
-  font on the server; it is tried on staging.
+  test holds the SHA-256 of both.
+- **A name in Malayalam takes its letters from Noto,** which the server's image
+  has from Debian's package `fonts-noto-core`, with the letters of most other
+  scripts too. CI makes a paper with such a name in the image, and looks for the
+  font inside the file.
 - **A phone shares the file** through its own share menu; a laptop downloads it,
   because WhatsApp stands in a browser's tab there, where no share menu reaches.
   Both can open it to print. One small module shows the right buttons

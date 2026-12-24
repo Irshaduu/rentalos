@@ -117,8 +117,28 @@ added there later, item by item.
 - CI runs all of these on GitHub, plus a secret scan, on every push to `main`
   and every pull request ([ADR-0006](docs/adr/0006-ci-on-github-actions.md)). For
   a pushed branch with no pull request yet: `gh workflow run CI --ref <branch>`.
+- CI also builds the image that a server runs, starts it as the host will, signs
+  a person in and makes a paper
+  ([try_image.py](tests/image/try_image.py)). This needs Docker, so it does not
+  run on a laptop without it.
 - `/health/` answers 200 when the site and its database work, 503 when the
   database does not answer.
+
+## A server
+
+Everything a server needs is in this repo, so no setting lives only at the host
+([ADR-0026](docs/adr/0026-hosting-on-render-from-a-dockerfile.md)):
+
+- [Dockerfile](Dockerfile): the image, with the same Python and packages as here,
+  and what draws the papers
+- [render.yaml](render.yaml): staging and production, their databases, the
+  nightly clean-up, and the name of every setting
+- [production.py](config/settings/production.py): the settings of a server. It
+  needs its values from the environment, never from a file in the repo
+- [release.yml](.github/workflows/release.yml): sends a release tag to production,
+  once a person has set the host's address as a secret
+
+No server runs yet.
 
 ## The design system
 

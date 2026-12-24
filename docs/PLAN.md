@@ -15,6 +15,8 @@ that makes and changes them, the paper that goes to the customer, the
 customers' pages, and Availability. Of stage 3, the godown has its timetable,
 prints its Loading Sheet, marks a load Out and counts what came back, and a
 booking's payments are taken and corrected on its page.
+Of stage 4, the first stock list can be loaded from a file, and everything a
+server needs is in the repo.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -118,7 +120,7 @@ first uses it.
 |---|---|---|---|
 | 0 | Setup | | `[x]` |
 | 1 | Core base | 1 | `[x]` |
-| 2 | Going live | 4 | `[ ]` |
+| 2 | Going live | 4 | `[~]` |
 | 3 | Stock | 1 | `[x]` |
 | 4 | Availability and bookings | 2 | `[~]` |
 | 5 | Godown out and return | 3 | `[~]` |
@@ -225,23 +227,24 @@ tests in the same pull request.
 
 - [ ] The host agreed with the client: ADR-0026 recommends Render; whose
       account, and the address
-- [ ] Production settings, and everything about deploying, in the repo;
-      migrations run before traffic moves
+- [x] Production settings, and everything about deploying, in the repo;
+      migrations run before traffic moves (ADR-0026). CI builds the server's
+      image and tries it
 - [ ] Staging (fake data) and production; `main` goes to staging, a release
       tag goes to production
 - [ ] Automatic backups, an off-site copy, a test restore
 - [ ] Error tracking and an uptime monitor; logs never hold customer data
 - [ ] The production mailer, for the Owner's sign-in codes (ADR-0019),
       with the domain's SPF, DKIM and DMARC records
-- [ ] Static files with hashed names and compressed pages, served by the app
-      (an ADR). The papers find their stylesheets under those names too
-      (`static_file()`, `apps/core/pdf.py`)
+- [x] Static files with hashed names, served by the app (ADR-0026). The papers
+      find their stylesheets under those names too
 - [ ] Safe-migration rules written down, before the first real data
-- [ ] A security pass: `manage.py check --deploy` clean in CI, the admin off
-      on the server (ADR-0026), a review against the OWASP Top 10
+- [x] `manage.py check --deploy` clean in the tests, and the admin off on the
+      server (ADR-0026)
+- [ ] A security review against the OWASP Top 10
+- [x] A clean-up of ended sessions, each night (ADR-0019)
 - [ ] A limit on sign-in tries for each internet address, read safely behind
-      the host's proxy (SIGN-21), and a daily clean-up of ended sessions and
-      old codes (ADR-0019)
+      the host's proxy (SIGN-21)
 - [ ] `RUNBOOK.md`: deploy, roll back, restore a backup, a new secret key only
       with a fallback (ADR-0019); a rollback tried on staging
 - [ ] The go-live position, before the client relies on availability: the

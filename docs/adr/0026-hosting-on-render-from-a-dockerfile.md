@@ -1,6 +1,7 @@
 # 0026: Hosting: Render in Singapore, from a Dockerfile in the repo
 
-**Status:** Proposed (2026-12-23). Accepted when the client agrees to the
+**Status:** Proposed (2026-12-23). The files are built and tried in CI since
+2026-12-24, all but the backups. Accepted when the client agrees to the
 host and its cost, and staging runs there.
 
 ## Context
@@ -26,16 +27,20 @@ host and its cost, and staging runs there.
   DigitalOcean in Bangalore, if memory runs short or the client wants the
   data in India.
 - **Our own `Dockerfile`,** with the same Python and the same locked packages
-  as the laptop and CI. So any host that runs an image can take over. CI
-  builds it and asks its health check, because the laptop has no Docker
-  (ADR-0004).
+  as the laptop and CI. So any host that runs an image can take over. The laptop
+  has no Docker (ADR-0004), so CI builds it and tries it as the host will: with
+  the commands and the variables of `render.yaml` and the memory of its plan, up
+  to a person who signs in and a paper that is made
+  (`tests/image/try_image.py`).
 - **gunicorn** serves the app: one process with a few threads, sized for the
   smallest plan. Its log keeps a page's path, never what was searched for.
 - **WhiteNoise serves the static files** from the app itself, compressed and
   with hashed names, so a browser keeps each one until it changes.
+  The host compresses the pages.
 - **Staging gets every merge to `main`** once CI is green, with made-up data
   only. **Production gets a release tag,** through a small job that calls the
-  host.
+  host (`.github/workflows/release.yml`). It sends only a commit of `main` that
+  passed every check.
 - **Migrations run before traffic moves.** Each one works with the version
   before it too: add first, remove one release later. So a rollback is safe.
 - **`config/settings/production.py`** holds the security settings, and CI
@@ -54,4 +59,13 @@ host and its cost, and staging runs there.
   go-live.
 - The accounts, the domain, the card and the secrets are the developer's and
   the client's to make. No file in the repo holds one.
-- Two new packages on the server: gunicorn and WhiteNoise.
+- Two new packages on the server: gunicorn 27.0.1 and WhiteNoise 6.12.0
+  (looked up on 2026-12-24). gunicorn does not run on Windows, so the laptop
+  keeps Django's own server.
+- In CI the app held about 104 MB of its plan's 512 after one paper (measured on
+  2026-12-24). A busy day, with photos and long papers, is measured on staging.
+- The file that says what may go into the image names each folder
+  (`.dockerignore`). A new one that the server needs must be added there.
+- A deploy tells nobody that a new setting is missing until the new version does
+  not start; the version before then stays. So CI starts each service with
+  exactly the variables that `render.yaml` gives it.

@@ -17,10 +17,10 @@ through a pull request, and only when its required checks are green.
 3. A **pull request** into `main`. Its template says why and what changed,
    and carries the definition of done.
 4. **Rebase and merge**: GitHub merges by itself when the four required checks
-   pass (auto-merge). The browser tests, in three parts, do not stop a merge yet
-   (ADR-0025), so wait until they are green before turning auto-merge on. Each
-   commit lands on `main` with its own checked message, in a straight line, and
-   the branch is deleted.
+   pass (auto-merge). The browser tests, in three parts, and the server's image
+   do not stop a merge yet (ADR-0025, ADR-0026), so wait until they are green
+   before turning auto-merge on. Each commit lands on `main` with its own checked
+   message, in a straight line, and the branch is deleted.
 5. On the laptop: `git switch main`, then `git pull`.
 
 An **issue** is only for work that has to wait: a bug found, or a client
@@ -329,6 +329,16 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   release. A test checks that every icon asked for is there.
 - **A file from outside the repo (a font, htmx) is kept as it was
   checked:** a test holds its SHA-256 (`tests/test_safe_defaults.py`).
+- **A setting a server needs is an environment variable, with its line in
+  `render.yaml`** under every service that starts the app (ADR-0026). CI starts
+  the server's image with exactly those. A new folder the server needs gets its
+  line in `.dockerignore`.
+- **A static file is named in one piece,** `{% static 'css/base.css' %}`: on a
+  server its name carries a hash, and a name with no file stops the page. No
+  module imports another one, because the hash is not put there. Tests read both
+  (`tests/test_production.py`).
+- **A log line holds a record's key,** never a name, a phone number, an email or a
+  code (ADR-0027).
 - **Delete code; never comment it out.** Git remembers.
 - **No dead files, no experiments on `main`.**
 - **Every new dependency needs an ADR.**
