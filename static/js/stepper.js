@@ -5,10 +5,12 @@
 const MOST = 99999;
 
 // The number after one step. Anything that is not a number counts as none, and none shows as an
-// empty box, never as a 0 that must be typed over.
-export function stepped(value, by) {
+// empty box, never as a 0 that must be typed over. Only where 0 is an answer, like a line that did
+// not load, it shows as 0 (data-takes-zero on the box).
+export function stepped(value, by, takesZero = false) {
   const now = /^[0-9]+$/.test(value.trim()) ? Number(value) : 0;
-  return String(Math.min(MOST, Math.max(0, now + by)) || "");
+  const next = Math.min(MOST, Math.max(0, now + by));
+  return next || takesZero ? String(next) : "";
 }
 
 if (typeof document !== "undefined") {
@@ -18,7 +20,8 @@ if (typeof document !== "undefined") {
       return;
     }
     const input = button.closest(".stepper").querySelector("input");
-    input.value = stepped(input.value, Number(button.dataset.step));
+    const takesZero = input.hasAttribute("data-takes-zero");
+    input.value = stepped(input.value, Number(button.dataset.step), takesZero);
     // The page hears it like a typed number.
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });

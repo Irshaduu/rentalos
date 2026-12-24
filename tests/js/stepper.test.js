@@ -16,6 +16,13 @@ test("an empty box starts at 1, and comes back to empty, never below", () => {
   assert.equal(stepped("", -1), "");
 });
 
+test("a box where 0 is an answer goes down to a 0 that shows", () => {
+  assert.equal(stepped("1", -1, true), "0");
+  assert.equal(stepped("0", -1, true), "0");
+  assert.equal(stepped("", -1, true), "0");
+  assert.equal(stepped("0", 1, true), "1");
+});
+
 test("what is not a number counts as none", () => {
   assert.equal(stepped("4O", 1), "1");
   assert.equal(stepped("-5", 1), "1");
