@@ -90,9 +90,9 @@ jobs:
       - name: Chrome's and Safari's engines, with the system packages they need
         run: uv run playwright install --with-deps --only-shell chromium webkit
       - name: Browser tests in both engines
-        # About 3 times a run on the laptop (142 seconds on 2026-12-24), so a suite that hangs
-        # or gets slow fails here.
-        timeout-minutes: 8
+        # A suite that hangs or gets slow fails here. A run took 4 to 5 minutes on GitHub before
+        # the Bookings pages came (2026-12-24), and each new page is measured for every role.
+        timeout-minutes: 15
         run: uv run pytest tests/e2e --browser chromium --browser webkit --tracing retain-on-failure
       # A trace is public, like all of CI. The tests hold only made-up data.
       - name: Keep the traces of the tests that failed
