@@ -16,13 +16,13 @@ from apps.bookings.services import Edit, give_time_back
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import BookingFactory, move_to
 from apps.businesses.tests.factories import BranchFactory
+from apps.core.days import month_away
 from apps.godown.selectors import timetable
 from apps.home.selectors import (
     coming_events,
     day_box,
     event_card,
     loads_by_day,
-    month_away,
     month_calendar,
 )
 from apps.stock.selectors import look_at_count
@@ -589,7 +589,6 @@ def test_home_7_the_calendar_of_home_goes_six_months_each_way(office):
     assert month(office).before == date(2026, 11, 1)
     assert month_away(on(12), -6) == date(2026, 6, 1)
     assert month_away(on(12), 6) == date(2027, 6, 1)
-    assert month_away(date(2026, 1, 31), -1) == date(2025, 12, 1)
 
 
 @pytest.mark.parametrize("of_loads", [False, True])

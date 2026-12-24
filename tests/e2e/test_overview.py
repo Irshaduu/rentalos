@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import expect
 
-from apps.home.selectors import month_away
+from apps.core.days import month_away
 
 OVERVIEW = reverse("home:overview")
 

@@ -1,8 +1,7 @@
 # Rules: overview
 
 The rules of the Overview (`docs/MODULES.md`, Home and Overview), the Owner's
-page. Built in stage 4 (`docs/PLAN.md`); money to give back, keep or move joins
-OVER-2 together with Accounts. Look: `docs/DESIGN.md`, Overview.
+page. Built in stage 4 (`docs/PLAN.md`). Look: `docs/DESIGN.md`, Overview.
 
 - Each rule has an ID. A test names the ID of the rule it protects.
 - An ID never changes. A new rule takes the next free number.

@@ -13,7 +13,12 @@ from django.db.models import F, Q
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
-from apps.bills.selectors import balances_due, received_between
+from apps.bills.selectors import (
+    balances_due,
+    money_to_give_back,
+    open_balances,
+    received_between,
+)
 from apps.bookings.models import HOLDING, Booking, Status
 from apps.bookings.selectors import (
     items_that_earn,
@@ -21,7 +26,8 @@ from apps.bookings.selectors import (
     sums_of,
     when_it_became,
 )
-from apps.home.selectors import A_DAY, NOT_AN_EVENT, EventCard, month_away
+from apps.core.days import month_away
+from apps.home.selectors import A_DAY, NOT_AN_EVENT, EventCard
 from apps.stock.selectors import items_with_no_price
 from apps.users.selectors import details_of
 
@@ -48,6 +54,7 @@ class What(StrEnum):
 
     LATE = "late"
     SHORT = "short"
+    GIVE_BACK = "give_back"
     BILL = "bill"
     BALANCE = "balance"
     NO_PRICE = "no_price"
@@ -83,7 +90,7 @@ class OldBalance(NamedTuple):
 
 
 def what_needs_you(business, branch, *, now, balances):
-    """Each kind that has something, the worst first. `balances` is what balances_due() gave, so
+    """Each kind that has something, the worst first. `balances` is what open_balances() gave, so
     the money is read once for the whole page."""
     today = timezone.localdate(now)
     at_work = (
@@ -100,7 +107,8 @@ def what_needs_you(business, branch, *, now, balances):
 
     late = [LateLoad(booking, booking.days_late(now)) for booking in holding]
     old = [
-        OldBalance(due.booking, due.amount, (today - due.booking.last_day).days) for due in balances
+        OldBalance(due.booking, due.balance, (today - due.booking.last_day).days)
+        for due in balances_due(business, branch, balances)
     ]
     details = details_of(business)
     needs = [
@@ -114,7 +122,7 @@ def what_needs_you(business, branch, *, now, balances):
                 if looks[booking.pk].pieces_short_in_red
             ],
         ),
-        # Money to give back, keep or move has its place here (OVER-2). It comes with Accounts.
+        Need(What.GIVE_BACK, money_to_give_back(business, branch, balances)),
         Need(What.BILL, sorted(counted, key=lambda booking: booking.counted_at)),
         Need(What.BALANCE, [one for one in old if one.days > DAYS_TO_PAY]),
         Need(What.NO_PRICE, items_with_no_price(business)),
@@ -177,7 +185,7 @@ def overview_of(business, branch, *, now, month=None):
         one: sum((sums[booking.pk].rent for booking in of_it), Decimal(0))
         for one, of_it in events.items()
     }
-    balances = balances_due(business, branch)
+    balances = open_balances(business, branch)
     return Overview(
         needs=what_needs_you(business, branch, now=now, balances=balances),
         month=MonthInMoney(
@@ -189,7 +197,9 @@ def overview_of(business, branch, *, now, month=None):
             received=received_between(business, branch, first, after - A_DAY),
             items=items_that_earn(business, branch, events[first], most=MOST_ITEMS),
         ),
-        to_collect=sum((due.amount for due in balances), Decimal(0)),
+        to_collect=sum(
+            (one.balance for one in balances_due(business, branch, balances)), Decimal(0)
+        ),
         months=_side_by_side({one: rents[one] for one in last_months}),
     )
 

@@ -1,6 +1,7 @@
 {% load i18n %}{% comment %}How many more there are of one kind (overview.py, What), on the button that shows them.{% endcomment %}
 {% if what == "late" %}{% blocktranslate count n=n %}{{ n }} more late load{% plural %}{{ n }} more late loads{% endblocktranslate %}
 {% elif what == "short" %}{% blocktranslate count n=n %}{{ n }} more booking with pieces short{% plural %}{{ n }} more bookings with pieces short{% endblocktranslate %}
+{% elif what == "give_back" %}{% blocktranslate count n=n %}{{ n }} more booking with money to give back{% plural %}{{ n }} more bookings with money to give back{% endblocktranslate %}
 {% elif what == "bill" %}{% blocktranslate count n=n %}{{ n }} more final bill to make{% plural %}{{ n }} more final bills to make{% endblocktranslate %}
 {% elif what == "balance" %}{% blocktranslate count n=n %}{{ n }} more balance due{% plural %}{{ n }} more balances due{% endblocktranslate %}
 {% else %}{% blocktranslate count n=n %}{{ n }} more item with no purchase price{% plural %}{{ n }} more items with no purchase price{% endblocktranslate %}{% endif %}

@@ -19,6 +19,7 @@ from apps.bills.models import HAS_A_WAY, Kind, Payment, Way
 from apps.bills.selectors import balances_due, money_to_give_back, open_balances
 from apps.bookings.models import Booking, Status
 from apps.bookings.selectors import sums_of, when_it_became
+from apps.core.days import month_away
 from apps.stock.availability import start_of
 
 #: The payments of this many days stand on Accounts, today among them.
@@ -52,15 +53,6 @@ class PaymentList:
     #: How much came each way, and how much went back each way, in the order of the ways (BILL-25).
     received: list
     given_back: list
-
-    @property
-    def came_in(self):
-        """What was received, less what was given back, as the Overview says it too (OVER-3)."""
-        return _added_up(self.received) - _added_up(self.given_back)
-
-
-def _added_up(sums):
-    return sum((one.amount for one in sums), Decimal(0))
 
 
 def _money_that_moved(business, branch):
@@ -157,19 +149,11 @@ def payments_of_month(business, branch, month):
 
 def _paid_in(business, branch, month, *order):
     paid = _money_that_moved(business, branch)
-    return paid.filter(paid_on__gte=month, paid_on__lt=next_month(month)).order_by(*order)
+    return paid.filter(paid_on__gte=month, paid_on__lt=month_away(month, 1)).order_by(*order)
 
 
 def _paid_on(payment):
     return payment.paid_on
-
-
-def next_month(month):
-    return (month + timedelta(days=31)).replace(day=1)
-
-
-def month_before(month):
-    return (month - timedelta(days=1)).replace(day=1)
 
 
 def first_month(business, branch):

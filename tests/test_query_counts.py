@@ -226,6 +226,7 @@ def what_needs_the_owner(member):
         counted = event_on(member, now - timedelta(days=2), Status.BACK)
         StatusChangeFactory(branch=member.branch, booking=counted, status=Status.BACK, made_at=now)
         add_a_billed_booking(member, first_day=timezone.localdate() - timedelta(days=30))
+        add_money_to_give_back(member)
         # Nobody owns these pieces, so it is short.
         short = event_on(member, now + timedelta(days=1), Status.BOOKED)
         item = ItemFactory(business=member.business, purchase_price=None)
@@ -361,16 +362,22 @@ def money_work(member):
 
     def add_row():
         place = {"branch": member.branch}
-        cancelled = BookingFactory(**place, status=Status.CANCELLED)
-        PaymentFactory(**place, booking=cancelled)
+        add_money_to_give_back(member)
         counted = BookingFactory(**place, status=Status.BACK)
         BookingLineFactory(**place, booking=counted)
         add_a_billed_booking(member)
-        paid_too_much = FinalBillFactory(**place)
-        FinalBillLineFactory(**place, bill=paid_too_much)
-        PaymentFactory(**place, booking=paid_too_much.booking, amount=Decimal(3000))
 
     return reverse("bills:accounts"), add_row
+
+
+def add_money_to_give_back(member):
+    """One cancelled booking with a payment on it, and one that was paid above its bill."""
+    place = {"branch": member.branch}
+    cancelled = BookingFactory(**place, status=Status.CANCELLED)
+    PaymentFactory(**place, booking=cancelled)
+    paid_too_much = FinalBillFactory(**place)
+    FinalBillLineFactory(**place, bill=paid_too_much)
+    PaymentFactory(**place, booking=paid_too_much.booking, amount=Decimal(3000))
 
 
 def payments_of_this_month(member):

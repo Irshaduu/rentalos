@@ -418,32 +418,6 @@ def billed_on_each(business, branch, bookings):
     }
 
 
-@dataclass(frozen=True)
-class BalanceDue:
-    """A booking whose final bill is not paid yet, and what is still to pay on it."""
-
-    booking: Booking
-    amount: Decimal
-
-
-def balances_due(business, branch):
-    """Every balance that is still to pay, the event longest ago first. Money to give back is on
-    none of them: it is not taken off what others owe (BILL-21)."""
-    billed = list(
-        Booking.objects.for_business(business)
-        .for_branch(branch)
-        .filter(status=Status.BILLED)
-        .select_related("customer")
-        .order_by("last_day", "number")
-    )
-    balances = balance_on_each(business, branch, billed)
-    return [
-        BalanceDue(booking, balances[booking.pk])
-        for booking in billed
-        if balances.get(booking.pk, 0) > 0
-    ]
-
-
 def received_between(business, branch, first, last):
     """The money that came in on these days, less what was given back on them, by the day it was
     paid. Money kept or moved came in before, as a payment, so it is no money received (BILL-23)."""
@@ -560,8 +534,8 @@ def _with_customer(bookings):
 
 def balances_due(business, branch, balances=None):
     """Those where something is still to pay, the oldest event first (BILL-24). Money to give back
-    on another booking is not taken off. `balances` is what open_balances() said, when the caller
-    knows it already."""
+    on another booking is not taken off. Accounts and the Overview both ask here. `balances` is what
+    open_balances() said, when the caller knows it already."""
     if balances is None:
         balances = open_balances(business, branch)
     return [one for one in balances if one.balance > 0]
@@ -598,7 +572,12 @@ def money_to_give_back(business, branch, balances=None):
         _with_customer(bookings.filter(status=Status.CANCELLED, pk__in=paid_on)),
     )
     paid = paid_on_each(business, branch, cancelled)
-    left = [WaitingMoney(one, paid[one.pk]) for one in cancelled if paid[one.pk] > 0]
+    # The last payment of one can be corrected between the two reads. Then nothing waits on it.
+    left = [
+        WaitingMoney(one, amount)
+        for one in cancelled
+        if (amount := paid.get(one.pk, Decimal(0))) > 0
+    ]
     return sorted([*above, *left], key=lambda one: (one.booking.first_day, one.booking.number))
 
 

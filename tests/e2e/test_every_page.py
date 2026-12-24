@@ -1038,7 +1038,7 @@ def test_the_overview_in_every_state(page, sign_in, owner, business, measured):
     page.goto(address)
     for fold in page.locator(".needs-more summary").all():
         fold.click()
-    expect(page.locator(".needs-more[open]")).to_have_count(5)
+    expect(page.locator(".needs-more[open]")).to_have_count(6)
     expect(page.get_by_text("−₹8,76,")).to_be_visible()
     measured("the Overview with much to say")
     page.goto(f"{address}?month={today + timedelta(days=62):%Y-%m}")
