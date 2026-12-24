@@ -17,9 +17,9 @@ PICK_A_WAY = gettext_lazy("Pick how it was paid.")
 PICK_A_DATE = gettext_lazy("Pick the date.")
 
 
-def _way_box(**more):
+def _way_box(label, **more):
     return forms.ChoiceField(
-        label=gettext_lazy("How"),
+        label=label,
         choices=Way.choices,
         required=False,
         widget=forms.RadioSelect,
@@ -28,9 +28,9 @@ def _way_box(**more):
     )
 
 
-def _reference_box():
+def _reference_box(label):
     return forms.CharField(
-        label=gettext_lazy("Reference, if you want"),
+        label=label,
         max_length=Payment._meta.get_field("reference").max_length,
         required=False,
         widget=text_box(),
@@ -48,14 +48,14 @@ class PaymentForm(forms.Form):
     # The two that must be there are checked in clean(), in the words of this form. A box that the
     # browser asks for would stop the form that corrects a payment while it is hidden.
     amount = MoneyFormField(label=gettext_lazy("Amount, in rupees"), required=False)
-    way = _way_box(initial=Way.UPI)
-    reference = _reference_box()
+    way = _way_box(gettext_lazy("How"), initial=Way.UPI)
+    reference = _reference_box(gettext_lazy("Reference, if you want"))
     # With 0, nothing was paid another way: a second part that was opened can be taken back.
     more_amount = MoneyFormField(
         label=gettext_lazy("Amount paid another way"), required=False, allow_zero=True
     )
-    more_way = _way_box()
-    more_reference = _reference_box()
+    more_way = _way_box(gettext_lazy("How this part was paid"))
+    more_reference = _reference_box(gettext_lazy("Reference of this part, if you want"))
     paid_on = forms.DateField(
         label=gettext_lazy("Date"),
         required=False,

@@ -12,7 +12,7 @@ from apps.core.sources import Sources
 paid_sources = Sources()
 
 
-def paid_on(business, branch, bookings):
+def paid_so_far(business, branch, bookings):
     """What was paid on each of these bookings, by its key; 0 when nothing was."""
     paid = {booking.pk: Decimal(0) for booking in bookings}
     for source in paid_sources:

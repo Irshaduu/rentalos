@@ -9,7 +9,8 @@ and payments.
 > Tools, code checks, CI, the safe Django base, the business base, the page
 > base (the design system, its lab and the state pages), signing in, the four
 > roles, the Users screen, the business details for the papers,
-> [Stock](docs/design/stock.md), the [bookings](docs/design/bookings.md), the
+> [Stock](docs/design/stock.md), the [bookings](docs/design/bookings.md) with
+> their [payments](docs/design/payments.md), the
 > [customers](docs/design/customers.md) and the
 > [Godown's timetable with Mark Out](docs/design/godown.md) are in place, with a
 > made-up business to try them with.

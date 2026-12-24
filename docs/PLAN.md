@@ -12,7 +12,8 @@ stock list can be filled, with photos, and one command fills an empty
 database with a made-up business to try it with. Of stage 2, every rule under
 the bookings is built, with their list, the page of one booking, the form
 that makes and changes them, and the customers' pages. Of stage 3, the godown
-has its timetable, and marks a load Out.
+has its timetable, and marks a load Out, and a booking's payments are taken and
+corrected on its page.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -120,7 +121,7 @@ first uses it.
 | 3 | Stock | 1 | `[x]` |
 | 4 | Availability and bookings | 2 | `[~]` |
 | 5 | Godown out and return | 3 | `[~]` |
-| 6 | Accounts and bills | 3 | `[ ]` |
+| 6 | Accounts and bills | 3 | `[~]` |
 | 7 | Borrowed items | 2, 3 | `[~]` |
 | 8 | Close Release 1 | 4 | `[~]` |
 | 9 | Release 2: staff and salary | | `[ ]` |
@@ -293,12 +294,13 @@ tests in the same pull request.
 
 ### Step 6: Accounts and bills
 
-- [ ] Extra charges, the discount, the round-off, the final bill, payments,
-      the balance (`docs/rules/bills.md`, ADR-0024)
+- [x] Payments: added in one way or in two, corrected, and what is still to pay
+      on the booking's page; who cancels is told what was paid (BOOK-21)
+- [ ] Extra charges, the discount, the round-off, the final bill, and the balance
+      with no payment above it (`docs/rules/bills.md`, ADR-0024)
 - [ ] Accounts, all payments, and money to give back, keep or move
 - [ ] The money on earlier pages: a bill to make and a balance on Home's
-      calendar (HOME-4), what a customer owes (CUST-6), an advance on a cancel
-      (BOOK-21)
+      calendar (HOME-4), and what a customer owes (CUST-6)
 
 ### Step 7: Borrowed items
 
