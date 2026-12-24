@@ -18,7 +18,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.bookings import selectors
+from apps.bookings import selectors, services
 from apps.bookings.models import Booking, Status, Venue
 from apps.bookings.selectors import borrowed_of
 from apps.bookings.tests.conftest import NOW, Office, at, on
@@ -38,6 +38,10 @@ from apps.users.roles import PERMISSIONS
 
 IN_A_PAGE = {"HX-Request": "true"}
 MOVED = "The times moved with the event. Look at them, then save again."
+LOADING_PASSED = (
+    "The loading time has passed, so a new one is filled in. Look at the times, then save again."
+)
+MADE_BEFORE = "This page made number {} already, for {}."
 
 pytestmark = pytest.mark.django_db
 
@@ -316,6 +320,31 @@ def test_book_3_a_date_that_cannot_be_is_refused(filled, office, day, said):
     assert not bookings_of(office).exists()
 
 
+@pytest.mark.parametrize(
+    ("day", "said"),
+    [("2026-12-01", "This day has passed."), ("2029-01-01", "This is more than two years ahead.")],
+)
+def test_book_3_a_wrong_date_is_said_together_with_what_is_missing(new, day, said):
+    form = new().type(first_day=day).save()
+
+    assert form.errors == [
+        "Pick the customer, or add a new one.",
+        "Type what the event is.",
+        said,
+        "Add at least one item.",
+    ]
+
+
+def test_book_3_a_saved_one_is_never_moved_to_a_day_that_has_passed(edit, office, dish):
+    """A slip in the month would hide an estimate that is still open."""
+    booking = office.make({dish: 1})
+
+    form = edit(booking).type(first_day="2026-12-11").press("look").save()
+
+    assert form.errors == ["This day has passed."]
+    assert office.saved(booking).first_day == on(20)
+
+
 def test_book_3_the_venue_can_wait(filled, office):
     filled().save()
 
@@ -472,7 +501,9 @@ def test_book_24_for_an_event_tonight_the_soonest_times_stand_open(new, office, 
     form.press(f"customer:{office.customer.pk}").type(event="Wedding").add(dish, 1)
     monkeypatch.setattr(timezone, "now", lambda: at(12, 11, 5))
     form.save()
-    assert MOVED in form.said
+    # The event did not move.
+    assert LOADING_PASSED in form.said
+    assert MOVED not in form.said
     assert form.boxes["loading_at"] == "2026-12-12T12:00"
     form.save()
     assert bookings_of(office).get().loading_at == at(12, 12)
@@ -488,7 +519,7 @@ def test_book_24_moved_to_another_week_the_times_are_the_usual_ones_again(new):
 def test_book_5_times_that_are_not_in_order_are_refused_beside_their_box(filled):
     form = filled().type(setup_at="2026-12-19T13:00").press("look").save()
 
-    assert form.errors == ["The setup is after the loading."]
+    assert form.errors == ["The setup must be after the loading."]
     assert '<details class="fold" open>' in form.html
 
 
@@ -645,14 +676,16 @@ def test_book_14_an_old_page_brought_back_with_back_saves_nothing_new(filled, of
     form.save()
     made = bookings_of(office).get()
 
-    form.type(event="Reception").save()
+    changed = form.boxes | {"event": "Reception"}
+    answer = form.client.post(form.address, changed)
+    assert answer.status_code == 422
+    assert MADE_BEFORE.format(made.number, made.customer.name) in words(answer.text)
+    # Nor does Book now book the estimate that the same page made.
+    form.save("book")
     assert form.notices[-1].startswith(
         f"Nothing new was saved: this form already made number {made.number}."
     )
     assert form.answer.url == reverse("bookings:booking", args=[made.pk])
-    # Nor does Book now book the estimate that the same page made.
-    form.type(event="Wedding").save("book")
-    assert form.notices[-1].startswith("Nothing new was saved")
     assert (bookings_of(office).get().event, bookings_of(office).get().status) == (
         "Wedding",
         Status.ESTIMATE,
@@ -669,9 +702,116 @@ def test_book_14_an_old_page_adds_no_customer_and_no_venue_either(filled, office
     form.type(venue_q="Lake Hall").press("look").press("new_venue")
     form.type(**{"new_customer-name": "Lotus", "new_venue-town": "Lake Town"}).save()
 
-    assert form.notices[-1].startswith("Nothing new was saved")
+    # Both still stand typed, in their open boxes.
+    assert form.answer.status_code == 422
+    assert (form.boxes["new_customer-name"], form.boxes["new_venue-town"]) == ("Lotus", "Lake Town")
     assert not Customer.objects.for_business(office.business).filter(name="Lotus").exists()
     assert not Venue.objects.for_business(office.business).filter(name="Lake Hall").exists()
+
+
+@pytest.mark.parametrize("asked", ["", "book"])
+def test_book_14_two_tabs_of_one_page_make_two_estimates_and_lose_nothing(
+    client, new, office, dish, asked
+):
+    """Two tabs opened from one link share one key. The second one comes back with everything that
+    is typed in it, under a key of its own."""
+    pearl = CustomerFactory(business=office.business, name="Pearl Events")
+    first = new()
+    second = Form(client, first.address)
+    for tab, customer, day in ((first, office.customer, 20), (second, pearl, 27)):
+        tab.type(customer_q=customer.name).press("look").press(f"customer:{customer.pk}")
+        tab.type(event="Wedding", first_day=f"2026-12-{day}", venue_q=office.venue.name)
+        tab.press("look").press(f"venue:{office.venue.pk}").add(dish, 4)
+    (key,) = second.press("new_borrowed").borrowed
+    second.type(**{f"borrowed-{key}-name": "Arch", f"borrowed-{key}-lender": "Sample Group"})
+    second.type(**{f"borrowed-{key}-rent": "100", "note": "Two gates"})
+    first.save()
+    (made,) = bookings_of(office)
+
+    second.save(asked)
+    assert second.answer.status_code == 422
+    assert MADE_BEFORE.format(made.number, office.customer.name) in second.said
+    assert f'href="{reverse("bookings:booking", args=[made.pk])}"' in second.html
+    assert bookings_of(office).count() == 1
+
+    # The same form once more, at the address that it has now.
+    second.address = re.search(r'id="estimate" method="post" action="([^"]+)"', second.html)[1]
+    assert second.address != first.address
+    second.save(asked)
+    assert second.answer.status_code == 302
+    made, other = bookings_of(office)
+    assert (made.customer, made.first_day) == (office.customer, on(20))
+    assert (other.customer, other.first_day, other.note) == (pearl, on(27), "Two gates")
+    assert other.status == (Status.BOOKED if asked else Status.ESTIMATE)
+    assert office.lines(other) == {"Dish": 4}
+    assert [one.name for one in borrowed_of(*office.place, other)] == ["Arch"]
+
+
+def test_book_14_what_was_borrowed_on_the_first_one_is_borrowed_again_on_the_next(filled, office):
+    """An old page brought back by Back has the keys of what it saved."""
+    form = filled().press("new_borrowed")
+    (key,) = form.borrowed
+    form.type(**{f"borrowed-{key}-name": "Arch", f"borrowed-{key}-lender": "Sample Group"})
+    form.type(**{f"borrowed-{key}-rent": "100"}).save()
+
+    form.type(event="Reception").save()
+    form.address = re.search(r'id="estimate" method="post" action="([^"]+)"', form.html)[1]
+    form.save()
+
+    assert form.answer.status_code == 302
+    for booking in bookings_of(office):
+        assert [one.name for one in borrowed_of(*office.place, booking)] == ["Arch"]
+
+
+def test_book_14_a_new_name_on_an_old_page_is_another_customer_and_another_venue(new, office, dish):
+    """Their keys were used as well, so without a look the ones of the first save would be taken."""
+    form = new("?day=2026-12-20").type(event="Wedding").press("new_customer").add(dish, 1)
+    form.type(venue_q="Lake Hall").press("look").press("new_venue")
+    form.type(**{"new_customer-name": "Lotus", "new_venue-town": "Lake Town"}).save()
+
+    form.type(**{"new_customer-name": "Rose", "new_venue-name": "Hill Hall"}).save()
+    assert MADE_BEFORE.format(1001, "Lotus") in form.said
+    form.address = re.search(r'id="estimate" method="post" action="([^"]+)"', form.html)[1]
+    form.save()
+
+    said = [(one.customer.name, one.venue.name) for one in bookings_of(office)]
+    assert said == [("Lotus", "Lake Hall"), ("Rose", "Hill Hall")]
+
+
+def test_a_page_in_place_gets_the_new_address_with_the_form(filled):
+    form = filled()
+    form.save()
+
+    answer = form.type(event="Reception").send(headers=IN_A_PAGE)
+
+    assert answer.status_code == 422
+    assert "<html" not in answer.text
+    assert f'action="{answer["HX-Replace-Url"]}"' in answer.text
+
+
+@pytest.mark.parametrize("asked", ["", "book"])
+def test_after_a_lost_answer_each_thing_is_said_once(filled, office, asked):
+    form = filled().type(venue_q=office.venue.name).press("look").press(f"venue:{office.venue.pk}")
+    # Nobody saw the first answer.
+    form.send(asked)
+    page = form.client.get(form.send(asked).url).text
+    assert words(page).count("It is booked." if asked else "Saved. It is estimate") == 1
+
+    # Nor does it stand beside what is said about something else that was typed.
+    form.send(asked)
+    form.type(event="Reception").save(asked)
+    assert MADE_BEFORE.format(1001, office.customer.name) in form.said
+    assert "Saved." not in words(form.client.get("/bookings/").text)
+
+
+def test_a_booking_that_was_made_with_a_lost_answer_says_so_once(client, signed_in, office, dish):
+    signed_in()
+    address = reverse("bookings:book", args=[office.make({dish: 1}).pk])
+    client.post(address)
+
+    page = client.post(address, follow=True)
+
+    assert words(page.text).count("It is booked.") == 1
 
 
 @pytest.mark.django_db(transaction=True)
@@ -1379,7 +1519,7 @@ def test_book_16_a_refused_form_shows_what_somebody_else_changed(edit, office, d
     second.type(back_at="2026-12-21T18:00").save()
 
     assert "Somebody else changed this meanwhile. What they changed shows here now." in second.said
-    assert second.errors == ["The pieces come back after the setup."]
+    assert second.errors == ["The time back must be after the setup."]
     assert (second.boxes["first_day"], second.boxes["back_at"]) == (
         "2026-12-25",
         "2026-12-21T18:00",
@@ -1476,6 +1616,33 @@ def test_book_25_the_longest_load_is_never_too_long_to_send(client, edit, office
     assert form.answer.status_code == 302
     lines = office.look(booking).lines
     assert sum(one.line.pieces for one in lines) == 2 * MOST_ITEMS
+
+
+def test_book_25_a_page_that_never_asked_the_button_is_refused_too(filled, office, monkeypatch):
+    """Two people each add the last item that fits, or somebody sends a longer form."""
+    monkeypatch.setattr(services, "MOST_ITEMS", 1)
+    form = filled().add(office.item(5, name="Vase"), 1).save()
+
+    assert form.answer.status_code == 422
+    assert "One estimate holds at most 300 items." in form.said
+    assert not bookings_of(office).exists()
+
+
+def test_book_9_a_short_line_can_be_looked_at_again(new, office, dish):
+    """The pieces can come free while the form is open, and Book now is shut until it looks."""
+    other = office.booked({dish: 7})
+    form = new("?day=2026-12-20").add(dish, 8).press("look")
+    assert "5 short." in form.said
+    office.cancel(other)
+
+    form.press("look")
+
+    assert "short" not in form.said
+
+
+def test_role_18_the_form_says_who_reads_the_note(new):
+    """The godown opens the booking with its note, and sees no money."""
+    assert "The godown reads it too, so write no price here." in new().said
 
 
 # ---------------------------------------------------------------------------

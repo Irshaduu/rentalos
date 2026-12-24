@@ -14,10 +14,15 @@ decisions: `docs/DESIGN.md`, The screens.
   counts it in the same way as when the booking is saved, so the page never
   promises what the save refuses.
 - **A short item says so in its place, with who holds the pieces and the way out.**
-  Borrow makes a borrowed line with just the missing pieces. The holders open in a
-  new tab, so the form stays.
+  Borrow makes a borrowed line with just the missing pieces. Look again asks once
+  more, for when the pieces came free meanwhile. The holders open in a new tab, so the
+  form stays.
 - **Nothing typed is lost.** A customer that is not there yet is added in the form
-  itself, a refused form comes back as it was, and a tap on the menu asks first.
+  itself, a refused form comes back as it was, and a tap on the menu asks first. A
+  second tab that was opened from the same link comes back as it was typed too, and says
+  which estimate the first tab made.
+- **The note says who reads it.** The godown opens the booking too, and sees no money,
+  so no price belongs in the note.
 - **The total and Save are always in reach of a thumb.** Book now is closed while an
   item is short.
 - **Once the booking is Out, a box that is there can be changed.** What cannot

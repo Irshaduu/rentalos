@@ -3,7 +3,8 @@ from django.utils.translation import gettext_lazy as _
 
 
 class HomeConfig(AppConfig):
-    """The pages that look across every part. It only reads (docs/ARCHITECTURE.md, Apps)."""
+    """The pages that look across every part. It has no records and no services of its own: what
+    saves over Home is a box of an app below it (docs/ARCHITECTURE.md, Apps)."""
 
     name = "apps.home"
     verbose_name = _("Home")

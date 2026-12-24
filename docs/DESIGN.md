@@ -127,7 +127,8 @@ in its rules (`docs/rules/`).
   count is typed, the pieces after saving show, and in red a booking it would
   leave short.
 - **Availability:** Home's calendar at Home's place, where a tap picks the
-  day; then what is short on it, in red, and Stock's cards, with owned, booked,
+  day; then what is short on it, in red, what only waits for a load due back
+  earlier today, in plain words, and Stock's cards, with owned, booked,
   out and available in straight columns. The big number is what can be promised.
   The search stays while a day is picked, also words typed a moment before, and
   the day while a person types. Why it looks like this:
@@ -157,9 +158,10 @@ in its rules (`docs/rules/`).
   times are one line that opens only to change them. What is not there yet, a
   customer or a venue, is added in its place, so the call goes on. After an item
   is added the keyboard is in its count, and Enter goes back to the search. A slow
-  answer never takes the keyboard from somebody who types in the next box by then. A
-  short line says who holds the pieces, and borrows them with one tap. Leaving
-  a half typed form asks first. Edit is the same form. Once the booking is Out
+  answer never takes the keyboard from somebody who types in the next box by then, and
+  a count typed before its line is there loses no digit. A short line says who holds
+  the pieces, borrows them with one tap, and looks again with another. Leaving a half
+  typed form asks first. Edit is the same form. Once the booking is Out
   it is shorter: the customer, the days and the venue are plain text, one line at
   the top says so, and each item says how many are Out. Once it is Back the items
   are left out. Why it looks like this:

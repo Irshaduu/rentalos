@@ -61,8 +61,8 @@ What a booking may take from the stock:
 
 - **BOOK-3** An estimate needs a customer, the event's name, its date, and
   at least one item or borrowed item. The date of a new one is never in the
-  past, and no date is more than two years ahead. The venue can wait until it
-  is booked.
+  past, a saved one is never moved to a day that has passed, and no date is more
+  than two years ahead. The venue can wait until it is booked.
 - **BOOK-4** The times are filled in from the event: the setup at 4:00 PM the
   day before, the loading 2 hours before the setup, back at 11:00 AM the day
   after the last day. The office can change each. When the event moves to
@@ -74,7 +74,8 @@ What a booking may take from the stock:
   after it, and the times stand open so the office sees them. From 11:00 PM on
   the event's own day it becomes 11:59 PM, because the next full hour is after
   the event (BOOK-5). A new record is never saved with a loading time in the
-  past.
+  past: when the filled-in one passes while the form is open, the save says so and
+  shows the next one first.
 - **BOOK-5** The times are in order: loading, then setup, then back; and the
   event's days are between loading and back.
 - **BOOK-6** An event over several days has a first and a last day, and pays
@@ -85,12 +86,14 @@ What a booking may take from the stock:
   back is added again, at the rent of that day.
 - **BOOK-25** One estimate holds at most 300 items and 30 borrowed items, so
   its form is never too long to send. One more is refused when it is added, and
-  nothing that was typed is lost.
+  by the save, because two people can each add the last one. Nothing that was
+  typed is lost.
 - **BOOK-8** The form shows, for each item, how many are free over this
   booking's own trip, as soon as the pieces or the times change.
 - **BOOK-9** An estimate can be saved while an item is short. It says so,
   and it cannot be booked until the shortage is gone: fewer pieces, other
-  times, or borrowed pieces.
+  times, or borrowed pieces. The pieces can also come free while the form is
+  open, so a short item can be looked at again with one tap.
 - **BOOK-10** An estimate can be made as a copy of any earlier one, with
   that customer and those items, at today's rents.
 - **BOOK-11** The estimate goes to the customer as a paper
@@ -122,7 +125,10 @@ What a booking may take from the stock:
 - **BOOK-13** When the customer says yes on the first call, the form saves
   it as a booking at once, with the same checks.
 - **BOOK-14** A double tap, or a save sent again on a weak signal, never
-  makes two records.
+  makes two records. When a page that made one already is sent with something
+  else typed, like a second tab opened from the same link, nothing is saved and
+  nothing is lost: the form comes back as it was typed, names the one that was
+  made, and its next save makes another one.
 
 ## Changing one
 
@@ -149,7 +155,8 @@ What a booking may take from the stock:
   on no list, paper or sum.
 - **BOOK-19** The event details also hold the site manager, how many service
   staff are needed, a contact at the venue with a phone number, and a note.
-  None is needed to save.
+  None is needed to save. The note shows to every role that opens the booking,
+  the godown too, so no price is written in it, and the form says so (ROLE-18).
 
 ## Cancelling
 
@@ -169,7 +176,8 @@ What a booking may take from the stock:
   is out, with every booking already promised typed in first. If a load is
   still out, its booking is made with today as its last day, and the godown
   marks it Out at once. A rent promised before then that is lower than the
-  list is written in the note, and taken off as a discount on the final bill.
+  list is kept in the client's notebook with the booking's number, and taken off
+  as a discount on the final bill. It is never written in the note (BOOK-19).
 
 ## Borrowed items
 

@@ -244,6 +244,7 @@ class BookingForm(ChangeForm):
         max_length=_length_of(Booking, "note"),
         required=False,
         widget=tall_box(),
+        help_text=_("The godown reads it too, so write no price here."),
     )
 
     def __init__(self, *args, business, customer=None, today, is_new, may_change, **kwargs):

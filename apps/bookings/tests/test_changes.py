@@ -10,6 +10,7 @@ import pytest
 from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.http import Http404
 
+from apps.bookings import services
 from apps.bookings.models import BookingChange, Status, What
 from apps.bookings.selectors import booking_changes, lines_of
 from apps.bookings.services import ChangedMeanwhile, Edit
@@ -256,6 +257,53 @@ def test_book_4_what_the_page_showed_is_what_is_saved(office, dish):
     assert kept(office, booking) == [(What.FIRST_DAY, on(20), on(21))]
 
 
+@pytest.mark.parametrize("booked", [False, True])
+def test_book_3_a_saved_one_is_never_moved_to_a_day_that_has_passed(office, dish, booked):
+    booking = office.make({dish: 1}, booked=booked)
+
+    with pytest.raises(ValidationError) as refused:
+        office.change(booking, changes={"first_day": on(11), "back_at": at(13, 11)})
+
+    assert refused.value.message_dict["first_day"] == ["This day has passed."]
+    # Today is no such day.
+    times = {"loading_at": at(12, 11), "setup_at": at(12, 12), "back_at": at(13, 11)}
+    assert office.change(booking, changes={"first_day": on(12), "last_day": on(12), **times})[1]
+
+
+def test_book_3_one_whose_day_has_passed_can_still_be_changed(office, dish):
+    booking = office.make({dish: 1}, day=13)
+
+    assert office.change(booking, changes={"note": "They called"}, now=at(15, 10))[1]
+
+
+# How long it can be
+
+
+def test_book_25_two_people_never_add_more_than_it_holds(office, booking, monkeypatch):
+    monkeypatch.setattr(services, "MOST_ITEMS", 2)
+    monkeypatch.setattr(services, "MOST_BORROWED", 1)
+    tray, vase = (office.item(10, name=name) for name in ("Tray", "Vase"))
+    # Both pages were opened with only the dishes.
+    office.change(booking, pieces={tray.pk: Edit(0, 1)})
+    office.change(booking, borrowed={uuid.uuid7(): Edit({}, BORROWED)})
+
+    for one_more, said in (
+        ({"pieces": {vase.pk: Edit(0, 1)}}, "One estimate holds at most 300 items."),
+        (
+            {"borrowed": {uuid.uuid7(): Edit({}, BORROWED)}},
+            "One estimate holds at most 30 borrowed items.",
+        ),
+    ):
+        with pytest.raises(ValidationError) as refused:
+            office.change(booking, **one_more)
+        assert refused.value.messages == [said]
+
+    assert office.lines(booking) == {"Dish": 4, "Tray": 1}
+    # One that is taken off makes room.
+    office.change(booking, pieces={tray.pk: Edit(1, 0), vase.pk: Edit(0, 1)})
+    assert office.lines(booking) == {"Dish": 4, "Tray": 0, "Vase": 1}
+
+
 # Two people on one booking
 
 
@@ -270,6 +318,18 @@ def test_book_16_two_people_who_change_different_things_keep_both(office, dish, 
     saved = office.saved(booking)
     assert (saved.site_manager, saved.note) == ("Sample Manager", "Two gates")
     assert office.lines(booking) == {"Dish": 6, "Tray": 3}
+
+
+def test_book_16_when_both_changed_one_box_of_the_details_the_later_one_stays(office, booking):
+    # Both pages were opened with Wedding.
+    office.change(booking, changes={"event": "Nikah"}, now=at(12, 10))
+    office.change(booking, changes={"event": "Reception"}, now=at(12, 11))
+
+    assert office.saved(booking).event == "Reception"
+    assert kept(office, booking) == [
+        (What.EVENT, "Nikah", "Reception"),
+        (What.EVENT, "Wedding", "Nikah"),
+    ]
 
 
 def test_book_16_when_both_changed_one_line_neither_is_saved_by_guess(office, dish, booking):
