@@ -581,8 +581,8 @@ def test_bill_21_a_booking_that_was_paid_too_much_leads_to_its_money(client, sig
         html = client.get(address).text
         assert "/money-to-give-back/" in html
         assert "Give back or move" in words(html)
-    html = client.get(page_of(booking)).text
-    assert f'href="{ACCOUNTS}">Accounts</a>, to give back or to move.' in html
+    said = words(client.get(page_of(booking)).text)
+    assert "₹500 was paid above the bill, to give back or to move." in said
 
 
 # ---------------------------------------------------------------------------

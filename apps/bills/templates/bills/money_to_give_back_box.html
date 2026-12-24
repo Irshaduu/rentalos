@@ -30,7 +30,7 @@ one choice alone asks for shows only once it is picked (components.css, .waiting
     {% if takes %}
       {% with field=form.to %}<div class="field"><label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}</label><span class="select">{{ field }}</span>{% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}</div>{% endwith %}
     {% else %}
-      <div class="notice">{% icon "info" %}<p class="notice__text">{% translate "This customer has no other booking that takes money. Make it first." %}</p></div>
+      <div class="notice{% if form.to.errors %} notice--danger{% endif %}"{% if form.to.errors %} role="alert"{% endif %}>{% icon "info" %}<p class="notice__text">{% translate "This customer has no other booking that takes money. Make it first." %}</p></div>
     {% endif %}
   </div>
   <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Save" %}</button>

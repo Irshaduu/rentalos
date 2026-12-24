@@ -28,6 +28,14 @@
     text-align: right;
   }
 
+  /* On a phone the word stands over the amount, so the name keeps its room */
+  .ledger--customers .ledger__money .ledger__word {
+    display: block;
+    color: var(--color-text-faint);
+    font-size: var(--text-13);
+    font-weight: var(--weight-normal);
+  }
+
   .ledger--customers .ledger__fact--wide {
     display: none;
   }
