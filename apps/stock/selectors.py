@@ -21,6 +21,7 @@ from apps.stock.availability import (
     Standing,
     days_from,
     first_short_day,
+    is_red_on_a_booking,
     standing_at,
     standing_on,
 )
@@ -412,6 +413,8 @@ class CountLook:
     too_many: bool
     #: The first day it leaves short. It can still be saved (STOCK-10).
     short: ShortDay | None
+    #: Whether Home then shows a booking of it in red (AVAIL-17).
+    red_on_home: bool
 
 
 def look_at_count(business, branch, item, *, pieces, taking, now):
@@ -421,10 +424,12 @@ def look_at_count(business, branch, item, *, pieces, taking, now):
     after = owned - pieces if taking else owned + pieces
     too_many = taking and pieces > standing.in_godown
     warn = taking and pieces and not too_many
+    short = first_short_day(after, holds, now) if warn else None
     return CountLook(
         standing=standing,
         broken=_held(standing.held_by, HoldKind.BROKEN),
         after=max(after, 0),
         too_many=too_many,
-        short=first_short_day(after, holds, now) if warn else None,
+        short=short,
+        red_on_home=short is not None and is_red_on_a_booking(after, holds, now),
     )
