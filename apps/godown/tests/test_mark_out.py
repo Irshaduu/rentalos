@@ -14,7 +14,7 @@ from django.db import IntegrityError, transaction
 from django.http import Http404
 
 from apps.bookings.models import BookingChange, Status, StatusChange, What
-from apps.bookings.selectors import booking_page, left_short
+from apps.bookings.selectors import booking_page, left_short, short_beside
 from apps.bookings.services import Edit, LoadChanged, PiecesShort
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import move_to
@@ -448,6 +448,53 @@ def test_godown_7_a_line_of_an_out_is_written_once(yard):
     line.loaded = 5
     with pytest.raises(TypeError, match="written once"):
         line.save()
+
+
+@pytest.fixture
+def given_back(yard, dish, tray):
+    """Of 20 dishes and a tray only the tray loaded, so the booking keeps 0 dishes, and another one
+    takes 16. Then the Mark Out turns out to be wrong. Gives both."""
+    first = yard.trip({dish: 20, tray: 1}, at(12, 14), at(20, 11))
+    yard.leaves(first, loaded={"Dish": 0})
+    return first, yard.trip({dish: 16}, at(14, 14), at(16, 11))
+
+
+def left_by_an_undo(yard, booking):
+    """The bookings that the page names after the undo, with the pieces they miss."""
+    before = short_beside(*yard.place, yard.saved(booking), NOW)
+    yard.undo(booking)
+    found = left_short(*yard.place, yard.saved(booking), NOW, before=before)
+    return [(one.booking.number, one.pieces) for one in found]
+
+
+def test_avail_15_an_undo_that_gives_a_line_its_pieces_back_names_who_it_leaves_short(
+    yard, given_back
+):
+    first, second = given_back
+
+    assert left_by_an_undo(yard, first) == [(second.number, 16)]
+
+
+def test_avail_15_an_undo_never_names_one_that_was_just_as_short_before(yard, dish, given_back):
+    first, second = given_back
+    yard.lose(dish, 20)
+    assert yard.short(second) == {"Dish": 16}
+
+    assert left_by_an_undo(yard, first) == []
+    assert yard.short(second) == {"Dish": 16}
+
+
+def test_avail_15_a_later_time_back_is_never_refused_while_a_second_trip_waits(yard, dish, tray):
+    """The pieces that wait are left short by it, and it is still a fact."""
+    booking = yard.trip({dish: 2, tray: 10}, at(12, 14), at(14, 11))
+    yard.leaves(booking, loaded={"Tray": 4})
+    yard.change(booking, pieces={tray.pk: Edit(4, 10)})
+    yard.trip({tray: 48}, at(14, 14), at(16, 11))
+
+    assert yard.change(booking, changes={"back_at": at(15, 11)})[1]
+
+    assert yard.saved(booking).back_at == at(15, 11)
+    assert yard.short(booking) == {"Tray": 6}
 
 
 def test_a_line_of_an_out_is_about_one_thing_and_an_undo_says_who_and_when(yard, booking):
