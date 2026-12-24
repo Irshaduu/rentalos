@@ -60,7 +60,10 @@ def test_cust_1_a_customer_keeps_its_kind_phone_and_place(business):
     assert customer.name_and_place == "Pearl Events, Sample Town"
 
 
-@pytest.mark.parametrize(("wrong", "box"), [({"name": " "}, "name"), ({"kind": "friend"}, "kind")])
+@pytest.mark.parametrize(
+    ("wrong", "box"),
+    [({"name": " "}, "name"), ({"name": "\u200d"}, "name"), ({"kind": "friend"}, "kind")],
+)
 def test_cust_1_a_customer_with_no_name_or_an_unknown_kind_is_refused(business, wrong, box):
     with pytest.raises(ValidationError) as refused:
         add(business, **wrong)

@@ -1,5 +1,6 @@
 """What a person typed: tidied before it is saved, compared, and searched for."""
 
+import re
 import string
 import unicodedata
 
@@ -10,18 +11,37 @@ from django.db.models.functions import Lower, Trim
 #: sees them, and the letters need them.
 JOINERS = "\u200c\u200d"
 
+#: The letters and signs of the Indian scripts, and the sign in each one that joins two letters,
+#: like the chandrakkala of Malayalam. A joiner says something only beside that sign.
+INDIAN = "[\u0900-\u0dff]"
+JOINING_SIGN = "[\u094d\u09cd\u0a4d\u0acd\u0b4d\u0bcd\u0c4d\u0ccd\u0d4d\u0dca]"
+
+#: A joiner where it changes nothing a person sees: beside English letters, or at the end of a
+#: word. Only U+200D may end one: older Malayalam text writes its chillu letters so.
+IDLE_JOINER = re.compile(
+    f"(?<!{JOINING_SIGN})\u200d(?!{JOINING_SIGN})|(?<!{JOINING_SIGN})\u200c|\u200c(?!{INDIAN})"
+)
+
+#: More that nobody can see, though Python calls it printable: the blank letters of Korean and
+#: Khmer, the blank of Braille, and the marks that only choose the look of the letter before them.
+BLANKS = re.compile(
+    "[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180d\u180f\u2800\u3164\ufe00-\ufe0f\uffa0"
+    "\U000e0100-\U000e01ef]"
+)
+
 
 def tidy(typed):
     """What a person typed or pasted, ready to save.
 
     Spaces at the ends and double spaces go, so a second copy cannot hide behind them.
-    So does what nobody can see, like the marks a chat app puts around copied text. A
-    letter that can be stored in one character or in two is kept in one (Unicode's NFC),
-    so two names that look the same are the same.
+    So does what nobody can see, like the marks a chat app puts around copied text, and what
+    is left is empty when nothing can be seen. A letter that can be stored in one character or
+    in two is kept in one (Unicode's NFC), so two names that look the same are the same.
     """
     seen = "".join(
         letter for letter in typed if letter.isprintable() or letter.isspace() or letter in JOINERS
     )
+    seen = IDLE_JOINER.sub("", BLANKS.sub("", seen))
     return unicodedata.normalize("NFC", " ".join(seen.split()))
 
 

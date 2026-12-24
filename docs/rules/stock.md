@@ -20,7 +20,8 @@ loads, and who has the pieces on the item box. What is free on a day:
 - **STOCK-2** An item belongs to the whole business; its pieces are counted
   per godown. With one godown, nobody sees the word (BUS-9).
 - **STOCK-3** A name is used once in the business, whatever the case of its
-  letters and the spaces at its ends or between its words. While a name is
+  letters and the spaces at its ends or between its words. What nobody can see
+  is not part of a name, so two items never look the same. While a name is
   typed, items with nearly the same name show, so nothing is added twice: the
   ones that share two of its words, or its only word. One shared word of many,
   like steel, is not nearly the same.

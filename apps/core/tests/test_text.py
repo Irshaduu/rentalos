@@ -19,10 +19,44 @@ from apps.core.text import tidy, tidy_lines, words_of
         ("Jose\u0301", "Jos\u00e9"),
         # A Malayalam name keeps its joiner: the letters need it.
         ("\u0d28\u0d4d\u200d", "\u0d28\u0d4d\u200d"),
+        ("\u0d28\u0d4d\u200d\u0d31", "\u0d28\u0d4d\u200d\u0d31"),
+        ("\u0d15\u0d4d\u200c\u0d37", "\u0d15\u0d4d\u200c\u0d37"),
+        # Bengali writes one before its joining sign too.
+        ("\u09b0\u200d\u09cd\u09af", "\u09b0\u200d\u09cd\u09af"),
+        # A joiner that changes nothing goes: two in a row, at the end, or beside a plain letter.
+        ("\u0d28\u0d4d\u200d\u200d", "\u0d28\u0d4d\u200d"),
+        ("\u0d15\u0d4d\u200c", "\u0d15\u0d4d"),
+        ("\u0d28\u200d\u0d28", "\u0d28\u0d28"),
     ],
 )
 def test_a_typed_name_is_tidied_and_keeps_its_letters(typed, kept):
     assert tidy(typed) == kept
+    assert tidy(kept) == kept
+
+
+#: What nobody sees: the joiners, the marks that choose a look, and blank letters.
+UNSEEN = [
+    "\u200c",
+    "\u200d",
+    "\u034f",
+    "\ufe0f",
+    "\u115f",
+    "\u1160",
+    "\u3164",
+    "\uffa0",
+    "\u2800",
+    "\u17b4",
+    "\u180b",
+    "\U000e0100",
+]
+
+
+@pytest.mark.parametrize("unseen", UNSEEN, ids=lambda letter: f"U+{ord(letter):04X}")
+def test_what_nobody_can_see_goes_from_a_name(unseen):
+    for typed in (f"Steel tray{unseen}", f"Steel{unseen} tray", f"{unseen}Ste{unseen * 2}el tray"):
+        assert tidy(typed) == "Steel tray"
+    # A name of nothing else is empty, so its box refuses it.
+    assert tidy(unseen) == tidy(f"{unseen} {unseen}") == ""
 
 
 def test_a_box_of_several_lines_keeps_its_lines_and_loses_the_empty_ones():

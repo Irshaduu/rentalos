@@ -260,7 +260,9 @@ def test_sign_2_an_email_is_not_kept_for_a_person_who_signs_in_with_a_code(owner
     assert added.user.email == ""
 
 
-@pytest.mark.parametrize("wrong", [{"name": " "}, {"role": "site_manager"}, {"role": ""}])
+@pytest.mark.parametrize(
+    "wrong", [{"name": " "}, {"name": "\u200d"}, {"role": "site_manager"}, {"role": ""}]
+)
 def test_sign_37_a_person_with_no_name_or_no_known_role_is_refused(owner, wrong):
     before = everything()
 
