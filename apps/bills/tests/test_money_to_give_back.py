@@ -426,7 +426,7 @@ def test_bill_27_a_move_is_not_undone_while_its_money_went_on(desk, cancelled):
     with pytest.raises(ValidationError) as refused:
         desk.take_back(first_move)
     assert f"left booking {other.number} already" in said_by(refused)
-    assert f"Moved to booking {third.number} 12 Dec, ₹1,500" in said_by(refused)
+    assert f"Moved to booking {third.number}, 12 Dec, ₹1,500" in said_by(refused)
     assert [one.corrected_at for one in desk.payments(cancelled)] == [None] * 3
 
     desk.take_back(second_move)

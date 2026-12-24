@@ -6,7 +6,7 @@ payments and the balance. On a cancelled booking nothing is to pay, so what was 
 and what it came to before stands under it (BOOK-21). Who typed each payment, and the corrected ones, stand behind one tap. Last, on its own too,
 what was borrowed cost us (BORROW-6). `card` is a MoneyOfABooking, and `booking` the page's own.
 {% endcomment %}
-{% partialdef what %}{{ payment.kind_in_words }} {{ payment.paid_on|date:"j M" }}{% if payment.way %}, {{ payment.get_way_display }}{% endif %}{% endpartialdef %}
+{% partialdef what %}{{ payment.kind_before_its_day }} <span class="nowrap">{{ payment.paid_on|date:"j M" }}{% if payment.way %},{% endif %}</span>{% if payment.way %} {{ payment.get_way_display }}{% endif %}{% endpartialdef %}
 {% with so_far=card.so_far sums=card.so_far.sums %}
 <section class="card" aria-labelledby="money-title">
   <div class="card__head"><h2 class="card__title" id="money-title">{% translate "Money" %}</h2>{% if perms.bills.record_payment and card.takes_payment %}{% url "bills:add_payment" booking.pk card.new_key as pay_address %}<a class="btn" href="{{ pay_address }}" hx-get="{{ pay_address }}" hx-target="#box">{% icon "wallet" %}{% translate "Add payment" %}</a>{% endif %}</div>
@@ -39,7 +39,7 @@ what was borrowed cost us (BORROW-6). `card` is a MoneyOfABooking, and `booking`
       <ol class="saves" role="list">
         {% for payment in card.every %}
           <li class="save"><p class="save__who">{{ payment.made_by.shown_name }}, {{ payment.made_at }}</p>
-            <p>{% if payment.corrected_at %}<s>{% endif %}{{ payment.kind_in_words }} {{ payment.paid_on }}{% if payment.way %}, {{ payment.get_way_display }}{% endif %}, &#8377;{{ payment.shown_amount }}{% if payment.reference %}, {{ payment.reference }}{% endif %}{% if payment.corrected_at %}</s>{% endif %}</p>
+            <p>{% if payment.corrected_at %}<s>{% endif %}{{ payment.kind_before_its_day }} {{ payment.paid_on }}{% if payment.way %}, {{ payment.get_way_display }}{% endif %}, &#8377;{{ payment.shown_amount }}{% if payment.reference %}, {{ payment.reference }}{% endif %}{% if payment.corrected_at %}</s>{% endif %}</p>
             {% if payment.corrected_at %}<p><b>{% translate "Corrected." %}</b> {{ payment.get_corrected_why_display }}.{% if payment.corrected_note %} {{ payment.corrected_note }}{% endif %}</p><p class="save__who">{{ payment.corrected_by.shown_name }}, {{ payment.corrected_at }}</p>{% endif %}
           </li>
         {% endfor %}
