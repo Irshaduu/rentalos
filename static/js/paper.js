@@ -108,6 +108,10 @@ function startSharing(button) {
     try {
       // The file alone: Safari drops a file that comes with words.
       await navigator.share({ files: [kept.file] });
+      if (button.form) {
+        // It went, and the paper can change before the next tap, which then asks for it again.
+        kept = null;
+      }
     } catch (error) {
       // AbortError: the person closed the share menu. Else the file came too long after the tap for
       // the browser. It is here now, so the next tap shares it at once.
