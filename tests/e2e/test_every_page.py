@@ -29,7 +29,7 @@ from apps.core.tests.photos import photo_file
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.tests.factories import ItemPhotoFactory, item_with
 from apps.users.models import Role
-from apps.users.tests.factories import MembershipFactory
+from apps.users.tests.factories import BusinessDetailsFactory, MembershipFactory
 
 pytestmark = pytest.mark.only_browser("chromium")
 
@@ -295,6 +295,17 @@ def test_what_a_page_shows_only_after_a_form_is_sent(
     page.goto(reverse("bookings:customers") + "?q=" + "nobodywiththisname" * 5)
     expect(page.get_by_role("heading", name="Nothing matched")).to_be_visible()
     measured("a search that finds nobody")
+
+    # Business details with a logo, then refused with a new one.
+    BusinessDetailsFactory(business=business, made_by=owner.user, how_to_pay="samplebank" * 25)
+    page.goto(reverse("users:business_details"))
+    expect(page.get_by_role("img", name="The logo on the papers now")).to_be_visible()
+    measured("Business details with a logo")
+    page.get_by_label("Phone", exact=True).fill("12")
+    page.get_by_label("Logo, if any").set_input_files(a_photo)
+    send("Save")
+    expect(page.locator(".field__error")).to_have_count(2)
+    measured("Business details, refused")
 
     none_of(measured.problems)
 
