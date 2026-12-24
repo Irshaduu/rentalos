@@ -17,6 +17,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 
 from apps.core.tests.page_reader import boxes_of
+from apps.core.tests.photos import photo_file
 from apps.stock.holds import HoldKind
 from apps.stock.models import Category, CountChange, Item, Price, PriceChange, Why
 from apps.stock.selectors import pieces_owned
@@ -120,6 +121,18 @@ def test_stock_15_and_role_12_no_page_sends_a_purchase_price_to_another_role(
         answer = client.post(page, {"name": "", "purchase_price": "x"}, headers=IN_A_BOX)
         assert answer.status_code == (403 if (role, page) == (OFFICE, forms[-1]) else 422)
         assert_no_price_in(answer)
+
+
+def test_stock_16_the_total_says_when_a_purchase_price_is_missing(client, signed_in, branch):
+    signed_in(ACCOUNTANT)
+
+    item_with(2, branch, purchase_price=None)
+    assert "Bought" not in words(client.get(LIST).text)
+
+    item_with(3, branch, purchase_price=Decimal("400"))
+    said = words(client.get(LIST).text)
+    assert "2 items, 5 pieces. Bought for at least &#8377;1,200." in said
+    assert "in all" not in said
 
 
 def test_stock_16_the_items_with_no_purchase_price_are_named_at_the_top(client, signed_in, branch):
@@ -416,7 +429,11 @@ def test_stock_1_an_item_is_added_and_the_list_opens_at_its_row(
     assert response.url == f"/stock/?added={key}#item-{key}"
     assert notices(response) == ["Saved. Serving tray, steel is in the stock list."]
     html = client.get(response.url).text
-    assert f'<li id="item-{key}"><a class="ledger__row stock-row is-new"' in html
+    # Said once, right over its row: the page opens there.
+    assert html.count("is in the stock list.") == 1
+    row = html.split(f'<li id="item-{key}">')[1].split("</li>")[0]
+    assert "Saved. Serving tray, steel is in the stock list." in row
+    assert 'class="ledger__row stock-row is-new"' in row
     # From a box over the page, the whole page goes on.
     assert adds(name="Ladle", headers=IN_A_BOX)["HX-Redirect"].startswith("/stock/?added=")
 
@@ -777,6 +794,30 @@ def test_stock_9_pieces_that_are_out_cannot_be_taken_out(
     said = words(client.get(address("count", dish, uuid.uuid7())).text)
     assert "In the godown now: 91. Out at events: 68. Missing or broken: 1." in said
     assert "The 1 broken piece leaves the stock with its final bill." in said
+
+
+def test_stock_9_too_many_pieces_are_said_once(client, signed_in, counts, dish, hold_pieces):
+    signed_in()
+
+    said = words(counts(way="out", pieces="999", headers=IN_A_BOX).text)
+    assert said.count("160 are in the godown") + said.count("In the godown now") == 1
+
+    # Why they are not all there still shows.
+    hold_pieces(dish, 68, HoldKind.OUT)
+    said = words(counts(way="out", pieces="999", headers=IN_A_BOX).text)
+    assert said.count("In the godown now: 92.") == 1
+    assert "Out at events: 68." in said
+
+
+@pytest.mark.parametrize("added", ["", "x", "00000000-0000-0000-0000-000000000000"])
+def test_a_notice_with_no_new_row_stands_at_the_top(client, signed_in, dish, added):
+    signed_in()
+    client.post(address("set_photo", dish), {"photo": photo_file()})
+
+    html = client.get(LIST, {"added": added}).text
+
+    assert html.count("Photo saved.") == 1
+    assert html.index("Photo saved.") < html.index("<h1")
 
 
 def test_stock_10_while_the_pieces_are_typed_the_page_shows_what_the_change_would_do(

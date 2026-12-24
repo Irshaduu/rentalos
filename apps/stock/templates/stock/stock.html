@@ -13,6 +13,9 @@ change stays: the place on the page (Safari would jump to the top) and the row t
 
 With no items yet the search and the chips are there, and hidden (stock.css), so the first item
 saved from a box over this page brings them.
+
+After an item is added the page opens at its row, so its notice stands right over that row: at the
+top of the page a phone would not show it.
 {% endcomment %}
 {% block title %}{% translate "Stock" %}{% endblock %}
 {% block page_name %}{% translate "Stock" %}{% endblock %}
@@ -24,8 +27,10 @@ saved from a box over this page brings them.
   <script src="{% static 'js/photo.js' %}" type="module"></script>
 {% endblock %}
 
+{% block notices %}{% if not added %}{{ block.super }}{% endif %}{% endblock %}
+
 {% block content %}
-{% partialdef sums %}{% if stock.item_count %}{% blocktranslate count n=stock.item_count %}{{ n }} item{% plural %}{{ n }} items{% endblocktranslate %}, {% blocktranslate count n=stock.piece_count with shown=stock.piece_count|floatformat:"0g" %}{{ shown }} piece{% plural %}{{ shown }} pieces{% endblocktranslate %}.{% if perms.stock.see_purchase_price %} {% translate "Bought for" %} <span class="nowrap">&#8377;{{ stock.bought_for|floatformat:"0g" }}</span> {% translate "in all." %}{% endif %}{% endif %}{% endpartialdef %}
+{% partialdef sums %}{% if stock.item_count %}{% blocktranslate count n=stock.item_count %}{{ n }} item{% plural %}{{ n }} items{% endblocktranslate %}, {% blocktranslate count n=stock.piece_count with shown=stock.piece_count|floatformat:"0g" %}{{ shown }} piece{% plural %}{{ shown }} pieces{% endblocktranslate %}.{% if stock.bought_for is not None %} {% if stock.no_price %}{% translate "Bought for at least" %} <span class="nowrap">&#8377;{{ stock.bought_for|floatformat:"0g" }}.</span>{% else %}{% translate "Bought for" %} <span class="nowrap">&#8377;{{ stock.bought_for|floatformat:"0g" }}</span> {% translate "in all." %}{% endif %}{% endif %}{% endif %}{% endpartialdef %}
 {% partialdef chips %}{% translate "Category" as label %}{% include "components/chips.html" %}{% endpartialdef %}
 {% partialdef found %}{% if stock.search or stock.picked %}{% if stock.shown_count %}{% blocktranslate count total=stock.item_count with n=stock.shown_count %}Showing {{ n }} of {{ total }} item.{% plural %}Showing {{ n }} of {{ total }} items.{% endblocktranslate %}{% else %}<span class="sr-only">{% translate "Nothing matched" %}</span>{% endif %}{% endif %}{% endpartialdef %}
 {% partialdef add %}{% url "stock:new_item" new_key as new_address %}<a class="btn btn--primary" href="{{ new_address }}{% if picked %}?category={{ picked }}{% endif %}" hx-get="{{ new_address }}{% if picked %}?category={{ picked }}{% endif %}" hx-target="#box">{% icon "plus" %}{% translate "Add item" %}</a>{% endpartialdef %}
@@ -63,7 +68,7 @@ saved from a box over this page brings them.
       </div>
       <ul class="ledger__rows" role="list">
         {% for row in shelf.rows %}
-          <li id="item-{{ row.item.pk }}"><a class="ledger__row stock-row{% if row.item.pk|stringformat:'s' == added %} is-new{% endif %}" href="{% url 'stock:item' row.item.pk %}" hx-get="{% url 'stock:item' row.item.pk %}" hx-target="#box">
+          <li id="item-{{ row.item.pk }}">{% if row.item == added %}{% include "components/notices.html" %}{% endif %}<a class="ledger__row stock-row{% if row.item == added %} is-new{% endif %}" href="{% url 'stock:item' row.item.pk %}" hx-get="{% url 'stock:item' row.item.pk %}" hx-target="#box">
             {% include "components/tile.html" with item=row.item %}
             <span class="stock-row__main">
               <span class="ledger__name">{{ row.item.name|marked:stock.search }}</span>

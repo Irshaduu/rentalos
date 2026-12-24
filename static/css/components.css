@@ -761,8 +761,9 @@
     padding: 0 var(--tap-min) 0 calc(var(--space-3) + var(--icon-size) + var(--space-3));
   }
 
+  /* The browser's own sign to clear it. Safari shows it with no look too. */
   .search__input::-webkit-search-cancel-button {
-    appearance: none;
+    display: none;
   }
 
   /* A link, so it works with no script; static/js/search.js keeps the keyboard

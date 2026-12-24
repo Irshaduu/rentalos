@@ -90,7 +90,8 @@ class StockList:
     #: Of the whole stock, whatever was searched.
     item_count: int
     piece_count: int
-    #: What the stock was bought for, as far as the prices are known. None without prices.
+    #: What the stock was bought for, as far as the prices are known. None without prices, and
+    #: while no price is known.
     bought_for: Decimal | None
     #: The items with no purchase price yet (STOCK-16). Empty without prices.
     no_price: list
@@ -167,6 +168,8 @@ def _held(holds, kind):
 
 def _bought_for(items, owned):
     known = [item for item in items if item.purchase_price is not None]
+    if not known:
+        return None
     return sum((owned[item.pk] * item.purchase_price for item in known), Decimal("0"))
 
 
