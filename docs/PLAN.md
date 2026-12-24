@@ -11,7 +11,8 @@ Owner has the Users screen and the business details for the papers, the
 stock list can be filled, with photos, and one command fills an empty
 database with a made-up business to try it with. Of stage 2, every rule under
 the bookings is built, with their list, the page of one booking, the form
-that makes and changes them, and the customers' pages. Of stage 3, the godown
+that makes and changes them, the paper that goes to the customer, and the
+customers' pages. Of stage 3, the godown
 has its timetable, and marks a load Out, and a booking's payments are taken and
 corrected on its page.
 **Alongside:** the written agreement with the client, needed before go-live,
@@ -277,7 +278,8 @@ tests in the same pull request.
       (`docs/rules/papers.md`, ADR-0023). The estimate is the first paper
 - [x] The form of an estimate, with Edit, Copy and Book now
       (`docs/rules/bookings.md`)
-- [ ] The estimate's paper (ADR-0023)
+- [x] The estimate's paper, with its page to share, download or print it, and the
+      day it was first sent (ADR-0023)
 - [ ] Home, with the calendar, the event cards and the details box
 - [ ] Stock finished with real bookings: STOCK-9, STOCK-10, and who has the
       pieces on the item box
@@ -307,7 +309,8 @@ tests in the same pull request.
 - [x] Borrowed items on a booking and on its page, with their rent, their cost to
       us and what is left (`docs/rules/bookings.md`)
 - [x] Borrowed items on the form, also made from a short line with one tap
-- [ ] Borrowed items on the papers, the godown's lists and the bill, and given
+- [x] Borrowed items on the estimate's paper
+- [ ] Borrowed items on the godown's papers and lists and on the bill, and given
       back to their owner
 
 ### Step 8: Close Release 1

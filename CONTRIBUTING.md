@@ -305,8 +305,11 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   get the same context, from one selector. It takes its classes from
   `static/css/paper.css` alone, shows an amount with `"2g"`, and gets its logo
   through `letterhead_files()`. `tests/test_papers.py` reads every paper. Its
-  own test reads the amounts it prints, because only that shows an amount
-  rounded to whole rupees (PAPER-5).
+  own test reads the amounts it prints (`apps/core/tests/paper_reader.py`),
+  because only that shows an amount rounded to whole rupees (PAPER-5). A paper
+  that keeps when it was sent counts a tap, never the ask of a phone that makes
+  the file ready: `was_tapped()` for Download and Print, and `sent_address` for
+  Share, as the estimate does (`apps/bookings/views.py`).
 - **An icon comes from the sprite, through `{% icon "name" %}`**
   (ADR-0016): only the icons we use, each copied from the pinned Lucide
   release. A test checks that every icon asked for is there.

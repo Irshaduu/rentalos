@@ -12,7 +12,7 @@ base, users and roles, Stock, the pages of Bookings and the Godown's timetable w
 Mark Out are built: each role signs
 in with a code, the Owner has the Users screen and Business details, and the menu
 has Bookings, Godown and Stock. The office makes, copies and changes an estimate or a booking in one form,
-and a booking's payments are taken on its page.
+and sends an estimate as a paper, and a booking's payments are taken on its page.
 Every part's rules, every screen's design and every open decision are written. The Django project exists (`manage.py`, `config/`) with
 code checks, tests and CI. The apps so far: `core` (the base model, the icon
 tag, money and pieces, phone numbers, reading a photo, the paper tool, Indian formats, typed text, what a
@@ -24,7 +24,7 @@ screen, and the business's details for the papers), `stock` (items, their
 counts, prices and photos, what is available, and the Stock pages), `customers`
 (the customers), `bookings` (the venues, the records and rules of estimates
 and bookings, their list, the page of one, the form that makes and changes them,
-the customers' pages, and the command `demo`, which fills a database with a made-up business),
+the estimate's paper, the customers' pages, and the command `demo`, which fills a database with a made-up business),
 `godown` (the timetable, and a load that goes Out) and `bills` (the payments, their
 corrections, and the Money card of a booking's page).
 The design system is in `static/`, with its lab in `design/lab/system/`; the
