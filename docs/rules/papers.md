@@ -65,4 +65,6 @@ How they are made: ADR-0023. Look: `docs/DESIGN.md`, Printing.
 - **PAPER-18** The logo is a PNG or a JPEG file, checked like an item's photo
   (STOCK-17). The system makes its own PNG from it, at most 800 by 400
   pixels, with sharp edges, and its clear parts stay clear. Nothing else of
-  the file is kept. Every role may see it, because it stands on every paper.
+  the file is kept. A paper prints it at most 56 mm wide and 20 mm high, and
+  the page shows it as big. Every role may see it, because it stands on every
+  paper.

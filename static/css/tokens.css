@@ -216,7 +216,7 @@
     --tile-photo: 72px;
     --tile-mini: 28px;
     --photo-max-height: 300px;
-    /* A logo as big as a paper prints it: 56 by 20 mm */
+    /* A logo as big as a paper prints it (PAPER-18) */
     --logo-width: 212px;
     --logo-height: 76px;
     --tick-size: 22px;

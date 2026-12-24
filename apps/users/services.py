@@ -67,8 +67,8 @@ DETAILS = [
     "bill_note",
 ]
 
-#: The most pixels a logo keeps, across and down. A paper prints it at most 56 mm by 20 mm, so this
-#: is sharp on any printer.
+#: The most pixels a logo keeps, across and down (PAPER-18). That is sharp on any printer, at the
+#: size a paper prints it.
 LOGO_SIZE = (800, 400)
 
 
