@@ -29,7 +29,7 @@ picked way show (stock.css).
 {% endpartialdef %}
 {% partialdef look_answer %}{% partial look %}<span id="count-do" hx-swap-oob="innerHTML">{% partial do %}</span>{% endpartialdef %}
 {% partialdef box inline %}
-{% translate "Change the count" as title %}{% url "stock:item" item.pk as back %}{% include "components/box_head.html" with under=item.name %}
+{% translate "Change the count" as title %}{% url "stock:item" item.pk as back %}{% include "components/box_head.html" with under=item.name back=back|add:at_day %}
 {% url "stock:count" item.pk new_key as address %}
 <form class="sections count-form" id="change-count" method="post" action="{{ address }}{{ at_day }}" hx-post="{{ address }}{{ at_day }}" hx-target="#box">
   {% csrf_token %}

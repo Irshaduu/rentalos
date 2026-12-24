@@ -319,8 +319,8 @@ def test_the_box_opens_on_the_day_it_is_asked_for(client, signed_in, dish):
 
 
 def test_the_day_of_the_box_stays_through_the_boxes_that_open_from_it(client, signed_in, dish):
-    """From Availability the box opens on the picked day. Changing the count, and Back, lead to the
-    item on that day again."""
+    """From Availability the box opens on the picked day. Changing the count, Back and Close
+    lead to the item on that day again."""
     signed_in()
     day = f"?day={timezone.localdate() + timedelta(days=9)}"
     count, edit = address("count", dish, uuid.uuid7()), address("edit_item", dish)
@@ -333,7 +333,8 @@ def test_the_day_of_the_box_stays_through_the_boxes_that_open_from_it(client, si
     for name in (count, edit):
         html = client.get(name + day).text
         assert html.count(f'"{name}{day}"') == 2
-        assert html.count(f'"{address("item", dish)}{day}"') == 2
+        # Back, which htmx follows too, and Close.
+        assert html.count(f'"{address("item", dish)}{day}"') == 3
     sent = {"way": "in", "pieces": "5", "why_in": Why.BOUGHT, "why_out": Why.LOST}
     saved = client.post(count + day, sent, headers=IN_A_BOX)
     assert "Today, " not in saved.text
