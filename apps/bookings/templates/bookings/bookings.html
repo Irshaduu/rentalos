@@ -26,7 +26,7 @@ changes three places: the list, and by hx-swap-oob the chips and the line that s
     <h1>{% translate "Bookings" %}</h1>
     {% if listed.booking_count %}<p class="page-head__sub num">{% blocktranslate with n=listed.booked|floatformat:"0g" %}{{ n }} booked{% endblocktranslate %}, {% blocktranslate count n=listed.waiting with shown=listed.waiting|floatformat:"0g" %}{{ shown }} estimate waiting{% plural %}{{ shown }} estimates waiting{% endblocktranslate %}.</p>{% endif %}
   </div>
-  {% if perms.customers.see_customers %}<div class="page-head__actions"><a class="btn" href="{% url 'bookings:customers' %}">{% icon "users" %}{% translate "Customers" %}</a></div>{% endif %}
+  <div class="page-head__actions">{% if perms.customers.see_customers %}<a class="btn" href="{% url 'bookings:customers' %}">{% icon "users" %}{% translate "Customers" %}</a>{% endif %}{% if perms.bookings.save_estimate %}<a class="btn btn--primary" href="{% url 'bookings:new_estimate' new_key %}">{% icon "plus" %}{% translate "New estimate" %}</a>{% endif %}</div>
 </div>
 {% if listed.booking_count %}
   <div class="bookings-tools">

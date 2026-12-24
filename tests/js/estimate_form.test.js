@@ -1,0 +1,29 @@
+// Tests for the estimate form's own script, with Node's own test runner (ADR-0018):
+//
+//     node --test "tests/js/*.test.js"
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { asItIsNow, isTheTyped } from "../../apps/bookings/static/bookings/estimate_form.js";
+
+test("an ask that waited sends the boxes of now, with what it wanted", () => {
+  const boxes = [
+    ["event", "Wedding"],
+    ["line-1-pieces", "4"],
+  ];
+
+  assert.equal(
+    asItIsNow(boxes, "item:2").toString(),
+    "event=Wedding&line-1-pieces=4&do=item%3A2",
+  );
+});
+
+test("a save wants nothing more, so it stays a save", () => {
+  assert.equal(asItIsNow([["event", "Wedding"]], null).toString(), "event=Wedding");
+});
+
+test("a usual event is lit however it is typed", () => {
+  assert.equal(isTheTyped(" Wedding\n", "wedding "), true);
+  assert.equal(isTheTyped("Wedding", "Wedding party"), false);
+});

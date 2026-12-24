@@ -1,0 +1,233 @@
+{% extends "app.html" %}
+{% load i18n static icons phones %}
+{% comment %}
+New estimate, and Edit: one column in the order of a phone call. Who, then what and when and where,
+then the items with what is free over this booking's own trip, then the total in reach of a thumb.
+
+Every button sends the whole form, with what it asks in `do` (estimate_views.py). htmx gets `answer`:
+the total, how each item stands, and the parts that changed. It never brings back a box that somebody
+may be typing in, but for the times, which move with the event. The asks go one after the other, each
+with what the page holds when it leaves (static/bookings/estimate_form.js).
+{% endcomment %}
+{% block title %}{% if typed.is_new %}{% translate "New estimate" %}{% else %}{% translate "Edit" %} {{ typed.booking.number }}{% endif %}{% endblock %}
+{% block page_name %}{% if typed.is_new %}{% translate "New estimate" %}{% else %}{% translate "Edit" %} {{ typed.booking.number }}{% endif %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'bookings/bookings.css' %}">{% endblock %}
+{% block page_js %}
+  <script src="{% static 'js/stepper.js' %}" type="module"></script>
+  <script src="{% static 'js/leaving.js' %}" type="module"></script>
+  <script src="{% static 'bookings/estimate_form.js' %}" type="module"></script>
+{% endblock %}
+
+{% block content %}
+{% partialdef more %}{% if found.more %}<p class="field__hint found__more">{% blocktranslate count n=found.more %}{{ n }} more matches. Type more of the name.{% plural %}{{ n }} more match. Type more of the name.{% endblocktranslate %}</p>{% endif %}{% endpartialdef %}
+
+{% comment %} Who {% endcomment %}
+{% partialdef found_customers %}{% with found=typed.found_customers %}
+{% if found.rows %}<div class="found">{% for one in found.rows %}<button class="found__one" type="submit" name="do" value="customer:{{ one.pk }}" hx-post="{{ address }}"><span class="tile tile--small letter" aria-hidden="true">{{ one.name|first|upper }}</span><span class="found__words"><b>{{ one.name }}</b><span class="lines__under">{{ one.place }}{% if one.place and one.phone %}, {% endif %}{% if one.phone %}<span class="nowrap">{{ one.phone|phone }}</span>{% endif %}</span></span>{% icon "chevron-right" %}</button>{% endfor %}</div>{% partial more %}
+{% elif typed.data.customer_q %}<p class="field__hint">{% translate "No customer matches." %}</p>{% endif %}
+{% endwith %}{% endpartialdef %}
+
+{% partialdef who %}
+{% if typed.new_customer %}{% with form=typed.new_customer %}
+  <input type="hidden" name="customer_key" value="{{ typed.data.customer_key }}">
+  <h3 class="label-heading">{% translate "Add a customer" %}</h3>
+  {% include "components/form_problem.html" %}
+  {% include "components/field.html" with field=form.name %}
+  {% include "components/field.html" with field=form.phone %}
+  {% if typed.phone_holder %}<button class="btn btn--block" type="submit" name="do" value="customer:{{ typed.phone_holder.pk }}" hx-post="{{ address }}">{% icon "users" %}{% translate "Pick this customer" %}</button>{% endif %}
+  {% include "components/choices.html" with field=form.kind %}
+  {% include "components/field.html" with field=form.place %}
+  <div class="button-row"><button class="btn" type="submit" name="do" value="no_new_customer" hx-post="{{ address }}">{% translate "Back" %}</button><button class="btn btn--primary" type="submit" name="do" value="save_customer" hx-post="{{ address }}">{% translate "Save customer" %}</button></div>
+{% endwith %}{% elif typed.customer %}
+  <input type="hidden" name="customer" value="{{ typed.customer.pk }}">
+  <div class="picked"><div class="picked__words"><b>{{ typed.customer.name }}</b><span>{{ typed.customer.get_kind_display }}{% if typed.customer.place %}, {{ typed.customer.place }}{% endif %}</span></div><button class="btn" type="submit" name="do" value="change_customer" hx-post="{{ address }}"{% if "who" in typed.parts and not typed.is_saving %} autofocus{% endif %}>{% translate "Change" %}</button></div>
+{% else %}{% with errors=typed.form.customer.errors %}
+  <input type="hidden" name="customer_before" value="{{ typed.data.customer_before }}">
+  <div class="field">
+    <label class="field__label" for="customer_q">{% translate "Find a customer" %}</label>
+    <div class="search">{% icon "search" %}<input class="field__input search__input" id="customer_q" type="search" name="customer_q" value="{{ typed.data.customer_q }}" placeholder=" " autocomplete="off" spellcheck="false" enterkeyhint="search"{% if errors %} aria-invalid="true" aria-describedby="customer_q_error"{% endif %}{% if errors or "who" in typed.parts or request.method == "GET" %} autofocus{% endif %}
+      hx-post="{{ address }}" hx-trigger="input changed delay:300ms" hx-vals='{"do": "find_customer"}'></div>
+    {% if errors %}<p class="field__error" id="customer_q_error">{% icon "circle-alert" %}<span>{{ errors.0 }}</span></p>{% endif %}
+  </div>
+  <div class="found-place" id="found-customers" aria-live="polite">{% partial found_customers %}</div>
+  <button class="btn" type="submit" name="do" value="new_customer" hx-post="{{ address }}">{% icon "plus" %}{% translate "Add a customer" %}</button>
+{% endwith %}{% endif %}
+{% endpartialdef %}
+
+{% comment %} Where {% endcomment %}
+{% partialdef found_venues %}{% with found=typed.found_venues %}
+{% if found.rows %}<div class="found">{% for one in found.rows %}<button class="found__one" type="submit" name="do" value="venue:{{ one.pk }}" hx-post="{{ address }}"><span class="tile tile--small">{% if one.customer_id %}{% icon "house" %}{% else %}{% icon "landmark" %}{% endif %}</span><span class="found__words"><b>{{ one.name }}</b><span class="lines__under">{{ one.town }}</span></span>{% icon "chevron-right" %}</button>{% endfor %}</div>{% partial more %}{% endif %}
+{% if typed.data.venue_q and not typed.venue %}{% if not found.rows %}<p class="field__hint">{% translate "No venue matches." %}</p>{% endif %}<button class="btn" type="submit" name="do" value="new_venue" hx-post="{{ address }}">{% icon "plus" %}{% translate "Add a venue" %}</button>{% endif %}
+{% endwith %}{% endpartialdef %}
+
+{% partialdef venue_box %}{% if not typed.new_venue %}{% with field=typed.form.venue %}
+  <input type="hidden" name="venue" value="{{ typed.venue.pk|default:'' }}">
+  <div class="field"{% if "venue" in typed.parts and typed.venue and "who" not in typed.parts and not typed.is_saving %} tabindex="-1" autofocus{% endif %}>
+    <label class="field__label" for="venue_q">{{ field.label }}</label>
+    <input class="field__input" id="venue_q" type="text" name="venue_q" value="{{ typed.data.venue_q }}" autocomplete="off" spellcheck="false"{% if field.errors %} aria-invalid="true" aria-describedby="venue_q_error"{% if field.field.widget.attrs.autofocus %} autofocus{% endif %}{% endif %}
+      hx-post="{{ address }}" hx-trigger="input changed delay:300ms" hx-vals='{"do": "find_venue"}'>
+    {% if field.errors %}<p class="field__error" id="venue_q_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}
+    {% if typed.home_left_out %}<p class="field__hint">{% translate "That was the home of the other customer. Pick the venue again." %}</p>{% endif %}
+  </div>
+{% endwith %}{% endif %}{% endpartialdef %}
+
+{% partialdef venue_more %}{% if typed.new_venue %}{% with form=typed.new_venue %}
+  <input type="hidden" name="venue_key" value="{{ typed.data.venue_key }}">
+  <h3 class="label-heading">{% translate "Add a venue" %}</h3>
+  {% include "components/form_problem.html" %}
+  <div class="field-pair">
+    {% include "components/field.html" with field=form.name %}
+    {% include "components/field.html" with field=form.town %}
+  </div>
+  {% if typed.venue_there %}<button class="btn btn--block" type="submit" name="do" value="venue:{{ typed.venue_there.pk }}" hx-post="{{ address }}">{% icon "landmark" %}{% translate "Pick this venue" %}</button>{% endif %}
+  <div><label class="tick">{{ form.is_home }}<span>{{ form.is_home.label }}</span></label>{% if form.is_home.errors %}<p class="field__error" id="{{ form.is_home.auto_id }}_error">{% icon "circle-alert" %}<span>{{ form.is_home.errors.0 }}</span></p>{% endif %}</div>
+  <div class="button-row"><button class="btn" type="submit" name="do" value="no_new_venue" hx-post="{{ address }}">{% translate "Back" %}</button><button class="btn btn--primary" type="submit" name="do" value="save_venue" hx-post="{{ address }}">{% translate "Save venue" %}</button></div>
+{% endwith %}{% else %}<div class="found-place" id="found-venues" aria-live="polite">{% partial found_venues %}</div>{% endif %}{% endpartialdef %}
+
+{% comment %} When {% endcomment %}
+{% partialdef times_line %}{% with trip=typed.form.cleaned_data %}{% if trip.loading_at and trip.back_at %}{% translate "Loading" %} {{ trip.loading_at|date:"D j M, g:i A" }}. {% translate "Back" %} {{ trip.back_at|date:"D j M, g:i A" }}.{% else %}{% translate "Times of the trip" %}{% endif %}{% endwith %}{% endpartialdef %}
+
+{% partialdef times %}
+<input type="hidden" name="by_hand" value="{{ typed.data.by_hand }}">
+<input type="hidden" name="shown-first_day" value="{{ typed.shown.first_day }}"><input type="hidden" name="shown-last_day" value="{{ typed.shown.last_day }}"><input type="hidden" name="shown-loading_at" value="{{ typed.shown.loading_at }}"><input type="hidden" name="shown-setup_at" value="{{ typed.shown.setup_at }}"><input type="hidden" name="shown-back_at" value="{{ typed.shown.back_at }}">
+<input type="hidden" name="times_open" value="{% if typed.shows_times %}1{% endif %}">
+<details class="fold"{% if typed.shows_times %} open{% endif %}>
+  <summary class="fold__toggle"><span id="times-line">{% partial times_line %}</span>{% icon "chevron-down" %}</summary>
+  <div class="field-pair">
+    {% include "components/field.html" with field=typed.form.setup_at %}
+    {% include "components/field.html" with field=typed.form.loading_at %}
+    {% include "components/field.html" with field=typed.form.back_at %}
+    {% include "components/field.html" with field=typed.form.last_day %}
+  </div>
+</details>
+{% endpartialdef %}
+
+{% comment %} The items {% endcomment %}
+{% partialdef free %}{% if row.standing %}{% blocktranslate with n=row.standing.look.standing.available|floatformat:"0g" %}{{ n }} available{% endblocktranslate %}, {% endif %}&#8377;{{ row.rent|floatformat:"-2g" }}{% endpartialdef %}
+
+{% partialdef look %}{% if row.is_taken_off %}<p class="lines__under">{% if typed.is_new %}{% translate "0 pieces: it is left out." %}{% else %}{% translate "0 pieces: it is taken off." %}{% endif %}</p>{% elif row.standing.look.short %}{% with look=row.standing.look %}<div class="notice notice--danger">{% icon "triangle-alert" %}<div class="notice__text problem">
+  <p><b>{% blocktranslate with n=look.short|floatformat:"0g" %}{{ n }} short.{% endblocktranslate %}</b> {% if look.standing.available %}{% blocktranslate count n=look.standing.available with shown=look.standing.available|floatformat:"0g" %}Only {{ shown }} is free for this trip.{% plural %}Only {{ shown }} are free for this trip.{% endblocktranslate %}{% else %}{% translate "None are free for this trip." %}{% endif %}</p>
+  <p class="problem__holders">{% if row.standing.holders %}{% translate "Held by" %} {% for hold in row.standing.holders %}<a class="tap-link" href="{% url 'bookings:booking' hold.booking %}" target="_blank" rel="noopener">{% blocktranslate with who=hold.customer number=hold.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% if hold.days_late %}, {% blocktranslate count days=hold.days_late %}{{ days }} day late{% plural %}{{ days }} days late{% endblocktranslate %}{% endif %}<span class="sr-only">{% translate ", opens in a new tab" %}</span></a>{% endfor %}{% else %}{% blocktranslate with n=look.standing.owned|floatformat:"0g" %}You own {{ n }}.{% endblocktranslate %}{% endif %}</p>
+  <div class="button-row"><button class="btn" type="submit" name="do" value="borrow:{{ row.item.pk }}" hx-post="{{ address }}">{% icon "undo-2" %}{% blocktranslate with n=look.short|floatformat:"0g" %}Borrow {{ n }}{% endblocktranslate %}</button></div>
+</div></div>{% endwith %}{% endif %}{% endpartialdef %}
+
+{% partialdef line %}{% with field=row.form.pieces %}
+<div class="form-line" id="line-{{ row.item.pk }}">{% include "components/tile.html" with item=row.item size="small" %}<div class="lines__what"><p class="lines__name">{{ row.item.name }}</p><p class="lines__under" id="free-{{ row.item.pk }}">{% partial free %}</p></div>{% include "components/stepper.html" %}
+  {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}
+  <div class="form-line__look" id="look-{{ row.item.pk }}">{% partial look %}</div>
+</div>
+{% endwith %}{% endpartialdef %}
+
+{% partialdef borrowed_look %}{% if row.is_taken_off %}{% if typed.is_new %}{% translate "0 pieces: it is left out." %}{% else %}{% translate "0 pieces: it is taken off." %}{% endif %}{% endif %}{% endpartialdef %}
+
+{% partialdef borrowed_line %}{% with form=row.form %}
+<div class="borrowed-line" id="borrowed-{{ row.key }}">
+  <div class="field-pair">
+    {% include "components/field.html" with field=form.name %}
+    {% include "components/field.html" with field=form.lender %}
+  </div>
+  <div class="borrowed-line__numbers">
+    <div class="field"><label class="field__label" for="{{ form.pieces.id_for_label }}">{{ form.pieces.label }}</label>{% include "components/stepper.html" with field=form.pieces %}{% if form.pieces.errors %}<p class="field__error" id="{{ form.pieces.auto_id }}_error">{% icon "circle-alert" %}<span>{{ form.pieces.errors.0 }}</span></p>{% endif %}<p class="lines__under form-line__look" id="look-{{ row.key }}">{% partial borrowed_look %}</p></div>
+    {% include "components/field.html" with field=form.rent %}
+    {% include "components/field.html" with field=form.cost %}
+  </div>
+</div>
+{% endwith %}{% endpartialdef %}
+
+{% partialdef found_items %}{% with found=typed.found_items %}
+{% if found.rows %}<div class="found">{% for item, look in found.rows %}<button class="found__one" type="submit" name="do" value="item:{{ item.pk }}" hx-post="{{ address }}">{% include "components/tile.html" with size="small" %}<span class="found__words"><b>{{ item.name }}</b><span class="lines__under">{% if look %}{% blocktranslate with n=look.standing.available|floatformat:"0g" %}{{ n }} available{% endblocktranslate %}, {% endif %}&#8377;{{ item.rent|floatformat:"-2g" }} {% translate "a piece" %}</span></span>{% icon "plus" %}</button>{% endfor %}</div>{% partial more %}{% endif %}
+{% for item in typed.found_on_it|slice:":3" %}<p class="field__hint">{% blocktranslate with name=item.name %}{{ name }} is on it already.{% endblocktranslate %}</p>{% endfor %}
+{% if typed.data.item_q and not found.rows and not typed.found_on_it %}<p class="field__hint">{% translate "No item matches." %}</p>{% endif %}
+{% endwith %}{% endpartialdef %}
+
+{% partialdef item_search %}
+<label class="field__label" for="item_q">{% translate "Add an item" %}</label>
+<div class="search">{% icon "search" %}<input class="field__input search__input" id="item_q" type="search" name="item_q" value="{{ typed.data.item_q }}" placeholder=" " autocomplete="off" spellcheck="false" enterkeyhint="search"{% if typed.items_problem %} aria-invalid="true" aria-describedby="item_q_error" autofocus{% endif %}
+  hx-post="{{ address }}" hx-trigger="input changed delay:300ms" hx-vals='{"do": "find_item"}'></div>
+{% if typed.items_problem %}<p class="field__error" id="item_q_error">{% icon "circle-alert" %}<span>{{ typed.items_problem }}</span></p>{% endif %}
+{% endpartialdef %}
+
+{% comment %} The sum {% endcomment %}
+{% partialdef total %}<span class="form-total">&#8377;{{ typed.rent|floatformat:"-2g" }}</span><span class="form-total__under">{% blocktranslate count n=typed.pieces with shown=typed.pieces|floatformat:"0g" %}{{ shown }} piece{% plural %}{{ shown }} pieces{% endblocktranslate %}{% if typed.items_short %}, <span class="is-none" id="items-short">{% blocktranslate count n=typed.items_short %}{{ n }} item short{% plural %}{{ n }} items short{% endblocktranslate %}</span>{% endif %}</span>{% endpartialdef %}
+
+{% partialdef answer %}{% partial total %}
+<span id="times-line" hx-swap-oob="innerHTML">{% partial times_line %}</span>
+{% for row in typed.lines %}
+  {% if row.key in typed.new_rows %}<div hx-swap-oob="beforeend:#lines-{{ row.item.category_id }}">{% partial line %}</div>
+  {% elif row.key in typed.changed_rows %}<div id="line-{{ row.item.pk }}" hx-swap-oob="outerHTML">{% partial line %}</div>
+  {% else %}<p id="free-{{ row.item.pk }}" hx-swap-oob="innerHTML">{% partial free %}</p><div id="look-{{ row.item.pk }}" hx-swap-oob="innerHTML">{% partial look %}</div>{% endif %}
+{% endfor %}
+{% for row in typed.borrowed %}
+  {% if row.key in typed.new_rows %}<div hx-swap-oob="beforeend:#borrowed-lines">{% partial borrowed_line %}</div>
+  {% else %}<p id="look-{{ row.key }}" hx-swap-oob="innerHTML">{% partial borrowed_look %}</p>{% endif %}
+{% endfor %}
+{% if "who" in typed.parts %}<div id="estimate-who" hx-swap-oob="innerHTML">{% partial who %}</div>{% elif not typed.customer and not typed.new_customer %}<div id="found-customers" hx-swap-oob="innerHTML">{% partial found_customers %}</div>{% endif %}
+{% if "venue" in typed.parts %}<div id="estimate-venue" hx-swap-oob="innerHTML">{% partial venue_box %}</div><div id="estimate-venue-more" hx-swap-oob="innerHTML">{% partial venue_more %}</div>{% elif not typed.new_venue %}<div id="found-venues" hx-swap-oob="innerHTML">{% partial found_venues %}</div>{% endif %}
+{% if "times" in typed.parts %}<div id="estimate-times" hx-swap-oob="innerHTML">{% partial times %}</div>{% endif %}
+{% if "items" in typed.parts %}<div id="item-search" hx-swap-oob="innerHTML">{% partial item_search %}</div>{% endif %}
+<div id="found-items" hx-swap-oob="innerHTML">{% partial found_items %}</div>
+{% endpartialdef %}
+
+{% partialdef estimate_form inline %}
+<form class="column" id="estimate" method="post" action="{{ address }}" novalidate data-ask-leaving{% if request.method == "POST" %} data-unsaved{% endif %}
+  hx-post="{{ address }}" hx-target="this" hx-swap="outerHTML" hx-sync="this:queue all">
+  {% csrf_token %}
+  {% comment %} Enter in a box presses the first button of a form. So this one stands first: it only looks again, and never saves. {% endcomment %}
+  <button class="sr-only" type="submit" name="do" value="look" tabindex="-1" aria-hidden="true" hx-post="{{ address }}" hx-target="#estimate-total" hx-sync="#estimate:queue all">{% translate "Look again" %}</button>
+  <h1>{% if typed.is_new %}{% translate "New estimate" %}{% elif typed.booking.status == "estimate" %}{% translate "Edit estimate" %} {{ typed.booking.number }}{% else %}{% translate "Edit booking" %} {{ typed.booking.number }}{% endif %}</h1>
+  {% if typed.form.non_field_errors %}<div class="stack" tabindex="-1" autofocus>{% include "components/form_problem.html" with form=typed.form %}</div>{% endif %}
+
+  <div class="column" hx-target:inherited="#estimate-total" hx-swap:inherited="innerHTML" hx-sync:inherited="#estimate:queue all" hx-config:inherited='{"timeout": "10s"}'>
+    <section class="card stack" aria-labelledby="who-title">
+      <h2 class="card__title" id="who-title">{% translate "Customer" %}</h2>
+      {{ typed.form.as_opened.customer }}
+      <div class="stack" id="estimate-who">{% partial who %}</div>
+    </section>
+
+    <section class="card stack" aria-labelledby="what-title">
+      <h2 class="card__title" id="what-title">{% translate "Event" %}</h2>
+      <div class="field">
+        <label class="field__label" for="{{ typed.form.event.id_for_label }}">{{ typed.form.event.label }}</label>
+        {{ typed.form.event }}
+        {% if typed.form.event.errors %}<p class="field__error" id="{{ typed.form.event.auto_id }}_error">{% icon "circle-alert" %}<span>{{ typed.form.event.errors.0 }}</span></p>{% endif %}
+        <div class="chips chips--wrap" role="group" aria-label="{% translate 'Usual events' %}">{% for word in usual_events %}<button class="chips__one" type="submit" name="do" value="event:{{ word }}" data-fills="{{ typed.form.event.id_for_label }}" aria-pressed="{% if word == typed.data.event %}true{% else %}false{% endif %}">{{ word }}</button>{% endfor %}</div>
+      </div>
+      <div class="field-pair" id="event-day">
+        {% include "components/field.html" with field=typed.form.first_day %}
+        <div id="estimate-venue">{% partial venue_box %}</div>
+      </div>
+      {{ typed.form.as_opened.venue }}
+      <div class="stack" id="estimate-venue-more">{% partial venue_more %}</div>
+      <div id="estimate-times">{% partial times %}</div>
+      <div class="field-pair">
+        {% include "components/field.html" with field=typed.form.site_manager %}
+        {% include "components/field.html" with field=typed.form.service_staff %}
+      </div>
+      <div class="field-pair">
+        {% include "components/field.html" with field=typed.form.contact_name %}
+        {% include "components/field.html" with field=typed.form.contact_phone %}
+      </div>
+      {% include "components/field.html" with field=typed.form.note %}
+    </section>
+
+    <section class="card stack" aria-labelledby="items-title">
+      <h2 class="card__title" id="items-title">{% translate "Items" %}</h2>
+      <div class="field" id="item-search">{% partial item_search %}</div>
+      <div class="found-place" id="found-items" aria-live="polite">{% partial found_items %}</div>
+      <div class="form-lines" id="item-lines">
+        {% for category, rows in typed.groups %}<div class="form-group" id="lines-{{ category.pk }}"><h3 class="lines__group">{{ category.name }}</h3>{% for row in rows %}{% partial line %}{% endfor %}</div>{% endfor %}
+        <div class="form-group" id="borrowed-lines"><h3 class="lines__group">{% translate "Borrowed items" %}</h3>{% for row in typed.borrowed %}{% partial borrowed_line %}{% endfor %}</div>
+      </div>
+      <div><button class="btn" type="submit" name="do" value="new_borrowed" hx-post="{{ address }}">{% icon "undo-2" %}{% translate "Add a borrowed item" %}</button></div>
+      <div hidden hx-post="{{ address }}" hx-vals='{"do": "look"}' hx-trigger="input delay:300ms from:#item-lines, input from:#{{ typed.form.first_day.id_for_label }}, input delay:300ms from:#estimate-times"></div>
+    </section>
+  </div>
+
+  <div class="actionbar">
+    <p class="actionbar__grow" id="estimate-total" aria-live="polite">{% partial total %}</p>
+    <div class="actionbar__buttons">{% if typed.is_new and perms.bookings.make_booking %}<button class="btn" id="book-now" type="submit" name="do" value="book"{% if typed.items_short %} disabled{% endif %}>{% translate "Book now" %}</button>{% endif %}<button class="btn btn--primary" type="submit">{% if typed.is_new %}{% translate "Save estimate" %}{% else %}{% translate "Save the changes" %}{% endif %}</button></div>
+  </div>
+</form>
+{% endpartialdef %}
+{% include "components/leave_card.html" %}
+{% endblock %}

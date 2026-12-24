@@ -1,14 +1,31 @@
 """Checks what was typed about an estimate or a booking."""
 
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django import forms
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from apps.bookings.models import PICK_WHY, FollowUp, StatusChange, Venue, WhyCancelled
+from apps.bookings.models import (
+    PICK_WHY,
+    Booking,
+    BorrowedItem,
+    FollowUp,
+    StatusChange,
+    Venue,
+    WhyCancelled,
+)
+from apps.bookings.selectors import venues_for
 from apps.core.forms import ChangeForm, tall_box, text_box
+from apps.core.money import MoneyFormField
+from apps.core.phones import PhoneFormField
+from apps.core.pieces import PiecesFormField
+from apps.customers.models import Customer
+from apps.customers.selectors import customers_of
+from apps.stock.selectors import DAYS_AHEAD
 
 PICK_A_DAY = _("Pick a day.")
 PICK_A_TIME = _("Pick the day and the time.")
@@ -16,6 +33,30 @@ TWO_DAYS = _("Two days were picked. Save again for this one, or empty it and pic
 
 #: The usual days to call again, each so many days from today.
 CALL_AGAIN = ((1, _("Tomorrow")), (3, _("In 3 days")), (7, _("In a week")))
+
+
+#: A day further away than this, before or after today, is a slip in its year.
+FAR_AWAY = timedelta(days=3650)
+
+
+def _in_a_near_year(value):
+    """A slip like 0026 or 20266 is said at once, and never worked with: the times of such a day
+    may be outside what Python can hold. The two years ahead are looked at when it is saved
+    (BOOK-3)."""
+    day = value.date() if isinstance(value, datetime) else value
+    if abs(day - timezone.localdate()) > FAR_AWAY:
+        raise ValidationError(_("Look at the year."))
+
+
+def _time_box(label, **more):
+    return forms.DateTimeField(
+        label=label,
+        widget=forms.DateTimeInput(
+            attrs={"class": "field__input", "type": "datetime-local"}, format="%Y-%m-%dT%H:%M"
+        ),
+        error_messages={"required": PICK_A_TIME, "invalid": PICK_A_TIME},
+        **more,
+    )
 
 
 class FollowUpForm(forms.Form):
@@ -92,13 +133,7 @@ class CancelForm(forms.Form):
 class TimeBackForm(forms.Form):
     """When a load that is Out comes back now (GODOWN-10)."""
 
-    back_at = forms.DateTimeField(
-        label=_("Back, expected"),
-        widget=forms.DateTimeInput(
-            attrs={"class": "field__input", "type": "datetime-local"}, format="%Y-%m-%dT%H:%M"
-        ),
-        error_messages={"required": PICK_A_TIME, "invalid": PICK_A_TIME},
-    )
+    back_at = _time_box(_("Back, expected"))
 
     def __init__(self, *args, now, **kwargs):
         super().__init__(*args, **kwargs)
@@ -128,3 +163,160 @@ class MapLinkForm(ChangeForm):
         link = found.group() if found else typed
         Venue._meta.get_field("map_link").run_validators(link)
         return link
+
+
+# ---------------------------------------------------------------------------
+# New estimate, and Edit (typed_booking.py puts these together)
+
+#: The most service staff one event can need.
+MOST_STAFF = 999
+
+
+def _day_box(label, **more):
+    return forms.DateField(
+        label=label,
+        widget=forms.DateInput(attrs={"class": "field__input", "type": "date"}, format="%Y-%m-%d"),
+        validators=[_in_a_near_year],
+        error_messages={"required": PICK_A_DAY, "invalid": PICK_A_DAY},
+        **more,
+    )
+
+
+def _length_of(model, column):
+    return model._meta.get_field(column).max_length
+
+
+class BookingForm(ChangeForm):
+    """The event's details, in the order of a phone call: who, what and when and where, then what
+    is known already (BOOK-3, BOOK-4, BOOK-19). The customer and the venue are picked on the page,
+    which writes their keys itself."""
+
+    customer = forms.ModelChoiceField(
+        label=_("Customer"),
+        queryset=Customer.objects.none(),
+        widget=text_box(),
+        error_messages={
+            "required": _("Pick the customer, or add a new one."),
+            "invalid_choice": _("Pick the customer again."),
+        },
+    )
+    event = forms.CharField(
+        label=_("What is it"),
+        max_length=_length_of(Booking, "event"),
+        widget=text_box(),
+        error_messages={"required": _("Type what the event is.")},
+    )
+    first_day = _day_box(_("Event date"))
+    venue = forms.ModelChoiceField(
+        label=_("Venue"),
+        queryset=Venue.objects.none(),
+        required=False,
+        widget=text_box(),
+        error_messages={"invalid_choice": _("Pick the venue again.")},
+    )
+    setup_at = _time_box(_("Setup"), validators=[_in_a_near_year])
+    loading_at = _time_box(_("Loading"), validators=[_in_a_near_year])
+    back_at = _time_box(_("Back, expected"), validators=[_in_a_near_year])
+    last_day = _day_box(_("Last day of the event"))
+    site_manager = forms.CharField(
+        label=_("Site manager, if known"),
+        max_length=_length_of(Booking, "site_manager"),
+        required=False,
+        widget=text_box(),
+    )
+    service_staff = PiecesFormField(
+        label=_("Service staff needed, if any"),
+        allow_zero=True,
+        required=False,
+        validators=[MaxValueValidator(MOST_STAFF, _("Type at most 999."))],
+        error_messages={"invalid": _("Type how many as a whole number, like 8.")},
+    )
+    contact_name = forms.CharField(
+        label=_("Contact at the venue, if any"),
+        max_length=_length_of(Booking, "contact_name"),
+        required=False,
+        widget=text_box(),
+    )
+    contact_phone = PhoneFormField(label=_("Phone of the contact, if any"), required=False)
+    note = forms.CharField(
+        label=_("Note, if any"),
+        max_length=_length_of(Booking, "note"),
+        required=False,
+        widget=tall_box(),
+    )
+
+    def __init__(self, *args, business, customer=None, today, is_new, **kwargs):
+        """`customer` is the one that is picked now: their homes are among the venues
+        (VENUE-2)."""
+        super().__init__(*args, **kwargs)
+        self.fields["customer"].queryset = customers_of(business)
+        self.fields["venue"].queryset = venues_for(business, customer)
+        last = today + timedelta(days=DAYS_AHEAD)
+        for name in ("first_day", "last_day"):
+            self.fields[name].widget.attrs["max"] = last.isoformat()
+            if is_new:
+                self.fields[name].widget.attrs["min"] = today.isoformat()
+
+    def clean_service_staff(self):
+        return self.cleaned_data["service_staff"] or 0
+
+
+class LineForm(ChangeForm):
+    """The pieces of one item. Left empty, or 0, it is taken off (BOOK-18)."""
+
+    pieces = PiecesFormField(label=_("Pieces"), allow_zero=True, required=False)
+
+    def __init__(self, *args, item, **kwargs):
+        super().__init__(*args, **kwargs)
+        pieces = self.fields["pieces"]
+        pieces.label = _("Pieces of %(item)s") % {"item": item.name}
+        pieces.widget.attrs["aria-label"] = pieces.label
+
+
+class BorrowedForm(ChangeForm):
+    """One borrowed item (BORROW-1). With no pieces it is taken off, and the rest of it is asked for
+    no more."""
+
+    name = forms.CharField(
+        label=_("Borrowed item"),
+        max_length=_length_of(BorrowedItem, "name"),
+        widget=text_box(),
+        error_messages={"required": _("Type what is borrowed.")},
+    )
+    lender = forms.CharField(
+        label=_("Whose it is"),
+        max_length=_length_of(BorrowedItem, "lender"),
+        widget=text_box(),
+        error_messages={"required": _("Type whose it is.")},
+    )
+    pieces = PiecesFormField(label=_("Pieces"), allow_zero=True, required=False)
+    rent = MoneyFormField(label=_("Rent for one piece"))
+    cost = MoneyFormField(label=_("Cost to us for one, if known"), allow_zero=True, required=False)
+
+    def clean(self):
+        typed = super().clean()
+        if self.is_taken_off:
+            self.errors.clear()
+        return typed
+
+    @property
+    def is_taken_off(self):
+        return not self.cleaned_data.get("pieces", True)
+
+
+class VenueForm(forms.Form):
+    """A venue that is not there yet, added in the middle of an estimate (VENUE-1, VENUE-2)."""
+
+    name = forms.CharField(
+        label=_("Name of the venue"),
+        max_length=_length_of(Venue, "name"),
+        widget=text_box(),
+        error_messages={"required": _("Type the name of the venue.")},
+    )
+    town = forms.CharField(
+        label=_("Town"),
+        max_length=_length_of(Venue, "town"),
+        widget=text_box(),
+        error_messages={"required": _("Type the town.")},
+    )
+    is_home = forms.BooleanField(label=_("This is the customer's own home"), required=False)

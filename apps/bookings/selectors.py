@@ -33,7 +33,7 @@ from apps.bookings.models import (
     Venue,
 )
 from apps.core.searches import asked_words, is_found
-from apps.core.text import one_spelling, tidy
+from apps.core.text import one_spelling, tidy, words_of
 from apps.stock.availability import TripLook, look_at_trip
 from apps.stock.holds import Hold, holds_of
 from apps.stock.selectors import pieces_owned
@@ -875,6 +875,18 @@ def venues_for(business, customer=None):
         theirs |= Q(customer=customer)
     venues = Venue.objects.for_business(business).filter(theirs)
     return venues.order_by(Lower("name"), Lower("town"), "pk")
+
+
+def venues_to_pick(business, customer, search):
+    """The venues of venues_for() that match a search. None until something is typed."""
+    words = words_of(search)
+    if not words:
+        return []
+    return [
+        venue
+        for venue in venues_for(business, customer)
+        if is_found(words, (venue.name, venue.town))
+    ]
 
 
 def same_venue(venue):

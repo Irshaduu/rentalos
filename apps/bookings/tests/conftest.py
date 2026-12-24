@@ -20,7 +20,8 @@ from apps.businesses.tests.factories import GodownFactory
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.selectors import pieces_owned
 from apps.stock.tests.factories import item_with
-from apps.users.tests.factories import UserFactory
+from apps.users.models import Role
+from apps.users.tests.factories import MembershipFactory, UserFactory
 
 
 def at(day, hour=0, minute=0):
@@ -132,3 +133,15 @@ class Office:
 @pytest.fixture
 def office(db):
     return Office()
+
+
+@pytest.fixture
+def signed_in(client, office):
+    """Signs this browser in as a person of the office with this role."""
+
+    def sign_in(role=Role.OFFICE_STAFF):
+        member = MembershipFactory(branch=office.branch, role=role)
+        client.force_login(member.user)
+        return member.user
+
+    return sign_in

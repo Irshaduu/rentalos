@@ -54,6 +54,12 @@ def _found_in(customers, search):
     return [one for one in customers if is_found(words, (one.name, one.place), one.phone)]
 
 
+def customers_to_pick(business, search):
+    """The customers that match a search, to pick for an estimate. None until something is
+    typed."""
+    return _found_in(_by_name(business), search) if tidy(search) else []
+
+
 @dataclass(frozen=True)
 class ToPick:
     """Some customers to pick from."""

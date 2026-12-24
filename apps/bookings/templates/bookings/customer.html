@@ -16,6 +16,7 @@
   <div class="page-head__actions">
     {% if customer.phone %}<a class="btn" href="tel:{{ customer.phone }}">{% icon "phone" %}{% translate "Call" %}</a>{% endif %}
     {% if perms.customers.save_customer %}{% url "bookings:edit_customer" customer.pk as edit %}<a class="btn" href="{{ edit }}" hx-get="{{ edit }}" hx-target="#box">{% icon "pencil" %}{% translate "Edit" %}</a>{% endif %}
+    {% if perms.bookings.save_estimate %}<a class="btn btn--primary" href="{% url 'bookings:new_estimate' new_key %}?customer={{ customer.pk }}">{% icon "plus" %}{% translate "New estimate" %}</a>{% endif %}
   </div>
 </div>
 <div class="ledgers">

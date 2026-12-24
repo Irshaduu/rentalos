@@ -35,7 +35,7 @@ no money gets none of it, also not in the words, so not why one was cancelled ei
     <p class="booking-head__line"><span class="cluster">{% if booking.status == "estimate" %}{% translate "Estimate" %}{% else %}{% translate "Booking" %}{% endif %} {{ booking.number }} <span class="badge{% if status.tone %} badge--{{ status.tone }}{% endif %}">{{ status.word }}</span></span>{% if booking.status == "estimate" or booking.status == "booked" or booking.status == "out" %}<span class="day-tag day-tag--{{ day.tone }}">{{ day.word }}</span>{% endif %}</p>
     <h1>{{ booking.customer.name }}</h1>
     <p class="page-head__sub">{{ booking.event }}, {{ booking.first_day|date:"D j M Y" }}</p>
-    {% if perms.customers.see_customers and booking.customer.phone %}<div class="cluster"><a class="btn" href="tel:{{ booking.customer.phone }}">{% icon "phone" %}{% translate "Call" %}</a></div>{% endif %}
+    <div class="cluster">{% if perms.customers.see_customers and booking.customer.phone %}<a class="btn" href="tel:{{ booking.customer.phone }}">{% icon "phone" %}{% translate "Call" %}</a>{% endif %}{% if may_edit %}<a class="btn" href="{% url 'bookings:edit' booking.pk %}">{% icon "pencil" %}{% translate "Edit" %}</a>{% endif %}{% if perms.bookings.save_estimate %}<a class="btn" href="{% url 'bookings:new_estimate' copy_key %}?copy={{ booking.pk }}">{% icon "copy" %}{% translate "Copy" %}</a>{% endif %}</div>
   </header>
 
   {% include "bookings/_problems.html" with look=shown.look holders=True %}

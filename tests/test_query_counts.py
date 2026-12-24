@@ -8,6 +8,7 @@ Like the permission matrix, this test finds every page by itself, so a new page 
 whether it shows rows.
 """
 
+import uuid
 from datetime import timedelta
 
 import pytest
@@ -153,6 +154,20 @@ def lines_of_a_booking(member):
     return reverse("bookings:booking", args=[booking.pk]), add_row
 
 
+def boxes_of_a_booking(member):
+    """The form of a booking: one more item with what holds it, and one more borrowed item."""
+    address, add_row = lines_of_a_booking(member)
+    return f"{address}edit/", add_row
+
+
+def a_copy_of_a_booking(member):
+    """A new estimate that opens with the rows of an earlier one."""
+    address, add_row = lines_of_a_booking(member)
+    earlier = address.rstrip("/").rpartition("/")[2]
+    new_address = reverse("bookings:new_estimate", args=[uuid.uuid7()])
+    return f"{new_address}?copy={earlier}", add_row
+
+
 def the_same_booking(member):
     """The same page, opened by the address that makes an estimate a booking."""
     address, add_row = lines_of_a_booking(member)
@@ -231,6 +246,8 @@ WITH_ROWS = {
     "bookings:bookings": bookings,
     "bookings:booking": lines_of_a_booking,
     "bookings:book": the_same_booking,
+    "bookings:edit": boxes_of_a_booking,
+    "bookings:new_estimate": a_copy_of_a_booking,
     "bookings:customers": customers,
     "bookings:customer": bookings_of_a_customer,
     "bookings:put_together": customers_with_nearly_one_name,
