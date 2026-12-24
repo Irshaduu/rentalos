@@ -54,8 +54,13 @@ class PaymentList:
     given_back: list
 
     @property
-    def total_received(self):
-        return sum((one.amount for one in self.received), Decimal(0))
+    def came_in(self):
+        """What was received, less what was given back, as the Overview says it too (OVER-3)."""
+        return _added_up(self.received) - _added_up(self.given_back)
+
+
+def _added_up(sums):
+    return sum((one.amount for one in sums), Decimal(0))
 
 
 def _money_that_moved(business, branch):
@@ -113,7 +118,7 @@ def accounts_page(business, branch, *, now):
     return Accounts(
         to_give_back=money_to_give_back(business, branch, balances),
         to_make=bills_to_make(business, branch),
-        due=balances_due(balances),
+        due=balances_due(business, branch, balances),
         payments=payments_typed_lately(business, branch, now=now),
     )
 

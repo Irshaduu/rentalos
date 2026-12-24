@@ -558,8 +558,12 @@ def _with_customer(bookings):
     return bookings.select_related("customer").order_by("first_day", "number")
 
 
-def balances_due(balances):
-    """Those of open_balances() where something is still to pay (BILL-24)."""
+def balances_due(business, branch, balances=None):
+    """Those where something is still to pay, the oldest event first (BILL-24). Money to give back
+    on another booking is not taken off. `balances` is what open_balances() said, when the caller
+    knows it already."""
+    if balances is None:
+        balances = open_balances(business, branch)
     return [one for one in balances if one.balance > 0]
 
 
@@ -583,8 +587,8 @@ def can_be_kept(booking):
 
 def money_to_give_back(business, branch, balances=None):
     """The bookings of this branch with money to give back, keep or move, the oldest event first,
-    each with how much still waits. Accounts and the Overview both ask here. `balances` is what
-    open_balances() said, when the caller knows it already."""
+    each with how much still waits. Accounts and the Overview both ask here. `balances` is as in
+    balances_due()."""
     if balances is None:
         balances = open_balances(business, branch)
     above = [WaitingMoney(one.booking, -one.balance) for one in balances if one.balance < 0]
