@@ -257,27 +257,38 @@ def correct_taken(request, key, new_key):
     place = (request.business, request.branch)
     wrong = selectors.find_taken(*place, key)
     found = wrong.booking
-    if wrong.corrected_at and wrong.corrected_key != new_key:
-        said = _("Nothing was saved. %(why)s") % {"why": services.corrected_already(wrong)}
-        messages.warning(request, said)
-        return _leave(request, found)
-    if wrong.corrected_at and request.method == "GET":
-        return _leave(request, found)
     form = CorrectTakenForm(request.POST if request.method == "POST" else None, kind=wrong.kind)
+    if wrong.corrected_at:
+        return _taken_corrected_before(request, wrong, new_key, form)
     if form.is_valid():
         try:
             services.correct_taken(*place, key, new_key, request.user, **form.cleaned_data)
         except ValidationError as refused:
             refuse(form, refused)
         else:
-            messages.success(request, _("Corrected. It counts no more, and is kept with why."))
-            return _leave(request, found)
+            return _taken_corrected(request, found)
     context = {
         "form": form,
         "payment": selectors.with_the_other_booking(*place, wrong),
         "booking": found,
     }
     return _box(request, "bills/correct_taken_box.html", context)
+
+
+def _taken_corrected(request, found):
+    messages.success(request, _("Corrected. It counts no more, and is kept with why."))
+    return _leave(request, found)
+
+
+def _taken_corrected_before(request, wrong, new_key, form):
+    """As in _corrected_before(): the same tap sent twice, or somebody who comes too late."""
+    if wrong.corrected_key == new_key and form.is_valid():
+        typed = (form.cleaned_data["why"], tidy(form.cleaned_data["note"]))
+        if typed == (wrong.corrected_why, wrong.corrected_note):
+            return _taken_corrected(request, wrong.booking)
+    said = _("Nothing was saved. %(why)s") % {"why": services.corrected_already(wrong)}
+    messages.warning(request, said)
+    return _leave(request, wrong.booking)
 
 
 def _in_words(payments):
