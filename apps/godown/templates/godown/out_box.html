@@ -3,7 +3,8 @@
 {% comment %}
 Mark Out: one tap when every line loaded in full (GODOWN-6). A line that loaded differently is put
 right behind one tap, and the booking keeps what was loaded (GODOWN-7). Two forms, so Enter in a
-count never says that everything loaded. `load` in both says what the box showed.
+count never says that everything loaded. `load` in both says what the box showed. `box_before` is the
+address of the box that opened this one, when there is one.
 {% endcomment %}
 {% block title %}{% translate "Mark Out" %}{% endblock %}
 {% block page_name %}{% translate "Mark Out" %}{% endblock %}
@@ -14,9 +15,8 @@ count never says that everything loaded. `load` in both says what the box showed
 {% if field.errors %}<p class="field__error out-box__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}
 {% endpartialdef %}
 {% partialdef box inline %}
-{% translate "Mark Out" as title %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% url "bookings:booking" booking.pk as back %}
-{% include "components/box_head.html" %}
-{% url "godown:mark_out" booking.pk as address %}
+{% translate "Mark Out" as title %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% url "bookings:booking" booking.pk as booking_page %}
+{% include "components/box_head.html" with back=box_before|default:booking_page %}
 <div class="stack out-box">
   {% if changed %}<div class="notice notice--danger" role="alert">{% icon "circle-alert" %}<p class="notice__text">{{ changed }}</p></div>{% endif %}
   {% include "components/form_problem.html" %}
@@ -43,5 +43,6 @@ count never says that everything loaded. `load` in both says what the box showed
       <button class="btn btn--primary btn--large btn--block" type="submit">{% icon "truck" %}{% translate "Mark Out with these counts" %}</button>
     </form>
   </details>
+  {% if box_before %}<a class="btn btn--block" href="{{ box_before }}" hx-get="{{ box_before }}" hx-target="#box">{% translate "Back" %}</a>{% endif %}
 </div>
 {% endpartialdef %}{% endblock %}

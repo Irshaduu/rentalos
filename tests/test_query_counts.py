@@ -51,6 +51,7 @@ from apps.stock.tests.factories import (
     ItemPhotoFactory,
     PriceChangeFactory,
 )
+from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory, UserFactory
 
 FEW, MANY = 2, 12
@@ -180,6 +181,18 @@ def events_of_a_day(member):
         BookingFactory(branch=member.branch, status=Status.BOOKED, first_day=timezone.localdate())
 
     return reverse("home:day"), add_row
+
+
+def late_loads_of_a_day(member):
+    """The box of a past day: one more load that was due back then, and one that nobody marked
+    Out."""
+    due = timezone.now() - timedelta(days=3)
+
+    def add_row():
+        event_on(member, due - timedelta(days=1), Status.OUT)
+        event_on(member, due, Status.BOOKED)
+
+    return f"{reverse('home:day')}?day={timezone.localdate(due).isoformat()}", add_row
 
 
 def lines_of_an_event(member):
@@ -387,6 +400,13 @@ def lines_to_load(member):
     return reverse("godown:mark_out", args=[booking.pk]), add_row
 
 
+def lines_to_load_over_home(member):
+    """The same box, opened from the box of an event."""
+    address, add_row = lines_to_load(member)
+    key = address.split("/")[-3]
+    return reverse("home:mark_out", args=[key]), add_row
+
+
 def lines_of_a_sheet(member):
     """The Loading Sheet, printed once and changed since: one more item, and a borrowed one."""
     booking = BookingFactory(branch=member.branch, status=Status.BOOKED)
@@ -499,6 +519,7 @@ WITH_ROWS = {
     "home:home": coming_events,
     "home:day": events_of_a_day,
     "home:event": lines_of_an_event,
+    "home:mark_out": lines_to_load_over_home,
     "home:availability": items_on_a_day,
     "godown:return_check": lines_to_count,
     "godown:save_count": lines_with_a_key,
@@ -507,7 +528,10 @@ WITH_ROWS = {
 }
 
 #: Pages that show other rows in another state, by a name of their own.
-IN_ANOTHER_STATE = {"bookings:booking that is Back": what_came_back}
+IN_ANOTHER_STATE = {
+    "bookings:booking that is Back": what_came_back,
+    "home:day that has passed": late_loads_of_a_day,
+}
 
 
 def queries_of(client, address):
@@ -551,6 +575,16 @@ def test_a_longer_list_means_no_more_queries(client, name):
     address, add_row = (WITH_ROWS | IN_ANOTHER_STATE)[name](member)
 
     assert_same_queries(client, address, add_row)
+
+
+@pytest.mark.django_db
+def test_more_loads_mean_no_more_queries_on_the_godown_managers_home(client):
+    """Their calendar and their day count loads, which the Owner's do not (HOME-3)."""
+    member = MembershipFactory(role=Role.GODOWN_MANAGER)
+    client.force_login(member.user)
+
+    for rows in (coming_events, late_loads_of_a_day):
+        assert_same_queries(client, *rows(member))
 
 
 # ---------------------------------------------------------------------------

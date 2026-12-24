@@ -11,6 +11,9 @@ Hand-overs in `docs/rules/availability.md`. The other decisions:
 - **The calendar gives the month at a glance.** Darker gold is a busier day. For the
   Godown Manager a day counts loads, because that is their work. A tap opens that
   day, also a past one.
+- **A past day is plain, so what is still open on it stands out:** soft red, with a
+  truck for a load that is not back yet, or that nobody marked Out. It stands on the
+  day the load was due, and goes by itself once the load is counted.
 - **The day stands once, at the left edge,** and the cards stand in one column under
   the calendar. The eye only moves down.
 - **The trip of the pieces is one line:** loading, event, back. Gold is done, gold
@@ -27,5 +30,8 @@ Hand-overs in `docs/rules/availability.md`. The other decisions:
   out, then the place, the trip with its times, the hand-overs and the load.
 - **A map link is added from here once, for every booking at that place.** The event's
   box comes back after it, and the cards under it show the sign.
+- **The godown's next step stands at its stop of the trip,** from the day it is due, and
+  only for who does it. So the day's work starts from Home, and Mark Out comes back to
+  the box, with Home up to date under it.
 - **Every item is behind one tap,** in the order of the Loading Sheet, because most
   looks at the box ask only where and when.

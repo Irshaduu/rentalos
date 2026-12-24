@@ -182,39 +182,47 @@ def _delivery_context(request, booking):
 @page(MARK_OUT)
 @require_http_methods(["GET", "POST"])
 def mark_out(request, key):
+    return mark_out_box(request, key, leave=to_the_booking)
+
+
+def mark_out_box(request, key, *, leave, back=""):
     """Marks the load that waits Out (GODOWN-6): everything with one tap, or with the counts that
     were typed (GODOWN-7). `load` says what the box showed, so a booking that changed meanwhile is
-    looked at again."""
+    looked at again.
+
+    `leave` answers once the box is done. Another box that opens this one, like Home's, gives its
+    own address as `back`, so the person goes back to it."""
     place = (request.business, request.branch)
     booking = find_booking(*place, key)
     load = waiting_load(*place, booking)
     if request.method == "GET":
         if not load.parts:
             # Marked meanwhile, or never booked: its page says so.
-            return to_the_booking(request, booking)
-        return _out_box(request, booking, LoadedForm(load=load))
+            return leave(request, booking)
+        return _out_box(request, booking, LoadedForm(load=load), back)
     if load.parts and request.POST.get("load") != load.mark:
-        return _load_changed(request, booking)
+        return _load_changed(request, booking, leave, back)
     everything = "everything" in request.POST
     form = LoadedForm(None if everything else request.POST, load=load)
     if not (everything or form.is_valid()):
         point_at_the_problem(form)
-        return _out_box(request, booking, form, is_open=True, status=422)
+        return _out_box(request, booking, form, back, is_open=True, status=422)
     short_before = short_beside(*place, booking, timezone.now())
     try:
         out, done_now = services.mark_out(
             *place, key, request.user, mark=load.mark, loaded=None if everything else form.loaded()
         )
     except LoadChanged:
-        return _load_changed(request, booking)
+        return _load_changed(request, booking, leave, back)
     except ValidationError as refused:
         # Cancelled or counted meanwhile.
         messages.error(request, " ".join(refused.messages))
-        return to_the_booking(request, booking)
-    return _marked_out(request, booking, out, done_now, short_before)
+        return leave(request, booking)
+    _say_it_is_out(request, booking, out, done_now, short_before)
+    return leave(request, booking)
 
 
-def _out_box(request, booking, form, *, is_open=False, changed="", status=200):
+def _out_box(request, booking, form, back, *, is_open=False, changed="", status=200):
     """`is_open`: the lines are shown, not behind their tap. `changed` says why the box is there
     again when nobody typed anything wrong."""
     context = {
@@ -223,6 +231,8 @@ def _out_box(request, booking, form, *, is_open=False, changed="", status=200):
         "form": form,
         "is_open": is_open,
         "changed": changed,
+        "address": request.path,
+        "box_before": back,
         # The paper that the load was ticked on is not right any more (GODOWN-5).
         "old_sheet": selectors.old_sheets(request.business, request.branch, [booking]).get(
             booking.pk
@@ -231,7 +241,7 @@ def _out_box(request, booking, form, *, is_open=False, changed="", status=200):
     return render_box(request, "godown/out_box.html", context, status)
 
 
-def _load_changed(request, booking):
+def _load_changed(request, booking, leave, back):
     """The box again, with the load as it is now and the counts that this person typed."""
     place = (request.business, request.branch)
     said = " ".join(LoadChanged().messages)
@@ -239,16 +249,16 @@ def _load_changed(request, booking):
     load = waiting_load(*place, booking)
     if not load.parts:
         messages.error(request, said)
-        return to_the_booking(request, booking)
+        return leave(request, booking)
     form = LoadedForm.opened_again(request.POST, load=load)
     is_open = "everything" not in request.POST
-    return _out_box(request, booking, form, is_open=is_open, changed=said, status=422)
+    return _out_box(request, booking, form, back, is_open=is_open, changed=said, status=422)
 
 
-def _marked_out(request, booking, out, done_now, short_before):
+def _say_it_is_out(request, booking, out, done_now, short_before):
     if not done_now:
         messages.info(request, _("It was marked Out already."))
-        return to_the_booking(request, booking)
+        return
     place, now = (request.business, request.branch), timezone.now()
     pieces = selectors.pieces_of_out(*place, out)
     if booking.status == Status.OUT:
@@ -262,7 +272,6 @@ def _marked_out(request, booking, out, done_now, short_before):
     messages.success(request, said % {"n": floatformat(pieces, "0g")})
     _ask_for_a_count(request, out, now)
     warn_left_short(request, booking, now, before=short_before)
-    return to_the_booking(request, booking)
 
 
 def _ask_for_a_count(request, out, now):

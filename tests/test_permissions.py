@@ -87,6 +87,8 @@ MATRIX: dict[str, dict] = {
     "home:event": row(owner=200, accountant=200, office=200, godown=200),
     # ROLE-46
     "home:map_link": row(owner=200, accountant=403, office=200, godown=200),
+    # ROLE-27
+    "home:mark_out": row(owner=200, accountant=403, office=403, godown=200),
     # Someone already signed in goes to the start page (SIGN-26), which then refuses the
     # developer.
     "users:sign_in": dict.fromkeys(VISITORS, START) | {SIGNED_OUT: 200, TURNED_OFF: 200},
@@ -291,6 +293,7 @@ RECORD_PAGES = (
     | {
         "home:event": load_to_go,
         "home:map_link": load_to_go,
+        "home:mark_out": load_to_go,
         "bookings:time_back": load_that_left,
         "godown:loading_sheet": load_to_go,
         "godown:print_sheet": load_to_go,

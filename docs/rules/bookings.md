@@ -204,14 +204,20 @@ What a booking may take from the stock:
   go out or come back. A load that has left stands on the day it left, and one
   that is counted on the day it came back; the others on the day they are due.
 - **HOME-4** A past day is plain, unless something is still open for this
-  role: a load not back yet, on the day it was due (the Owner and the Godown
-  Manager), or a bill to make or a balance, on the event's day (the roles that
-  see money). When both are true, the load's sign shows.
+  role: a late load (GODOWN-2), on the day it was due, or a bill to make or a
+  balance, on the event's day (the roles that see money). A late load is for
+  the Owner and the Godown Manager: one not back yet shows on the day it was
+  due back, and one that nobody marked Out on the day it was due to leave. When
+  both are true, the load's sign shows. For the Godown Manager a past day
+  counts only the loads that are still open.
 - **HOME-5** The next step in the details box shows only to the roles that
-  do it, on the day it is due or after.
+  do it, on the day it is due or after. A Loading Sheet that is not right any
+  more is said beside it (GODOWN-5). Mark Out opens over Home, and the details
+  box comes back after it. Once a load left, the way to its delivery list
+  stands at the loading (ROLE-26).
 - **HOME-6** A tap on a day opens a box with that day: the loads for the
-  Godown Manager, the events for the others, and for the Owner also a load
-  that was due back then. Each row opens its booking.
+  Godown Manager, the events for the others, and for the Owner also a late
+  load that was due then (HOME-4). Each row opens its booking.
 - **HOME-7** The calendar starts on Monday and goes 6 months each way, with a
   way back to today, which has a ring. A busier day is a darker gold, and its
   count stands in the corner. On Availability it counts the events for every

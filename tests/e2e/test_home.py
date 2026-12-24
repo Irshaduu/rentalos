@@ -11,9 +11,18 @@ from django.utils import timezone
 from playwright.sync_api import expect
 
 from apps.customers.tests.factories import CustomerFactory
+from apps.godown.tests.conftest import Yard
+from apps.users.models import Role
+from apps.users.tests.factories import MembershipFactory
 
 HOME = reverse("home:home")
 MAP = "https://maps.app.goo.gl/sample"
+
+
+@pytest.fixture
+def yard(owner):
+    """The office, with the loads of its godown."""
+    return Yard(branch=owner.branch)
 
 
 @pytest.fixture
@@ -109,6 +118,50 @@ def test_a_day_opens_its_box_and_a_row_its_booking(owners_page, event_in):
     box.get_by_role("link", name="Pearl Events").click()
 
     expect(page).to_have_url(re.compile(f"/bookings/{booking.pk}/$"))
+
+
+def test_the_godown_marks_a_load_out_from_home_and_stays_there(
+    page, sign_in, yard, listening, send_twice
+):
+    """The box of the event comes back after Mark Out, and the page under it is up to date."""
+    person = MembershipFactory(branch=yard.branch, role=Role.GODOWN_MANAGER)
+    sign_in(page.context, person.user)
+    tonight = timezone.localtime().replace(hour=23, minute=59, second=0, microsecond=0)
+    yesterday = timezone.now() - timedelta(days=1)
+    dish = yard.item(20, name="Chafing dish")
+
+    def trip(name, days):
+        customer = CustomerFactory(business=yard.business, name=name)
+        ends = tonight + timedelta(days=days)
+        return yard.trip({dish: 8}, tonight, ends, now=yesterday, customer=customer)
+
+    booking = trip("Pearl Events", 2)
+    trip("Lotus Events", 3)
+    page.goto(HOME)
+    card = page.locator(".event", has_text="Pearl Events")
+    card.scroll_into_view_if_needed()
+    card.locator("a").click()
+    event = page.get_by_role("dialog", name="Pearl Events")
+    event.get_by_role("link", name="Mark Out").click()
+    box = page.get_by_role("dialog", name="Mark Out")
+    box.get_by_role("link", name="Back").click()
+    event.get_by_role("link", name="Mark Out").click()
+    listening(box).get_by_text("Some lines loaded differently").click()
+    dishes = box.get_by_role("group", name="Loaded, Chafing dish")
+    dishes.get_by_role("button", name="One less").click()
+    sent = send_twice(page, box.get_by_role("button", name="Mark Out with these counts"))
+
+    expect(event.get_by_text("It is Out, with 7 pieces.")).to_be_visible()
+    expect(event.get_by_role("link", name="Delivery list")).to_be_visible()
+    expect(event.get_by_role("link", name="Mark Out")).to_have_count(0)
+    assert len(sent) == 1
+    assert yard.parts(booking) == {"Chafing dish": (7, 7)}
+    # The card under the box took its new look too, and the other one stayed as it was.
+    expect(card.locator(".trip--out")).to_have_count(1)
+    expect(page.locator(".trip--out")).to_have_count(1)
+    page.keyboard.press("Escape")
+    expect(event).to_be_hidden()
+    expect(page).to_have_url(re.compile(rf"{HOME}$"))
 
 
 def test_share_copies_the_place_where_nothing_can_share(owners_page, event_in, office):
