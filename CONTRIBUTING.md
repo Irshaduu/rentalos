@@ -272,7 +272,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   `paper_page.html`, and its file is `pdf_answer()` (`apps/core/pdf.py`): both
   get the same context, from one selector. It takes its classes from
   `static/css/paper.css` alone, shows an amount with `"2g"`, and gets its logo
-  through `letterhead_files()`. `tests/test_papers.py` reads every paper.
+  through `letterhead_files()`. `tests/test_papers.py` reads every paper. Its
+  own test reads the amounts it prints, because only that shows an amount
+  rounded to whole rupees (PAPER-5).
 - **An icon comes from the sprite, through `{% icon "name" %}`**
   (ADR-0016): only the icons we use, each copied from the pinned Lucide
   release. A test checks that every icon asked for is there.
