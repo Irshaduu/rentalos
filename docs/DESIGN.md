@@ -240,7 +240,9 @@ the office laptop, which runs Windows, and the Accountant's own.
   box stays closed, unless its form was refused.
 - A row that waits for its box goes pale, when the answer is slow.
 - Pages stay light. The first time a phone opens a page it loads at most 130 KB, a
-  paper 180 KB, and CI holds that (`tests/e2e/test_page_size.py`).
+  paper 180 KB. The items' photos come beside that, only those near the screen, and
+  no word waits for them: at most 500 KB, on a list of 100 items. Each photo is
+  loaded once. CI holds all three (`tests/e2e/test_page_size.py`).
 
 ## Printing
 

@@ -429,11 +429,15 @@ with the version before it: add first, remove one release later.**
 - **A longer list never means more queries.** Every page says in
   `tests/test_query_counts.py` whether it shows rows, and one that does is
   opened with a few and with many. No page makes more queries than the limit there.
-- **A list of the whole business that grows for good is never drawn at once.** It
+- **A list that every event of the business makes longer is never drawn at once.** It
   shows the newest part, and a button brings the next one, as on Bookings (BOOK-26).
-- **No page is heavier than its limit** (`tests/e2e/test_page_size.py`): what a phone
-  loads the first time. A change that passes this limit, or the one for queries, makes
-  the page lighter, or raises the limit and says why in its pull request.
+  The items and the customers are drawn whole: both grow slowly, and a person looks
+  there for one name.
+- **No page is heavier than its limits** (`tests/e2e/test_page_size.py`): what a phone
+  loads the first time, and the photos beside it. A new page gets its line there, and
+  so does a box that brings a file of its own. A change that passes a limit, or the one
+  for queries, makes the page lighter, or raises the limit and says why in its pull
+  request.
 - **A page whose address holds a record's key says so in
   `tests/test_permissions.py`,** which then asks it for a record of another
   business: always "not found".
@@ -460,9 +464,9 @@ with the version before it: add first, remove one release later.**
   1 April the numbers begin again. How to run them: `README.md`.
 - **One booking runs through the whole system** (`tests/e2e/test_whole_journey.py`),
   each step by the role that does it. After each step it reads the same pieces and
-  rupees on every page that shows the booking. It moves the site's clock from day to
-  day. A new page that shows a booking's pieces or money gets its words in
-  `everywhere()` there.
+  rupees on each page where they changed, a day's and an event's box too. It moves the
+  site's clock from day to day. A new page that shows a booking's pieces or money gets
+  its words in `everywhere()` there.
 - **Every page is measured for every role** (`tests/e2e/test_every_page.py`),
   light and dark: contrast, 44 pixel taps, sideways scroll, figures and
   buttons on one line, ids used twice. It finds a new page by itself, and

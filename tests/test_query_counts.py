@@ -19,7 +19,15 @@ from django.http import HttpResponse
 from django.test.utils import CaptureQueriesContext
 from django.urls import path, reverse
 from django.utils import timezone
-from test_permissions import PAGES, bill_in, cancelled_bill_in, money_that_waits_in
+from test_permissions import (
+    MATRIX,
+    OWNER,
+    PAGES,
+    address_of,
+    bill_in,
+    cancelled_bill_in,
+    money_that_waits_in,
+)
 
 from apps.bills.models import WhyBillCancelled, WhyCorrected
 from apps.bills.tests.factories import FinalBillFactory, FinalBillLineFactory, PaymentFactory
@@ -726,7 +734,13 @@ def assert_same_queries(client, address, add_row):
         f"{address} made {len(few)} queries with {FEW} rows and {len(many)} with {MANY}:\n"
         + "\n".join(many)
     )
-    assert len(many) <= MOST_QUERIES, f"{address} made {len(many)} queries:\n" + "\n".join(many)
+    assert_not_too_many(address, many)
+
+
+def assert_not_too_many(address, queries):
+    assert len(queries) <= MOST_QUERIES, f"{address} made {len(queries)} queries:\n" + "\n".join(
+        queries
+    )
 
 
 def test_every_page_says_whether_it_shows_rows():
@@ -743,6 +757,18 @@ def test_a_longer_list_means_no_more_queries(client, name):
     address, add_row = (WITH_ROWS | IN_ANOTHER_STATE)[name](member)
 
     assert_same_queries(client, address, add_row)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("name", sorted(name for name in NO_ROWS if MATRIX[name][OWNER] == 200))
+def test_a_page_with_no_rows_stays_under_the_limit_too(client, name):
+    member = MembershipFactory(owner=True)
+    client.force_login(member.user)
+    address = address_of(name, member.business)
+    # The first visit writes down that the person is here, which the next ones do not.
+    client.get(address)
+
+    assert_not_too_many(address, queries_of(client, address)[0])
 
 
 @pytest.mark.django_db
