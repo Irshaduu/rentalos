@@ -6,7 +6,7 @@ staging and the pictures in the README, never for a real business.
 Everything in it is invented, and is saved through the same services as the pages, so every rule
 holds. Run again, it changes nothing that is there: it only makes new sign-in codes. The bookings
 stand around the day of the first run, so after some days many loads are late: README.md says how
-to begin again. They are in apps/godown/management/demo_bookings.py. The command is in godown, the
+to begin again. They are in apps/bills/management/demo_bookings.py. The command is in bills, the
 lowest app that may use everything it fills (ADR-0007).
 """
 
@@ -23,10 +23,10 @@ from django.utils.formats import time_format
 from django.views.decorators.debug import sensitive_variables
 from PIL import Image, ImageDraw, ImageFont
 
+from apps.bills.management.demo_work import make_bookings
 from apps.businesses.models import Business
 from apps.customers.models import Kind
 from apps.customers.services import add_customer
-from apps.godown.management.demo_bookings import make_bookings
 from apps.stock.models import Category, Why
 from apps.stock.services import add_item, change_count, edit_item, make_categories
 from apps.users.models import Role
@@ -115,8 +115,9 @@ ITEMS = {
     ),
 }
 
-#: How many days ago the items were added: before the first made-up booking.
-ADDED = 45
+#: How many days ago the items were added: before the first made-up booking, which is of five
+#: months ago.
+ADDED = 200
 #: What happened to some items since then, each with how many days ago, so their boxes have a past
 #: to show.
 COUNT_CHANGES = (
