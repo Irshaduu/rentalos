@@ -166,12 +166,16 @@ def test_role_20_22_and_24_the_owner_and_the_office_make_and_change_them():
     [
         (Role.OFFICE_STAFF, Status.ESTIMATE, {"Edit", "Copy"}),
         (Role.OWNER, Status.BOOKED, {"Edit", "Copy"}),
-        # Out, or over: a copy makes a new one (BOOK-22).
-        (Role.OFFICE_STAFF, Status.OUT, {"Copy"}),
+        # What can still change of these: test_edit_when_out.py.
+        (Role.OFFICE_STAFF, Status.OUT, {"Edit", "Copy"}),
+        (Role.OWNER, Status.BACK, {"Edit", "Copy"}),
+        # Over: a copy makes a new one (BOOK-22).
         (Role.OFFICE_STAFF, Status.BILLED, {"Copy"}),
         (Role.OFFICE_STAFF, Status.CANCELLED, {"Copy"}),
         (Role.ACCOUNTANT, Status.ESTIMATE, set()),
         (Role.GODOWN_MANAGER, Status.BOOKED, set()),
+        (Role.GODOWN_MANAGER, Status.OUT, set()),
+        (Role.ACCOUNTANT, Status.BACK, set()),
     ],
 )
 def test_role_8_the_booking_page_has_the_doors_of_each_role(
@@ -1209,10 +1213,14 @@ def test_borrow_5_a_booking_that_grows_becomes_whole_with_one_tap(
     assert office.short(booking) == {}
 
 
-@pytest.mark.parametrize("status", [Status.OUT, Status.BACK, Status.BILLED])
-def test_book_15_one_that_left_is_not_changed_here(client, edit, office, booking, status):
+@pytest.mark.parametrize("status", [Status.CANCELLED, Status.BILLED])
+def test_book_15_one_that_is_over_is_not_changed_here(client, edit, office, dish, status):
+    booking = office.booked({dish: 4})
     form = edit(booking)
-    move_to(booking, status, NOW)
+    if status == Status.CANCELLED:
+        office.cancel(booking)
+    else:
+        move_to(booking, status, NOW)
 
     assert client.get(form.address).url == reverse("bookings:booking", args=[booking.pk])
     form.type(event="Reception").save()

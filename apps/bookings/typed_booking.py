@@ -815,7 +815,7 @@ class TypedBooking:
             self.form.add_error(None, _("Not saved: some pieces are short."))
         refuse(self.form, refusal)
         if self.not_kept:
-            names = ", ".join(dict.fromkeys(self.not_kept))
+            names = "; ".join(dict.fromkeys(self.not_kept))
             said = _("Not kept, because it cannot change any more: %(names)s.")
             self.form.add_error(None, said % {"names": names})
         if changed_meanwhile:
@@ -892,12 +892,26 @@ class TypedBooking:
         gone = [name for name in self.data if is_gone(name)]
         typed = {name for name in gone if self.data[name] != self.data.get(f"initial-{name}")}
         self.not_kept = [self._word_for(name) for name in gone if name in typed]
-        if typed & {What.FIRST_DAY, What.LAST_DAY} and What.BACK in there:
-            # It moved along with an event that stays where it was.
+        if What.BACK in there and self._back_moved_with(typed & {What.FIRST_DAY, What.LAST_DAY}):
+            # The event stays where it was, so its time back does too.
             self.data[What.BACK] = self.data[f"initial-{What.BACK}"]
         for name in gone:
             del self.data[name]
             self.data.pop(f"initial-{name}", None)
+
+    def _back_moved_with(self, days):
+        """Whether the time back is there only because these days were typed, and not by hand."""
+        if not days:
+            return False
+        fields, typed = self.form.fields, self.form.cleaned_data
+        opened = {
+            name: fields[name].to_python(self.data.get(f"initial-{name}", "")) for name in MOVING
+        }
+        if not all(opened.values()):
+            # Not a page of ours.
+            return False
+        moved = with_moved_times(SimpleNamespace(**opened), {name: typed[name] for name in days})
+        return typed["back_at"] == moved["back_at"]
 
     def _word_for(self, name):
         """What a person calls this box: its label, or the name of its item."""
