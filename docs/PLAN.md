@@ -13,11 +13,10 @@ database with a made-up business to try it with. Of stage 2, every rule under
 the bookings is built, with their list, the page of one booking, the form
 that makes and changes them, the paper that goes to the customer, the
 customers' pages, Availability, and Home, where everyone lands. Of stage 3, the
-godown has its timetable,
-prints its Loading Sheet, marks a load Out and counts what came back, and a
-booking's payments are taken and corrected on its page.
-Of stage 4, the first stock list can be loaded from a file, and everything a
-server needs is in the repo.
+godown has its timetable, prints its Loading Sheet, marks a load Out and counts
+what came back, and a booking's payments are taken and corrected on its page. Of
+stage 4, the first stock list can be loaded from a file, and everything a server
+needs is in the repo.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
