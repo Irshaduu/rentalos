@@ -13,6 +13,8 @@ USUAL_SETUP = time(16, 0)
 LOADING_BEFORE_SETUP = timedelta(hours=2)
 #: The pieces are back on the day after the event.
 USUAL_BACK = time(11, 0)
+#: The latest a load can leave on a day.
+LAST_MINUTE = time(23, 59)
 
 A_DAY = timedelta(days=1)
 
@@ -34,7 +36,8 @@ def usual_times(first_day, last_day, now):
     if soonest := loading_at < now:
         # In India time: an hour begins there at half past the hour of UTC.
         this_hour = timezone.localtime(now).replace(minute=0, second=0, microsecond=0)
-        loading_at = this_hour + timedelta(hours=1)
+        # In the last hour of the event's day the next one is midnight, after the event (BOOK-5).
+        loading_at = min(this_hour + timedelta(hours=1), _at(first_day, LAST_MINUTE))
         setup_at = loading_at + LOADING_BEFORE_SETUP
     return Times(
         loading_at=loading_at,

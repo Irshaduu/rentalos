@@ -37,6 +37,15 @@ def test_book_24_a_loading_time_that_has_passed_becomes_the_next_full_hour(now, 
     assert times.soonest
 
 
+@pytest.mark.parametrize("minute", [0, 10, 59])
+def test_book_24_in_the_last_hour_of_the_day_it_is_the_last_minute_of_the_event_day(minute):
+    # The next full hour is midnight, and by then the event is over (BOOK-5).
+    times = usual_times(on(12), on(12), at(12, 23, minute))
+
+    assert (times.loading_at, times.setup_at) == (at(12, 23, 59), at(13, 1, 59))
+    assert (times.back_at, times.soonest) == (at(13, 11), True)
+
+
 def test_book_24_a_loading_time_that_is_still_to_come_stays():
     times = usual_times(on(12), on(12), at(11, 13, 59))
 

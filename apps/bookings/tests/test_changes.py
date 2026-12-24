@@ -149,6 +149,19 @@ def test_book_4_every_time_moves_with_the_event(office, booking):
     ]
 
 
+def test_book_4_what_the_page_showed_is_what_is_saved(office, dish):
+    """The event begins a day later and ends on the same day. The caller passes the last day and
+    the times too, though nobody touched them, or they would move with the first day."""
+    booking = office.booked({dish: 4}, first_day=on(20), last_day=on(22))
+    shown = {box: getattr(booking, box) for box in ("last_day", "loading_at", "setup_at")}
+
+    office.change(booking, changes=shown | {"first_day": on(21), "back_at": booking.back_at})
+
+    saved = office.saved(booking)
+    assert (saved.first_day, saved.last_day, saved.back_at) == (on(21), on(22), at(23, 11))
+    assert kept(office, booking) == [(What.FIRST_DAY, on(20), on(21))]
+
+
 # Two people on one booking
 
 
