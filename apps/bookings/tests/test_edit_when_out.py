@@ -209,7 +209,7 @@ def test_godown_11_what_is_added_once_it_is_out_waits_for_a_second_trip(edit, of
 
     form = edit(out)
     assert "What you add now waits for a second trip." in form.said
-    assert "Dish 4 left, 6 more available, ₹720" in form.said
+    assert "Dish 4 Out, 6 more available, ₹720" in form.said
     form.type(**{f"line-{dish.pk}-pieces": "6"}).add(tray, 5).press("look")
     assert "Tray 20 available, ₹200" in form.said
     form.save()
@@ -234,7 +234,7 @@ def test_godown_11_a_count_goes_no_lower_than_what_left(edit, office, out, dish,
     form = edit(out).type(**{f"line-{dish.pk}-pieces": typed}, note="One gate").press("look")
     # They are on the truck, so it is never said to be taken off.
     assert "taken off" not in form.said
-    assert "4 left" in form.said
+    assert "4 Out" in form.said
 
     form.save()
 
@@ -289,7 +289,7 @@ def test_borrow_1_a_second_borrowed_item_comes_while_the_cost_of_the_first_is_no
 def test_borrow_5_what_is_short_for_a_second_trip_is_borrowed_with_one_tap(edit, office, out, dish):
     office.trip({dish: 5}, at(13, 9), at(14, 9))
     form = edit(out).type(**{f"line-{dish.pk}-pieces": "7"}).press("look")
-    assert "4 left, 1 more available" in form.said
+    assert "4 Out, 1 more available" in form.said
     assert "2 short. Only 1 is free for this trip." in form.said
 
     form.press(f"borrow:{dish.pk}")
@@ -337,7 +337,7 @@ def test_avail_12_a_second_trip_is_counted_by_the_form_as_by_the_save(
     leaves(booking, at(12, 9))
 
     said = edit(booking).said
-    free = int(re.search(rf"{left} left, (\d+) more available", said).group(1))
+    free = int(re.search(rf"{left} Out, (\d+) more available", said).group(1))
 
     form = edit(booking).type(**{f"line-{dish.pk}-pieces": str(left + free + 1)}).press("look")
     assert "1 short." in form.said
@@ -356,7 +356,7 @@ def test_avail_12_when_every_piece_is_out_on_this_booking_none_is_free(edit, off
     booking = office.out({dish: 10}, at(12, 8), at(14, 11))
 
     form = edit(booking)
-    assert "10 left, 0 more available" in form.said
+    assert "10 Out, 0 more available" in form.said
     assert "short" not in form.said
     form.type(**{f"line-{dish.pk}-pieces": "11"}).press("look")
     assert "1 short. None are free for this trip. You own 10." in form.said
@@ -460,7 +460,7 @@ def test_book_16_one_that_leaves_while_its_form_is_open_loses_nothing_that_can_b
     assert "Somebody else" not in form.said
     assert form.boxes["back_at"] == "2026-12-21T11:00"
     assert (form.boxes["note"], form.pieces(dish), form.pieces(tray)) == ("One gate", "6", "5")
-    assert "Dish 4 left" in form.said
+    assert "Dish 4 Out" in form.said
     assert "Vase" in form.said
     assert office.saved(booking).note == ""
     # They have seen it now, so what is left is meant.

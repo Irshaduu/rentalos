@@ -65,7 +65,7 @@ role's menu comes from this list. Who may do what on a screen:
 | Bookings | Owner, Office Staff, Accountant | The follow-ups due, then estimates and bookings by event date, with search and filters | 4 |
 | New estimate | Owner, Office Staff | The customer, the event details and the items, with what is available over the booking's trip. A customer or a venue that is not there yet is added in its place on the form. Also opened from a customer, from a day on Availability, and by Copy on an earlier one | 4 |
 | Estimate or booking | every role | Its journey as steps, with the one next step for this role; its pieces; its event details; its money, except for the Godown Manager | 4 |
-| Edit an estimate or a booking | Owner, Office Staff | The same boxes as New estimate | 4 |
+| Edit an estimate or a booking | Owner, Office Staff | The same boxes as New estimate. Once it is Out, only those that can still change, and more pieces for a second trip (BOOK-15) | 4, 5 |
 | Estimate paper | Owner, Office Staff | The estimate, to print or share | 4 |
 | Customers | Owner, Office Staff, Accountant | Every customer, with search, and what each still owes | 4 |
 | Customer | Owner, Office Staff, Accountant | One customer's details, bookings and what they owe, and the way to put them together with another (CUST-8) | 4 |
