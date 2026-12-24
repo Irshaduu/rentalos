@@ -1,6 +1,7 @@
 """How a server writes its log (ADR-0027): where the code broke, never whose data it was."""
 
 import logging
+import sys
 import traceback
 
 
@@ -26,3 +27,11 @@ class NoCustomerData(logging.Formatter):
             hidden = error.__suppress_context__
             error = error.__cause__ or (None if hidden else error.__context__)
         return "\n\nThen, because of it:\n\n".join(reversed(parts))
+
+
+def write_uncaught(kind, error, trace):
+    """Writes an error that nobody caught, by the same rule. Python itself would print its words.
+
+    The host keeps those: a migration that fails can name the customer it failed at.
+    """
+    print(NoCustomerData().formatException((kind, error, trace)), file=sys.stderr)

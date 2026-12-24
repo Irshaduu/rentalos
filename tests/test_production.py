@@ -51,6 +51,8 @@ def server(monkeypatch):
         return reload(import_module("config.settings.production"))
 
     monkeypatch.setattr(os, "environ", os.environ | MADE_UP)
+    # Reading them changes what Python does with an error that nobody caught.
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)
     return read
 
 
@@ -58,14 +60,18 @@ def server(monkeypatch):
 # The settings
 
 
-def test_django_finds_nothing_to_say_about_a_server():
-    done = subprocess.run(  # noqa: S603
-        [sys.executable, "manage.py", "check", "--deploy", "--fail-level", "WARNING"],
+def command_on_a_server(*command):
+    return subprocess.run(  # noqa: S603
+        [sys.executable, "manage.py", *command],
         cwd=ROOT,
         env=os.environ | MADE_UP | {"DJANGO_SETTINGS_MODULE": "config.settings.production"},
         capture_output=True,
         text=True,
     )
+
+
+def test_django_finds_nothing_to_say_about_a_server():
+    done = command_on_a_server("check", "--deploy", "--fail-level", "WARNING")
 
     assert done.returncode == 0, done.stderr
 
@@ -243,3 +249,29 @@ def test_an_error_that_comes_from_itself_has_an_end():
         raise error from error
     except ValueError as raised:
         assert written(raised).count("builtins.ValueError") == 1
+
+
+def test_a_command_that_fails_says_where_and_never_whose_data_it_was():
+    """The host keeps what migrate prints before each release, and it runs on the real data."""
+    fails = (
+        "from django.db import IntegrityError\n"
+        "def save(): raise IntegrityError('Key (phone)=(+919000000001) is duplicated.')\n"
+        "save()"
+    )
+    done = command_on_a_server("shell", "--verbosity", "0", "--command", fails)
+
+    assert done.returncode == 1
+    assert "in save" in done.stderr
+    assert "django.db.utils.IntegrityError" in done.stderr
+    assert "9000000001" not in done.stdout + done.stderr
+
+
+def test_a_command_still_says_what_it_was_given_wrong():
+    refuses = (
+        "from django.core.management.base import CommandError\n"
+        "raise CommandError('Row 3 has no name.')"
+    )
+    done = command_on_a_server("shell", "--verbosity", "0", "--command", refuses)
+
+    assert done.returncode == 1
+    assert "Row 3 has no name." in done.stderr

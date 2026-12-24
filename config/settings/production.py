@@ -4,7 +4,10 @@ Every value that differs between servers, and every secret, comes from an enviro
 render.yaml names them all. The image sets these settings itself (Dockerfile).
 """
 
+import sys
+
 from config.env import env
+from config.logs import write_uncaught
 
 from .base import *  # noqa: F403
 from .base import BASE_DIR, DATABASES, MIDDLEWARE
@@ -88,3 +91,7 @@ LOGGING = {
         "weasyprint": {"level": "ERROR"},
     },
 }
+
+# A command that fails, like migrate before a release, does not go through the log above. This comes
+# last, so a setting that is missing still says its name.
+sys.excepthook = write_uncaught
