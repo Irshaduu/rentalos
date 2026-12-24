@@ -22,8 +22,18 @@ You need [uv](https://docs.astral.sh/uv/) and PostgreSQL 18
 
 1. `uv sync` installs Python 3.14 and every dependency.
 2. Copy `.env.example` to `.env` and fill in the values.
-3. Create the PostgreSQL user and database named in `.env`. The user needs
-   permission to create databases, for the tests.
+3. Create the PostgreSQL user and database named in `.env`. The user may create
+   databases, for the tests. With the names of `.env.example`:
+
+   ```
+   createuser -U postgres --createdb --pwprompt rentalos
+   createdb -U postgres --owner rentalos rentalos
+   ```
+
+   The first one asks for a new password twice: type the `DB_PASSWORD` of your
+   `.env`. Each one then asks for the password of `postgres`, chosen when
+   PostgreSQL was installed. On Windows both are in
+   `C:\Program Files\PostgreSQL\18\bin`.
 4. `uv run python manage.py migrate`
 5. `uv run python manage.py runserver`, and leave it running.
 6. In a second terminal, `uv run python manage.py demo` fills the database with
