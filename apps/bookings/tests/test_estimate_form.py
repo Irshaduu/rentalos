@@ -1334,6 +1334,40 @@ def test_book_16_a_borrowed_item_that_somebody_took_off_is_said(edit, office, bo
     assert second.boxes[f"borrowed-{arch.pk}-rent"] == "800"
 
 
+@pytest.mark.parametrize("typed", [{"pieces": "5"}, {"pieces": "3", "rent": "800"}])
+def test_book_16_a_borrowed_item_that_somebody_took_off_comes_back_with_the_next_save(
+    edit, office, booking, typed
+):
+    """The first save says that it is off, so the second one is meant."""
+    (arch,) = borrowed_of(*office.place, booking)
+    first, second = edit(booking), edit(booking)
+    first.type(**{f"borrowed-{arch.pk}-pieces": "0"}).save()
+    assert borrowed_of(*office.place, booking) == []
+
+    second.type(**{f"borrowed-{arch.pk}-{box}": value for box, value in typed.items()}).save()
+    assert second.answer.status_code == 422
+    second.save()
+
+    assert second.answer.status_code == 302
+    (saved,) = borrowed_of(*office.place, booking)
+    assert {box: str(int(getattr(saved, box))) for box in typed} == typed
+    assert (saved.pk, saved.name, saved.cost) == (arch.pk, "Arch", 500)
+
+
+def test_book_16_a_borrowed_item_that_somebody_took_off_stays_off_for_who_changed_the_note(
+    edit, office, booking
+):
+    (arch,) = borrowed_of(*office.place, booking)
+    first, second = edit(booking), edit(booking)
+    first.type(**{f"borrowed-{arch.pk}-pieces": "0"}).save()
+
+    second.type(note="One gate").save()
+
+    assert second.answer.status_code == 302
+    assert office.saved(booking).note == "One gate"
+    assert borrowed_of(*office.place, booking) == []
+
+
 def test_book_16_a_refused_form_shows_what_somebody_else_changed(edit, office, dish, booking):
     """The page would else say that the event is on the 20th, and nobody could see why the time back
     is refused."""
