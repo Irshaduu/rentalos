@@ -211,8 +211,9 @@ Pick a quiet day when **no load is out** (BOOK-23 in
 
 1. Count the most used items in the godown, and put wrong counts right in Stock.
 2. Type every booking already promised, the nearest first, with Book now. Money already
-   paid goes in with its real day. A rent that was promised lower than the list: write it in
-   the note, and take it off as a discount on the final bill.
+   paid goes in with its real day. A rent that was promised lower than the list: keep it in
+   the client's notebook with the booking's number, and take it off as a discount on the final
+   bill. Never write it in the note of the booking, because the godown reads that (BOOK-19).
 3. A load is out after all: make its booking with today as its last day. The godown marks
    it Out at once.
 4. The page says that a booking is short: the notebook promised too much. Better today than
