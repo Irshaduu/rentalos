@@ -8,9 +8,11 @@ from html import unescape
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.db.models import F
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.bookings.models import BookingLine
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.stock.models import Why
 from apps.stock.selectors import look_at_count
@@ -118,6 +120,23 @@ def test_avail_4_a_late_load_says_so_in_red_with_the_day_it_was_due(office, dish
             (page_of(not_back), ["to Tue 8", "40 Not back yet"], True),
             (page_of(not_marked), ["to Wed 9", "10 Not marked Out"], True),
         ]
+
+
+def test_avail_9_pieces_that_wait_for_a_second_trip_have_a_row_of_their_own(office, dish, holders):
+    on_time = office.out({dish: 40}, at(11, 9), at(14, 11))
+    late = office.out({dish: 10}, at(5, 9), at(8, 11))
+    # Added after each load left.
+    for booking, more in ((on_time, 5), (late, 3)):
+        lines = BookingLine.objects.for_business(office.business).for_branch(office.branch)
+        lines.filter(booking=booking).update(pieces=F("pieces") + more)
+
+    # A booking that is Out was marked, so its late rows never say Not marked Out.
+    assert [(address, row.rsplit(" Dec ", 1)[1]) for address, row, _red in holders()] == [
+        (page_of(late), "10 Not back yet"),
+        (page_of(on_time), "40 Out"),
+        (page_of(late), "3 Not back yet"),
+        (page_of(on_time), "5 Booked"),
+    ]
 
 
 def test_avail_4_a_load_due_back_earlier_today_is_no_problem_yet(office, dish, holders):
