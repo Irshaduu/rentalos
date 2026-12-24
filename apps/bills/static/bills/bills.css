@@ -33,16 +33,6 @@
       display: grid;
       justify-items: end;
     }
-
-    /* It has its column here, so only a screen reader still hears it under the name */
-    .ledger--money .ledger__folded {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
   }
 
   /* What it adds up to: the words in one straight column, and the amounts, typed or worked out, in
