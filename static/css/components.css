@@ -205,6 +205,12 @@
     color: var(--color-danger-text);
   }
 
+  /* Under a few lines of small text a button can stand on a part of a pixel, and lose the edge of the
+     smallest tap. So one on a card of the page's one column is two pixels bigger. */
+  :where(.column > .card) .btn {
+    min-height: calc(var(--tap-min) + 2px);
+  }
+
   .btn--large {
     min-height: var(--tap-large);
     padding: 0 var(--space-5);
@@ -956,6 +962,12 @@
     background: var(--color-brand-soft);
     font-size: var(--text-14);
     overflow-wrap: anywhere;
+  }
+
+  /* The buttons grow to fill their row. Their own room at the sides gives way first, so the longest
+     words fit on the narrowest phone. */
+  .next-step .btn {
+    padding-inline: var(--space-2);
   }
 
   /* A link that stands alone in a line of facts is as easy to tap as a button */

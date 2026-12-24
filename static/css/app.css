@@ -456,6 +456,8 @@
 
   .actionbar__buttons > .btn {
     flex: 1 1 auto;
+    /* The bar can stand on a part of a pixel, so a tap keeps its edge. */
+    min-height: calc(var(--tap-min) + 2px);
   }
 
   @media (min-width: 600px) {
