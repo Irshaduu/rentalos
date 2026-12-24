@@ -15,7 +15,8 @@ and payments.
 > [estimate as a paper](docs/design/estimate-paper.md), the
 > [customers](docs/design/customers.md) and the
 > [Godown's timetable, Mark Out and the return check](docs/design/godown.md),
-> with its [Loading Sheet](docs/design/loading-sheet.md), are in place, with a
+> with its [Loading Sheet](docs/design/loading-sheet.md) and the
+> [Missing & Damage bill](docs/design/damage-bill.md), are in place, with a
 > made-up business to try them with.
 > Every part's rules, every screen's design and every decision are written.
 > What comes next is in [the plan](docs/PLAN.md).

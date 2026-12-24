@@ -175,7 +175,8 @@ in its rules (`docs/rules/`).
 - **Missing and broken, borrowed items:** two cards on the booking's page, each
   row with the one thing to do about it: Came back, or Given back. What was
   done stands under them, with its undo. The Godown page lists them last, for
-  every booking.
+  every booking. The Missing & Damage bill is sent from the first card's head
+  (`docs/design/damage-bill.md`).
 - **Accounts:** the money work that waits, in the order to do it, under one
   fact: how much there is to collect.
 - **Final bill:** one column that adds up downwards, the total the biggest

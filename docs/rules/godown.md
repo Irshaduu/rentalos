@@ -120,8 +120,9 @@ Out, the return check, the missing and broken pieces. Built in stage 3
   charge and mark the piece Found on the booking, which adds it to the stock
   with a count change. A borrowed piece marked Found changes no count, because
   it was never our stock.
-- **GODOWN-22** The office sends the Missing & Damage bill. It cannot be
-  sent while an item on it has no purchase price; it names the item.
+- **GODOWN-22** The office sends the Missing & Damage bill, from the card
+  Missing and broken on the booking's page. It cannot be sent while an item on it
+  has no price; the card names the item.
 - **GODOWN-23** A borrowed piece that is missing or broken has no purchase
   price of ours. The Owner or the Accountant types what one costs on the
   booking, from the return check on. Both bills use that price, and wait for
