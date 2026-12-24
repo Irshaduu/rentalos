@@ -85,6 +85,12 @@ class Form:
     def save(self, asked=""):
         return self.read(self.send(asked))
 
+    def go_on(self):
+        """The next send goes to the address that the form has now."""
+        found = re.search(r'id="estimate" method="post" action="([^"]+)"', self.html)
+        self.address = found[1]
+        return self
+
     def add(self, item, pieces):
         self.type(item_q=item.name).press("look")
         return self.press(f"item:{item.pk}").type(**{f"line-{item.pk}-pieces": str(pieces)})
@@ -735,7 +741,7 @@ def test_book_14_two_tabs_of_one_page_make_two_estimates_and_lose_nothing(
     assert bookings_of(office).count() == 1
 
     # The same form once more, at the address that it has now.
-    second.address = re.search(r'id="estimate" method="post" action="([^"]+)"', second.html)[1]
+    second.go_on()
     assert second.address != first.address
     second.save(asked)
     assert second.answer.status_code == 302
@@ -755,7 +761,7 @@ def test_book_14_what_was_borrowed_on_the_first_one_is_borrowed_again_on_the_nex
     form.type(**{f"borrowed-{key}-rent": "100"}).save()
 
     form.type(event="Reception").save()
-    form.address = re.search(r'id="estimate" method="post" action="([^"]+)"', form.html)[1]
+    form.go_on()
     form.save()
 
     assert form.answer.status_code == 302
@@ -771,11 +777,78 @@ def test_book_14_a_new_name_on_an_old_page_is_another_customer_and_another_venue
 
     form.type(**{"new_customer-name": "Rose", "new_venue-name": "Hill Hall"}).save()
     assert MADE_BEFORE.format(1001, "Lotus") in form.said
-    form.address = re.search(r'id="estimate" method="post" action="([^"]+)"', form.html)[1]
+    form.go_on()
     form.save()
 
     said = [(one.customer.name, one.venue.name) for one in bookings_of(office)]
     assert said == [("Lotus", "Lake Hall"), ("Rose", "Hill Hall")]
+
+
+def test_book_14_a_new_name_on_an_old_page_keeps_the_home_that_is_typed_with_it(new, office, dish):
+    """A home is saved under its customer, so the key of the first one's home is not found under
+    the other one."""
+    form = new("?day=2026-12-20").type(event="Wedding").press("new_customer").add(dish, 1)
+    form.type(venue_q="Rose House").press("look").press("new_venue")
+    form.type(**{"new_venue-town": "Hill Town", "new_venue-is_home": "on"})
+    form.type(**{"new_customer-name": "Lotus"}).save()
+
+    form.type(**{"new_customer-name": "Rose"}).save()
+    assert form.answer.status_code == 422
+    assert MADE_BEFORE.format(1001, "Lotus") in form.said
+    assert (form.boxes["new_customer-name"], form.boxes["new_venue-town"]) == ("Rose", "Hill Town")
+
+    # The second save, and the same once more because its answer was lost.
+    form.go_on()
+    for _send in range(2):
+        form.save()
+        assert form.answer.status_code == 302
+        said = [(one.customer.name, one.venue.customer.name) for one in bookings_of(office)]
+        assert said == [("Lotus", "Lotus"), ("Rose", "Rose")]
+
+
+def test_book_14_a_venue_that_becomes_a_home_on_an_old_page_is_another_venue(filled, office):
+    form = filled().type(venue_q="Rose House").press("look").press("new_venue")
+    form.type(**{"new_venue-town": "Hill Town"}).save()
+
+    form.type(**{"new_venue-is_home": "on", "event": "Reception"}).save()
+    assert MADE_BEFORE.format(1001, office.customer.name) in form.said
+    assert form.boxes["new_venue-is_home"] == "on"
+
+
+def test_book_14_a_home_whose_answer_was_lost_is_no_home_of_the_next_customer(filled, office):
+    """The home was saved, but the page does not know it, and somebody else is picked."""
+    form = filled().type(venue_q="Rose House").press("look").press("new_venue")
+    form.type(**{"new_venue-town": "Hill Town", "new_venue-is_home": "on"}).send("save_venue")
+    other = CustomerFactory(business=office.business, name="Zebra Events")
+    form.press("change_customer").type(customer_q="zebra").press("look")
+    form.press(f"customer:{other.pk}").press("save_venue")
+
+    homes = Venue.objects.for_business(office.business).filter(name="Rose House")
+    assert {home.customer for home in homes} == {office.customer, other}
+
+
+@pytest.mark.parametrize(
+    ("sent", "again"),
+    [
+        pytest.param(at(12, 10, 59), at(12, 11, 1), id="the filled-in loading time passed"),
+        pytest.param(at(12, 23, 50), at(13, 0, 5), id="the day of the event passed"),
+    ],
+)
+def test_book_14_a_form_sent_again_after_its_times_have_passed_still_makes_one(
+    new, office, dish, monkeypatch, sent, again
+):
+    monkeypatch.setattr(timezone, "now", lambda: sent)
+    form = new(f"?day=2026-12-12&customer={office.customer.pk}").type(event="Wedding")
+    form.add(dish, 1)
+    # Nobody saw this answer.
+    assert form.send().status_code == 302
+
+    monkeypatch.setattr(timezone, "now", lambda: again)
+    form.save()
+
+    assert form.answer.status_code == 302
+    assert form.notices == ["Saved. It is estimate 1001, not booked yet."]
+    assert bookings_of(office).count() == 1
 
 
 def test_a_page_in_place_gets_the_new_address_with_the_form(filled):
@@ -801,7 +874,8 @@ def test_after_a_lost_answer_each_thing_is_said_once(filled, office, asked):
     form.send(asked)
     form.type(event="Reception").save(asked)
     assert MADE_BEFORE.format(1001, office.customer.name) in form.said
-    assert "Saved." not in words(form.client.get("/bookings/").text)
+    for page in (form.html, form.client.get("/bookings/").text):
+        assert not re.search("Saved[.]|It is booked", words(page))
 
 
 def test_a_booking_that_was_made_with_a_lost_answer_says_so_once(client, signed_in, office, dish):

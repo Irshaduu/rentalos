@@ -21,6 +21,7 @@ from types import SimpleNamespace
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.http import Http404
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -52,12 +53,16 @@ USUAL_EVENTS = (
 TIMES = (What.LOADING, What.SETUP, What.BACK)
 #: The days and times that move together (BOOK-4).
 MOVING = (What.FIRST_DAY, What.LAST_DAY, *TIMES)
+#: Every box that says something about them.
+TIME_BOXES = (*MOVING, *(f"shown-{name}" for name in MOVING), "by_hand")
 
 #: How many customers, venues or items show at once to pick from.
 SHOWN = 6
 
 #: The start of the names of the boxes that add a customer or a venue in place.
 NEW_CUSTOMER, NEW_VENUE = "new_customer", "new_venue"
+#: The hidden boxes with the keys that those two are saved under.
+CUSTOMER_KEY, VENUE_KEY = "customer_key", "venue_key"
 
 LINE = re.compile(r"line-(?P<key>[0-9a-f-]{36})-pieces")
 BORROWED = re.compile(r"borrowed-(?P<key>[0-9a-f-]{36})-(?:pieces|cost)")
@@ -147,6 +152,8 @@ class TypedBooking:
             self.data["opened_as"] = Status.ESTIMATE
         elif self.data.get("opened_as") not in Status.values:
             self.data["opened_as"] = booking.status
+        #: As the page sent them, before the times move below.
+        self._times_sent = {name: self.data[name] for name in TIME_BOXES if name in self.data}
         #: The parts of the page that changed by more than their numbers: who, venue, times and
         #: items. And the rows that are new, or whose own box changed.
         self.parts = set()
@@ -543,9 +550,6 @@ class TypedBooking:
             # The home of the one who was picked before (VENUE-2).
             self.data |= {"venue": "", "venue_q": ""}
             self.home_left_out = True
-        if self._homes_of and self._homes_of != customer:
-            # A home is saved under its customer, so one key never serves two of them.
-            self.data["venue_key"] = str(uuid.uuid7())
 
     def _change_customer(self, _about):
         """Back to the search, with the name of the one who was picked, so that one is found
@@ -562,7 +566,7 @@ class TypedBooking:
         typed = tidy(self.data.get("customer_q", ""))
         opened_with = {"phone" if is_digits(typed) else "name": typed}
         form = CustomerForm(prefix=NEW_CUSTOMER, initial=opened_with)
-        self.data |= _boxes_of(form) | {"customer_key": str(uuid.uuid7())}
+        self.data |= _boxes_of(form) | {CUSTOMER_KEY: str(uuid.uuid7())}
         self.parts.add("who")
         self._opened_part = NEW_CUSTOMER
 
@@ -586,13 +590,8 @@ class TypedBooking:
         self.parts.add("who")
         form = CustomerForm(self.data, prefix=NEW_CUSTOMER)
         if form.is_valid():
-            typed = form.cleaned_data
-            key = key_of(self.data.get("customer_key")) or uuid.uuid7()
             try:
-                customer, is_new = add_customer(self.business, key, **typed)
-                if not is_new and not _holds(customer, typed):
-                    # An old page brought back by Back, with somebody else typed on it.
-                    customer, _now = add_customer(self.business, uuid.uuid7(), **typed)
+                customer = self._add_in_place(add_customer, CUSTOMER_KEY, form.cleaned_data)
             except ValidationError as refused:
                 refuse(form, refused)
                 self.phone_holder = getattr(refused, "customer", None)
@@ -619,7 +618,7 @@ class TypedBooking:
         boxes = _boxes_of(VenueForm(prefix=NEW_VENUE, initial={"name": typed}))
         # A box that is not ticked is not sent.
         del boxes[f"{NEW_VENUE}-is_home"]
-        self.data |= boxes | {"venue": "", "venue_q": "", "venue_key": str(uuid.uuid7())}
+        self.data |= boxes | {"venue": "", "venue_q": "", VENUE_KEY: str(uuid.uuid7())}
         self.parts.add("venue")
         self._opened_part = NEW_VENUE
 
@@ -647,11 +646,8 @@ class TypedBooking:
                 "town": form.cleaned_data["town"],
                 "customer": self.customer if form.cleaned_data["is_home"] else None,
             }
-            key = key_of(self.data.get("venue_key")) or uuid.uuid7()
             try:
-                venue, is_new = services.add_venue(self.business, key, **typed)
-                if not is_new and not _holds(venue, typed):
-                    venue, _now = services.add_venue(self.business, uuid.uuid7(), **typed)
+                venue = self._add_in_place(services.add_venue, VENUE_KEY, typed)
             except ValidationError as refused:
                 refuse(form, refused)
                 self.venue_there = getattr(refused, "venue", None)
@@ -660,6 +656,24 @@ class TypedBooking:
                 return
         point_at_the_problem(form)
         self._refused_part[NEW_VENUE] = form
+
+    def _add_in_place(self, add, key_box, typed):
+        """Adds a customer or a venue under the key that the page has for it, and answers with it.
+        An old page brought back by Back can have a key that was used already for something else
+        than what is typed now. Then it gets a new key, and the page keeps that one, so the next
+        send finds what this one added (BOOK-14)."""
+        key = key_of(self.data.get(key_box)) or uuid.uuid7()
+        try:
+            added, is_new = add(self.business, key, **typed)
+            is_it = is_new or _holds(added, typed)
+        except Http404:
+            # The home of another customer has this key.
+            is_it = False
+        if not is_it:
+            key = uuid.uuid7()
+            added, _now = add(self.business, key, **typed)
+        self.data[key_box] = str(key)
+        return added
 
     def _open_parts(self):
         if self.has_left:
@@ -784,11 +798,19 @@ class TypedBooking:
     def is_saved_as(self, booking):
         """Whether this is the form that made this booking, sent again (BOOK-14)."""
         # On a copy, and it saves nothing: a customer or a venue that is typed in place is taken
-        # back, and still stands typed on this one.
-        same_boxes = TypedBooking(self.business, self.branch, self.data, now=self.now)
+        # back, and still stands typed on this one. The copy is read as it was at that save,
+        # because a filled-in loading time can have passed since then (BOOK-24).
+        made_at = selectors.when_it_was_made(self.business, self.branch, booking)
+        same_boxes = TypedBooking(
+            self.business, self.branch, self.data | self._times_sent, now=made_at
+        )
         with transaction.atomic():
             is_same = same_boxes._is_saved_as(booking)
             transaction.set_rollback(True)
+        # Where a key was used for something else, the next save goes on with the new one.
+        self.data |= {
+            box: same_boxes.data[box] for box in (CUSTOMER_KEY, VENUE_KEY) if box in self.data
+        }
         return is_same
 
     def _is_saved_as(self, booking):
