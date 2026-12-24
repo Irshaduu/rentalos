@@ -1,6 +1,8 @@
 """config/env.py: settings come from the environment, or from a local .env file."""
 
 import os
+import re
+from pathlib import Path
 
 import pytest
 from django.core.exceptions import ImproperlyConfigured
@@ -62,3 +64,14 @@ def test_a_real_environment_value_wins_over_the_env_file(tmp_path):
 def test_a_missing_env_file_is_not_an_error(tmp_path):
     load_env_file(tmp_path / "no-such-file")
     assert "DB_NAME" not in os.environ
+
+
+def test_the_example_names_every_setting_of_a_developers_machine():
+    """Someone new copies .env.example and fills it in. A name that is missing stops the start."""
+    root = Path(__file__).resolve().parent.parent
+    base = (root / "config/settings/base.py").read_text(encoding="utf-8")
+    example = (root / ".env.example").read_text(encoding="utf-8")
+    needed = re.findall(r"""\benv\(\s*["'](\w+)""", base)
+
+    assert "DB_NAME" in needed
+    assert [name for name in needed if f"\n{name}=" not in example] == []

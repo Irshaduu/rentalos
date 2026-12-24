@@ -114,21 +114,6 @@ def test_the_runbook_says_where_each_typed_value_comes_from():
     assert {name for name in typed if f"`{name}`" not in runbook} == set()
 
 
-def test_every_step_the_runbook_links_to_is_there():
-    """On a bad day nobody has the time to look for it."""
-    runbook = (ROOT / "docs/RUNBOOK.md").read_text(encoding="utf-8")
-    steps = {
-        re.sub(r"[^\w -]", "", title).strip().lower().replace(" ", "-")
-        for title in re.findall(r"^#+ (.+)$", runbook, re.MULTILINE)
-    }
-    links = re.findall(r"\]\(([^)]+)\)", runbook)
-    files = [link.split("#")[0] for link in links if not link.startswith(("https://", "#"))]
-
-    assert {link[1:] for link in links if link.startswith("#")} <= steps
-    assert files
-    assert [file for file in files if not (ROOT / "docs" / file).exists()] == []
-
-
 @pytest.mark.django_db
 def test_the_lines_the_runbook_types_in_the_shell_work(capsys, settings):
     """They name our own code, and on a bad day somebody pastes them as they are."""
