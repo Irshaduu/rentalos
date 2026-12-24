@@ -10,6 +10,7 @@ from typing import NamedTuple
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.http import Http404
 from django.utils import timezone
 from django.utils.formats import date_format
@@ -49,6 +50,7 @@ def add_payment(business, branch, booking_key, key, by, *, parts, paid_on, now=N
     if booking.status == Status.CANCELLED:
         raise ValidationError(_("It is cancelled, so it takes no payment."))
     _refuse_a_wrong_day(paid_on, now)
+    _refuse_a_used_key(key)
     return _receive(booking, key, by, parts, paid_on, now), True
 
 
@@ -81,6 +83,7 @@ def correct_payment(
         _refuse_a_wrong_day(paid_on, now)
         if (_tidied(parts), paid_on) == ([part_of(wrong)], wrong.paid_on):
             raise ValidationError(_("This is what was saved already. Change what was wrong."))
+    _refuse_a_used_key(new_key)
 
     wrong.corrected_at, wrong.corrected_by = now, by
     wrong.corrected_why, wrong.corrected_note = why, tidy(note)
@@ -105,16 +108,22 @@ def _tidied(parts):
     return [part._replace(reference=tidy(part.reference)) for part in parts]
 
 
-def _receive(booking, key, by, parts, paid_on, now):
-    """The one place that writes money received."""
+def _refuse_a_used_key(key):
+    """An address can be typed by hand. Its key is a UUID7, as ours are (ADR-0008), and no form used
+    it before: not one that took a payment, and not one that corrected one, also when no right
+    payment came of it."""
+    used = Q(send_key=key) | Q(corrected_key=key)
     # with corrected: a key is used up also when what it saved was wrong.
     is_used = (
         # not for_business: a key is unique across businesses, and no page ever gives one twice.
-        Payment.objects.filter(send_key=key).exists()
+        Payment.objects.filter(used).exists()
     )
-    # An address can be typed by hand, and only a UUID7 is a key of ours (ADR-0008).
     if is_used or key.version != 7:
         raise Http404
+
+
+def _receive(booking, key, by, parts, paid_on, now):
+    """The one place that writes money received. Its key was looked at before."""
     rows = [
         Payment(
             business=booking.business,
