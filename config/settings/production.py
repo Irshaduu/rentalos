@@ -82,5 +82,9 @@ LOGGING = {
     "formatters": {"no_data": {"()": "config.logs.NoCustomerData"}},
     "handlers": {"log": {"class": "logging.StreamHandler", "formatter": "no_data"}},
     "root": {"handlers": ["log"], "level": "WARNING"},
-    "loggers": {"django": {"handlers": [], "level": "WARNING"}},
+    "loggers": {
+        "django": {"handlers": [], "level": "WARNING"},
+        # With every paper it names the styles for a screen that it leaves out.
+        "weasyprint": {"level": "ERROR"},
+    },
 }
