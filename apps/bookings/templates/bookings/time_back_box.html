@@ -1,0 +1,20 @@
+{% extends "box_page.html" %}
+{% load i18n %}
+{% comment %}
+A new expected back time for a load that is Out (GODOWN-10). `opened_from` is the booking whose page
+opened the box: this one, or another that waits for its pieces (AVAIL-13).
+{% endcomment %}
+{% block title %}{% translate "New time back" %}{% endblock %}
+{% block page_name %}{% translate "New time back" %}{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% translate "New time back" as title %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% url "bookings:booking" opened_from.pk as back %}
+{% include "components/box_head.html" %}
+{% url "bookings:time_back" booking.pk as address %}
+<form class="stack" id="time-back" method="post" action="{{ address }}?for={{ opened_from.pk }}" hx-post="{{ address }}?for={{ opened_from.pk }}" hx-target="#box">
+  {% csrf_token %}
+  {% include "components/form_problem.html" %}
+  <dl class="pairs"><div><dt>{% translate "Expected until now" %}</dt><dd>{{ booking.back_at|date:"D j M, g:i A" }}</dd></div></dl>
+  {% include "components/field.html" with field=form.back_at %}
+  <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Save" %}</button>
+</form>
+{% endpartialdef %}{% endblock %}

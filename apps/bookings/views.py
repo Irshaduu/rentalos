@@ -10,16 +10,19 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
+from django.template.defaultfilters import floatformat
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods, require_safe
 
 from apps.bookings import selectors, services
 from apps.bookings.cards import cards_of
-from apps.bookings.forms import CancelForm, FollowUpForm, MapLinkForm
+from apps.bookings.forms import CancelForm, FollowUpForm, MapLinkForm, TimeBackForm
 from apps.bookings.models import Status
+from apps.bookings.times import next_usual_back
 from apps.core.forms import point_at_the_problem, refuse
 from apps.core.htmx import asks_for_a_part, render_box, whole_page_to
 from apps.core.text import tidy
@@ -110,8 +113,28 @@ def _booking_page(request, key):
     return render(request, "bookings/booking.html", context)
 
 
-def _to_the_booking(request, saved):
+def to_the_booking(request, saved):
     return whole_page_to(request, reverse("bookings:booking", args=[saved.pk]))
+
+
+def warn_left_short(request, booking, now):
+    """Names the bookings that miss pieces because this one has them (AVAIL-15). It is said after
+    the save, because what is true is never refused."""
+    names = [
+        ngettext(
+            "%(who)s, booking %(number)s (%(n)s piece)",
+            "%(who)s, booking %(number)s (%(n)s pieces)",
+            left.pieces,
+        )
+        % {
+            "who": left.booking.customer.name,
+            "number": left.booking.number,
+            "n": floatformat(left.pieces, "0g"),
+        }
+        for left in selectors.left_short(request.business, request.branch, booking, now)
+    ]
+    if names:
+        messages.warning(request, _("Short now: %(names)s.") % {"names": "; ".join(names)})
 
 
 @page("bookings.make_booking")
@@ -152,7 +175,7 @@ def follow_up(request, key, new_key):
     now = timezone.now()
     if request.method == "GET" and not selectors.is_waiting(found, now):
         # Booked or cancelled meanwhile, or its date has passed: its page says so.
-        return _to_the_booking(request, found)
+        return to_the_booking(request, found)
     form = _follow_up_form(request, found, now)
     if form.is_valid():
         typed = form.cleaned_data
@@ -177,7 +200,7 @@ def _follow_up_form(request, found, now):
 def _called(request, found, saved):
     said = _("Saved. Call again on %(day)s.") % {"day": date_format(saved.call_on, "D j M")}
     messages.success(request, said)
-    return _to_the_booking(request, found)
+    return to_the_booking(request, found)
 
 
 def _called_before(request, found, before):
@@ -196,7 +219,7 @@ def _called_before(request, found, before):
                 "another call."
             ),
         )
-    return _to_the_booking(request, found)
+    return to_the_booking(request, found)
 
 
 @page("bookings.cancel_booking")
@@ -206,7 +229,7 @@ def cancel(request, key):
     place = (request.business, request.branch)
     found = selectors.find_booking(*place, key)
     if request.method == "GET" and not found.can_be_cancelled:
-        return _to_the_booking(request, found)
+        return to_the_booking(request, found)
     form = CancelForm(request.POST if request.method == "POST" else None)
     if form.is_valid():
         try:
@@ -220,7 +243,7 @@ def cancel(request, key):
                 messages.success(request, _("Cancelled. It is kept, with why."))
             else:
                 messages.info(request, _("It was cancelled already."))
-            return _to_the_booking(request, cancelled)
+            return to_the_booking(request, cancelled)
     point_at_the_problem(form)
     context = {
         "form": form,
@@ -238,7 +261,7 @@ def map_link(request, key):
     found = selectors.find_booking(request.business, request.branch, key)
     venue = found.venue
     if venue is None:
-        return _to_the_booking(request, found)
+        return to_the_booking(request, found)
     form = MapLinkForm(request.POST if request.method == "POST" else None, venue=venue)
     if form.is_valid():
         if request.POST.get("venue") != str(venue.pk):
@@ -251,10 +274,56 @@ def map_link(request, key):
                 messages.success(request, said % {"venue": venue})
             else:
                 messages.info(request, _("Nothing changed, so nothing was saved."))
-            return _to_the_booking(request, found)
+            return to_the_booking(request, found)
     point_at_the_problem(form)
     context = {"form": form, "booking": found}
     return render_box(request, "bookings/map_link_box.html", context, 422 if form.errors else 200)
+
+
+@page("bookings.give_time_back")
+@require_http_methods(["GET", "POST"])
+def time_back(request, key):
+    """Gives a load that is Out a new expected back time (GODOWN-10), then names the bookings it
+    leaves short (AVAIL-15). Another booking that waits for this load opens the box too, with its
+    own key in `for`: the box leads back there, where its pieces are looked at again (AVAIL-13)."""
+    place = (request.business, request.branch)
+    found = selectors.find_booking(*place, key)
+    opened_from = _booking_in(request, "for") or found
+    if request.method == "GET" and found.status != Status.OUT:
+        # Counted or undone meanwhile.
+        return to_the_booking(request, opened_from)
+    now = timezone.now()
+    form = TimeBackForm(
+        request.POST if request.method == "POST" else None,
+        now=now,
+        # A time that has passed is no answer any more.
+        initial={"back_at": found.back_at if now < found.back_at else next_usual_back(now)},
+    )
+    if form.is_valid():
+        try:
+            saved = services.give_time_back(
+                *place, key, request.user, back_at=form.cleaned_data["back_at"]
+            )
+        except ValidationError as refused:
+            refuse(form, refused)
+        else:
+            said = _("Saved. Booking %(number)s is expected back on %(time)s.")
+            back = date_format(timezone.localtime(saved.back_at), "D j M, g:i A")
+            messages.success(request, said % {"number": saved.number, "time": back})
+            warn_left_short(request, saved, timezone.now())
+            return to_the_booking(request, opened_from)
+    point_at_the_problem(form)
+    context = {"form": form, "booking": found, "opened_from": opened_from}
+    return render_box(request, "bookings/time_back_box.html", context, 422 if form.errors else 200)
+
+
+def _booking_in(request, name):
+    """The booking that the address names, or None."""
+    try:
+        key = uuid.UUID(request.GET.get(name, ""))
+    except ValueError:
+        return None
+    return selectors.saved_booking(request.business, request.branch, key)
 
 
 # ---------------------------------------------------------------------------

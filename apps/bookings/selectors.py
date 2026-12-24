@@ -4,6 +4,7 @@ due, what changed, and the venues (docs/ARCHITECTURE.md).
 The rules: docs/rules/bookings.md and docs/rules/availability.md.
 """
 
+import hashlib
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -51,7 +52,10 @@ def _bookings(business, branch):
 
 def find_booking(business, branch, key):
     """This branch's estimate or booking, or not found."""
-    return get_object_or_404(_bookings(business, branch), pk=key)
+    booking = get_object_or_404(_bookings(business, branch), pk=key)
+    # The same records, known already, so nobody reads them again.
+    booking.business, booking.branch = business, branch
+    return booking
 
 
 def saved_booking(business, branch, key):
@@ -89,6 +93,50 @@ def pieces_held(business, branch, booking):
     """How many pieces of the stock a booking holds. Borrowed ones are never stock (BORROW-2)."""
     lines = BookingLine.objects.for_business(business).for_branch(branch)
     return lines.filter(booking=booking).aggregate(held=Sum("pieces"))["held"] or 0
+
+
+# ---------------------------------------------------------------------------
+# The load that waits
+
+
+@dataclass(frozen=True)
+class WaitingLoad:
+    """What waits to leave the godown for one booking: all of it, or what was added after it went
+    Out, for a second trip (GODOWN-11). A part of it is a line or a borrowed item, and `waiting` its
+    pieces."""
+
+    #: Both in the order of the Loading Sheet (GODOWN-4).
+    lines: list
+    borrowed: list
+    is_second: bool
+    #: Says what the load holds. A page keeps it, and a save that comes with another one knows that
+    #: the booking changed meanwhile.
+    mark: str
+
+    @property
+    def parts(self):
+        return [*self.lines, *self.borrowed]
+
+    @property
+    def pieces(self):
+        return sum(part.waiting for part in self.parts)
+
+
+def waiting_load(business, branch, booking):
+    """Only a booking that is Booked or Out has pieces that wait."""
+    lines, borrowed = [], []
+    if booking.status in HOLDING:
+        lines = lines_of(business, branch, [booking])
+        borrowed = borrowed_of(business, branch, booking)
+    # Those that left are in the mark too: a second trip with the pieces of the first one is
+    # another load.
+    held = sorted(f"{part.pk} {part.pieces} {part.pieces_out}" for part in [*lines, *borrowed])
+    return WaitingLoad(
+        lines=[line for line in lines if line.waiting],
+        borrowed=[one for one in borrowed if one.waiting],
+        is_second=booking.status == Status.OUT,
+        mark=hashlib.sha256("\n".join(held).encode()).hexdigest(),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -176,6 +224,10 @@ class BookingLook:
         return sum(line.look.short_anyway for line in self.lines)
 
     @property
+    def pieces_short_in_red(self):
+        return sum(line.short_in_red for line in self.lines)
+
+    @property
     def late_loads(self):
         """The late loads that short lines wait for, the longest late first (AVAIL-19)."""
         parts = [
@@ -228,7 +280,9 @@ def look_at_bookings(business, branch, bookings, now):
             owned[line.item_id],
             holds[line.item_id],
             line.pieces if booking.status in (Status.ESTIMATE, *HOLDING) else 0,
-            booking.loading_at,
+            # Once it is Out, what still waits has no loading time: it leaves at any moment
+            # (GODOWN-11).
+            now if booking.status == Status.OUT else booking.loading_at,
             booking.back_at,
             now,
             already_out=line.pieces_out,
@@ -251,6 +305,39 @@ def _not_said_yet(hands, lines):
     together they could give two numbers for one load."""
     said = {(one.line.item_id, load.hold.booking) for one in lines for load in one.look.due_today}
     return [hand for hand in hands if (hand.item, hand.given_by.booking) not in said]
+
+
+@dataclass(frozen=True)
+class LeftShort:
+    """A booking that is short of pieces which another one holds, and how many."""
+
+    booking: Booking
+    pieces: int
+
+
+def left_short(business, branch, booking, now):
+    """The other bookings that are short of pieces this one holds, the first one to leave first
+    (AVAIL-15). It counts what their own pages show in red. The queries stay the same however many
+    there are."""
+    lines = BookingLine.objects.for_business(business).for_branch(branch).filter(pieces__gt=0)
+    items = lines.filter(booking=booking).values("item")
+    others = list(
+        _bookings(business, branch)
+        .filter(status__in=HOLDING, pk__in=lines.filter(item__in=items).values("booking"))
+        .exclude(pk=booking.pk)
+        .order_by("loading_at", "number")
+    )
+    looks = look_at_bookings(business, branch, others, now)
+    found = []
+    for other in others:
+        pieces = sum(
+            one.short_in_red
+            for one in looks[other.pk].short
+            if any(hold.booking == booking.pk for hold in one.holders)
+        )
+        if pieces:
+            found.append(LeftShort(other, pieces))
+    return found
 
 
 def look_at_items(business, branch, pieces, *, loading_at, back_at, now, booking=None):

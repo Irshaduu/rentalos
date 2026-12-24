@@ -47,6 +47,12 @@ def usual_times(first_day, last_day, now):
     )
 
 
+def next_usual_back(now):
+    """The usual time to come back, on the next day. A new time back opens with it, when the one
+    before has passed."""
+    return _at(timezone.localdate(now) + A_DAY, USUAL_BACK)
+
+
 def with_moved_times(booking, changes):
     """The changes of a saved booking, and with them what moves with the event: when it goes to
     another date, every day and time goes with it by the same number of days (BOOK-4). What the

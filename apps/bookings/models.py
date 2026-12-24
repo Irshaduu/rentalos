@@ -292,6 +292,8 @@ class BookingLine(BranchModel):
             SameBusiness("booking", name="bookings_bookingline_booking_same_business"),
             SameBranch("booking", name="bookings_bookingline_booking_same_branch"),
             SameBusiness("item", name="bookings_bookingline_item_same_business"),
+            # So a line of an Out can be held to the lines of its own branch (SameBranch).
+            models.UniqueConstraint(fields=["branch", "id"], name="bookings_bookingline_branch_id"),
             models.UniqueConstraint(
                 fields=["booking", "item"], name="bookings_bookingline_item_once"
             ),
@@ -311,6 +313,11 @@ class BookingLine(BranchModel):
     def amount(self):
         return self.pieces * self.rent
 
+    @property
+    def waiting(self):
+        """How many of its pieces have not left the godown."""
+        return self.pieces - self.pieces_out
+
 
 class BorrowedItem(BranchModel):
     """An item taken from another event group for one booking (BORROW-1). It is never stock
@@ -322,6 +329,8 @@ class BorrowedItem(BranchModel):
     name = models.CharField(_("name"), max_length=100)
     lender = models.CharField(_("whose it is"), max_length=100)
     pieces = models.PositiveIntegerField(_("pieces"))
+    # As on a line: the rest wait for a second trip.
+    pieces_out = models.PositiveIntegerField(_("pieces out"), default=0)
     # Both for one piece, like an item's rent. An empty cost is not known yet.
     rent = MoneyField(_("rent"))
     cost = MoneyField(_("cost to us"), null=True, blank=True, allow_zero=True)
@@ -338,6 +347,10 @@ class BorrowedItem(BranchModel):
                 fields=["branch", "id"], name="bookings_borroweditem_branch_id"
             ),
             models.CheckConstraint(
+                condition=Q(pieces_out__lte=F("pieces")),
+                name="bookings_borroweditem_out_of_its_pieces",
+            ),
+            models.CheckConstraint(
                 condition=Q(rent__gt=0), name="bookings_borroweditem_rent_above_zero"
             ),
             models.CheckConstraint(
@@ -351,6 +364,11 @@ class BorrowedItem(BranchModel):
     @property
     def amount(self):
         return self.pieces * self.rent
+
+    @property
+    def waiting(self):
+        """How many of its pieces have not left the godown."""
+        return self.pieces - self.pieces_out
 
 
 class FollowUp(BranchModel):
