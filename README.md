@@ -63,8 +63,10 @@ A business that has its items in a spreadsheet does not type them again
    Rent, Purchase price. [stock-list.csv](docs/guides/stock-list.csv) is a
    made-up list to begin from: take its rows out. Take every other column out
    too, like a note.
-2. One row for each item. Type an amount with no comma and no rupee sign, like
-   2950.50, and pieces as a whole number. Only the purchase price may stay empty.
+2. One row for each item. An amount has no comma and no rupee sign, like
+   2950.50, and pieces are a whole number. The file holds what a cell shows, so
+   give these columns the plain number format (General in Excel, Automatic in
+   Google Sheets). Only the purchase price may stay empty.
 3. Save it as a CSV in UTF-8, or Malayalam letters are lost. In Excel: Save As,
    then "CSV UTF-8 (Comma delimited)". In Google Sheets: File, Download,
    "Comma-separated values".
