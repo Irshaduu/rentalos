@@ -59,6 +59,7 @@ def home(request):
         last=month_away(today, MONTHS_EACH_WAY),
         of_loads=not request.user.has_perm(SEE_EVENTS_BY_DAY),
         with_late_loads=request.user.has_perm(SEE_LATE_LOADS),
+        with_money=request.user.has_perm(SEE_MONEY),
     )
     coming = coming_events(*place, now=now, until=day_named(request.GET.get("until", "")))
     kept_until = "" if coming.is_first_part else coming.until.isoformat()
