@@ -1,8 +1,8 @@
 # 0026: Hosting: Render in Singapore, from a Dockerfile in the repo
 
 **Status:** Proposed (2026-12-23). The files are built and tried in CI since
-2026-12-24, all but the backups. Accepted when the client agrees to the
-host and its cost, and staging runs there.
+2026-12-24. Accepted when the client agrees to the host and its cost, and
+staging runs there.
 
 ## Context
 
