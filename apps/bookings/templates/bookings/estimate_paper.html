@@ -1,0 +1,28 @@
+{% load i18n %}
+{% comment %}
+The estimate as it prints (PAPER-10), on its page and in its file. `shown` is estimate_paper()
+(apps/bookings/selectors.py). It goes to the customer: what was borrowed stands last as Other items,
+with no word that it is borrowed or whose it is, and never with its cost to us (BORROW-6).
+{% endcomment %}
+<article class="paper" aria-label="{% translate 'The estimate, as printed' %}">
+  {% translate "Estimate" as what %}{% blocktranslate asvar which with number=shown.booking.number day=shown.day|date %}{{ number }}, {{ day }}{% endblocktranslate %}{% include "components/letterhead.html" %}
+  <dl class="paper__facts">
+    <div><dt>{% translate "For" %}</dt><dd>{{ shown.booking.customer.name }}</dd></div>
+    <div><dt>{% translate "Event" %}</dt><dd>{{ shown.booking.event }}</dd></div>
+    <div><dt>{% translate "Date" %}</dt><dd>{% if shown.booking.last_day == shown.booking.first_day %}{{ shown.booking.first_day|date:"D j M Y" }}{% else %}{% blocktranslate with first=shown.booking.first_day|date:"D j M Y" last=shown.booking.last_day|date:"D j M Y" %}{{ first }} to {{ last }}{% endblocktranslate %}{% endif %}</dd></div>
+    {% if shown.booking.venue %}<div><dt>{% translate "Venue" %}</dt><dd>{{ shown.booking.venue }}</dd></div>{% endif %}
+  </dl>
+  <table>
+    <thead><tr><th scope="col">{% translate "Item" %}</th><th scope="col" class="paper__number">{% translate "Pieces" %}</th><th scope="col" class="paper__number">{% translate "Rent" %}, &#8377;</th><th scope="col" class="paper__number">{% translate "Amount" %}, &#8377;</th></tr></thead>
+    {% for category, lines in shown.groups %}<tbody>
+      <tr class="paper__group"><th scope="rowgroup" colspan="4">{{ category.name }}</th></tr>
+      {% for line in lines %}<tr><td>{{ line.item.name }}</td><td class="paper__number">{{ line.pieces|floatformat:"0g" }}</td><td class="paper__number">{{ line.rent|floatformat:"2g" }}</td><td class="paper__number">{{ line.amount|floatformat:"2g" }}</td></tr>{% endfor %}
+    </tbody>{% endfor %}
+    {% if shown.borrowed %}<tbody>
+      <tr class="paper__group"><th scope="rowgroup" colspan="4">{% translate "Other items" %}</th></tr>
+      {% for line in shown.borrowed %}<tr><td>{{ line.name }}</td><td class="paper__number">{{ line.pieces|floatformat:"0g" }}</td><td class="paper__number">{{ line.rent|floatformat:"2g" }}</td><td class="paper__number">{{ line.amount|floatformat:"2g" }}</td></tr>{% endfor %}
+    </tbody>{% endif %}
+  </table>
+  <table class="paper__sums"><tbody><tr class="paper__total"><th scope="row">{% translate "Rent in all" %}, &#8377;</th><td class="paper__number">{{ shown.rent|floatformat:"2g" }}</td></tr></tbody></table>
+  <p class="paper__note">{% translate "Transport, loading, washing and service staff are added when they are needed." %} {{ shown.details.estimate_note }}</p>
+</article>

@@ -54,7 +54,25 @@ async function ask(button) {
 
 function startSharing(button) {
   const said = document.querySelector("[data-paper-said]");
+  const sent = document.querySelector("[data-paper-sent]");
   let kept = null;
+  let sayIt = sent !== null;
+
+  // Tells the server that the paper goes to the customer now, until one tap got through. The share
+  // menu never waits for it, and it goes on when the phone turns to another app.
+  function saySent() {
+    if (sayIt) {
+      sayIt = false;
+      const told = { method: "POST", body: new FormData(sent), keepalive: true, redirect: "error" };
+      fetch(sent.action, told)
+        .then((answer) => {
+          sayIt = !answer.ok;
+        })
+        .catch(() => {
+          sayIt = true;
+        });
+    }
+  }
 
   async function whileBusy(work) {
     button.setAttribute("aria-busy", "true");
@@ -82,6 +100,7 @@ function startSharing(button) {
         return;
       }
     }
+    saySent();
     try {
       // The file alone: Safari drops a file that comes with words.
       await navigator.share({ files: [kept.file] });

@@ -77,7 +77,7 @@ def notices(response):
 # Who may do what
 
 
-def test_role_18_and_role_20_to_24_and_role_44_to_46_each_permission_has_its_roles():
+def test_role_18_and_role_20_to_25_and_role_44_to_46_each_permission_has_its_roles():
     assert PERMISSIONS == {
         "open_booking": EVERYONE,
         "see_bookings": SEE_MONEY,
@@ -86,6 +86,7 @@ def test_role_18_and_role_20_to_24_and_role_44_to_46_each_permission_has_its_rol
         "make_booking": SELLERS,
         "edit_booking": SELLERS,
         "cancel_booking": SELLERS,
+        "send_estimate": SELLERS,
         "give_time_back": {Role.OWNER, Role.OFFICE_STAFF, Role.GODOWN_MANAGER},
         "save_map_link": {Role.OWNER, Role.OFFICE_STAFF, Role.GODOWN_MANAGER},
     }
@@ -95,6 +96,7 @@ def test_role_18_and_role_20_to_24_and_role_44_to_46_each_permission_has_its_rol
 DOORS = {
     Role.OWNER: {
         "edit",
+        "estimate",
         "book",
         "call-again",
         "cancel",
@@ -102,7 +104,15 @@ DOORS = {
         "customer",
         "add-payment",
     },
-    Role.OFFICE_STAFF: {"edit", "book", "call-again", "cancel", "map-link", "customer"},
+    Role.OFFICE_STAFF: {
+        "edit",
+        "estimate",
+        "book",
+        "call-again",
+        "cancel",
+        "map-link",
+        "customer",
+    },
     Role.ACCOUNTANT: {"customer", "add-payment"},
     Role.GODOWN_MANAGER: {"map-link"},
 }

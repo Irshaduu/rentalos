@@ -21,6 +21,7 @@ from sample_paper import SAMPLE, sample_context
 
 from apps.core import pdf
 from apps.core.pdf import ORIGIN, lay_out, pdf_answer, render_pdf
+from apps.core.tests.paper_reader import MM, POINT, boxes, cells, foot, pages_of, rows
 from apps.core.tests.photos import two_colours
 from apps.users.models import BusinessDetails
 from apps.users.selectors import details_of, letterhead_files, logo_bytes
@@ -28,9 +29,6 @@ from apps.users.services import logo_from
 from apps.users.tests.factories import BusinessDetailsFactory, MembershipFactory
 
 pytestmark = pytest.mark.usefixtures("sample_paper")
-
-#: Millimetres and points in one of the PDF tool's pixels, 96 to the inch.
-MM, POINT = 25.4 / 96, 72 / 96
 
 
 @pytest.fixture
@@ -42,37 +40,7 @@ def details():
 def laid_out(details, groups=None, **others):
     """The sample's pages, written too, so the document knows the fonts it used."""
     groups = groups or {"Vessels": 3}
-    document = lay_out(SAMPLE, sample_context(details, groups, **others), letterhead_files(details))
-    document.write_pdf()
-    return document
-
-
-def boxes(page, kind):
-    return [box for box in page._page_box.descendants() if type(box).__name__ == kind]
-
-
-def rows(page):
-    """What each table row of this page is: the names of the columns, a group, a line or a total."""
-    names = {"paper__group": "group", "paper__total": "total"}
-    found = []
-    for box in boxes(page, "TableRowBox"):
-        in_head = box.element.find("th[@scope='col']") is not None
-        found.append("head" if in_head else names.get(box.element.get("class"), "line"))
-    return found
-
-
-def words_in(part):
-    """The words printed in one part of a page, like a cell."""
-    return "".join(box.text for box in part.descendants() if type(box).__name__ == "TextBox")
-
-
-def foot(page):
-    """The two texts at the foot of a page."""
-    return [
-        words_in(margin)
-        for margin in boxes(page, "MarginBox")
-        if margin.at_keyword in ("@bottom-left", "@bottom-right")
-    ]
+    return pages_of(SAMPLE, sample_context(details, groups, **others), letterhead_files(details))
 
 
 # ---------------------------------------------------------------------------
@@ -258,9 +226,8 @@ def test_paper_5_every_figure_on_a_paper_has_a_style(template):
 
 def test_paper_5_an_amount_is_printed_with_two_decimals(details):
     (page,) = laid_out(details, {"Vessels": 2}).pages
-    cells = [words_in(cell) for cell in boxes(page, "TableCellBox")]
 
-    assert cells == [
+    assert cells(page) == [
         *("Item", "Pieces", "Rent, \u20b9", "Amount, \u20b9"),
         "Vessels",
         *("Vessels 1", "1,200", "17.50", "21,000.00"),

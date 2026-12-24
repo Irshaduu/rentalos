@@ -106,6 +106,9 @@ MATRIX: dict[str, dict] = {
     # ROLE-20, ROLE-22 and ROLE-24.
     "bookings:new_estimate": row(owner=200, accountant=403, office=200, godown=403),
     "bookings:edit": row(owner=200, accountant=403, office=200, godown=403),
+    # ROLE-25: the paper's page, and its file.
+    "bookings:estimate_paper": row(owner=200, accountant=403, office=200, godown=403),
+    "bookings:estimate_file": row(owner=200, accountant=403, office=200, godown=403),
     # ROLE-21, ROLE-20 and ROLE-23. Opened by its address, "book" is the booking's page.
     "bookings:book": row(owner=200, accountant=403, office=200, godown=403),
     "bookings:follow_up": row(owner=200, accountant=403, office=200, godown=403),
@@ -132,6 +135,8 @@ MATRIX: dict[str, dict] = {
 #: Addresses that answer with a picture, never with a page to read or to measure.
 PHOTOS = {"stock:small_photo", "stock:big_photo"}
 PICTURES = PHOTOS | {"users:logo"}
+#: The same, with the papers as files.
+FILES = PICTURES | {"bookings:estimate_file"}
 
 
 def branch_of(business=None):
@@ -182,7 +187,16 @@ RECORD_PAGES = (
     | dict.fromkeys(
         [
             f"bookings:{page}"
-            for page in ("booking", "edit", "book", "follow_up", "cancel", "map_link")
+            for page in (
+                "booking",
+                "edit",
+                "estimate_paper",
+                "estimate_file",
+                "book",
+                "follow_up",
+                "cancel",
+                "map_link",
+            )
         ],
         booking_in,
     )

@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.template.defaultfilters import floatformat
 from django.urls import reverse
@@ -27,15 +28,20 @@ from apps.bookings.paid import paid_so_far
 from apps.bookings.times import next_usual_back
 from apps.core.forms import point_at_the_problem, refuse
 from apps.core.htmx import asks_for_a_part, render_box, whole_page_to
+from apps.core.pdf import pdf_answer, was_tapped
 from apps.core.text import tidy
 from apps.customers import selectors as customer_selectors
 from apps.customers import services as customer_services
 from apps.customers.forms import CustomerForm, EditCustomerForm, RightOneForm
 from apps.users.decorators import page
+from apps.users.selectors import letterhead_files
 
 SEE_MONEY = "bookings.see_money"
 SAVE_ESTIMATE = "bookings.save_estimate"
 EDIT_BOOKING = "bookings.edit_booking"
+SEND_ESTIMATE = "bookings.send_estimate"
+
+ESTIMATE_PAPER = "bookings/estimate_paper.html"
 
 
 # ---------------------------------------------------------------------------
@@ -179,6 +185,51 @@ def book(request, key):
 def it_is_booked(booking):
     leaves = date_format(timezone.localtime(booking.loading_at), "D j M, g:i A")
     return _("It is booked. Its pieces are held from %(time)s.") % {"time": leaves}
+
+
+@page(SEND_ESTIMATE)
+@require_http_methods(["GET", "POST"])
+def estimate_paper(request, key):
+    """The estimate as it prints, with the ways to send it (PAPER-10). The page posts here when
+    Share is tapped, because a phone shares a file that it has already: that tap is the day it was
+    sent (BOOK-11)."""
+    place = (request.business, request.branch)
+    found = selectors.find_booking(*place, key)
+    if request.method == "POST":
+        services.keep_sent_day(*place, key)
+        return HttpResponse(status=204)
+    if found.status != Status.ESTIMATE:
+        # Booked or cancelled meanwhile: its page says so.
+        return to_the_booking(request, found)
+    context = _estimate_context(request, found) | {
+        "booking": found,
+        "paper": ESTIMATE_PAPER,
+        "pdf_address": reverse("bookings:estimate_file", args=[key]),
+        "sent_address": request.path,
+    }
+    return render(request, "bookings/estimate_paper_page.html", context)
+
+
+@page(SEND_ESTIMATE)
+@require_safe
+def estimate_file(request, key):
+    """The same paper as a file. The first one that a person asked for with a tap says the day it
+    was sent (BOOK-11)."""
+    place = (request.business, request.branch)
+    found = selectors.find_booking(*place, key)
+    if found.status != Status.ESTIMATE:
+        return to_the_booking(request, found)
+    context = _estimate_context(request, found)
+    answer = pdf_answer(request, ESTIMATE_PAPER, context, letterhead_files(context["details"]))
+    # After the file is made: one that failed was sent to nobody.
+    if was_tapped(request):
+        services.keep_sent_day(*place, key)
+    return answer
+
+
+def _estimate_context(request, found):
+    shown = selectors.estimate_paper(request.business, request.branch, found, now=timezone.now())
+    return {"shown": shown, "details": shown.details, "file_name": shown.file_name}
 
 
 @page(SAVE_ESTIMATE)

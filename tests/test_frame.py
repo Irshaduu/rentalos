@@ -5,7 +5,7 @@ open. It finds the pages by itself, from the permission matrix, so a new page ne
 import re
 
 import pytest
-from test_permissions import ACCOUNTANT, GODOWN, MATRIX, OFFICE, OWNER, PAGES, PICTURES, address_of
+from test_permissions import ACCOUNTANT, FILES, GODOWN, MATRIX, OFFICE, OWNER, PAGES, address_of
 
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
@@ -14,7 +14,7 @@ ROLES = [OWNER, ACCOUNTANT, OFFICE, GODOWN]
 
 #: Pages that open with no frame, and why.
 NO_FRAME = {"users:sign_out": "one card with two buttons, which asks a question"} | dict.fromkeys(
-    PICTURES, "a picture, which a page shows"
+    FILES, "a picture, which a page shows, or a paper as a file"
 )
 
 

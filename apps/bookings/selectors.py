@@ -33,10 +33,12 @@ from apps.bookings.models import (
     Venue,
 )
 from apps.core.searches import asked_words, is_found
-from apps.core.text import one_spelling, tidy, words_of
+from apps.core.text import named_file, one_spelling, tidy, words_of
 from apps.stock.availability import TripLook, look_at_trip
 from apps.stock.holds import Hold, holds_of
 from apps.stock.selectors import pieces_owned
+from apps.users.models import BusinessDetails
+from apps.users.selectors import details_of
 
 # ---------------------------------------------------------------------------
 # A booking
@@ -736,16 +738,19 @@ def booking_page(business, branch, key, *, now, with_money=False):
         steps=[] if is_cancelled else _steps_of(booking, taken, due, with_money=with_money),
         cancelled=taken.get(Status.CANCELLED),
         look=look,
-        groups=[
-            (category, list(of_it))
-            for category, of_it in groupby(look.lines, key=lambda one: one.line.item.category)
-        ],
+        groups=_by_category(look.lines, lambda one: one.line),
         borrowed=borrowed,
         follow_up=_follow_ups(business, branch).filter(booking=booking, done_at=None).first(),
         blocked=_blocked(booking, look, now) if booking.status == Status.ESTIMATE else "",
         money=rent_and_cost([one.line for one in look.lines], borrowed) if with_money else None,
         changes=booking_changes(business, branch, booking, with_money=with_money),
     )
+
+
+def _by_category(rows, line_of):
+    """Rows in the order of lines_of(), as each category with its own."""
+    by_category = groupby(rows, key=lambda row: line_of(row).item.category)
+    return [(category, list(of_it)) for category, of_it in by_category]
 
 
 def _steps_taken(business, branch, booking):
@@ -797,6 +802,44 @@ def _blocked(booking, look, now):
     if any(one.short_in_red for one in look.lines):
         return Blocked.SHORT
     return Blocked.DUE_TODAY if look.short else ""
+
+
+# ---------------------------------------------------------------------------
+# Its paper
+
+
+@dataclass(frozen=True)
+class EstimatePaper:
+    """Everything the estimate's paper prints (PAPER-10), for its page and its file alike
+    (PAPER-1). It goes to the customer, so it holds no cost of ours (BORROW-6)."""
+
+    booking: Booking
+    #: The day it is made: its figures are those of now.
+    day: date
+    details: BusinessDetails
+    #: Each category with its lines, in the order of every list.
+    groups: list
+    borrowed: list
+    rent: Decimal
+
+    @property
+    def file_name(self):
+        # In plain letters whatever the language of the page (PAPER-7), so not translated.
+        return named_file([self.booking.customer.name], f"Estimate {self.booking.number}")
+
+
+def estimate_paper(business, branch, booking, *, now):
+    """The paper of an estimate, from the same lines and the same sum as its page."""
+    lines = lines_of(business, branch, [booking])
+    borrowed = borrowed_of(business, branch, booking)
+    return EstimatePaper(
+        booking=booking,
+        day=timezone.localdate(now),
+        details=details_of(business),
+        groups=_by_category(lines, lambda line: line),
+        borrowed=borrowed,
+        rent=rent_and_cost(lines, borrowed).rent,
+    )
 
 
 # ---------------------------------------------------------------------------

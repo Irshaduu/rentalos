@@ -174,6 +174,23 @@ def boxes_of_a_booking(member):
     return f"{address}edit/", add_row
 
 
+def lines_of_an_estimate(member):
+    """The estimate's paper: one more item, in a category of its own, and a borrowed one."""
+    booking = BookingFactory(branch=member.branch)
+
+    def add_row():
+        BookingLineFactory(branch=member.branch, booking=booking)
+        BorrowedItemFactory(branch=member.branch, booking=booking)
+
+    return reverse("bookings:estimate_paper", args=[booking.pk]), add_row
+
+
+def lines_in_its_file(member):
+    """The same paper as a file."""
+    address, add_row = lines_of_an_estimate(member)
+    return f"{address}pdf/", add_row
+
+
 def a_copy_of_a_booking(member):
     """A new estimate that opens with the rows of an earlier one."""
     address, add_row = lines_of_a_booking(member)
@@ -261,6 +278,8 @@ WITH_ROWS = {
     "bookings:booking": lines_of_a_booking,
     "bookings:book": the_same_booking,
     "bookings:edit": boxes_of_a_booking,
+    "bookings:estimate_paper": lines_of_an_estimate,
+    "bookings:estimate_file": lines_in_its_file,
     "bookings:new_estimate": a_copy_of_a_booking,
     "bookings:customers": customers,
     "bookings:customer": bookings_of_a_customer,

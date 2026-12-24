@@ -22,6 +22,8 @@ PERMISSIONS = {
     "edit_booking": {Role.OWNER, Role.OFFICE_STAFF},
     # ROLE-23
     "cancel_booking": {Role.OWNER, Role.OFFICE_STAFF},
+    # ROLE-25
+    "send_estimate": {Role.OWNER, Role.OFFICE_STAFF},
     # ROLE-45: of a load that is Out.
     "give_time_back": {Role.OWNER, Role.OFFICE_STAFF, Role.GODOWN_MANAGER},
     # ROLE-46
