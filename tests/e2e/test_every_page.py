@@ -478,6 +478,60 @@ def test_the_godown_in_every_state(page, sign_in, owner, business, measured):
     none_of(measured.problems)
 
 
+def test_the_estimate_form_in_every_state(page, sign_in, owner, business, measured, listening):
+    """What New estimate and Edit show only after something is typed: what a search finds, the
+    boxes of a new customer and a new venue, a short item with who holds it, and what is refused."""
+    office = Office(branch=owner.branch)
+    long = "Conventioncentretown" * 4
+    dish = office.item(1500, name="Chafing dish, steel")
+    office.item(20, name=long)
+    holder = CustomerFactory(business=business, name=long, place=long, phone="+919000000041")
+    day = timezone.localdate() + timedelta(days=20)
+    office.booked({dish: 1400}, first_day=day, now=None, customer=holder)
+    for _ in range(8):
+        CustomerFactory(business=business, name=long, place=long)
+    sign_in(page.context, owner.user)
+
+    page.goto(reverse("bookings:new_estimate", args=[uuid.uuid7()]))
+    form = listening(page.locator("#estimate"))
+    form.get_by_label("Find a customer").fill(long)
+    expect(form.get_by_text("3 more match.")).to_be_visible()
+    form.get_by_label("Venue", exact=True).fill("sample")
+    expect(form.locator("#found-venues .found__one").first).to_be_visible()
+    form.get_by_label("Event date").fill(f"{day:%Y-%m-%d}")
+    form.get_by_label("Add an item").fill("chafing")
+    form.locator("#found-items .found__one").click()
+    expect(form.locator(".form-line")).to_be_visible()
+    form.get_by_label("Add an item").fill(long)
+    expect(form.locator("#found-items .found__one")).to_be_visible()
+    measured("the estimate form with three searches")
+    form.locator("#found-items .found__one").click()
+    form.get_by_role("textbox", name="Pieces of Chafing dish").fill("1200")
+    expect(form.get_by_text("1,100 short.")).to_be_visible()
+    form.locator("summary").click()
+    form.get_by_role("button", name="Add a borrowed item").click()
+    expect(form.get_by_label("Whose it is")).to_be_visible()
+    form.get_by_role("button", name="Add a customer").click()
+    form.get_by_label("Phone, if you want").fill(holder.phone)
+    form.get_by_role("button", name="Add a venue").click()
+    form.get_by_text("This is the customer's own home").click()
+    form.get_by_label("Town").fill(long)
+    form.get_by_role("button", name="Save estimate").click()
+    expect(form.get_by_role("button", name="Pick this customer")).to_be_visible()
+    measured("the estimate form, refused")
+    form.get_by_role("button", name="Pick this customer").click()
+    expect(form.locator(".picked")).to_be_visible()
+    form.get_by_role("button", name=re.compile("^Borrow ")).click()
+    expect(form.get_by_label("Whose it is")).to_have_count(2)
+    measured("the estimate form with a long name picked")
+    set_width(page, PHONE)
+    page.locator(".tabbar").get_by_role("link", name="Stock").click()
+    expect(page.locator("#leave-card")).to_be_visible()
+    measured("the question before a half typed form is left")
+
+    none_of(measured.problems)
+
+
 def test_a_page_with_a_problem_is_caught(page, measured):
     """Proves that each measure finds what it must, on a page that has every problem."""
     wrong = """<!doctype html><title>Wrong</title>

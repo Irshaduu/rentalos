@@ -218,7 +218,8 @@
     gap: var(--space-2);
   }
 
-  .found-place:not(:has(*)) {
+  .found-place:not(:has(*)),
+  .venue-more:not(:has(.field, .found-place *)) {
     display: none;
   }
 

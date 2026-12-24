@@ -104,7 +104,7 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
 {% endpartialdef %}
 
 {% comment %} The items {% endcomment %}
-{% partialdef free %}{% if row.standing %}{% blocktranslate with n=row.standing.look.standing.available|floatformat:"0g" %}{{ n }} available{% endblocktranslate %}, {% endif %}&#8377;{{ row.rent|floatformat:"-2g" }}{% endpartialdef %}
+{% partialdef free %}{% if row.standing %}{% blocktranslate with n=row.standing.look.standing.available|floatformat:"0g" %}{{ n }} available{% endblocktranslate %}, {% endif %}&#8377;{{ row.amount|floatformat:"-2g" }}{% endpartialdef %}
 
 {% partialdef look %}{% if row.is_taken_off %}<p class="lines__under">{% if typed.is_new %}{% translate "0 pieces: it is left out." %}{% else %}{% translate "0 pieces: it is taken off." %}{% endif %}</p>{% elif row.standing.look.short %}{% with look=row.standing.look %}<div class="notice notice--danger">{% icon "triangle-alert" %}<div class="notice__text problem">
   <p><b>{% blocktranslate with n=look.short|floatformat:"0g" %}{{ n }} short.{% endblocktranslate %}</b> {% if look.standing.available %}{% blocktranslate count n=look.standing.available with shown=look.standing.available|floatformat:"0g" %}Only {{ shown }} is free for this trip.{% plural %}Only {{ shown }} are free for this trip.{% endblocktranslate %}{% else %}{% translate "None are free for this trip." %}{% endif %}</p>
@@ -192,14 +192,14 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
         <label class="field__label" for="{{ typed.form.event.id_for_label }}">{{ typed.form.event.label }}</label>
         {{ typed.form.event }}
         {% if typed.form.event.errors %}<p class="field__error" id="{{ typed.form.event.auto_id }}_error">{% icon "circle-alert" %}<span>{{ typed.form.event.errors.0 }}</span></p>{% endif %}
-        <div class="chips chips--wrap" role="group" aria-label="{% translate 'Usual events' %}">{% for word in usual_events %}<button class="chips__one" type="submit" name="do" value="event:{{ word }}" data-fills="{{ typed.form.event.id_for_label }}" aria-pressed="{% if word == typed.data.event %}true{% else %}false{% endif %}">{{ word }}</button>{% endfor %}</div>
+        <div class="chips" role="group" aria-label="{% translate 'Usual events' %}">{% for word in usual_events %}<button class="chips__one" type="submit" name="do" value="event:{{ word }}" data-fills="{{ typed.form.event.id_for_label }}" aria-pressed="{% if word == typed.data.event %}true{% else %}false{% endif %}">{{ word }}</button>{% endfor %}</div>
       </div>
       <div class="field-pair" id="event-day">
         {% include "components/field.html" with field=typed.form.first_day %}
         <div id="estimate-venue">{% partial venue_box %}</div>
       </div>
       {{ typed.form.as_opened.venue }}
-      <div class="stack" id="estimate-venue-more">{% partial venue_more %}</div>
+      <div class="stack venue-more" id="estimate-venue-more">{% partial venue_more %}</div>
       <div id="estimate-times">{% partial times %}</div>
       <div id="times-shown" hidden>{% partial times_shown %}</div>
       <div class="field-pair">

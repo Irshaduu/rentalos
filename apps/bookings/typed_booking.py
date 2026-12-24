@@ -596,6 +596,11 @@ class TypedBooking:
             self._close_new_venue()
         self._save_venue()
         self._read()
+        if "first_day" in self.form.errors:
+            # They are filled in from the event's date, so only that one is asked for.
+            for name in ("last_day", *TIMES):
+                if not self.data.get(name):
+                    self.form.errors.pop(name, None)
         if self.times_moved:
             self.form.add_error(
                 None, _("The times moved with the event. Look at them, then save again.")
