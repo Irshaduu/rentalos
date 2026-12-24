@@ -102,15 +102,14 @@ def may_open(user, view):
 # What the papers print about the business
 
 
-def details_of(business):
-    """The business's details as they were last saved (PAPER-16). Until then, a row that is not
-    saved, with only the business's name (PAPER-17)."""
-    saved = (
-        BusinessDetails.objects.for_business(business)
-        .select_related("made_by")
-        .order_by("-made_at", "-pk")
-        .first()
-    )
+def details_of(business, *, at=None):
+    """The business's details as they were last saved (PAPER-16), or as they were `at` a moment, for
+    a paper that was made then (PAPER-3). Until then, a row that is not saved, with only the
+    business's name (PAPER-17)."""
+    rows = BusinessDetails.objects.for_business(business)
+    if at is not None:
+        rows = rows.filter(made_at__lte=at)
+    saved = rows.select_related("made_by").order_by("-made_at", "-pk").first()
     return saved or BusinessDetails(business=business, name=business.name)
 
 

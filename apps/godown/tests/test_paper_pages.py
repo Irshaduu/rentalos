@@ -7,6 +7,7 @@ It is Saturday 12 December 2026, 10 in the morning.
 
 import re
 import uuid
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
@@ -32,6 +33,7 @@ from apps.godown.tests.test_godown_pages import (
     words,
 )
 from apps.users.models import Role
+from apps.users.tests.factories import BusinessDetailsFactory
 
 NOT_RIGHT = "The Loading Sheet is not right any more."
 
@@ -109,6 +111,62 @@ def test_paper_6_download_keeps_the_file(client, signed_in, yard, booking):
 
     assert file["Content-Disposition"].startswith("attachment; ")
     assert len(prints(yard)) == 1
+
+
+def test_godown_5_print_and_then_download_are_two_prints(client, signed_in, yard, booking):
+    """Each button of the page has a key of its own, so this holds with no script too."""
+    signed_in()
+    html = client.get(sheet_of(booking)).text
+    (download,) = re.findall(r'formaction="([^"]+)"', html)
+
+    client.post(re.search(r'action="([^"]+/print/)"', html)[1])
+    client.post(download)
+
+    assert len(prints(yard)) == 2
+
+
+def test_godown_5_an_open_page_never_gives_an_older_copy(client, signed_in, yard, dish, booking):
+    """The sheet changed, was printed as Copy 2, and was changed back."""
+    signed_in()
+    address = print_address(client, booking)
+    client.post(address)
+    first = reverse("godown:sheet_file", args=[prints(yard)[0].pk])
+    for before, now in ((8, 9), (9, 8)):
+        yard.change(booking, pieces={dish.pk: Edit(before, now)})
+        file = client.post(address, follow=True)
+
+    assert "Copy 3.pdf" in file["Content-Disposition"]
+    assert sorted(one.copy for one in prints(yard)) == [1, 2, 3]
+    assert client.get(first).url == sheet_of(booking)
+
+
+def test_paper_3_a_print_keeps_the_details_of_its_time(client, signed_in, monkeypatch, booking):
+    user = signed_in()
+    now = {"business": booking.business, "made_by": user}
+    BusinessDetailsFactory(**now, name="Old Name", logo=b"", made_at=NOW - timedelta(days=1))
+    address, seen = print_address(client, booking), []
+    monkeypatch.setattr(
+        "apps.godown.views.pdf_answer",
+        lambda request, paper, context, files: seen.append(context) or HttpResponse(),
+    )
+    file = client.post(address).url
+    BusinessDetailsFactory(**now, name="New Name", logo=b"", made_at=NOW + timedelta(minutes=1))
+
+    client.get(file)
+
+    assert [context["details"].name for context in seen] == ["Old Name"]
+
+
+def test_godown_5_the_browsers_own_print_says_to_use_the_button(client, signed_in, booking):
+    """It keeps no print. The line comes out in the place of the paper (static/css/paper.css)."""
+    signed_in()
+
+    html = client.get(sheet_of(booking)).text
+
+    line = '<p class="paper-instead">Print the Loading Sheet with the Print button on its page.'
+    assert line in html
+    # The rule of the stylesheet counts on this order.
+    assert html.index(line) < html.index('class="paper-frame"')
 
 
 def test_paper_1_the_page_and_the_file_show_one_paper(

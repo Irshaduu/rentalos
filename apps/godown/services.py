@@ -7,6 +7,7 @@ system (CONTRIBUTING.md).
 """
 
 import uuid
+from datetime import timedelta
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -19,14 +20,18 @@ from apps.businesses.services import save_once
 from apps.godown.models import Out, OutLine, SheetPrint
 from apps.godown.selectors import find_out, last_out, lines_of_out, loading_sheet
 
+#: How long a used key still means the same tap: a double tap, or a second try on a weak signal.
+SAME_TAP = timedelta(minutes=1)
+
 
 @transaction.atomic
 def print_sheet(business, branch, key, print_key, by, *, now=None):
     """Keeps one print of the Loading Sheet of the load that waits, as it is now, and answers with
     it (GODOWN-5). None when nothing waits: the load left, or it was never booked.
 
-    `print_key` comes from the page. The same tap sent twice gets the print it made. When the sheet
-    changed since that one, the page is an old one, and its print would be too: it gets a new one.
+    `print_key` comes from the page. The same tap sent twice gets the print it made. A page can also
+    stay open after its print, and its key is used then. A later tap on it is a print of its own,
+    and so is one after the sheet changed, or after another person printed it.
     """
     # So the sheet cannot change between this look and the row that says what it held.
     booking = lock_booking(business, branch, key)
@@ -44,9 +49,14 @@ def print_sheet(business, branch, key, print_key, by, *, now=None):
         made_by=by,
         made_at=now or timezone.now(),
     )
-    saved, _saved_now = save_once(one, parent="booking")
-    if (saved.trip, saved.mark) == (one.trip, one.mark):
+    saved, saved_now = save_once(one, parent="booking")
+    if saved_now:
         return saved
+    # Always the last print, never the one that has this key: an older one can hold the same as the
+    # sheet does now, with a wrong Copy 2 printed after it.
+    last = sheet.last
+    if last and not sheet.is_old and last.made_by == by and one.made_at - last.made_at < SAME_TAP:
+        return last
     one.pk = uuid.uuid7()
     return save_once(one, parent="booking")[0]
 

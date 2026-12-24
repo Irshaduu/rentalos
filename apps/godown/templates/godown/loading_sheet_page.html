@@ -3,7 +3,8 @@
 {% comment %}
 The Loading Sheet on the screen. Its buttons send a form, not a link: each print is kept (GODOWN-5), and
 only a tap makes one. The form ships as the shared buttons do (templates/components/paper_buttons.html),
-and static/js/paper.js shows the ones that fit the device.
+and static/js/paper.js shows the ones that fit the device. After a tap the page stays, so paper.js brings
+it up to date: `data-last-print` says that a new print was kept, and [data-print-said] is its notice.
 {% endcomment %}
 {% block title %}{% translate "Loading Sheet" %} {{ booking.number }}{% endblock %}
 {% block page_name %}{% translate "Loading Sheet" %}{% endblock %}
@@ -11,19 +12,20 @@ and static/js/paper.js shows the ones that fit the device.
 {% block paper_about %}<a class="tap-link" href="{% url 'bookings:booking' booking.pk %}">{% blocktranslate with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}</a>{% endblock %}
 {% block page_js %}{{ block.super }}<script src="{% static 'js/stepper.js' %}" type="module"></script>{% endblock %}
 {% block paper_buttons %}
-<form class="paper-ways" method="post" action="{{ print_address }}" target="_blank" rel="noopener" data-answers-beside>
+<form class="paper-ways" method="post" action="{{ print_address }}" target="_blank" rel="noopener" data-answers-beside data-last-print="{{ sheet.last.pk|default:'' }}">
   {% csrf_token %}
   <button class="btn" type="button" data-way="share" data-pdf="{{ print_address }}" data-file-name="{{ file_name }}.pdf" hidden>{% icon "share-2" %}{% translate "Share" %}</button>
-  <button class="btn" type="submit" formaction="{{ print_address }}?download" formtarget="_self" data-way="download">{% icon "download" %}{% translate "Download" %}</button>
+  <button class="btn" type="submit" formaction="{{ download_address }}?download" formtarget="_self" data-way="download">{% icon "download" %}{% translate "Download" %}</button>
   <button class="btn" type="submit" data-way="print">{% icon "printer" %}{% translate "Print" %}</button>
 </form>
 {% if perms.godown.mark_out %}{% url "godown:mark_out" booking.pk as out_address %}<a class="btn btn--primary" href="{{ out_address }}" hx-get="{{ out_address }}" hx-target="#box">{% icon "truck" %}{% translate "Mark Out" %}</a>{% endif %}
 <p class="paper-said" role="status" data-paper-said data-not-here="{% translate 'The file did not come. Try again in a minute.' %}" data-not-shared="{% translate 'Not shared yet. Tap Share again.' %}"></p>
 {% endblock %}
 {% block before_paper %}
-{% if sheet.is_old %}
+<div role="status" data-print-said>{% if sheet.is_old %}
   <div class="main__notice">{% include "godown/_old_sheet.html" with card=sheet %}</div>
 {% elif sheet.last %}
   <div class="notice main__notice">{% icon "info" %}<p class="notice__text">{% blocktranslate with when=sheet.last.made_at|date:"D j M, g:i A" who=sheet.last.made_by.shown_name %}{{ who }} printed it on {{ when }}. Nothing on it changed since.{% endblocktranslate %}</p></div>
-{% endif %}
+{% endif %}</div>
+<p class="paper-instead">{% translate "Print the Loading Sheet with the Print button on its page. A print made in another way is not kept, so nobody would hear that it changed." %}</p>
 {% endblock %}

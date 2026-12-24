@@ -48,7 +48,8 @@ How they are made: ADR-0023. Look: `docs/DESIGN.md`, Printing.
   site manager, blank lines for the vehicle and the driver, and each item
   with the pieces sent and boxes for Loaded, Site check, Came back, Broken
   and Notes. Three places to sign, and when it was printed. A contact or a
-  site manager that is not known yet is a blank line too. No money.
+  site manager that is not known yet is a blank line too, and so is the
+  loading time of a second trip, which has none (GODOWN-11). No money.
 - **PAPER-12** The delivery list: the items, borrowed ones too, and the
   pieces really sent, on all trips together, for the customer to sign. The
   borrowed ones stand last, as Other items, with no word about whose they are.

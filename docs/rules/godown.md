@@ -26,11 +26,16 @@ Out, the return check, the missing and broken pieces. Built in stage 3
   item's name, with borrowed items last. The return check follows the same
   order, so the count is read straight down the paper.
 - **GODOWN-5** It says when it was printed. Each print is kept, with who and
-  when: a tap on Print, Download or Share, never a look at its page. When
+  when: a tap on Print, Download or Share, never a look at its page. A later
+  tap on a page that stayed open is a print of its own, and only a double tap,
+  or a second try in the same minute, is not. The browser's own print keeps
+  nothing, so it gives a line that says which button to use. When
   something on it changed after its last print, the booking, the Godown page
   and Mark Out all say so and ask for a new print, which is marked Copy 2, and
-  so on. A change of what is not on it, like a rent or the note, asks for
-  nothing, and a print of a sheet that did not change keeps its number. That
+  so on. The highest copy is always the right one: a sheet that changed back
+  after Copy 2 was printed is Copy 3. A change of what is not on it, like a rent or
+  the note, asks for nothing, nor do new Business details, which are only its
+  top. A print of a sheet that did not change keeps its number. That
   is asked only until the booking is Out: the paper that left is then the
   right one, and is not printed again. A second trip asks only for its own
   sheet, and its copies are counted on their own. An older paper never stops a

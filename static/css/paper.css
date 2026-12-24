@@ -292,6 +292,12 @@
     break-before: avoid;
   }
 
+  /* A paper whose every print is kept is never printed with the browser's own menu, which keeps
+     nothing: this line comes out in its place. */
+  .paper-instead {
+    display: none;
+  }
+
   /* On paper: the page has the margins, so every page has them. A print of the page itself, with the
      browser's own menu, is the paper alone too. */
   @media print {
@@ -313,6 +319,11 @@
       box-shadow: none;
     }
 
+    .paper-instead {
+      display: block;
+    }
+
+    .paper-instead ~ .paper-frame,
     .kasavu,
     .skip-link,
     .sidebar,
