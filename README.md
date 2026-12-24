@@ -65,8 +65,9 @@ other people on the Users screen.
   tests, in Chrome's and Safari's engines
   ([ADR-0025](docs/adr/0025-browser-tests-with-playwright.md)). One of them
   measures every page for every role: contrast, tap size and width, light and
-  dark ([test_every_page.py](tests/e2e/test_every_page.py)). To watch one, add
-  `--headed --slowmo 500`.
+  dark ([test_every_page.py](tests/e2e/test_every_page.py)); with the
+  environment variable `ONLY_PAGES=customer`, only the pages with that word in
+  their name. To watch one, add `--headed --slowmo 500`.
 - `uv run ruff check .` and `uv run ruff format .` check and format by hand.
 - `uv run lint-imports` checks by hand that each app imports only from the
   floors below its own; the tests run it too
