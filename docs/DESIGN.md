@@ -121,8 +121,9 @@ in its rules (`docs/rules/`).
 - **Availability:** Home's calendar at Home's place, where a tap picks the
   day; then what is short on it, in red, and Stock's cards, with owned, booked,
   out and available in straight columns. The big number is what can be promised.
-  The search stays while a day is picked, and the day while a person types. Why
-  it looks like this: `docs/design/availability.md`.
+  The search stays while a day is picked, also words typed a moment before, and
+  the day while a person types. Why it looks like this:
+  `docs/design/availability.md`.
 - **Bookings:** the calls due first, then one card per month in Stock's
   shape, the day once. The same search and chips as Stock. The nearest event
   stands first; what is over, the newest first. Estimates whose date has passed
