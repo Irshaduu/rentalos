@@ -56,6 +56,13 @@ def copies(yard):
     return list(kept.order_by("made_at", "pk").values_list("copy", flat=True))
 
 
+def up_to_date(page, yard):
+    """Waits until the page knows of the last print, so its next tap is a print of its own."""
+    last = SheetPrint.objects.for_business(yard.business).order_by("made_at", "pk").last()
+    form = page.locator("form[data-last-print]")
+    expect(form).to_have_attribute("data-last-print", str(last.pk))
+
+
 def print_it(page):
     """A tap on Print: the file comes in a tab beside the page, which stays. That tab is closed
     again, because what a browser shows in it is no page of ours."""
@@ -85,8 +92,10 @@ def test_godown_5_a_sheet_that_changed_is_printed_again(godown_page, yard, dish,
     assert copies(yard) == [1]
     # The page never left, so its button is free again for another try.
     expect(button).not_to_have_attribute("aria-busy", "true")
-    page.reload()
+    # It says so by itself, and its next tap is a print of its own.
     expect(page.get_by_text("Nothing on it changed since.")).to_be_visible()
+    print_it(page)
+    assert copies(yard) == [1, 1]
 
     # The office changes it, and every place says so.
     yard.change(booking, now=None, pieces={dish.pk: Edit(8, 9)})
@@ -102,7 +111,10 @@ def test_godown_5_a_sheet_that_changed_is_printed_again(godown_page, yard, dish,
     page.wait_for_url("**/loading-sheet/")
     expect(page.get_by_text(f"Booking {booking.number}, Copy 2")).to_be_visible()
     print_it(page)
-    assert copies(yard) == [1, 2]
+    assert copies(yard) == [1, 1, 2]
+    # Nobody who comes back to this page prints it once more.
+    expect(page.get_by_text("Nothing on it changed since.")).to_be_visible()
+    expect(page.get_by_text(NOT_RIGHT)).to_be_hidden()
 
     # Marked Out from the sheet itself.
     page.get_by_role("link", name="Mark Out").click()
@@ -141,6 +153,21 @@ def test_paper_6_a_phone_makes_the_sheet_only_at_the_tap_and_shares_it(
     name = f"Pearl Events Loading Sheet {booking.number} Copy 2.pdf"
     assert page.evaluate("shared[1][1][0][0]") == name
     assert copies(yard) == [1, 2]
+    up_to_date(page, yard)
+
+    # The person closed the share menu, and the sheet changed before the next tap.
+    page.evaluate("window.shareAnswers = 'AbortError'")
+    share.click()
+    ready(page)
+    assert copies(yard) == [1, 2, 2]
+    up_to_date(page, yard)
+    page.evaluate("window.shareAnswers = undefined")
+    yard.change(booking, now=None, pieces={dish.pk: Edit(9, 7)})
+    ready(page).click()
+    page.wait_for_function("() => window.shared.length === 3", timeout=30_000)
+    name = f"Pearl Events Loading Sheet {booking.number} Copy 3.pdf"
+    assert page.evaluate("shared[2][1][0][0]") == name
+    assert copies(yard) == [1, 2, 2, 3]
 
     # It left meanwhile, so there is no sheet: the booking says so.
     yard.leaves(booking, now=None)
@@ -163,6 +190,22 @@ def test_paper_6_a_laptop_downloads_the_sheet_and_keeps_one_print(
     assert len(sent) == 1
     assert copies(yard) == [1]
     assert page.url.endswith("/loading-sheet/")
+
+
+@pytest.mark.only_browser("chromium")
+def test_godown_5_the_browsers_own_print_is_not_the_sheet(godown_page, yard, booking):
+    """It keeps no print, so a line comes out that says which button to use."""
+    page = godown_page
+    page.goto(reverse("godown:loading_sheet", args=[booking.pk]))
+    paper = page.get_by_role("article", name="Loading Sheet, as printed")
+    line = page.get_by_text("Print the Loading Sheet with the Print button on its page.")
+    expect(paper).to_be_visible()
+    expect(line).to_be_hidden()
+
+    page.emulate_media(media="print")
+
+    expect(line).to_be_visible()
+    expect(paper).to_be_hidden()
 
 
 def test_with_no_internet_the_sheet_is_not_printed_and_the_page_stays(godown_page, yard, booking):
