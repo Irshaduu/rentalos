@@ -74,6 +74,12 @@
     /* Colour: the sheet of a paper, like the one that comes out of the printer */
     --color-paper: light-dark(#ffffff, #e6e6e1);
 
+    /* Colour: how near an event is. Today green, tomorrow yellow. */
+    --color-today-soft: light-dark(#dcf2e4, #12301f);
+    --color-today-text: light-dark(#0f5f36, #7ddba6);
+    --color-tomorrow-soft: light-dark(#fbefc0, #33290b);
+    --color-tomorrow-text: light-dark(#5f4700, #f0cf62);
+
     /* Colour: a day that is past */
     --color-day-outside: light-dark(#c4bfb4, #4a4c52);
 
@@ -197,8 +203,15 @@
     --ledger-row: 72px;
     --ledger-row-tall: 80px;
     --ledger-lead: 48px;
+    --ledger-lead-narrow: 40px;
     --ledger-number: 84px;
+    --ledger-money: 116px;
     --ledger-status: 136px;
+
+    /* The steps of a booking, top to bottom: a dot, and the line under it */
+    --step-dot: 16px;
+    --step-dot-half: 7px;
+    --step-dot-top: 3px;
 
     /* Components */
     --field-gap: 6px;

@@ -1,17 +1,22 @@
-"""Reading the bookings: how their pieces stand, the calls that are due, what changed, and the
-venues (docs/ARCHITECTURE.md).
+"""Reading the bookings: how their pieces stand, their list, the page of one, the calls that are
+due, what changed, and the venues (docs/ARCHITECTURE.md).
 
 The rules: docs/rules/bookings.md and docs/rules/availability.md.
 """
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
+from datetime import date, datetime
 from decimal import Decimal
+from itertools import groupby
+from typing import NamedTuple
 
-from django.db.models import OuterRef, Q, Subquery, Value
+from django.db.models import F, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from apps.bookings.hand_overs import hand_overs
 from apps.bookings.models import (
@@ -23,11 +28,13 @@ from apps.bookings.models import (
     BorrowedItem,
     FollowUp,
     Status,
+    StatusChange,
     Venue,
 )
-from apps.core.text import one_spelling
+from apps.core.searches import asked_words, is_found
+from apps.core.text import one_spelling, tidy
 from apps.stock.availability import TripLook, look_at_trip
-from apps.stock.holds import holds_of
+from apps.stock.holds import Hold, holds_of
 from apps.stock.selectors import pieces_owned
 
 # ---------------------------------------------------------------------------
@@ -55,21 +62,33 @@ def saved_booking(business, branch, key):
 def lines_of(business, branch, bookings):
     """The lines of these bookings, in the order of every list and of the Loading Sheet: the
     categories in theirs, then the items by name. One taken off is on none of them (BOOK-18).
-    Never with a purchase price (STOCK-15)."""
-    return list(
+    Never with a purchase price (STOCK-15), and of a photo only the key that makes its address
+    (STOCK-18)."""
+    lines = list(
         BookingLine.objects.for_business(business)
         .for_branch(branch)
         .filter(booking__in=bookings, pieces__gt=0)
         .select_related("item__category")
         .defer("item__purchase_price")
+        .annotate(photo_key=F("item__photo__pk"))
         .order_by("item__category__place", Lower("item__name"), "item_id")
     )
+    for line in lines:
+        # Where components/tile.html looks for it.
+        line.item.photo_key = line.photo_key
+    return lines
 
 
 def borrowed_of(business, branch, booking):
     """What was borrowed for a booking, in the order it was added (BORROW-1)."""
     borrowed = BorrowedItem.objects.for_business(business).for_branch(branch)
     return list(borrowed.filter(booking=booking, pieces__gt=0).order_by("pk"))
+
+
+def pieces_held(business, branch, booking):
+    """How many pieces of the stock a booking holds. Borrowed ones are never stock (BORROW-2)."""
+    lines = BookingLine.objects.for_business(business).for_branch(branch)
+    return lines.filter(booking=booking).aggregate(held=Sum("pieces"))["held"] or 0
 
 
 # ---------------------------------------------------------------------------
@@ -82,6 +101,45 @@ class LineLook:
 
     line: BookingLine
     look: TripLook
+
+    @property
+    def holders(self):
+        """What holds the item at its busiest moment, each booking once, a load past its day first
+        (AVAIL-13)."""
+        first_of = {}
+        for hold in self.look.held_by:
+            first_of.setdefault(hold.booking, hold)
+        return list(first_of.values())
+
+    @property
+    def short_in_red(self):
+        """The short pieces but for those that come any moment, from a load due earlier today: they
+        are a plain hand-over (AVAIL-19)."""
+        return self.look.short - sum(load.pieces for load in self.look.due_today)
+
+
+@dataclass(frozen=True)
+class OtherLoad:
+    """The load of another booking that this one shares pieces with: how many of each item."""
+
+    hold: Hold
+    #: Each item with its pieces.
+    items: list
+
+    @property
+    def pieces(self):
+        return sum(pieces for _item, pieces in self.items)
+
+
+def _by_load(parts):
+    """The loads that these pieces come from or go to, each once. A part is a hold, the item, and
+    how many of its pieces."""
+    loads = {}
+    for hold, item, pieces in parts:
+        # The pieces of one booking that are out, and those that wait to leave, are two loads.
+        load = loads.setdefault((hold.booking, hold.kind), OtherLoad(hold, []))
+        load.items.append((item, pieces))
+    return list(loads.values())
 
 
 @dataclass(frozen=True)
@@ -99,6 +157,42 @@ class BookingLook:
     def short(self):
         """The lines that cannot have all their pieces as things stand now."""
         return [line for line in self.lines if line.look.short]
+
+    @property
+    def short_anyway(self):
+        """The lines that are short even when everything comes back (AVAIL-19)."""
+        return [line for line in self.lines if line.look.short_anyway]
+
+    @property
+    def pieces_short_anyway(self):
+        return sum(line.look.short_anyway for line in self.lines)
+
+    @property
+    def late_loads(self):
+        """The late loads that short lines wait for, the longest late first (AVAIL-19)."""
+        parts = [
+            (load.hold, one.line.item, load.pieces) for one in self.lines for load in one.look.late
+        ]
+        return sorted(_by_load(parts), key=lambda load: load.hold.back_at)
+
+    @property
+    def comes_from(self):
+        """The loads whose pieces this booking waits for as planned, the first one back first: every
+        hand-over into it, and what was due back earlier today (AVAIL-18, AVAIL-19)."""
+        items = {one.line.item_id: one.line.item for one in self.lines}
+        parts = [
+            (load.hold, one.line.item, load.pieces)
+            for one in self.lines
+            for load in one.look.due_today
+        ] + [(hand.given_by, items[hand.item], hand.pieces) for hand in self.waits_for]
+        return sorted(_by_load(parts), key=lambda load: load.hold.back_at)
+
+    @property
+    def goes_to(self):
+        """The loads that take pieces of this booking next, the first one to leave first."""
+        items = {one.line.item_id: one.line.item for one in self.lines}
+        parts = [(hand.taken_by, items[hand.item], hand.pieces) for hand in self.gives_to]
+        return sorted(_by_load(parts), key=lambda load: load.hold.starts)
 
 
 def look_at_bookings(business, branch, bookings, now):
@@ -194,6 +288,7 @@ class RentAndCost:
 
     @property
     def left(self):
+        """Below 0 when what was borrowed cost more than the whole rent."""
         return self.rent - self.cost
 
 
@@ -204,6 +299,390 @@ def rent_and_cost(lines, borrowed):
         cost=sum((one.pieces * one.cost for one in borrowed if one.cost is not None), Decimal("0")),
         cost_not_known=[one for one in borrowed if one.cost is None],
     )
+
+
+# ---------------------------------------------------------------------------
+# The list
+
+
+@dataclass(frozen=True)
+class ShownStatus:
+    """The status of a booking as a page says it: its word, and the tone of its badge."""
+
+    word: str
+    tone: str = ""
+
+
+def shown_status(booking, now, *, with_money):
+    """What a page says a booking is. What is late or has passed is worked out here, and never
+    saved (BOOK-2). That a bill is still to make is said only to a role that sees money."""
+    if _has_passed(booking, now):
+        return ShownStatus(_("Date passed"))
+    if booking.status == Status.ESTIMATE:
+        return ShownStatus(booking.get_status_display(), "brand")
+    if booking.days_late(now):
+        late = _("Not back yet") if booking.status == Status.OUT else _("Not marked Out")
+        return ShownStatus(late, "danger")
+    if booking.status == Status.BACK and with_money:
+        return ShownStatus(_("Bill to make"), "warning")
+    return ShownStatus(booking.get_status_display())
+
+
+@dataclass(frozen=True)
+class BookingRow:
+    """A booking on a list, with its pieces and its rent, those of borrowed items too."""
+
+    booking: Booking
+    status: ShownStatus
+    pieces: int
+    rent: Decimal
+
+
+@dataclass(frozen=True)
+class Month:
+    """The bookings of one month, by the first day of their event."""
+
+    first: date
+    rows: list
+    #: Whether these are estimates whose date has passed, which stand after the others.
+    date_passed: bool = False
+
+
+@dataclass(frozen=True)
+class Call:
+    """A follow-up that is due."""
+
+    follow_up: FollowUp
+    days_late: int
+    rent: Decimal
+
+
+@dataclass(frozen=True)
+class Chip:
+    """A part of the bookings to pick, with how many of them match the search."""
+
+    key: str
+    name: str
+    count: int
+    lit: bool
+
+
+@dataclass(frozen=True)
+class BookingList:
+    """The bookings as one person asked for them."""
+
+    #: Of the whole list, whatever was searched: those booked and not Out yet, the estimates that
+    #: still wait for an answer, and all of them.
+    booked: int
+    waiting: int
+    booking_count: int
+    search: str
+    chips: list
+    calls: list
+    months: list
+    #: How many match under the other chips, when none does under the lit one.
+    found_elsewhere: int
+
+    @property
+    def picked(self):
+        return next(chip for chip in self.chips if chip.lit)
+
+    @property
+    def shown_count(self):
+        return sum(len(month.rows) for month in self.months)
+
+
+OPEN = "open"
+
+#: What a list can show, in the order of its chips: everything still to do, or one status.
+SHOWN = {
+    OPEN: gettext_lazy("Open"),
+    Status.ESTIMATE: gettext_lazy("Estimates"),
+    **{status: status.label for status in Status if status != Status.ESTIMATE},
+}
+
+#: Work that is over: the newest first.
+OVER = (Status.BILLED, Status.CANCELLED)
+
+
+def booking_list(business, branch, *, now, search="", show="", with_calls=False, with_money=False):
+    """This branch's estimates and bookings by the date of their event, that match a search, under
+    one chip. `show` is the key of a chip; one that is not there shows the open ones.
+
+    The nearest event stands first, because its work is next. Estimates whose date has passed are
+    not open (FOLLOW-5): they stand at the end of the estimates, the newest first, like everything
+    that is over. The calls that are due come first of all, for a role that makes them (FOLLOW-3),
+    until something is searched.
+    """
+    every = list(_bookings(business, branch).order_by("first_day", "number"))
+    words = asked_words(search)
+    found = [booking for booking in every if _is_found(booking, words)]
+    show = show if show in SHOWN else OPEN
+
+    def under(key, bookings):
+        if key == OPEN:
+            return [booking for booking in bookings if _is_open(booking, now)]
+        return [booking for booking in bookings if booking.status == key]
+
+    shown = under(show, found)
+    passed = [one for one in shown if _has_passed(one, now)]
+    coming = [one for one in shown if not _has_passed(one, now)]
+    is_first_page = with_calls and show == OPEN and not tidy(search)
+    calls = calls_due(business, branch, now) if is_first_page else []
+
+    sums = _sums_of(business, branch, [*shown, *(call.booking for call in calls)])
+    rows = {
+        one.pk: BookingRow(one, shown_status(one, now, with_money=with_money), *sums[one.pk])
+        for one in shown
+    }
+    today = timezone.localdate(now)
+    return BookingList(
+        booked=sum(booking.status == Status.BOOKED for booking in every),
+        waiting=sum(is_waiting(booking, now) for booking in every),
+        booking_count=len(every),
+        search=tidy(search),
+        chips=[
+            Chip(str(key), str(name), len(under(key, found)), lit=key == show)
+            for key, name in SHOWN.items()
+        ],
+        calls=[
+            Call(call, (today - call.call_on).days, rent=sums[call.booking_id].rent)
+            for call in calls
+        ],
+        months=[
+            *_months(rows, coming[::-1] if show in OVER else coming),
+            *_months(rows, passed[::-1], date_passed=True),
+        ],
+        found_elsewhere=0 if shown else len(found),
+    )
+
+
+def bookings_of_customer(business, branch, customer, *, now, with_money=False):
+    """Every estimate and booking of a customer, by month, the newest first (CUST-6)."""
+    theirs = list(
+        _bookings(business, branch).filter(customer=customer).order_by("-first_day", "-number")
+    )
+    sums = _sums_of(business, branch, theirs)
+    rows = {
+        one.pk: BookingRow(one, shown_status(one, now, with_money=with_money), *sums[one.pk])
+        for one in theirs
+    }
+    return _months(rows, theirs)
+
+
+def how_many_bookings(business, branch):
+    """How many estimates and bookings each customer has, by the customer's key. A cancelled one
+    does not count."""
+    bookings = Booking.objects.for_business(business).for_branch(branch)
+    return Counter(bookings.exclude(status=Status.CANCELLED).values_list("customer_id", flat=True))
+
+
+def _has_passed(booking, now):
+    return booking.status == Status.ESTIMATE and booking.date_has_passed(now)
+
+
+def is_waiting(booking, now):
+    """Whether this is an estimate that can still get its answer (FOLLOW-5)."""
+    return booking.status == Status.ESTIMATE and not booking.date_has_passed(now)
+
+
+def _is_open(booking, now):
+    """Whether something is still to do about it. An estimate whose date has passed is open no
+    more (FOLLOW-5)."""
+    return booking.status in (*HOLDING, Status.BACK) or is_waiting(booking, now)
+
+
+def _is_found(booking, words):
+    """Whether every typed word is in its number, its event, its place or its customer, however a
+    phone number was typed."""
+    customer, venue = booking.customer, booking.venue
+    names = [str(booking.number), booking.event, customer.name, customer.place]
+    if venue:
+        names += [venue.name, venue.town]
+    return is_found(words, names, customer.phone)
+
+
+def _months(rows, bookings, *, date_passed=False):
+    """Bookings in this order as one card for each month."""
+    by_month = groupby(bookings, key=lambda booking: booking.first_day.replace(day=1))
+    return [
+        Month(first, [rows[booking.pk] for booking in of_it], date_passed)
+        for first, of_it in by_month
+    ]
+
+
+class Sums(NamedTuple):
+    pieces: int
+    rent: Decimal
+
+
+def _sums_of(business, branch, bookings):
+    """The pieces and the rent of each booking, its borrowed items too, by its key. PostgreSQL adds
+    them up, because a list has many lines; a test holds that they equal the booking's page."""
+    pieces, rent = Counter(), defaultdict(Decimal)
+    keys = [booking.pk for booking in bookings]
+    for lines in (
+        BookingLine.objects.for_business(business).for_branch(branch),
+        BorrowedItem.objects.for_business(business).for_branch(branch),
+    ):
+        of_each = (
+            lines.filter(booking__in=keys)
+            .values_list("booking")
+            .annotate(count=Sum("pieces"), amount=Sum(F("pieces") * F("rent")))
+        )
+        for key, count, amount in of_each:
+            pieces[key] += count
+            rent[key] += amount
+    return {key: Sums(pieces[key], rent[key]) for key in keys}
+
+
+# ---------------------------------------------------------------------------
+# The page of one
+
+
+@dataclass(frozen=True)
+class Step:
+    """One step of a booking, from the estimate to the last payment."""
+
+    name: str
+    #: done, now, next, or nothing yet.
+    state: str
+    #: The row that says who took this step and when. None when it is still to come, or was never
+    #: taken on its own, like the estimate of what was booked on the first call (BOOK-13).
+    change: StatusChange | None = None
+    #: When it is due, while it is still to come.
+    expected: datetime | None = None
+
+
+#: The steps, in their order, each with its word on the page.
+STEPS = {
+    Status.ESTIMATE: Status.ESTIMATE.label,
+    Status.BOOKED: Status.BOOKED.label,
+    Status.OUT: Status.OUT.label,
+    Status.BACK: Status.BACK.label,
+    Status.BILLED: gettext_lazy("Final bill"),
+}
+
+
+class Blocked:
+    """Why an estimate cannot be booked as it is now (BOOK-12)."""
+
+    NO_VENUE = "no_venue"
+    DAY_PASSED = "day_passed"
+    BACK_PASSED = "back_passed"
+    #: Pieces are short, or only wait for a load that was due back earlier today.
+    SHORT = "short"
+    DUE_TODAY = "due_today"
+
+
+@dataclass(frozen=True)
+class BookingPage:
+    """Everything the page of one estimate or booking shows."""
+
+    booking: Booking
+    status: ShownStatus
+    #: Empty on a cancelled one, which has `cancelled` instead: the row that says why.
+    steps: list
+    cancelled: StatusChange | None
+    look: BookingLook
+    #: Each category with its lines, in the order of every list.
+    groups: list
+    borrowed: list
+    #: The open follow-up of an estimate, with what the customer said the last time.
+    follow_up: FollowUp | None
+    #: One of Blocked, or nothing when it can be booked now. Only of an estimate.
+    blocked: str
+    #: None for a role that sees no money (ROLE-18).
+    money: RentAndCost | None
+    changes: list
+
+    @property
+    def pieces(self):
+        """What the load holds: the pieces of its items, and the borrowed ones."""
+        return sum(one.line.pieces for one in self.look.lines) + sum(
+            one.pieces for one in self.borrowed
+        )
+
+    @property
+    def item_count(self):
+        return len(self.look.lines) + len(self.borrowed)
+
+
+def booking_page(business, branch, key, *, now, with_money=False):
+    """One estimate or booking. `with_money` is True only for a role that sees its money (ROLE-18):
+    without it, no sum is worked out and no change of a rent is read."""
+    booking = find_booking(business, branch, key)
+    look = look_at_bookings(business, branch, [booking], now)[booking.pk]
+    borrowed = borrowed_of(business, branch, booking)
+    taken = _steps_taken(business, branch, booking)
+    is_cancelled = booking.status == Status.CANCELLED
+    # An estimate whose date has passed goes nowhere, so nothing of it is expected.
+    due = {} if _has_passed(booking, now) else _due(booking)
+    return BookingPage(
+        booking=booking,
+        status=shown_status(booking, now, with_money=with_money),
+        steps=[] if is_cancelled else _steps_of(booking, taken, due, with_money=with_money),
+        cancelled=taken.get(Status.CANCELLED),
+        look=look,
+        groups=[
+            (category, list(of_it))
+            for category, of_it in groupby(look.lines, key=lambda one: one.line.item.category)
+        ],
+        borrowed=borrowed,
+        follow_up=_follow_ups(business, branch).filter(booking=booking, done_at=None).first(),
+        blocked=_blocked(booking, look, now) if booking.status == Status.ESTIMATE else "",
+        money=rent_and_cost([one.line for one in look.lines], borrowed) if with_money else None,
+        changes=booking_changes(business, branch, booking, with_money=with_money),
+    )
+
+
+def _steps_taken(business, branch, booking):
+    """The newest row of each status the booking has had: a load marked Out by mistake and undone
+    is Booked again."""
+    changes = StatusChange.objects.for_business(business).for_branch(branch)
+    rows = changes.filter(booking=booking).select_related("made_by").order_by("made_at", "pk")
+    return {row.status: row for row in rows}
+
+
+def _due(booking):
+    """When the steps that have a time are due."""
+    return {Status.OUT: booking.loading_at, Status.BACK: booking.back_at}
+
+
+def _steps_of(booking, taken, due, *, with_money):
+    order = list(STEPS)
+    here = order.index(booking.status)
+    steps = [
+        Step(
+            str(STEPS[status]),
+            _state_of(place, here),
+            change=taken.get(status) if place <= here else None,
+            expected=due.get(status) if place > here else None,
+        )
+        for place, status in enumerate(order)
+    ]
+    # Whether it is paid is money too (ROLE-18).
+    return [*steps, Step(_("Paid"), _state_of(len(order), here))] if with_money else steps
+
+
+def _state_of(place, here):
+    if place < here:
+        return "done"
+    return {here: "now", here + 1: "next"}.get(place, "")
+
+
+def _blocked(booking, look, now):
+    """What stands in the way of making this estimate a booking, the first thing to put right
+    first. Only for the page: the save looks for itself (make_it_a_booking())."""
+    if booking.date_has_passed(now):
+        return Blocked.DAY_PASSED
+    if booking.back_at <= now:
+        return Blocked.BACK_PASSED
+    if booking.venue is None:
+        return Blocked.NO_VENUE
+    if any(one.short_in_red for one in look.lines):
+        return Blocked.SHORT
+    return Blocked.DUE_TODAY if look.short else ""
 
 
 # ---------------------------------------------------------------------------
@@ -230,19 +709,29 @@ def calls_due(business, branch, now):
     customer said the last time (`last_said`). An estimate whose date has passed is called about
     no more (FOLLOW-5)."""
     today = timezone.localdate(now)
+    due = _follow_ups(business, branch).filter(
+        done_at=None,
+        call_on__lte=today,
+        booking__status=Status.ESTIMATE,
+        booking__first_day__gte=today,
+    )
+    return list(due.select_related("booking__customer").order_by("call_on", "booking__number"))
+
+
+def _follow_ups(business, branch):
+    """The follow-ups, each with what the customer said on the last call that was made
+    (`last_said`)."""
     follow_ups = FollowUp.objects.for_business(business).for_branch(branch)
     calls_made = follow_ups.filter(booking=OuterRef("booking"), done_at__isnull=False)
-    return list(
-        follow_ups.filter(
-            done_at=None,
-            call_on__lte=today,
-            booking__status=Status.ESTIMATE,
-            booking__first_day__gte=today,
-        )
-        .select_related("booking__customer")
-        .annotate(last_said=Subquery(calls_made.order_by("-done_at").values("said")[:1]))
-        .order_by("call_on", "booking__number")
+    return follow_ups.annotate(
+        last_said=Subquery(calls_made.order_by("-done_at").values("said")[:1])
     )
+
+
+def saved_follow_up(business, branch, booking, key):
+    """The follow-up of this booking that a form already made, or None (docs/ARCHITECTURE.md,
+    Saving once)."""
+    return _follow_ups(business, branch).filter(booking=booking, pk=key).first()
 
 
 def booking_changes(business, branch, booking, *, with_money):

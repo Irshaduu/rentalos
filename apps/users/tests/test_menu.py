@@ -115,6 +115,15 @@ def test_the_open_page_lights_its_section_and_a_page_under_it_does_too(menu_at):
     assert lit(menu_at(Role.OWNER, rows, "/users/").account) == ["Users"]
 
 
+def test_a_section_is_lit_too_by_a_page_of_it_under_another_address(menu_at):
+    """As the customers are reached from Bookings, and stand under an address of their own."""
+    bookings = Row("planted:bookings", "Bookings", "info", also=("planted:godown",))
+
+    for address in ("/bookings/", "/bookings/one/", "/godown/", "/godown/one/"):
+        assert lit(menu_at(Role.OWNER, [STOCK, bookings], address).rows) == ["Bookings"]
+    assert lit(menu_at(Role.OWNER, [STOCK, bookings], "/stock/").rows) == ["Stock"]
+
+
 def test_the_menu_costs_no_query(monkeypatch, django_assert_num_queries):
     monkeypatch.setitem(menu.SECTIONS, Role.OWNER, SEVEN)
     request = RequestFactory().get("/")

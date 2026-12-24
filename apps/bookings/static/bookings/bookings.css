@@ -1,0 +1,184 @@
+/*
+ * Bookings, and one estimate or booking (docs/DESIGN.md, The screens). The rows are the shared ledger.
+ * Needs tokens.css, base.css and components.css first.
+ */
+
+@layer page {
+  .bookings-tools {
+    display: grid;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+
+  .bookings-tools > * {
+    min-width: 0;
+  }
+
+  .bookings-found {
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+  }
+
+  .bookings-found:empty {
+    display: none;
+  }
+
+  /* The columns of a wide screen: the day, who, the pieces, the rent and the status */
+  .ledger--bookings {
+    --ledger-columns: var(--ledger-lead-narrow) minmax(0, 1fr) var(--ledger-number)
+      var(--ledger-money) var(--ledger-status);
+  }
+
+  .ledger--bookings-plain {
+    --ledger-columns: var(--ledger-lead-narrow) minmax(0, 1fr) var(--ledger-number)
+      var(--ledger-status);
+  }
+
+  .ledger--calls {
+    --ledger-columns: minmax(0, 1fr) var(--ledger-money) var(--ledger-status);
+  }
+
+  .ledger--calls .ledger__head {
+    display: flex;
+    align-items: center;
+  }
+
+  /* On a phone the rent stands under the status, at the right, and the pieces wait for the
+     booking's own page */
+  .ledger--bookings .ledger__row {
+    grid-template-areas: "day main status" "day main money";
+  }
+
+  .ledger--calls .ledger__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "main status" "main money";
+  }
+
+  .ledger__day { grid-area: day; }
+  .ledger__status { grid-area: status; }
+  .ledger__money { grid-area: money; justify-self: end; }
+  .ledger--bookings .ledger__main,
+  .ledger--calls .ledger__main { grid-area: main; }
+  .ledger--bookings .ledger__fact { display: none; }
+
+  @container ledger (min-width: 680px) {
+    .ledger--bookings .ledger__row {
+      grid-template-areas: "day main pieces money status";
+    }
+
+    .ledger--bookings-plain .ledger__row {
+      grid-template-areas: "day main pieces status";
+    }
+
+    .ledger--calls .ledger__row {
+      grid-template-columns: var(--ledger-columns);
+      grid-template-areas: "main money status";
+    }
+
+    .ledger--bookings .ledger__fact {
+      display: block;
+      grid-area: pieces;
+    }
+  }
+
+  /* One booking */
+  .booking-head {
+    display: grid;
+    gap: var(--space-2);
+    overflow-wrap: anywhere;
+  }
+
+  .booking-head__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--text-14);
+  }
+
+  /* Its pieces: the rent and the amount in straight columns where there is room, and folded into two
+     lines on a phone */
+  .booked-lines {
+    container: lines / inline-size;
+  }
+
+  .booked-lines__names,
+  .booked-lines__cell {
+    display: none;
+  }
+
+  @container lines (min-width: 520px) {
+    .booked-lines:not(.booked-lines--plain) > .lines__one,
+    .booked-lines__names {
+      display: grid;
+      grid-template-columns: var(--tile-line) minmax(0, 1fr) var(--ledger-number)
+        var(--ledger-number) var(--ledger-money);
+      column-gap: var(--space-3);
+    }
+
+    .booked-lines__names {
+      color: var(--color-text-faint);
+      font-size: var(--text-12);
+      font-weight: var(--weight-semibold);
+      letter-spacing: var(--tracking-wide);
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .booked-lines__names > :first-child {
+      grid-column: 1 / 3;
+      text-align: left;
+    }
+
+    .booked-lines__cell {
+      display: block;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lines__under--money,
+    .lines__end--phone {
+      display: none;
+    }
+  }
+
+  .sums__note {
+    margin-top: var(--space-3);
+  }
+
+  /* What was changed, one block for each save (BOOK-17) */
+  .fold--plain {
+    border-top: 0;
+  }
+
+  .save {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--color-border);
+    font-size: var(--text-14);
+  }
+
+  .save__who,
+  .save__before,
+  .save__what dt {
+    color: var(--color-text-muted);
+    font-size: var(--text-13);
+  }
+
+  .save__what {
+    display: grid;
+    gap: var(--space-2);
+    overflow-wrap: anywhere;
+  }
+
+  .save__what dd {
+    font-weight: var(--weight-semibold);
+  }
+
+  .save__before {
+    font-weight: var(--weight-normal);
+  }
+}

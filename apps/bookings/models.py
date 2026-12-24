@@ -249,6 +249,11 @@ class Booking(BranchModel):
         booked no more (BOOK-12, FOLLOW-5)."""
         return self.first_day < timezone.localdate(now)
 
+    @property
+    def can_be_cancelled(self):
+        """Until it has gone Out (BOOK-20)."""
+        return self.status in (Status.ESTIMATE, Status.BOOKED)
+
     def days_late(self, now):
         """How many days the load is late: not marked Out since the day it was due to leave, or
         not counted since the day it was due back (GODOWN-2). 0 when it is not late."""

@@ -1,0 +1,22 @@
+{% load i18n icons %}
+{% comment %}
+The place of a booking, with its map and Share, or the way to add its map link once (VENUE-3). The
+page loads static/js/share.js, which shows Share only where the browser can do it.
+{% endcomment %}
+{% with venue=booking.venue %}
+<div class="place">
+  <div class="place__row">
+    <p class="place__name">{% if venue.customer_id %}{% icon "house" %}{% else %}{% icon "landmark" %}{% endif %}<span>{{ venue }}</span></p>
+    {% if venue.map_link %}
+      {% blocktranslate asvar message with who=booking.customer.name event=booking.event day=booking.first_day|date:"D j M" setup=booking.setup_at|date:"D j M, g:i A" link=venue.map_link %}{{ who }}, {{ event }}, {{ day }}. {{ venue }}. Setup {{ setup }}. {{ link }}{% endblocktranslate %}
+      <div class="button-row place__buttons">
+        <a class="btn" href="{{ venue.map_link }}" target="_blank" rel="noopener noreferrer">{% icon "map-pinned" %}{% translate "Map" %}<span class="sr-only">{% translate ", opens Google Maps" %}</span></a>
+        <button class="btn" type="button" hidden data-share="share" data-share-text="{{ message }}" data-failed="{% translate 'It was not sent. Open the map and share it from there.' %}">{% icon "share-2" %}{% translate "Share" %}<span class="sr-only"> {% translate "the place" %}</span></button>
+        <p class="place__said" role="status" data-share-said></p>
+      </div>
+    {% elif perms.bookings.save_map_link %}
+      {% url "bookings:map_link" booking.pk as link_address %}<a class="btn" href="{{ link_address }}" hx-get="{{ link_address }}" hx-target="#box">{% icon "link-2" %}{% translate "Add a map link" %}</a>
+    {% endif %}
+  </div>
+</div>
+{% endwith %}

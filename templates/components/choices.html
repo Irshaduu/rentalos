@@ -2,10 +2,11 @@
 {% comment %}
 A choice of a few, as buttons in one bar: `field` is a box of radio buttons. A form that changes a saved
 record writes the hidden opening value beside it: form.as_opened (ChangeForm, apps/core/forms.py).
+With `short`, a few short words stay on one line.
 {% endcomment %}
 <fieldset class="choice-field"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
   <legend class="field__label">{{ field.label }}</legend>
-  <div class="choices">
+  <div class="choices{% if short %} choices--short{% endif %}">
     {% for radio in field %}<label class="choices__one">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}
   </div>
   {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}

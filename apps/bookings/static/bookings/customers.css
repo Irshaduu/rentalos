@@ -19,9 +19,19 @@
     display: none;
   }
 
-  /* The columns of a wide screen: the letter and the name */
+  /* The columns of a wide screen: the letter, the name and the bookings */
   .ledger--customers {
-    --ledger-columns: var(--tile-line) minmax(0, 1fr);
+    --ledger-columns: var(--tile-line) minmax(0, 1fr) var(--ledger-money);
+  }
+
+  .ledger--customers .ledger__fact--wide {
+    display: none;
+  }
+
+  @container ledger (min-width: 680px) {
+    .ledger--customers .ledger__fact--wide {
+      display: block;
+    }
   }
 
   .ledger--customers .ledger__under {
@@ -34,5 +44,22 @@
     font-family: var(--font-display);
     font-size: var(--text-18);
     font-weight: var(--weight-bold);
+  }
+
+  .ledgers + .page-foot {
+    margin-top: var(--space-5);
+  }
+
+  /* The customers to pick the right one from, one under the other */
+  .right-ones {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .right-ones__under {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: var(--text-13);
+    font-weight: var(--weight-normal);
   }
 }

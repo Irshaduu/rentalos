@@ -1,0 +1,5 @@
+{% comment %}
+The end of one line of a booking, `line`: its pieces, and to a role that sees money its rent and its
+amount, in columns on a wide screen and folded together on a phone.
+{% endcomment %}
+{% if shown.money %}<span class="booked-lines__cell">&#8377;{{ line.rent|floatformat:"-2g" }}</span><span class="booked-lines__cell"><b>{{ line.pieces|floatformat:"0g" }}</b></span><span class="booked-lines__cell">&#8377;{{ line.amount|floatformat:"-2g" }}</span><span class="lines__end lines__end--phone"><b>{{ line.pieces|floatformat:"0g" }}</b><span class="lines__under">&#8377;{{ line.amount|floatformat:"-2g" }}</span></span>{% else %}<b class="lines__end">{{ line.pieces|floatformat:"0g" }}</b>{% endif %}

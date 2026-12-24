@@ -1,0 +1,29 @@
+{% load i18n icons %}
+{% comment %}
+A problem first, in red, with its pieces and the way out: pieces that are short even when everything
+comes back, and late loads this booking waits for (AVAIL-19). `look` is a BookingLook. With `holders`
+each short item also says which bookings hold it, a late one first (AVAIL-13).
+{% endcomment %}
+{% if look.short_anyway %}
+  <div class="notice notice--danger">{% icon "triangle-alert" %}
+    <div class="notice__text problem">
+      <p><b>{% blocktranslate count n=look.pieces_short_anyway with shown=look.pieces_short_anyway|floatformat:"0g" %}{{ shown }} piece short{% plural %}{{ shown }} pieces short{% endblocktranslate %}</b></p>
+      <p>{% translate "Not enough, even if everything comes back:" %}</p>
+      <ul class="piece-list" role="list">
+        {% for one in look.short_anyway %}<li><b>{{ one.look.short_anyway|floatformat:"0g" }}</b><span>{{ one.line.item.name }}{% if holders %}<span class="problem__holders">{% if one.holders %}{% translate "Held by" %} {% for hold in one.holders %}<a class="tap-link" href="{% url 'bookings:booking' hold.booking %}">{% blocktranslate with who=hold.customer number=hold.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}</a>{% endfor %}{% else %}{% blocktranslate with n=one.look.standing.owned|floatformat:"0g" %}You own {{ n }}.{% endblocktranslate %}{% endif %}</span>{% endif %}</span></li>{% endfor %}
+      </ul>
+      <p>{% if booking.status == "estimate" %}{% translate "Borrow pieces, or lower the estimate." %}{% else %}{% translate "Borrow pieces, or lower the booking." %}{% endif %}</p>
+    </div>
+  </div>
+{% endif %}
+{% for load in look.late_loads %}
+  <div class="notice notice--danger">{% icon "truck" %}
+    <div class="notice__text problem">
+      <p><b>{% blocktranslate count n=load.pieces with shown=load.pieces|floatformat:"0g" %}Waits for {{ shown }} piece{% plural %}Waits for {{ shown }} pieces{% endblocktranslate %}, {% blocktranslate count days=load.hold.days_late %}{{ days }} day late{% plural %}{{ days }} days late{% endblocktranslate %}</b></p>
+      <p>{% if load.hold.kind == "out" %}{% blocktranslate with who=load.hold.customer number=load.hold.number %}Not back yet from {{ who }}, booking {{ number }}:{% endblocktranslate %}{% else %}{% blocktranslate with who=load.hold.customer number=load.hold.number %}Not marked Out for {{ who }}, booking {{ number }}:{% endblocktranslate %}{% endif %}</p>
+      <ul class="piece-list" role="list">{% for item, pieces in load.items %}<li><b>{{ pieces|floatformat:"0g" }}</b><span>{{ item.name }}</span></li>{% endfor %}</ul>
+      <p>{% if load.hold.kind == "out" %}{% translate "The godown counts them when they come back." %}{% else %}{% translate "Ask the godown if it left." %}{% endif %}</p>
+      <div class="button-row"><a class="btn" href="{% url 'bookings:booking' load.hold.booking %}">{% icon "clipboard-list" %}{% blocktranslate with number=load.hold.number %}Open booking {{ number }}{% endblocktranslate %}</a></div>
+    </div>
+  </div>
+{% endfor %}
