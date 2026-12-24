@@ -172,6 +172,23 @@ def test_a_payment_of_another_business_and_a_used_key_are_not_found(desk, bookin
     assert desk.paid(booking) == 5010
 
 
+def test_a_key_that_took_a_payment_off_is_used_up_too(desk, booking):
+    """Nothing was saved under it, and still a right payment under it would stand beside both."""
+    (notes, phone), _now = desk.pay(booking, cash(100), upi(200))
+    key = uuid.uuid7()
+    desk.correct(notes, why="typed_twice", key=key)
+
+    for again in (
+        lambda: desk.correct(phone, upi(300), key=key),
+        lambda: desk.correct(phone, why="typed_twice", key=key),
+        lambda: desk.pay(booking, upi(300), key=key),
+    ):
+        with pytest.raises(Http404):
+            again()
+    assert desk.paid(booking) == desk.money(booking).so_far.paid == 200
+    assert desk.money(booking).every == [notes, phone]
+
+
 def test_only_money_received_is_corrected_here(desk, booking):
     """The other kinds get their correction with the services that write them (BILL-26)."""
     kept = PaymentFactory(
