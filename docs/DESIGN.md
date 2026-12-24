@@ -155,8 +155,9 @@ in its rules (`docs/rules/`).
   is added the keyboard is in its count, and Enter goes back to the search. A
   short line says who holds the pieces, and borrows them with one tap. Leaving
   a half typed form asks first. Edit is the same form. Once the booking is Out
-  it is shorter: what cannot change any more is plain text, one line at the top
-  says so, and each item says how many are Out. Why it looks like this:
+  it is shorter: the customer, the days and the venue are plain text, one line at
+  the top says so, and each item says how many are Out. Once it is Back the items
+  are left out. Why it looks like this:
   `docs/design/estimate.md`.
 - **Godown:** a timetable. What is late first, then each day once, its loads
   by the clock. A tap opens the booking, with the godown's next step at its

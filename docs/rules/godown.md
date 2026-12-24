@@ -69,10 +69,11 @@ Out, the return check, the missing and broken pieces. Built in stage 3
   has no loading time of its own, so it stands first under today on the
   timetable, and is never late. It has a Loading Sheet of only those pieces
   and its own Mark Out. The office adds them with Edit on the booking, which
-  says how many more are available from now until its time back. Until they
-  leave, the office can lower them or take them off, never below what is Out. The
-  return check counts everything that was marked Out, together; while a second
-  trip still waits, it asks first to mark it Out or take it off.
+  says how many are available for a second trip, from now until its time back,
+  counting those that wait for it already. Until they leave, the office can
+  lower them or take them off, never below what is Out. The return check counts
+  everything that was marked Out, together; while a second trip still waits, it
+  asks first to mark it Out or take it off.
 
 ## The return check
 
