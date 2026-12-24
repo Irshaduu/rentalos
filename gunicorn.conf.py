@@ -1,6 +1,9 @@
 """How gunicorn serves the app on a server (ADR-0026). gunicorn reads this file by itself."""
 
 import os
+from urllib.parse import quote
+
+from gunicorn.glogging import Logger
 
 wsgi_app = "config.wsgi"
 
@@ -24,6 +27,18 @@ worker_tmp_dir = "/dev/shm"  # noqa: S108
 # was searched for stands in it, like a customer's phone number (ADR-0027).
 accesslog = "-"
 access_log_format = "%(m)s %(U)s %(s)s %(M)sms"
+
+
+class OneLineEach(Logger):
+    """Writes a page's address with its signs still in code. gunicorn itself turns %0A back into a
+    new line, so a stranger could write whole lines of their own into the log."""
+
+    def atoms(self, resp, req, environ, request_time):
+        atoms = super().atoms(resp, req, environ, request_time)
+        return atoms | {"U": quote(environ["PATH_INFO"].encode("latin-1"))}
+
+
+logger_class = OneLineEach
 
 # Nobody asks a server for its state over a file of its own.
 control_socket_disable = True
