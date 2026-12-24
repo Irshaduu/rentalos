@@ -69,8 +69,8 @@ class ShortDay:
 
 
 @dataclass(frozen=True)
-class LateLoad:
-    """A load past its day that a trip waits for, and how many of its pieces the trip needs."""
+class LoadToCome:
+    """A load that should be back by now, and how many of its pieces a trip needs."""
 
     hold: Hold
     pieces: int
@@ -87,9 +87,10 @@ class TripLook:
     #: The pieces it cannot have as things stand now. With any, it cannot be booked (AVAIL-13).
     short: int
     # Where those pieces are (AVAIL-19). The three add up to `short`.
-    #: Held by loads that were due back earlier today. A plain hand-over: they come any moment.
-    due_today: int
-    #: Held by late loads, the longest late first.
+    #: The loads that were due back earlier today, each with its pieces, the first one first. A
+    #: plain hand-over: they come any moment.
+    due_today: tuple
+    #: The late loads, each with its pieces, the longest late first.
     late: tuple
     #: Short even when everything comes back.
     short_anyway: int
@@ -138,6 +139,7 @@ def look_at_trip(owned, holds, needed, loading_at, back_at, now, *, already_out=
 
     `booking` is the key of the trip's own booking, whose pieces are left out. `already_out` is
     how many of its pieces have left: those it has, so only the others can be short.
+    A load that is counted needs nothing any more, and then none is.
     """
     start = max(loading_at, now)
 
@@ -147,11 +149,13 @@ def look_at_trip(owned, holds, needed, loading_at, back_at, now, *, already_out=
     def short_of(some):
         if back_at <= now:
             return 0
-        return min(max(needed - standing(some).available, 0), needed - already_out)
+        return min(max(needed - standing(some).available, 0), max(needed - already_out, 0))
 
     # Taken away one kind at a time. What the busiest moment is can change with it, so each count
     # looks at the whole trip again.
-    late = [hold for hold in holds if hold.is_past_its_day and hold.booking != booking]
+    others = [hold for hold in holds if hold.booking != booking]
+    late = [hold for hold in others if hold.is_past_its_day]
+    due_today = [hold for hold in others if hold.was_due_earlier_today]
     not_due = [hold for hold in holds if not hold.was_due_earlier_today]
     short = short_of(holds)
     after_today = short_of(not_due) if short else 0
@@ -161,19 +165,19 @@ def look_at_trip(owned, holds, needed, loading_at, back_at, now, *, already_out=
         needed=needed,
         standing=standing(holds),
         short=short,
-        due_today=short - after_today,
+        due_today=_shared_over(due_today, short - after_today),
         late=_shared_over(late, after_today - short_anyway),
         short_anyway=short_anyway,
     )
 
 
-def _shared_over(late, pieces):
-    """The late loads that these pieces come from, the longest late first."""
+def _shared_over(loads, pieces):
+    """The loads that these pieces come from, the one that was due first before the others."""
     found = []
-    for hold in sorted(late, key=lambda hold: hold.back_at):
+    for hold in sorted(loads, key=lambda hold: hold.back_at):
         taken = min(pieces, hold.pieces)
         if taken:
-            found.append(LateLoad(hold, taken))
+            found.append(LoadToCome(hold, taken))
             pieces -= taken
     return tuple(found)
 

@@ -90,7 +90,8 @@ class BookingLook:
     for, and where its pieces go next."""
 
     lines: list
-    #: The hand-overs into this booking and out of it (AVAIL-18).
+    #: The hand-overs into this booking and out of it (AVAIL-18). A load that a short line of it
+    #: names already (`due_today`) is not among the first: it is said once, with what is short.
     waits_for: list
     gives_to: list
 
@@ -117,10 +118,7 @@ def look_at_bookings(business, branch, bookings, now):
             waits_for[hand.taken_by.booking].append(hand)
             gives_to[hand.given_by.booking].append(hand)
 
-    found = {
-        booking.pk: BookingLook([], waits_for[booking.pk], gives_to[booking.pk])
-        for booking in bookings
-    }
+    looks = defaultdict(list)
     by_key = {booking.pk: booking for booking in bookings}
     for line in lines:
         booking = by_key[line.booking_id]
@@ -134,8 +132,23 @@ def look_at_bookings(business, branch, bookings, now):
             already_out=line.pieces_out,
             booking=booking.pk,
         )
-        found[booking.pk].lines.append(LineLook(line, look))
-    return found
+        looks[booking.pk].append(LineLook(line, look))
+    return {
+        booking.pk: BookingLook(
+            looks[booking.pk],
+            _not_said_yet(waits_for[booking.pk], looks[booking.pk]),
+            gives_to[booking.pk],
+        )
+        for booking in bookings
+    }
+
+
+def _not_said_yet(hands, lines):
+    """The hand-overs without those from a load of today that a short line names (AVAIL-19). That
+    one counts the busiest moment of the trip, and a hand-over only the order of the loads, so
+    together they could give two numbers for one load."""
+    said = {(one.line.item_id, load.hold.booking) for one in lines for load in one.look.due_today}
+    return [hand for hand in hands if (hand.item, hand.given_by.booking) not in said]
 
 
 def look_at_items(business, branch, pieces, *, loading_at, back_at, now, booking=None):

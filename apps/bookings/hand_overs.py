@@ -34,6 +34,7 @@ def hand_overs(owned, holds, now):
 
     A load past its day is no return: nobody knows when it comes, and it shows as waited for in
     the shortage (AVAIL-19). One that was due back earlier today still counts, at its time.
+    When it leaves a booking short, its page names it there instead (look_at_bookings).
     """
     loads = sorted(
         (hold for hold in holds if hold.kind is HoldKind.BOOKED),

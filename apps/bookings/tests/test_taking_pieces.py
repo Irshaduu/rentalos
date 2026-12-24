@@ -368,6 +368,28 @@ def test_book_8_the_form_shows_what_is_free_over_its_own_trip(office):
     assert free(loading_at=at(21, 11), back_at=at(22)) == 10
 
 
+def test_avail_17_a_load_that_left_is_never_short_of_the_pieces_it_has(office):
+    dish = office.item(10, name="Dish")
+    out = office.out({dish: 8}, at(12, 9), at(14, 11))
+    waits = office.trip({dish: 2}, at(12, 14), at(14, 11))
+
+    take_out(office, dish, 2)
+
+    # All 8 are with the first one, so the lost pieces are missed by the other.
+    assert (office.short(out), office.short(waits)) == ({}, {"Dish": 2})
+
+
+@pytest.mark.parametrize("ending", [Status.BACK, Status.BILLED])
+def test_avail_17_a_load_counted_before_its_time_is_not_short(office, ending):
+    booking = office.out({office.item(10): 8}, at(11, 14), at(13, 11))
+    move_to(booking, ending, NOW)
+
+    (line,) = office.look(booking).lines
+
+    assert (line.look.needed, line.look.short, line.look.short_anyway) == (0, 0, 0)
+    assert office.look(booking).short == []
+
+
 @pytest.mark.parametrize("ending", [Status.BACK, Status.BILLED, Status.CANCELLED])
 def test_avail_17_a_booking_that_is_over_is_never_short(office, short_booking, ending):
     booking, _dish, _tray = short_booking
