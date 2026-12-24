@@ -613,8 +613,10 @@
   /* Stepper: one less, the number, one more (templates/components/stepper.html,
      static/js/stepper.js). Big buttons, so a count needs almost no typing. */
   .stepper {
+    /* A little over the smallest tap: nothing stands between the buttons and the number. */
+    --stepper-button: calc(var(--tap-min) + 2px);
     display: inline-grid;
-    grid-template-columns: var(--tap-min) var(--stepper-number) var(--tap-min);
+    grid-template-columns: var(--stepper-button) var(--stepper-number) var(--stepper-button);
     align-items: stretch;
     justify-self: start;
     overflow: hidden;
@@ -647,7 +649,7 @@
 
   .stepper input {
     width: 100%;
-    min-height: var(--tap-min);
+    min-height: var(--stepper-button);
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -1088,7 +1090,8 @@
     min-width: 0;
   }
 
-  .steps__body > .next-step {
+  .steps__body > .next-step,
+  .steps__body > .button-row {
     margin-top: var(--space-2);
   }
 
@@ -1415,6 +1418,16 @@
     gap: var(--space-6);
   }
 
+  /* The day, once, above the first card of its day */
+  .day-heading {
+    color: var(--color-text-faint);
+    font-family: var(--font-sans);
+    font-size: var(--text-14);
+    font-weight: var(--weight-normal);
+    letter-spacing: 0;
+    line-height: var(--leading-normal);
+  }
+
   /* A list that waits for its answer goes pale, like a link does. A quick
      answer never shows it. */
   .ledgers.htmx-request {
@@ -1570,6 +1583,15 @@
     font-size: var(--text-12);
   }
 
+  /* The time at the left of a row */
+  .ledger__time {
+    align-self: start;
+    padding-top: 2px;
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
   .ledger__status {
     display: grid;
     justify-items: end;
@@ -1616,6 +1638,10 @@
 
     .ledger__number {
       font-size: var(--text-20);
+    }
+
+    .ledger__time {
+      font-size: var(--text-14);
     }
   }
 
@@ -1702,6 +1728,25 @@
 
   .fold[open] .fold__hide {
     display: inline;
+  }
+
+  /* Mark Out: once the lines are open, their own button is the only one, so a count that was typed is
+     never lost to the other */
+  .out-box:has(.fold[open]) .out-box__all {
+    display: none;
+  }
+
+  .out-box .lines__one + .btn {
+    margin-top: var(--space-2);
+  }
+
+  .out-box .fold__toggle {
+    min-height: var(--tap-large);
+  }
+
+  .out-box__error {
+    grid-column: 1 / -1;
+    justify-self: end;
   }
 
   /* Pairs: a name and its value, such as Phone and the number. */

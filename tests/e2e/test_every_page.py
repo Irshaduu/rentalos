@@ -34,6 +34,7 @@ from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import Office
 from apps.core.tests.photos import photo_file
 from apps.customers.tests.factories import CustomerFactory
+from apps.godown.tests.conftest import Yard
 from apps.stock.tests.factories import ItemPhotoFactory, item_with
 from apps.users.models import Role
 from apps.users.tests.factories import BusinessDetailsFactory, MembershipFactory
@@ -412,6 +413,67 @@ def test_a_booking_in_every_state(page, sign_in, owner, business, measured):
     expect(page.locator(".field__error")).to_be_visible()
     page.locator(".choice-card").first.click()
     measured("two customers to put together")
+
+    none_of(measured.problems)
+
+
+def test_the_godown_in_every_state(page, sign_in, owner, business, measured):
+    """What the timetable and a load show only in some states: late, a second trip, long names, a
+    count that is refused, and what is said after a load that the stock did not have."""
+    yard = Yard(branch=owner.branch)
+    long = "Conventioncentretown" * 4
+    dish, tray = yard.item(10, name="Chafing dish, steel"), yard.item(2500, name=long)
+    now = timezone.localtime().replace(hour=9, minute=0, second=0, microsecond=0)
+    borrowed = {"name": long, "lender": long, "pieces": 1200, "rent": Decimal(9)}
+
+    def trip(pieces, start, end, **more):
+        customer = CustomerFactory(business=business, name=long)
+        starts, ends = now + timedelta(days=start), now + timedelta(days=end)
+        return yard.trip(
+            pieces, starts, ends, now=starts - timedelta(hours=1), **more | {"customer": customer}
+        )
+
+    late = trip({dish: 5}, -5, -3, event=long)
+    yard.leaves(late, now=late.loading_at)
+    yard.change(late, now=now - timedelta(days=4), pieces={dish.pk: Edit(5, 6)})
+    waits = trip({dish: 1, tray: 1200}, -2, 2, borrowed={uuid.uuid7(): borrowed})
+    sign_in(page.context, owner.user)
+
+    page.goto(reverse("godown:godown"))
+    expect(page.get_by_role("region", name="Late")).to_be_visible()
+    expect(page.get_by_text("Second trip")).to_be_visible()
+    measured("the timetable with late loads and a second trip")
+    page.goto(reverse("bookings:booking", args=[late.pk]))
+    expect(page.get_by_text("1 piece waits for a second trip.")).to_be_visible()
+    measured("a load that is late, with a second trip")
+
+    page.goto(reverse("bookings:booking", args=[waits.pk]))
+    set_width(page, PHONE)
+    page.get_by_role("link", name="Mark Out").click()
+    box = page.get_by_role("dialog", name="Mark Out")
+    box.get_by_text("Some lines loaded differently").click()
+    measured("the lines of a load")
+    count = box.get_by_role("textbox", name="Loaded, Chafing dish, steel")
+    count.fill("6.5")
+    box.get_by_role("button", name="Mark Out with these counts").click()
+    expect(box.locator(".field__error")).to_be_visible()
+    measured("a count that is no whole number")
+    count.fill("9")
+    box.get_by_role("button", name="Mark Out with these counts").click()
+    expect(page.get_by_text("More left than the stock says is there")).to_be_visible()
+    page.wait_for_load_state()
+    measured("a load that the stock did not have")
+    page.get_by_role("link", name="Undo Out").click()
+    expect(page.get_by_role("dialog", name="Undo this Out?")).to_be_visible()
+    measured("the question before an undo")
+
+    page.goto(reverse("bookings:time_back", args=[waits.pk]))
+    form = page.locator("#time-back")
+    form.evaluate("form => (form.noValidate = true)")
+    page.get_by_label("Back, expected").fill(f"{now - timedelta(days=1):%Y-%m-%dT%H:%M}")
+    form.get_by_role("button", name="Save").click()
+    expect(form.locator(".field__error")).to_be_visible()
+    measured("a time back that has passed")
 
     none_of(measured.problems)
 

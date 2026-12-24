@@ -1,0 +1,13 @@
+{% load i18n icons %}
+{% comment %}
+One load of the timetable, `move`: when, going out or coming back, whose, and how many pieces. A
+second load has no time of its own (GODOWN-11).
+{% endcomment %}
+{% with booking=move.booking %}
+<li><a class="ledger__row" href="{% url 'bookings:booking' booking.pk %}">
+  <span class="ledger__time">{% if not move.at %}{% translate "Waits" %}{% elif move.days_late %}{{ move.at|date:"D j M" }}{% else %}{{ move.at|date:"g:i A" }}{% endif %}</span>
+  <span class="ledger__main"><span class="ledger__way">{% if move.way == "out" %}{% icon "arrow-up-right" %}{% if move.at %}{% translate "Goes out" %}{% else %}{% translate "Second trip" %}{% endif %}{% else %}{% icon "arrow-down-left" %}{% translate "Comes back" %}{% endif %}</span><span class="ledger__name">{{ booking.customer.name }}</span><span class="ledger__under">{{ booking.event }}, {{ booking.venue.town }}</span>{% if move.days_late %}<span class="ledger__flag">{% blocktranslate count n=move.days_late %}{{ n }} day late{% plural %}{{ n }} days late{% endblocktranslate %}</span>{% endif %}</span>
+  <span class="ledger__end"><span class="ledger__number">{{ move.pieces|floatformat:"0g" }}</span><span class="ledger__unit">{% blocktranslate count n=move.pieces %}piece{% plural %}pieces{% endblocktranslate %}</span></span>
+  <span class="ledger__status"><span class="badge{% if move.status.tone %} badge--{{ move.status.tone }}{% endif %}">{{ move.status.word }}</span></span>
+</a></li>
+{% endwith %}

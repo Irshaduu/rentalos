@@ -211,6 +211,7 @@
     --ledger-number: 84px;
     --ledger-money: 116px;
     --ledger-status: 136px;
+    --ledger-time: 88px;
 
     /* The steps of a booking, top to bottom: a dot, and the line under it */
     --step-dot: 16px;

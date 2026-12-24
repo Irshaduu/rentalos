@@ -1,0 +1,14 @@
+"""What each role may do in the godown (docs/rules/roles.md, Godown).
+
+Each permission names its roles one by one, so a role added later starts with none of
+them (ROLE-5).
+"""
+
+from apps.users.models import Role
+
+PERMISSIONS = {
+    # The timetable.
+    "see_godown": {Role.OWNER, Role.GODOWN_MANAGER},
+    # ROLE-27: with what was really loaded; and undo it.
+    "mark_out": {Role.OWNER, Role.GODOWN_MANAGER},
+}

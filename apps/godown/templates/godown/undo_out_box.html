@@ -1,0 +1,18 @@
+{% extends "box_page.html" %}
+{% load i18n %}
+{% comment %}Asks before a wrong Mark Out is undone (GODOWN-9), with who marked it and when.{% endcomment %}
+{% block title %}{% translate "Undo Out" %}{% endblock %}
+{% block page_name %}{% translate "Undo Out" %}{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% translate "Undo this Out?" as title %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% url "bookings:booking" booking.pk as back %}
+{% include "components/box_head.html" %}
+{% url "godown:undo_out" out.pk as address %}
+<form class="sections" id="undo-out" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+  {% csrf_token %}
+  <p>{% blocktranslate count n=pieces with shown=pieces|floatformat:"0g" who=out.made_by.shown_name when=out.made_at|date:"D j M, g:i A" %}{{ who }} marked {{ shown }} piece Out on {{ when }}.{% plural %}{{ who }} marked {{ shown }} pieces Out on {{ when }}.{% endblocktranslate %} {% translate "Undo it only when they did not leave. Each line gets its booked pieces back." %}</p>
+  <div class="button-row">
+    <a class="btn btn--large" href="{{ back }}" data-box-close>{% translate "Keep it Out" %}</a>
+    <button class="btn btn--danger btn--large" type="submit">{% translate "Undo Out" %}</button>
+  </div>
+</form>
+{% endpartialdef %}{% endblock %}

@@ -10,6 +10,7 @@ no money gets none of it, also not in the words, so not why one was cancelled ei
 {% block page_name %}{% if booking.status == "estimate" %}{% translate "Estimate" %}{% else %}{% translate "Booking" %}{% endif %} {{ booking.number }}{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'bookings/bookings.css' %}">{% endblock %}
 {% block page_js %}<script src="{% static 'js/share.js' %}" type="module"></script>
+  <script src="{% static 'js/stepper.js' %}" type="module"></script>
   <script src="{% static 'bookings/call_day.js' %}" type="module"></script>{% endblock %}
 
 {% block content %}
@@ -50,13 +51,14 @@ no money gets none of it, also not in the words, so not why one was cancelled ei
             <span class="steps__value">{{ step.name }}{% if step.state == "now" %}<span class="sr-only">, {% translate "now" %}</span>{% elif step.state == "done" %}<span class="sr-only">, {% translate "done" %}</span>{% endif %}</span>
             {% if step.expected %}<span class="steps__label">{% translate "Expected" %} {{ step.expected|date:"D j M, g:i A" }}</span>{% elif step.change %}<span class="steps__label">{{ step.change.made_at|date:"D j M, g:i A" }}, {{ step.change.made_by.shown_name }}</span>{% endif %}
             {% if step.state == "now" and booking.status == "estimate" and perms.bookings.make_booking %}<div class="next-step">{% partial next_step %}</div>{% endif %}
+            {% if step.state == "now" %}{% for card in cards %}{% if card.at_the_step %}{% include card.template with card=card.shows %}{% endif %}{% endfor %}{% endif %}
           </div></li>
         {% endfor %}
       </ol>
     </section>
   {% endif %}
 
-  {% for card in cards %}{% include card.template with card=card.shows %}{% endfor %}
+  {% for card in cards %}{% if not card.at_the_step %}{% include card.template with card=card.shows %}{% endif %}{% endfor %}
 
   <section class="card" aria-labelledby="event-title">
     <div class="card__head"><h2 class="card__title" id="event-title">{% translate "Event" %}</h2></div>
