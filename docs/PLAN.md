@@ -231,7 +231,8 @@ tests in the same pull request.
 - [ ] The production mailer, for the Owner's sign-in codes (ADR-0019),
       with the domain's SPF, DKIM and DMARC records
 - [ ] Static files with hashed names and compressed pages, served by the app
-      (an ADR)
+      (an ADR). The papers find their stylesheets under those names too
+      (`static_file()`, `apps/core/pdf.py`)
 - [ ] Safe-migration rules written down, before the first real data
 - [ ] A security pass: `manage.py check --deploy` clean in CI, the admin off
       on the server (ADR-0026), a review against the OWASP Top 10
@@ -270,6 +271,8 @@ tests in the same pull request.
 - [x] The list of bookings with its calls, the page of an estimate or a booking,
       its boxes (call again, cancel, the map link), and the box that puts two
       customers together
+- [x] The tool that makes every paper: one template for the screen and its PDF
+      (`docs/rules/papers.md`, ADR-0023). The estimate is the first paper
 - [ ] The form of an estimate, with Edit and Copy, and the estimate's paper
       (ADR-0023)
 - [ ] Home, with the calendar, the event cards and the details box

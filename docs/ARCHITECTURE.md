@@ -36,8 +36,9 @@ between businesses their own settings, never code.
 rentalos/
 ├── apps/              all Django apps (below)
 ├── config/            settings (base, local, test), urls, wsgi, health check
-├── templates/         the base page, the app's frame, a box as a page, the state
-│                      pages; components/ for what several pages share
+├── templates/         the base page, the app's frame, a box as a page, a paper as
+│                      a page and as a file, the state pages; components/ for
+│                      what several pages share
 ├── static/            the design system's CSS, the icons, the font, shared JS;
 │                      vendor/htmx/ (ADR-0011)
 ├── design/lab/system/ the design system's lab page, never imported by the app
@@ -336,6 +337,10 @@ bookings/
 - **A photo or a logo:** its box is a `PictureFormField` (`apps/core/pictures.py`),
   which gives the picture itself, checked and the right way up. The file is
   never kept: the service makes new pictures from it (ADR-0022).
+- **A paper** (`apps/core/pdf.py`, ADR-0023): its page shows a template, and the
+  server makes the PDF from the same one. One PDF at a time in each process. It
+  reads our own stylesheets and fonts, and the logo the page hands over from the
+  database; any other address stops it.
 - **Phone numbers** (`apps/core/phones.py`): kept in one form, like
   +919000000001, however they were typed; +91 is added when no country code
   is typed. So a search, a
