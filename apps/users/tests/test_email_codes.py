@@ -65,6 +65,13 @@ def another(code):
     return "000000" if code != "000000" else "111111"
 
 
+def test_sign_6_the_code_stands_first_in_the_subject_line(owner):
+    record = send_sign_in_code(EMAIL)
+
+    code = mail.outbox[-1].subject.split()[0]
+    assert code_hash(code) == record.code_hash
+
+
 def test_sign_4_only_an_owner_who_is_turned_on_gets_a_code(owner):
     accountant = MembershipFactory(role=Role.ACCOUNTANT, user__email="biju@example.com").user
     turned_off = MembershipFactory(owner=True, is_active=False).user

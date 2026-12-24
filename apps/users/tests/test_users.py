@@ -105,9 +105,10 @@ def test_role_1_four_roles_are_fixed_in_the_code():
 
 
 @pytest.mark.django_db
-def test_role_1_postgresql_refuses_a_role_it_does_not_know():
+def test_role_1_and_role_3_postgresql_refuses_a_role_it_does_not_know():
     member = MembershipFactory()
 
+    # The site manager does not sign in.
     with pytest.raises(IntegrityError), transaction.atomic():
         Membership.objects.filter(pk=member.pk).update(role="site_manager")
 
