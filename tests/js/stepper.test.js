@@ -23,6 +23,13 @@ test("a box where 0 is an answer goes down to a 0 that shows", () => {
   assert.equal(stepped("0", 1, true), "1");
 });
 
+test("one less stops at what has left already", () => {
+  assert.equal(stepped("5", -1, false, 4), "4");
+  assert.equal(stepped("4", -1, false, 4), "4");
+  assert.equal(stepped("", 1, false, 4), "4");
+  assert.equal(stepped("4", 1, false, 4), "5");
+});
+
 test("what is not a number counts as none", () => {
   assert.equal(stepped("4O", 1), "1");
   assert.equal(stepped("-5", 1), "1");

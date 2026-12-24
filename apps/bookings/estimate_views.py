@@ -11,15 +11,24 @@ from datetime import timedelta
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import render
+from django.template.defaultfilters import floatformat
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
 from apps.bookings import selectors, services
-from apps.bookings.models import Status
+from apps.bookings.models import HOLDING, Status
 from apps.bookings.typed_booking import NEW_CUSTOMER, USUAL_EVENTS, TypedBooking, key_of
-from apps.bookings.views import SAVE_ESTIMATE, it_is_booked, may_edit, to_the_booking
+from apps.bookings.views import (
+    EDIT_BOOKING,
+    SAVE_ESTIMATE,
+    it_is_booked,
+    may_edit,
+    to_the_booking,
+    warn_left_short,
+)
 from apps.core.days import day_named
 from apps.core.htmx import asks_for_a_part
 from apps.customers.selectors import customers_of
@@ -129,14 +138,14 @@ def _made_before(request, typed, saved, booked):
 @page(SAVE_ESTIMATE)
 @require_http_methods(["GET", "POST"])
 def edit(request, key):
-    """Changes an estimate, or a booking that is Booked (BOOK-15, BOOK-16)."""
+    """Changes an estimate or a booking, in what can still change of it (BOOK-15, BOOK-16)."""
     place = (request.business, request.branch)
     address = reverse("bookings:edit", args=[key])
     booking = selectors.find_booking(*place, key)
     now = timezone.now()
     if request.method == "GET":
         if not may_edit(request.user, booking):
-            # It is Out, or over, by now: its page says so.
+            # It is over by now: its page says so.
             return to_the_booking(request, booking)
         return _show(request, TypedBooking.saved(*place, booking, now=now), address)
 
@@ -145,26 +154,56 @@ def edit(request, key):
         typed.do(asked)
         return _show(request, typed, address)
     if not may_edit(request.user, booking):
-        if booking.status == Status.BOOKED:
+        if not request.user.has_perm(EDIT_BOOKING):
             raise PermissionDenied
-        # It left, or is over, since this page was opened.
-        said = _("Not saved: it is %(status)s now. This is how it is.")
-        messages.warning(request, said % {"status": booking.get_status_display()})
-        return to_the_booking(request, booking)
+        return _over_by_now(request, booking)
     if typed.is_ready():
+        asked_for = typed.to_change()
+        # A new time back of a load that is Out can leave others short (AVAIL-15).
+        moves_back = "back_at" in asked_for["changes"] and booking.status in HOLDING
+        short_before = selectors.short_beside(*place, booking, now) if moves_back else None
         try:
-            changed, is_changed = services.change_booking(
-                *place, key, request.user, **typed.to_change()
-            )
+            changed, is_changed = services.change_booking(*place, key, request.user, **asked_for)
         except ValidationError as refused:
             typed.refused_by(refused, timezone.now())
+            if not may_edit(request.user, typed.booking):
+                return _over_by_now(request, typed.booking)
         else:
-            if is_changed:
-                messages.success(request, _("Saved. What changed is kept under Changes."))
-            else:
-                messages.info(request, _("Nothing changed, so nothing was saved."))
+            _changed(request, changed, is_changed, asked_for, short_before)
             return to_the_booking(request, changed)
     return _show_refused(request, typed, address)
+
+
+def _over_by_now(request, booking):
+    """The booking was cancelled, or its bill was made, since this page was opened."""
+    said = _("Not saved: it is %(status)s now. This is how it is.")
+    messages.warning(request, said % {"status": booking.get_status_display()})
+    return to_the_booking(request, booking)
+
+
+def _changed(request, changed, is_changed, asked_for, short_before):
+    if not is_changed:
+        messages.info(request, _("Nothing changed, so nothing was saved."))
+        return
+    messages.success(request, _("Saved. What changed is kept under Changes."))
+    if changed.status != Status.OUT:
+        return
+    if asked_for["pieces"] or asked_for["borrowed"]:
+        _say_what_waits(request, changed)
+    if short_before is not None:
+        warn_left_short(request, changed, timezone.now(), before=short_before)
+
+
+def _say_what_waits(request, changed):
+    """What is added once it is Out leaves with a second trip (GODOWN-11)."""
+    waits = selectors.waiting_load(request.business, request.branch, changed).pieces
+    if waits:
+        said = ngettext(
+            "%(n)s piece waits for a second trip. The godown marks it Out when it leaves.",
+            "%(n)s pieces wait for a second trip. The godown marks them Out when they leave.",
+            waits,
+        )
+        messages.info(request, said % {"n": floatformat(waits, "0g")})
 
 
 # ---------------------------------------------------------------------------

@@ -33,4 +33,6 @@ test("a borrowed item is empty until more than its 1 piece is typed", () => {
 
   assert.equal(isEmpty([{ name: "borrowed-1-name", value: " " }, piece]), true);
   assert.equal(isEmpty([{ name: "borrowed-1-name", value: "Arch" }, piece]), false);
+  // One that has left: its cost is not known yet, and it has no other box.
+  assert.equal(isEmpty([{ name: "borrowed-1-cost", value: "" }]), false);
 });

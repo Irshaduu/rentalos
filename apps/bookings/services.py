@@ -34,6 +34,7 @@ from apps.bookings.models import (
 )
 from apps.bookings.selectors import (
     look_at_bookings,
+    mark_of_what_left,
     same_venue,
     saved_booking,
     venues_for,
@@ -400,6 +401,16 @@ class ChangedMeanwhile(ValidationError):
         self.there = [one for one, _boxes in taken]
 
 
+class LeftMeanwhile(ValidationError):
+    """A load of the booking left, or was undone, after this person's page opened, and they changed
+    pieces. Nothing was saved: they typed their counts for another load (BOOK-16)."""
+
+    def __init__(self):
+        super().__init__(
+            _("What has left the godown changed meanwhile. Look at the pieces, then save again.")
+        )
+
+
 def _changed_meanwhile(one, boxes):
     name = one.item.name if isinstance(one, BookingLine) else one.name
     said = _("%(item)s: somebody else changed it meanwhile.") % {"item": name}
@@ -419,7 +430,7 @@ def _holds_now(box, value):
 
 @transaction.atomic
 def change_booking(
-    business, branch, key, by, *, changes=None, pieces=None, borrowed=None, now=None
+    business, branch, key, by, *, changes=None, pieces=None, borrowed=None, left=None, now=None
 ):
     """Changes an estimate or a booking, as far as it still can (BOOK-15), and keeps every change
     (BOOK-17). Answers with it, and whether anything changed.
@@ -427,7 +438,8 @@ def change_booking(
     It is given only what this person changed (BOOK-16): `changes` is the event's details;
     `pieces` an Edit of the count for each item, by its key, where an item not there yet was 0 and
     one taken off is now 0 (BOOK-18); `borrowed` an Edit of the boxes of each borrowed item, by
-    its key, where a new one was {}.
+    its key, where a new one was {}. `left` is what their page said has left the godown
+    (mark_of_what_left()): when that is another load by now, no pieces are changed.
 
     When the first or the last day changed, `changes` also holds the last day and the three times
     as the page showed them, those that nobody touched too. What is not given moves with the event
@@ -462,6 +474,11 @@ def change_booking(
         kept.add(booking, box, before[box], getattr(booking, box))
     asks_for = _change_lines(booking, lines, items, pieces, kept)
     there = _change_borrowed(booking, borrowed, kept)
+
+    if left is not None and any(row.what == What.PIECES for row in kept.rows):
+        # After the changes: the same form sent twice changes nothing, so it is never refused.
+        if left != mark_of_what_left([*lines.values(), *there]):
+            raise LeftMeanwhile
 
     has_pieces = any(line.pieces for line in lines.values()) or any(one.pieces for one in there)
     _check(booking, now, is_new=False, has_pieces=has_pieces)

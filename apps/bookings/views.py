@@ -127,10 +127,15 @@ def _booking_page(request, key):
 
 
 def may_edit(user, booking):
-    """Whether this person may change it as it is now. The form for what can still change once it is
-    Out is not built yet (docs/PLAN.md, step 5)."""
-    ask = {Status.ESTIMATE: SAVE_ESTIMATE, Status.BOOKED: EDIT_BOOKING}.get(booking.status)
-    return ask is not None and user.has_perm(ask)
+    """Whether this person may change what can still change of it (BOOK-15): nothing of a cancelled
+    one, and of one with a final bill only what its borrowed items cost us."""
+    if booking.status == Status.CANCELLED:
+        return False
+    if not user.has_perm(SAVE_ESTIMATE if booking.status == Status.ESTIMATE else EDIT_BOOKING):
+        return False
+    if booking.status != Status.BILLED:
+        return True
+    return bool(selectors.borrowed_of(booking.business, booking.branch, booking))
 
 
 def to_the_booking(request, saved):

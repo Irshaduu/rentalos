@@ -148,13 +148,23 @@ def waiting_loads(business, branch, bookings):
 def _load_of(booking, lines, borrowed):
     # Those that left are in the mark too: a second trip with the pieces of the first one is
     # another load.
-    held = sorted(f"{part.pk} {part.pieces} {part.pieces_out}" for part in [*lines, *borrowed])
+    held = (f"{part.pk} {part.pieces} {part.pieces_out}" for part in [*lines, *borrowed])
     return WaitingLoad(
         lines=[line for line in lines if line.waiting],
         borrowed=[one for one in borrowed if one.waiting],
         is_second=booking.status == Status.OUT,
-        mark=hashlib.sha256("\n".join(held).encode()).hexdigest(),
+        mark=_mark_of(held),
     )
+
+
+def mark_of_what_left(parts):
+    """Says which pieces of these lines and borrowed items have left the godown. The form of a
+    booking keeps it, so a save knows when a load left, or was undone, while it was open."""
+    return _mark_of(f"{part.pk} {part.pieces_out}" for part in parts if part.pieces_out)
+
+
+def _mark_of(words):
+    return hashlib.sha256("\n".join(sorted(words)).encode()).hexdigest()
 
 
 # ---------------------------------------------------------------------------
@@ -298,9 +308,7 @@ def look_at_bookings(business, branch, bookings, now):
             owned[line.item_id],
             holds[line.item_id],
             line.pieces if booking.status in (Status.ESTIMATE, *HOLDING) else 0,
-            # Once it is Out, what still waits has no loading time: it leaves at any moment
-            # (GODOWN-11).
-            now if booking.status == Status.OUT else booking.loading_at,
+            _leaves_at(booking, booking.loading_at, now),
             booking.back_at,
             now,
             already_out=line.pieces_out,
@@ -315,6 +323,12 @@ def look_at_bookings(business, branch, bookings, now):
         )
         for booking in bookings
     }
+
+
+def _leaves_at(booking, loading_at, now):
+    """From when a booking asks for the pieces that are still here. Once it is Out, what waits has
+    no loading time: it leaves at any moment (GODOWN-11)."""
+    return now if booking is not None and booking.status == Status.OUT else loading_at
 
 
 def _not_said_yet(hands, lines):
@@ -374,16 +388,27 @@ def _look_beside(business, branch, booking, now):
     return [(other, looks[other.pk]) for other in others]
 
 
-def look_at_items(business, branch, pieces, *, loading_at, back_at, now, booking=None):
+def look_at_items(
+    business, branch, pieces, *, loading_at, back_at, now, booking=None, already_out=None
+):
     """How each item stands over a trip that is still being typed (BOOK-8), by its key. `pieces` is
     how many of each item the trip needs, by the item. The save counts in the same way.
 
-    `booking` is the key of the booking being changed, whose own pieces are left out.
+    `booking` is the booking being changed, whose own pieces are left out. `already_out` is how many
+    of them have left, by the key of their item: only the others can be short.
     """
     owned, holds = _counted(business, branch, pieces, now)
+    already_out = already_out or {}
     return {
         item.pk: look_at_trip(
-            owned[item.pk], holds[item.pk], needed, loading_at, back_at, now, booking=booking
+            owned[item.pk],
+            holds[item.pk],
+            needed,
+            _leaves_at(booking, loading_at, now),
+            back_at,
+            now,
+            already_out=already_out.get(item.pk, 0),
+            booking=booking and booking.pk,
         )
         for item, needed in pieces.items()
     }
