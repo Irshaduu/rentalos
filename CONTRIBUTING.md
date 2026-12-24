@@ -253,6 +253,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   shows them itself. A form that is not the end of its box stands in a part
   marked `data-notice-place`, so the notice of a send that did not go shows
   there. An address that only saves sends a GET to a page that shows something.
+- **A search finds by `is_found()`, and a name that was typed twice by
+  `nearly_same()`** (`apps/core/searches.py`), so every list finds a word and a
+  phone number in the same way.
 - **An ask while a person types only shows.** It answers before anything looks
   at the form's key, because the last one can come after the form is saved. A
   save never trusts that its answer was seen: a warning the person must see

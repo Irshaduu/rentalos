@@ -77,6 +77,8 @@ the code (models, functions, files, addresses) and in the docs.
 | Out | | dispatched | A booking whose items have left the godown. The Godown Manager marks it in one step |
 | Late | | overdue | A load from the day after it was due: not marked Out, or not counted. One that is Out shows Not back yet; one still Booked shows Not marked Out |
 | Not marked Out | | | A booking still Booked from the day after its loading. Shown in red |
+| Date passed | | expired | An estimate whose event has begun on an earlier day. It can be booked no more |
+| Bill to make | | | What a booking that is Back shows to a role that sees money: its final bill is next |
 | Not back yet | | overdue | A booking still Out from the day after it was expected back. Its pieces stay held until the return check. Shown in red, with how many days late |
 | Back | | returned | A booking whose pieces came back and were counted. The final bill is next |
 | Site manager | | | Leads the team at the venue. Works only from the Loading Sheet and does not sign in (Release 1) |

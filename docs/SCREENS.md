@@ -40,8 +40,9 @@ role's menu comes from this list. Who may do what on a screen:
 - A new section joins the end of its role's list, so on a phone it lands
   in More once a role has more than five.
 - Customers are reached from Bookings and from a booking, not from the
-  menu. Until Bookings is built (step 4), they have a row at the end of the
-  menu of the roles that see them.
+  menu. Their pages light the row of Bookings.
+- The Godown Manager comes to a booking from an item, from Home and from the
+  Godown. Until those are built, no row is lit there.
 - Until Home is built (step 4), signing in opens the first part that is
   live.
 
@@ -67,9 +68,10 @@ role's menu comes from this list. Who may do what on a screen:
 | Edit an estimate or a booking | Owner, Office Staff | The same boxes as New estimate | 4 |
 | Estimate paper | Owner, Office Staff | The estimate, to print or share | 4 |
 | Customers | Owner, Office Staff, Accountant | Every customer, with search, and what each still owes | 4 |
-| Customer | Owner, Office Staff, Accountant | One customer's details, bookings and what they owe | 4 |
-| Customer box | Owner, Office Staff | Add or change a customer, also from the estimate form; put two together that are the same (CUST-8) | 4 |
-| Map link box | Owner, Office Staff, Godown Manager | The Google Maps link of a venue, once | 4 |
+| Customer | Owner, Office Staff, Accountant | One customer's details, bookings and what they owe, and the way to put them together with another (CUST-8) | 4 |
+| Customer box | Owner, Office Staff | Add or change a customer, also from the estimate form | 4 |
+| Put together box | Owner, Office Staff | A customer typed twice: pick the right one, from those with nearly the same name or by typing (CUST-8) | 4 |
+| Map link box | Owner, Office Staff, Godown Manager | The Google Maps link of a venue, once, and a new one when it was wrong | 4 |
 | Follow-up box | Owner, Office Staff | What the customer said, and when to call again | 4 |
 | Cancel box | Owner, Office Staff | Cancel an estimate or a booking, with why | 4 |
 | Godown | Owner, Godown Manager | The timetable: what is late, then each day's loads by the clock, and the missing and broken pieces | 5 |
@@ -143,6 +145,8 @@ flowchart LR
     bookings --> booking["Estimate or booking"]
     bookings --> customers["Customers"]
     customers --> customer["Customer"]
+    customer --> together("Put together box")
+    customer --> booking
     newest --> booking
     booking --> customer
     booking --> editbooking["Edit an estimate or a booking"]
@@ -151,6 +155,7 @@ flowchart LR
     booking --> bill
     booking --> followup("Follow-up box")
     booking --> cancel("Cancel box")
+    booking --> maplink("Map link box")
 
     godown --> evbox
     booking --> sheet["Loading Sheet"]
