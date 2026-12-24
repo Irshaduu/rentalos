@@ -52,6 +52,8 @@ printed on the client's printer and shared from the client's iPhone.
 
 - A paper is the same on every phone, laptop and printer.
 - The server needs Pango, so it runs from our own Dockerfile (ADR-0026).
-- A PDF takes about half a second and some memory. Both are measured on
-  staging.
+- On the developer's laptop a short paper took about 0.1 seconds, and the first
+  one after a start 3 to 19 seconds, because the drawing library and the fonts
+  are loaded then (measured on 2026-12-24). The time on the server, and the
+  memory, are measured on staging.
 - Its security releases are read with the monthly updates.
