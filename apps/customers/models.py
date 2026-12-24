@@ -3,10 +3,12 @@
 The rules: docs/rules/bookings.md, Customers.
 """
 
+from django.conf import settings
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils.translation import gettext_lazy as _
 
+from apps.businesses.constraints import SameBusiness
 from apps.businesses.models import BusinessModel
 from apps.core.phones import PhoneField, in_kept_form
 
@@ -26,6 +28,25 @@ class Customer(BusinessModel):
     kind = models.CharField(_("who books"), max_length=20, choices=Kind)
     phone = PhoneField(_("phone"), blank=True)
     place = models.CharField(_("place"), max_length=100, blank=True)
+    # Only on a customer that was typed twice: the right one, which has its bookings now, and who
+    # put them together (CUST-8). Such a one holds no number, and is on no list.
+    right_one = models.ForeignKey(
+        "self",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("the right one"),
+    )
+    put_together_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("put together by"),
+    )
+    put_together_at = models.DateTimeField(_("put together at"), null=True, blank=True)
 
     class Meta(BusinessModel.Meta):
         verbose_name = _("customer")
@@ -43,6 +64,22 @@ class Customer(BusinessModel):
             ),
             models.CheckConstraint(
                 condition=Q(kind__in=Kind.values), name="customers_customer_kind_known"
+            ),
+            SameBusiness("right_one", name="customers_customer_right_one_same_business"),
+            models.CheckConstraint(
+                condition=Q(
+                    right_one__isnull=True,
+                    put_together_by__isnull=True,
+                    put_together_at__isnull=True,
+                )
+                | Q(
+                    ~Q(right_one=F("id")),
+                    right_one__isnull=False,
+                    put_together_by__isnull=False,
+                    put_together_at__isnull=False,
+                    phone="",
+                ),
+                name="customers_customer_put_together_whole",
             ),
         ]
 

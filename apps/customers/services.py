@@ -7,7 +7,8 @@ from contextlib import contextmanager
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.shortcuts import get_object_or_404
+from django.http import Http404
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.businesses.services import save_once
@@ -66,8 +67,7 @@ def edit_customer(business, key, *, changes):
     if unknown := changes.keys() - EDITABLE:
         raise ValueError(f"A customer's {', '.join(sorted(unknown))} cannot be changed here.")
     with transaction.atomic():
-        customers = Customer.objects.for_business(business)
-        customer = get_object_or_404(customers.select_for_update(no_key=True), pk=key)
+        customer = lock_customers(business, [key])[key]
         for column, value in changes.items():
             setattr(customer, column, tidy(value) if column in ("name", "place") else value)
         # Its own savepoint, so PostgreSQL can still say who has the number.
@@ -75,3 +75,53 @@ def edit_customer(business, key, *, changes):
             customer.full_clean()
             customer.save(update_fields=list(changes))
     return customer
+
+
+def lock_customers(business, keys):
+    """These customers by their keys, locked until the transaction ends. One that is not this
+    business's, or was put together with the right one, is not found.
+
+    Every service that gives a customer a booking or a home locks it here first, so nothing new
+    goes to one that is being put together with another at the same moment (CUST-8). They are
+    locked in the order of their keys, and before anything else (CONTRIBUTING.md).
+    """
+    locked = _locked(business, keys)
+    if any(customer.right_one_id for customer in locked.values()):
+        raise Http404
+    return locked
+
+
+def _locked(business, keys):
+    customers = Customer.objects.for_business(business).filter(pk__in=keys).order_by("pk")
+    locked = {customer.pk: customer for customer in customers.select_for_update(no_key=True)}
+    if len(locked) != len(set(keys)):
+        raise Http404
+    return locked
+
+
+def mark_typed_twice(business, key, right_key, by, *, now=None):
+    """Marks a customer that was typed twice, and gives its phone number to the right one, when
+    that has none (CUST-8). Answers with the two, locked, and whether this call did it.
+
+    Only its row: the service that calls it moves the bookings and the homes in the same
+    transaction (apps/bookings/services.py).
+    """
+    if key == right_key:
+        raise ValidationError(_("This is the same customer. Pick the other one."))
+    locked = _locked(business, [key, right_key])
+    wrong, right = locked[key], locked[right_key]
+    if wrong.right_one_id == right.pk:
+        return wrong, right, False
+    for customer in (wrong, right):
+        if customer.right_one_id:
+            said = _("%(customer)s was put together with another customer already.")
+            raise ValidationError(said % {"customer": customer.name_and_place})
+    phone, wrong.phone = wrong.phone, ""
+    wrong.right_one, wrong.put_together_by = right, by
+    wrong.put_together_at = now or timezone.now()
+    # The wrong one first: a number belongs to one customer at a time (CUST-2).
+    wrong.save(update_fields=["phone", "right_one", "put_together_by", "put_together_at"])
+    if phone and not right.phone:
+        right.phone = phone
+        right.save(update_fields=["phone"])
+    return wrong, right, True
