@@ -107,7 +107,10 @@ def test_stock_15_and_role_12_no_page_sends_a_purchase_price_to_another_role(
     ]
 
     def assert_no_price_in(answer):
-        said = re.search(r"3,?21[78]|Bought (for|at)|no purchase price|purchase_price", answer.text)
+        # The same digits can stand by chance inside a random key of the page.
+        price = r"(?<![\w-])3,?21[78](?![\w-])"
+        words_of_it = "Bought (for|at)|no purchase price|purchase_price"
+        said = re.search(f"{price}|{words_of_it}", answer.text)
         assert not said, (answer.request["PATH_INFO"], said)
 
     for page in [LIST, address("item", dish), *forms]:
