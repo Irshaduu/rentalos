@@ -447,6 +447,23 @@
     min-width: 0;
   }
 
+  /* Its buttons share one row on a phone */
+  .actionbar__buttons {
+    display: flex;
+    flex: 1 1 auto;
+    gap: var(--space-2);
+  }
+
+  .actionbar__buttons > .btn {
+    flex: 1 1 auto;
+  }
+
+  @media (min-width: 600px) {
+    .actionbar__buttons {
+      flex: none;
+    }
+  }
+
   @media (min-width: 900px) {
     html {
       scroll-padding-top: calc(var(--kasavu-height) + var(--space-2));

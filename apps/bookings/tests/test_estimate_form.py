@@ -260,10 +260,7 @@ def test_book_3_what_is_missing_is_said_beside_its_box(new, office):
     assert form.errors == [
         "Pick the customer, or add a new one.",
         "Type what the event is.",
-        "Pick a day.",
-        "Pick the day and the time.",
-        "Pick the day and the time.",
-        "Pick the day and the time.",
+        # The times come from it, so nothing is said about them.
         "Pick a day.",
         "Add at least one item.",
     ]
@@ -443,7 +440,7 @@ def test_book_8_each_item_says_how_many_are_free_over_this_trip(new, office, dis
     form.type(item_q="dish").press("look")
     assert "Dish 3 available, ₹180 a piece" in form.said
     form.press(f"item:{dish.pk}").type(**{f"line-{dish.pk}-pieces": "4"}).press("look")
-    assert "Dish 3 available, ₹180" in form.said
+    assert "Dish 3 available, ₹720" in form.said
     assert "1 short. Only 3 are free for this trip. Held by" in form.said
     assert "1 item short" in form.said
 
@@ -483,7 +480,7 @@ def test_avail_12_on_edit_the_booking_never_competes_with_itself(edit, office, d
 
     form = edit(booking)
 
-    assert "Dish 10 available, ₹180" in form.said
+    assert "Dish 10 available, ₹1,440" in form.said
 
 
 def test_avail_13_who_holds_the_pieces_is_named_a_late_load_first(filled, office, dish):
@@ -1029,7 +1026,7 @@ def test_book_15_everything_can_be_changed(edit, office, dish, booking):
 def test_book_7_a_saved_line_keeps_its_rent_on_the_form(edit, office, dish, booking):
     edit_item(office.business, dish.pk, office.person, changes={"rent": Decimal("500.00")})
 
-    assert "Dish 10 available, ₹180" in edit(booking).said
+    assert "Dish 10 available, ₹720" in edit(booking).said
 
 
 def test_book_18_a_borrowed_item_is_taken_off_with_no_pieces(edit, office, booking):
