@@ -54,9 +54,15 @@ How they are made: ADR-0023. Look: `docs/DESIGN.md`, Printing.
   pieces really sent, on all trips together, for the customer to sign. The
   borrowed ones stand last, as Other items, with no word about whose they are.
   It is there from the first load that left. No money.
-- **PAPER-13** The Missing & Damage bill: each missing or broken item, its
-  pieces, the price of one and the amount, and the total. It asks the
-  customer to bring a found piece back before the final bill.
+- **PAPER-13** The Missing & Damage bill: its booking's number and day, the
+  customer, the event, its date and venue, each missing or broken item with what
+  happened to it, its pieces, the price of one and the amount, and the total. When
+  a piece is missing, it asks the customer to bring it back before the final bill,
+  if they find it. A borrowed piece stands on it with no word that it is borrowed
+  or whose it is. Its day is the day it is made, because it holds what is still
+  open then. Only a booking that is Back, with something still open, has this
+  paper: the final bill charges the same pieces, so after it the address leads to
+  the booking's page.
 - **PAPER-14** The final bill: its number and day, the booking's number, the
   customer, the event, every line of the frozen copy (BILL-11), the
   discount, the round-off, the total, each payment, the balance, and how to

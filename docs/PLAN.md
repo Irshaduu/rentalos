@@ -14,9 +14,9 @@ the bookings is built, with their list, the page of one booking, the form
 that makes and changes them, the paper that goes to the customer, the
 customers' pages, Availability, and Home, where everyone lands. Of stage 3, the
 godown has its timetable, prints its Loading Sheet, marks a load Out and counts
-what came back, and a booking's payments are taken and corrected on its page. Of
-stage 4, the first stock list can be loaded from a file, and everything a server
-needs is in the repo.
+what came back, the office sends the Missing & Damage bill, and a booking's
+payments are taken and corrected on its page. Of stage 4, the first stock list
+can be loaded from a file, and everything a server needs is in the repo.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -307,7 +307,7 @@ tests in the same pull request.
 - [x] The return check, counted again too, with what is typed kept on the phone;
       the missing and broken pieces, what of them comes back later, and what one
       borrowed piece costs (`docs/rules/godown.md`)
-- [ ] The Missing & Damage bill
+- [x] The Missing & Damage bill, sent once every piece on it has its price
 - [ ] Home finished: a load not back yet, and the godown's next steps (HOME-4,
       HOME-5)
 

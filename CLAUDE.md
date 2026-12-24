@@ -9,7 +9,7 @@ return, final bills and payments.
 **Release 1 is being built in four stages: stage 1 is built, and stages 2 and
 3 have begun** (`docs/PLAN.md`, The four stages). The setup, the business base, the page
 base, users and roles, Stock, the pages of Bookings and the Godown's timetable, Mark
-Out, the Loading Sheet, the delivery list and the return check are built: each role signs
+Out, the Loading Sheet, the delivery list, the return check and the Missing & Damage bill are built: each role signs
 in with a code and lands on Home, the Owner has the Users screen and Business details, and the menu
 has Home, Availability, Bookings, Godown and Stock. The office makes, copies and changes an estimate or a booking in one form,
 and sends an estimate as a paper, and a booking's payments are taken on its page.
@@ -26,7 +26,7 @@ counts, prices and photos, what is available, and the Stock pages), `customers`
 and bookings, their list, the page of one, the form that makes and changes them,
 the estimate's paper, the customers' pages, and the command `demo`, which fills a database with a made-up business),
 `godown` (the timetable, the Loading Sheet and the delivery list, a load that goes Out, the return check, and
-what is missing, broken or borrowed), `bills` (the payments, their
+what is missing, broken or borrowed, with its bill), `bills` (the payments, their
 corrections, and the Money card of a booking's page) and `home` (the pages that
 look across every part: Home with the month calendar, the box of an event and of a day, and Availability).
 The design system is in `static/`, with its lab in `design/lab/system/`; the
