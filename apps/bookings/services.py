@@ -19,6 +19,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.bookings.models import (
+    ABOUT_MONEY,
     Booking,
     BookingChange,
     BookingCounter,
@@ -370,22 +371,31 @@ class Edit(NamedTuple):
 
 
 class ChangedMeanwhile(ValidationError):
-    """Somebody else changed the same line after this person's page opened (BOOK-16). Nothing was
-    saved. `there` is the lines and borrowed items as they are now."""
+    """Somebody else changed the same line, or the same box of a borrowed item, after this
+    person's page opened (BOOK-16). Nothing was saved. `there` is the lines and borrowed items as
+    they are now."""
 
-    def __init__(self, there):
-        said = _("%(item)s: somebody else changed it meanwhile. It is %(pieces)s now.")
-        super().__init__(
-            [
-                said
-                % {
-                    "item": line.item.name if isinstance(line, BookingLine) else line.name,
-                    "pieces": floatformat(line.pieces, "0g"),
-                }
-                for line in there
-            ]
-        )
-        self.there = there
+    def __init__(self, taken):
+        """`taken` is each line or borrowed item, with the boxes that both changed."""
+        super().__init__([_changed_meanwhile(one, boxes) for one, boxes in taken])
+        self.there = [one for one, _boxes in taken]
+
+
+def _changed_meanwhile(one, boxes):
+    name = one.item.name if isinstance(one, BookingLine) else one.name
+    said = _("%(item)s: somebody else changed it meanwhile.") % {"item": name}
+    return " ".join([said, *(_holds_now(box, getattr(one, box)) for box in boxes)])
+
+
+def _holds_now(box, value):
+    if box == What.PIECES:
+        return _("It is %(pieces)s now.") % {"pieces": floatformat(value, "0g")}
+    label = What(box).label
+    if value is None:
+        return _("%(box)s: empty now.") % {"box": label}
+    if box in ABOUT_MONEY:
+        value = f"₹{floatformat(value, '-2g')}"
+    return _("%(box)s: %(value)s now.") % {"box": label, "value": value}
 
 
 @transaction.atomic
@@ -496,7 +506,7 @@ def _change_lines(booking, lines, items, pieces, kept):
             continue
         if line.pieces != edit.was:
             line.item = items[item]
-            taken.append(line)
+            taken.append((line, [What.PIECES]))
             continue
         if item not in lines:
             new.append(line)
@@ -535,8 +545,8 @@ def _change_borrowed(booking, borrowed, kept):
             kept.add(booking, What.PIECES, 0, there[key].pieces, borrowed=there[key])
             continue
         moved = {box: value for box, value in boxes.items() if getattr(one, box) != value}
-        if any(getattr(one, box) != edit.was.get(box) for box in moved):
-            taken.append(one)
+        if clash := [box for box in moved if getattr(one, box) != edit.was.get(box)]:
+            taken.append((one, clash))
             continue
         for box, value in moved.items():
             kept.add(booking, box, getattr(one, box), value, borrowed=one)

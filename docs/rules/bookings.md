@@ -130,8 +130,8 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
   (BORROW-4), and its cost to us.
 - **BOOK-16** A save changes only what this person changed, so two people on
   one booking never undo each other's work. When both changed the same
-  line, or the same box of a borrowed item, the page says what was already
-  there and saves neither by guess. When both changed the same box of the event's
+  line, or the same box of a borrowed item, the page says what that box holds
+  now and saves neither by guess. When both changed the same box of the event's
   details, the later one stays, and both are in the changes (BOOK-17).
 - **BOOK-17** Every change to a saved booking is kept: who, when, what it
   was and what it is now. The booking page shows them, behind one tap.
