@@ -51,11 +51,20 @@ class CalendarDay:
     is_today: bool
     #: How many events are on it, or how many loads.
     count: int
+    #: The loads that were due on it and are still open: out and not back yet, and booked and not
+    #: marked Out. Only on a past day, and only for a role that is told (HOME-4).
+    not_back: int = 0
+    not_marked_out: int = 0
 
     @property
     def heat(self):
         """How dark its gold is, from 0. A past day is plain (HOME-4, HOME-7)."""
         return 0 if self.is_past else min(self.count, BUSIEST)
+
+    @property
+    def sign(self):
+        """The icon of what is still open on a past day, or nothing: then the day is plain."""
+        return "truck" if self.not_back or self.not_marked_out else ""
 
 
 @dataclass(frozen=True)
@@ -73,10 +82,13 @@ class MonthCalendar:
     counts_loads: bool
 
 
-def month_calendar(business, branch, month, *, now, first, last, of_loads=False):
+def month_calendar(
+    business, branch, month, *, now, first, last, of_loads=False, with_late_loads=False
+):
     """The month of this day with its events, or the nearest one from the month of the day `first`
     to the month of the day `last`. With `of_loads` its days count the loads that go out or come
-    back, from today on."""
+    back, from today on. `with_late_loads` puts on a past day the loads that were due on it and are
+    still open (HOME-4); with `of_loads` too, those are what it counts."""
     today = timezone.localdate(now)
     first, last = first.replace(day=1), last.replace(day=1)
     month = min(max(month.replace(day=1), first), last)
@@ -90,6 +102,16 @@ def month_calendar(business, branch, month, *, now, first, last, of_loads=False)
         counts = Counter({day: len(on_it) for day, on_it in loads.items()})
     else:
         counts = events_by_day(business, branch, days[0], days[-1])
+    not_back, not_marked_out = Counter(), Counter()
+    if with_late_loads and days[0] < today:
+        late = late_loads(business, branch, days[0], min(days[-1], today - A_DAY))
+        for status, loading_at, back_at in late.values_list("status", "loading_at", "back_at"):
+            if status == Status.OUT:
+                not_back[_day_of(back_at)] += 1
+            else:
+                not_marked_out[_day_of(loading_at)] += 1
+        if of_loads:
+            counts += not_back + not_marked_out
     return MonthCalendar(
         month=month,
         days=[
@@ -99,6 +121,8 @@ def month_calendar(business, branch, month, *, now, first, last, of_loads=False)
                 is_past=day < today,
                 is_today=day == today,
                 count=counts[day],
+                not_back=not_back[day],
+                not_marked_out=not_marked_out[day],
             )
             for day in days
         ],
@@ -127,6 +151,21 @@ def _events_between(business, branch, first, last):
         .for_branch(branch)
         .filter(first_day__lte=last, last_day__gte=first)
         .exclude(status__in=NOT_AN_EVENT)
+    )
+
+
+def late_loads(business, branch, first, last):
+    """The loads that were due on one of these days, all before today, and are still open: out and
+    not back yet, or booked and not marked Out (GODOWN-2). Each is due once, as it says itself in
+    Booking.days_late()."""
+    begin, end = start_of(first), start_of(last + A_DAY)
+    return (
+        Booking.objects.for_business(business)
+        .for_branch(branch)
+        .filter(
+            Q(status=Status.OUT, back_at__gte=begin, back_at__lt=end)
+            | Q(status=Status.BOOKED, loading_at__gte=begin, loading_at__lt=end)
+        )
     )
 
 
@@ -210,7 +249,7 @@ class DayBox:
 
 def day_box(business, branch, day, *, now, of_loads, with_late_loads, with_money):
     """The events of a day, or its loads for a role that works with those. `with_late_loads` adds to
-    the events each load that was due back then and is not here yet."""
+    the events each load that was due then and is still open."""
     if of_loads:
         loads = loads_by_day(business, branch, day, day)[day]
         rows = [
@@ -219,27 +258,16 @@ def day_box(business, branch, day, *, now, of_loads, with_late_loads, with_money
         ]
     else:
         found = _events_between(business, branch, day, day)
-        if with_late_loads:
-            found = found | _not_back_since(business, branch, day)
+        if with_late_loads and day < timezone.localdate(now):
+            found = found | late_loads(business, branch, day, day)
         events = found.select_related("customer", "venue").order_by("first_day", "loading_at")
-        rows = [
-            DayRow(one, shown_status(one, now, with_money=with_money))
-            for one in events
-            if one.first_day <= day <= one.last_day or one.days_late(now)
-        ]
+        rows = [DayRow(one, shown_status(one, now, with_money=with_money)) for one in events]
     return DayBox(
         date=day,
         rows=rows,
         is_past=day < timezone.localdate(now),
         has_late_load=any(_is_not_back(row.booking, now) for row in rows),
     )
-
-
-def _not_back_since(business, branch, day):
-    """The loads that are out and were due back on this day."""
-    bookings = Booking.objects.for_business(business).for_branch(branch)
-    due_then = {"back_at__gte": start_of(day), "back_at__lt": start_of(day + A_DAY)}
-    return bookings.filter(status=Status.OUT, **due_then)
 
 
 def _is_not_back(booking, now):

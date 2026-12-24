@@ -109,6 +109,25 @@
     color: var(--color-text-faint);
   }
 
+  /* Something is still open on it, and its sign says what (HOME-4) */
+  .calendar__day--open {
+    background: var(--color-danger-soft);
+    color: var(--color-text);
+  }
+
+  .calendar__mark {
+    position: absolute;
+    bottom: var(--field-gap);
+    left: var(--field-gap);
+    color: var(--color-danger-text);
+  }
+
+  .calendar__mark .icon {
+    display: block;
+    width: var(--calendar-mark);
+    height: var(--calendar-mark);
+  }
+
   /* A tap reaches over half the gap to the next day, so on most phones a day is
      a whole 44 pixels wide */
   a.calendar__day::before {
@@ -155,6 +174,13 @@
       padding: var(--calendar-day-padding-wide);
       border-radius: var(--calendar-day-radius-wide);
       font-size: var(--text-14);
+    }
+
+    .calendar__mark {
+      top: var(--space-2);
+      right: var(--calendar-mark-right);
+      bottom: auto;
+      left: auto;
     }
   }
 

@@ -86,7 +86,7 @@ def day_box(client, day):
 def test_home_3_and_home_6_who_works_with_the_loads_of_a_day():
     # A role without it gets the loads.
     assert set(Role) - PERMISSIONS["see_events_by_day"] == {Role.GODOWN_MANAGER}
-    assert PERMISSIONS["see_late_loads"] == {Role.OWNER}
+    assert PERMISSIONS["see_late_loads"] == {Role.OWNER, Role.GODOWN_MANAGER}
 
 
 # ---------------------------------------------------------------------------
@@ -315,7 +315,55 @@ def test_home_3_the_words_of_a_day_for_each_role(client, signed_in, office, dish
     assert said(Role.OFFICE_STAFF, 20) == "20 Dec, 1 event 1"
     assert said(Role.OFFICE_STAFF, 18) == "18 Dec, 0 events"
     assert said(Role.GODOWN_MANAGER, 18) == "18 Dec, 1 load going out or coming back 1"
-    assert said(Role.GODOWN_MANAGER, 11) == "11 Dec"
+    assert said(Role.GODOWN_MANAGER, 11) == "11 Dec, nothing open"
+
+
+@pytest.mark.parametrize(
+    ("role", "ninth", "tenth", "eleventh"),
+    [
+        (
+            Role.OWNER,
+            "9 Dec, 0 events, a load is not marked Out",
+            "10 Dec, 1 event, a load is not back yet, a load is not marked Out 1",
+            "11 Dec, 1 event 1",
+        ),
+        (Role.ACCOUNTANT, "9 Dec, 0 events", "10 Dec, 1 event 1", "11 Dec, 1 event 1"),
+        (Role.OFFICE_STAFF, "9 Dec, 0 events", "10 Dec, 1 event 1", "11 Dec, 1 event 1"),
+        (
+            Role.GODOWN_MANAGER,
+            "9 Dec, 1 load not marked Out 1",
+            "10 Dec, 1 load not back yet, 2 loads not marked Out 3",
+            "11 Dec, nothing open",
+        ),
+    ],
+)
+def test_home_4_what_is_still_open_on_a_past_day_for_each_role(
+    client, signed_in, office, dish, role, ninth, tenth, eleventh
+):
+    signed_in(role)
+    office.out({dish: 1}, at(8, 9), at(10, 11))
+    office.counted(office.out({dish: 1}, at(8, 9), at(11, 9)), now=at(11, 9))
+    for leaves in (at(9, 14), at(10, 14), at(10, 15)):
+        office.trip({dish: 1}, leaves, at(14, 11), now=at(8, 9))
+
+    html = client.get("/").text
+
+    marked = {9, 10} if role in (Role.OWNER, Role.GODOWN_MANAGER) else set()
+    for day, said in ((9, ninth), (10, tenth), (11, eleventh)):
+        one = re.search(rf'<a href="/events/\?day=2026-12-{day:02}".*?</a>', html, re.S)[0]
+        assert words(one) == said
+        assert ("calendar__day--open" in one, "#truck" in one) == (day in marked, day in marked)
+        assert "calendar__day--past" in one
+
+
+def test_home_4_the_calendar_of_availability_has_no_sign(client, signed_in, office, dish):
+    signed_in(Role.OWNER)
+    office.out({dish: 1}, at(8, 9), at(10, 11))
+
+    html = client.get(reverse("home:availability")).text
+
+    assert "calendar__day--past" in html
+    assert "calendar__day--open" not in html
 
 
 # ---------------------------------------------------------------------------

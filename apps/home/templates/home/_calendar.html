@@ -4,9 +4,9 @@ The month at a glance, always full width and the first thing on its page (docs/D
 means a busier day (HOME-3, HOME-7). `days` is each day of `calendar` with the address it leads to: a
 day with none is plain, and with `in_a_box` it opens over the page. `ringed` is the day with the ring.
 `month_before`, `month_after` and `to_today` are addresses too; the first two are empty where the
-calendar ends.
+calendar ends. A past day is plain, but for the sign of what is still open on it (HOME-4).
 {% endcomment %}
-{% partialdef on_it %}{% if not calendar.counts_loads %}, {% blocktranslate count n=day.count %}{{ n }} event{% plural %}{{ n }} events{% endblocktranslate %}{% elif not day.is_past %}, {% blocktranslate count n=day.count %}{{ n }} load going out or coming back{% plural %}{{ n }} loads going out or coming back{% endblocktranslate %}{% endif %}{% endpartialdef %}
+{% partialdef on_it %}{% if not calendar.counts_loads %}, {% blocktranslate count n=day.count %}{{ n }} event{% plural %}{{ n }} events{% endblocktranslate %}{% if day.not_back %}, {% translate "a load is not back yet" %}{% endif %}{% if day.not_marked_out %}, {% translate "a load is not marked Out" %}{% endif %}{% elif not day.is_past %}, {% blocktranslate count n=day.count %}{{ n }} load going out or coming back{% plural %}{{ n }} loads going out or coming back{% endblocktranslate %}{% else %}{% if day.not_back %}, {% blocktranslate count n=day.not_back %}{{ n }} load not back yet{% plural %}{{ n }} loads not back yet{% endblocktranslate %}{% endif %}{% if day.not_marked_out %}, {% blocktranslate count n=day.not_marked_out %}{{ n }} load not marked Out{% plural %}{{ n }} loads not marked Out{% endblocktranslate %}{% endif %}{% if not day.sign %}, {% translate "nothing open" %}{% endif %}{% endif %}{% endpartialdef %}
 <section class="card calendar" aria-label="{% translate 'The month at a glance' %}">
   <div class="calendar__head">
     <h2 class="calendar__month">{{ calendar.month|date:"YEAR_MONTH_FORMAT" }}</h2>
@@ -20,7 +20,7 @@ calendar ends.
     {% for day in calendar.days|slice:":7" %}<span class="calendar__weekday" aria-hidden="true">{{ day.date|date:"D" }}</span>{% endfor %}
     {% for day, address in days %}
       {% if day.is_outside %}<span class="calendar__outside" aria-hidden="true">{{ day.date|date:"j" }}</span>
-      {% else %}<{% if address %}a href="{{ address }}"{% if in_a_box %} hx-get="{{ address }}" hx-target="#box"{% endif %}{% if day.date == ringed %} aria-current="date"{% endif %}{% else %}span{% endif %} class="calendar__day{% if day.heat %} calendar__day--{{ day.heat }}{% endif %}{% if day.is_past %} calendar__day--past{% endif %}{% if day.is_today %} calendar__day--today{% endif %}{% if day.date == ringed %} calendar__day--ring{% endif %}"><span>{{ day.date|date:"j" }}<span class="sr-only"> {{ day.date|date:"M" }}{% if day.is_today %}, {% translate "today" %}{% endif %}{% partial on_it %}</span></span>{% if day.count %}<span class="calendar__count" aria-hidden="true">{{ day.count }}</span>{% endif %}</{% if address %}a{% else %}span{% endif %}>{% endif %}
+      {% else %}<{% if address %}a href="{{ address }}"{% if in_a_box %} hx-get="{{ address }}" hx-target="#box"{% endif %}{% if day.date == ringed %} aria-current="date"{% endif %}{% else %}span{% endif %} class="calendar__day{% if day.heat %} calendar__day--{{ day.heat }}{% endif %}{% if day.is_past %} calendar__day--past{% endif %}{% if day.sign %} calendar__day--open{% endif %}{% if day.is_today %} calendar__day--today{% endif %}{% if day.date == ringed %} calendar__day--ring{% endif %}"><span>{{ day.date|date:"j" }}<span class="sr-only"> {{ day.date|date:"M" }}{% if day.is_today %}, {% translate "today" %}{% endif %}{% partial on_it %}</span></span>{% if day.sign %}<span class="calendar__mark">{% icon day.sign %}</span>{% endif %}{% if day.count %}<span class="calendar__count" aria-hidden="true">{{ day.count }}</span>{% endif %}</{% if address %}a{% else %}span{% endif %}>{% endif %}
     {% endfor %}
   </div>
 </section>
