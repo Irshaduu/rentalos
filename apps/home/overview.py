@@ -9,7 +9,8 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import NamedTuple
 
-from django.db.models import Q
+from django.db.models import F, Q
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from apps.bills.selectors import balances_due, received_between
@@ -90,7 +91,7 @@ def what_needs_you(business, branch, *, now, balances):
         .for_branch(branch)
         .filter(status__in=(*HOLDING, Status.BACK))
         .select_related("customer")
-        .annotate(counted_at=when_it_became(business, branch, Status.BACK))
+        .annotate(counted_at=Coalesce(when_it_became(business, branch, Status.BACK), F("back_at")))
         .order_by("loading_at", "number")
     )
     holding = [booking for booking in at_work if booking.status in HOLDING]

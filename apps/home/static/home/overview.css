@@ -69,6 +69,11 @@
     gap: var(--space-2);
   }
 
+  /* On a line that can end on a part of a pixel, as in the head of a card */
+  .month-line__moves > .btn {
+    min-height: calc(var(--tap-min) + 1px);
+  }
+
   .ledger--earn {
     --ledger-columns: var(--ledger-lead) minmax(0, 1fr) var(--ledger-number) var(--ledger-money);
   }
