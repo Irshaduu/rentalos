@@ -50,7 +50,7 @@ with what the page holds when it leaves (static/bookings/estimate_form.js).
     {% if errors %}<p class="field__error" id="customer_q_error">{% icon "circle-alert" %}<span>{{ errors.0 }}</span></p>{% endif %}
   </div>
   <div class="found-place" id="found-customers" aria-live="polite">{% partial found_customers %}</div>
-  <button class="btn" type="submit" name="do" value="new_customer" hx-post="{{ address }}">{% icon "plus" %}{% translate "Add a customer" %}</button>
+  {% if perms.customers.save_customer %}<button class="btn" type="submit" name="do" value="new_customer" hx-post="{{ address }}">{% icon "plus" %}{% translate "Add a customer" %}</button>{% endif %}
 {% endwith %}{% endif %}
 {% endpartialdef %}
 

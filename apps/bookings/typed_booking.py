@@ -15,6 +15,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -629,6 +630,13 @@ class TypedBooking:
 
     def is_saved_as(self, booking):
         """Whether this is the form that made this booking, sent again (BOOK-14)."""
+        with transaction.atomic():
+            # Looking saves nothing: a customer or a venue that is typed in place is taken back.
+            is_same = self._is_saved_as(booking)
+            transaction.set_rollback(True)
+        return is_same
+
+    def _is_saved_as(self, booking):
         if not self.is_ready():
             return False
         typed = self.to_make()

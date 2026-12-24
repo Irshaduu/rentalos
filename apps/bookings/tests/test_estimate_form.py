@@ -6,16 +6,19 @@ is Saturday 12 December 2026, 10 in the morning.
 """
 
 import re
+import threading
 import uuid
 from decimal import Decimal
 
 import pytest
 from django.contrib.messages import get_messages
 from django.db import connection
+from django.test import Client
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.bookings import selectors
 from apps.bookings.models import Booking, Status, Venue
 from apps.bookings.selectors import borrowed_of
 from apps.bookings.tests.conftest import NOW, Office, at, on
@@ -23,6 +26,7 @@ from apps.bookings.tests.factories import VenueFactory, move_to
 from apps.bookings.tests.test_booking_pages import words
 from apps.bookings.typed_booking import MOST_BORROWED, MOST_ITEMS
 from apps.businesses.tests.factories import BranchFactory
+from apps.core.tests.at_once import at_once
 from apps.core.tests.page_reader import boxes_of
 from apps.customers.models import Customer
 from apps.customers.tests.factories import CustomerFactory
@@ -216,6 +220,25 @@ def test_role_21_a_role_that_may_not_book_makes_only_an_estimate(filled, office,
 
     assert form.send("book").status_code == 403
     assert not bookings_of(office).exists()
+
+
+def test_role_19_a_role_that_may_not_add_a_customer_adds_none_here(
+    new, edit, office, dish, monkeypatch
+):
+    form = new("?day=2026-12-20").type(event="Wedding", customer_q="Lotus").press("look")
+    form.press("new_customer").add(dish, 1)
+    monkeypatch.setitem(PERMISSIONS, "customers.save_customer", {Role.OWNER})
+
+    # Neither with its own button nor along with the estimate.
+    assert form.send("save_customer").status_code == 403
+    assert form.send().status_code == 403
+    assert not Customer.objects.for_business(office.business).filter(name="Lotus").exists()
+    assert not bookings_of(office).exists()
+    # They still pick one who is there.
+    for page in (new(), edit(office.make({dish: 1})).press("change_customer")):
+        assert "Find a customer" in page.said
+        assert "Add a customer" not in page.said
+        assert page.send("new_customer").status_code == 403
 
 
 # ---------------------------------------------------------------------------
@@ -632,6 +655,47 @@ def test_book_14_an_old_page_brought_back_with_back_saves_nothing_new(filled, of
     )
     # Opened again by its address, it is what it made.
     assert form.client.get(form.address).url == reverse("bookings:booking", args=[made.pk])
+
+
+def test_book_14_an_old_page_adds_no_customer_and_no_venue_either(filled, office):
+    form = filled()
+    form.save()
+
+    form.press("look").press("change_customer").press("new_customer")
+    form.type(venue_q="Lake Hall").press("look").press("new_venue")
+    form.type(**{"new_customer-name": "Lotus", "new_venue-town": "Lake Town"}).save()
+
+    assert form.notices[-1].startswith("Nothing new was saved")
+    assert not Customer.objects.for_business(office.business).filter(name="Lotus").exists()
+    assert not Venue.objects.for_business(office.business).filter(name="Lake Hall").exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_book_14_two_sends_that_meet_say_what_was_really_saved(filled, office, monkeypatch):
+    """Save estimate and Book now of one form, both past the first look at its key."""
+    form = filled().type(venue_q=office.venue.name).press("look").press(f"venue:{office.venue.pk}")
+    both_looked = threading.Barrier(2, timeout=20)
+    look = selectors.saved_booking
+
+    def look_together(*asked):
+        saved = look(*asked)
+        both_looked.wait()
+        return saved
+
+    monkeypatch.setattr(selectors, "saved_booking", look_together)
+
+    def send(asked):
+        client = Client()
+        client.cookies = form.client.cookies.copy()
+        return client.post(form.address, form.boxes | {"do": asked})
+
+    answers = at_once(lambda: send(""), lambda: send("book"))
+
+    made = bookings_of(office).get()
+    said = [str(message) for answer in answers for message in get_messages(answer.wsgi_request)]
+    first, other = said if made.status == Status.ESTIMATE else reversed(said)
+    assert first.startswith("It is booked." if made.status == Status.BOOKED else "Saved.")
+    assert other.startswith("Nothing new was saved")
 
 
 def test_an_ask_that_comes_after_the_save_only_shows(filled, office):
