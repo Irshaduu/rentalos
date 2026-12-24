@@ -171,6 +171,8 @@ def test_paper_6_download_signed_out_shows_sign_in_and_saves_nothing(paper):
     page.get_by_role("link", name="Download").click()
 
     expect(page.get_by_role("heading", name="Sign in")).to_be_visible()
+    # And back to the paper after it: a file opens no page, so the sign-in page would stay.
+    assert parse_qs(urlsplit(page.url).query) == {"next": [reverse("sample")]}
 
 
 def test_paper_6_the_file_leaves_with_no_script(plain_page, business):
@@ -263,15 +265,20 @@ def test_book_11_on_a_phone_the_first_share_is_the_day_it_was_sent(its_page, off
     page.wait_for_function("() => window.shared.length === 1")
     page.context.set_offline(False)
     assert office.saved(estimate).sent_on is None
+
+    # The tap itself counts, also when the person then closes the share menu: no phone says for sure
+    # what became of the file.
+    page.evaluate("window.shareAnswers = 'AbortError'")
     with page.expect_response(lambda answer: answer.request.method == "POST"):
         share.click()
     assert office.saved(estimate).sent_on == timezone.localdate()
+    page.evaluate("window.shareAnswers = undefined")
 
     # Said once: another share asks the server nothing.
     share.click()
-    page.wait_for_function("() => window.shared.length === 3")
+    page.wait_for_function("() => window.shared.length === 2")
     name = f"Pearl Events Estimate {estimate.number}.pdf"
-    assert page.evaluate("shared[2]") == [["files"], [[name, "application/pdf", True]]]
+    assert page.evaluate("shared[1]") == [["files"], [[name, "application/pdf", True]]]
     page.reload()
     ready(page)
     expect(page.get_by_text("first sent on")).to_be_visible()
