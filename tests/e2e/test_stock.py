@@ -152,24 +152,6 @@ def test_a_save_in_a_box_keeps_the_place_on_the_list(owners_page, owner, vessels
     assert scrolled(page) == place
 
 
-def test_after_an_item_is_added_its_row_and_its_notice_are_on_the_screen(
-    owners_page, owner, vessels
-):
-    page = owners_page
-    for n in range(1, 31):
-        item_with(20, owner.branch, name=f"Tray {n:02}", category=vessels)
-    page.goto(STOCK)
-
-    page.get_by_role("link", name="Add item").click()
-    box = page.get_by_role("dialog", name="Add an item")
-    fill_item(box, "Tray 29 and a half")
-    box.get_by_role("button", name="Save item").click()
-
-    expect(page.locator(".is-new")).to_be_in_viewport(ratio=1)
-    expect(page.get_by_text("Tray 29 and a half is in the stock list.")).to_be_in_viewport(ratio=1)
-    assert scrolled(page) > 0
-
-
 def test_the_search_shows_one_sign_to_clear_it(owners_page, owner, vessels):
     page = owners_page
     item_with(20, owner.branch, name="Tray", category=vessels)

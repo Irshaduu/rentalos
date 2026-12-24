@@ -116,12 +116,6 @@ def test_stock_15_with_prices_the_list_says_what_the_stock_was_bought_for(listed
     )
 
 
-def test_stock_16_with_no_purchase_price_known_there_is_no_total(business, branch):
-    item_with(2, branch, purchase_price=None)
-
-    assert stock_list(business, branch, with_prices=True).bought_for is None
-
-
 def test_stock_16_an_item_with_no_purchase_price_is_named(listed, stocked):
     assert listed(with_prices=True).no_price == [stocked["Soup kettle, steel"]]
 

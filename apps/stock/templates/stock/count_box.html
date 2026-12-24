@@ -18,8 +18,7 @@ picked way show (stock.css).
 {% partialdef do %}{% if not pieces %}{% translate "Save the change" %}{% elif taking %}{% blocktranslate count n=pieces with shown=pieces|floatformat:"0g" %}Take out {{ shown }} piece{% plural %}Take out {{ shown }} pieces{% endblocktranslate %}{% else %}{% blocktranslate count n=pieces with shown=pieces|floatformat:"0g" %}Add {{ shown }} piece{% plural %}Add {{ shown }} pieces{% endblocktranslate %}{% endif %}{% endpartialdef %}
 {% partialdef look %}
 <dl class="now-after"><div><dt>{% translate "In stock now" %}</dt><dd>{{ look.standing.owned|floatformat:"0g" }}</dd></div><div><dt>{% translate "After saving" %}</dt><dd>{{ look.after|floatformat:"0g" }}</dd></div></dl>
-{% if look.too_many and form.pieces.errors %}{# Said beside its box already. #}
-{% elif look.too_many %}
+{% if look.too_many %}
   <div class="notice notice--danger">{% icon "circle-alert" %}<p class="notice__text">{% if look.standing.in_godown %}{% blocktranslate count n=look.standing.in_godown with shown=look.standing.in_godown|floatformat:"0g" %}Only {{ shown }} is in the godown now, so only {{ shown }} can be taken out.{% plural %}Only {{ shown }} are in the godown now, so only {{ shown }} can be taken out.{% endblocktranslate %}{% else %}{% translate "None are in the godown now, so none can be taken out." %}{% endif %}</p></div>
 {% elif look.short %}
   <input type="hidden" name="warned" value="{{ pieces }}">
@@ -48,7 +47,7 @@ picked way show (stock.css).
     <label class="field__label" for="{{ form.pieces.id_for_label }}">{{ form.pieces.label }}</label>
     {% include "components/stepper.html" with field=form.pieces large=True %}
     {% if form.pieces.errors %}<p class="field__error" id="{{ form.pieces.auto_id }}_error">{% icon "circle-alert" %}<span>{{ form.pieces.errors.0 }}</span></p>{% endif %}
-    <p class="field__hint count-form__out">{% if not look.too_many or not form.pieces.errors %}{% translate "In the godown now:" %} {{ look.standing.in_godown|floatformat:"0g" }}.{% endif %}{% if look.standing.out %} {% translate "Out at events:" %} {{ look.standing.out|floatformat:"0g" }}.{% endif %}{% if look.standing.gone %} {% translate "Missing or broken:" %} {{ look.standing.gone|floatformat:"0g" }}.{% endif %}</p>
+    <p class="field__hint count-form__out">{% translate "In the godown now:" %} {{ look.standing.in_godown|floatformat:"0g" }}.{% if look.standing.out %} {% translate "Out at events:" %} {{ look.standing.out|floatformat:"0g" }}.{% endif %}{% if look.standing.gone %} {% translate "Missing or broken:" %} {{ look.standing.gone|floatformat:"0g" }}.{% endif %}</p>
     {% if look.broken %}<p class="field__hint count-form__out">{% blocktranslate count n=look.broken with shown=look.broken|floatformat:"0g" %}The {{ shown }} broken piece leaves the stock with its final bill. Do not take it out here.{% plural %}The {{ shown }} broken pieces leave the stock with their final bill. Do not take them out here.{% endblocktranslate %}</p>{% endif %}
   </div>
   {% include "components/field.html" with field=form.note %}
