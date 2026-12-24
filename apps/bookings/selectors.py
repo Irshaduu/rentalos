@@ -87,8 +87,12 @@ def lines_of(business, branch, bookings):
 
 def borrowed_of(business, branch, booking):
     """What was borrowed for a booking, in the order it was added (BORROW-1)."""
+    return _borrowed_of_each(business, branch, [booking])
+
+
+def _borrowed_of_each(business, branch, bookings):
     borrowed = BorrowedItem.objects.for_business(business).for_branch(branch)
-    return list(borrowed.filter(booking=booking, pieces__gt=0).order_by("pk"))
+    return list(borrowed.filter(booking__in=bookings, pieces__gt=0).order_by("pk"))
 
 
 def pieces_held(business, branch, booking):
@@ -125,11 +129,23 @@ class WaitingLoad:
 
 
 def waiting_load(business, branch, booking):
-    """Only a booking that is Booked or Out has pieces that wait."""
-    lines, borrowed = [], []
-    if booking.status in HOLDING:
-        lines = lines_of(business, branch, [booking])
-        borrowed = borrowed_of(business, branch, booking)
+    return waiting_loads(business, branch, [booking])[booking.pk]
+
+
+def waiting_loads(business, branch, bookings):
+    """The load of each booking, by its key, with two queries however many there are. Only one that
+    is Booked or Out has pieces that wait."""
+    holding = [booking for booking in bookings if booking.status in HOLDING]
+    lines, borrowed = defaultdict(list), defaultdict(list)
+    if holding:
+        for line in lines_of(business, branch, holding):
+            lines[line.booking_id].append(line)
+        for one in _borrowed_of_each(business, branch, holding):
+            borrowed[one.booking_id].append(one)
+    return {one.pk: _load_of(one, lines[one.pk], borrowed[one.pk]) for one in bookings}
+
+
+def _load_of(booking, lines, borrowed):
     # Those that left are in the mark too: a second trip with the pieces of the first one is
     # another load.
     held = sorted(f"{part.pk} {part.pieces} {part.pieces_out}" for part in [*lines, *borrowed])

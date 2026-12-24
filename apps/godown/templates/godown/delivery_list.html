@@ -1,0 +1,28 @@
+{% load i18n %}
+{% comment %}
+The delivery list: what was sent, for the customer to sign. No money (PAPER-12). `delivery` is a
+DeliveryList.
+{% endcomment %}
+<article class="paper" aria-label="{% translate 'The delivery list, as printed' %}">
+  {% translate "Delivery list" as what %}{% blocktranslate asvar which with number=booking.number day=delivery.left_at|date:"j M Y" %}Booking {{ number }}, {{ day }}{% endblocktranslate %}
+  {% include "components/letterhead.html" %}
+  <dl class="paper__facts">
+    <div><dt>{% translate "Customer" %}</dt><dd>{{ booking.customer.name }}</dd></div>
+    <div><dt>{% translate "Event" %}</dt><dd>{{ booking.event }}, {% if booking.last_day != booking.first_day %}{{ booking.first_day|date:"D j M" }} {% translate "to" %} {% endif %}{{ booking.last_day|date:"D j M Y" }}</dd></div>
+    <div><dt>{% translate "Venue" %}</dt><dd>{{ booking.venue.name }}, {{ booking.venue.town }}</dd></div>
+    <div><dt>{% translate "Site manager" %}</dt><dd>{% if booking.site_manager %}{{ booking.site_manager }}{% else %}<span class="paper__line"></span>{% endif %}</dd></div>
+  </dl>
+  <table>
+    <thead><tr><th scope="col">{% translate "Item" %}</th><th scope="col" class="paper__number">{% translate "Pieces" %}</th></tr></thead>
+    {% for category, lines in delivery.groups %}<tbody>
+      <tr class="paper__group"><th scope="rowgroup" colspan="2">{{ category.name }}</th></tr>
+      {% for line in lines %}<tr><td>{{ line.item.name }}</td><td class="paper__number">{{ line.pieces_out|floatformat:"0g" }}</td></tr>{% endfor %}
+    </tbody>{% endfor %}
+    {% if delivery.borrowed %}<tbody>
+      <tr class="paper__group"><th scope="rowgroup" colspan="2">{% translate "Other items" %}</th></tr>
+      {% for one in delivery.borrowed %}<tr><td>{{ one.name }}</td><td class="paper__number">{{ one.pieces_out|floatformat:"0g" }}</td></tr>{% endfor %}
+    </tbody>{% endif %}
+  </table>
+  <table class="paper__sums"><tbody><tr class="paper__total"><th scope="row">{% translate "Pieces in all" %}</th><td class="paper__number">{{ delivery.pieces|floatformat:"0g" }}</td></tr></tbody></table>
+  <div class="paper__signs"><p>{% translate "Given by" %}</p><p>{% translate "Received by" %}</p><p>{% translate "Date" %}</p></div>
+</article>

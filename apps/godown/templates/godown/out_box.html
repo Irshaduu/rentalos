@@ -20,6 +20,7 @@ count never says that everything loaded. `load` in both says what the box showed
 <div class="stack out-box">
   {% if changed %}<div class="notice notice--danger" role="alert">{% icon "circle-alert" %}<p class="notice__text">{{ changed }}</p></div>{% endif %}
   {% include "components/form_problem.html" %}
+  {% if old_sheet %}{% include "godown/_old_sheet.html" with card=old_sheet door=True %}{% endif %}
   <p>{% if load.is_second %}{% translate "The second trip." %} {% endif %}{% if load.pieces == 1 %}{% translate "Did the 1 piece load?" %}{% else %}{% blocktranslate count n=load.parts|length with pieces=load.pieces|floatformat:"0g" %}Did all {{ pieces }} pieces in {{ n }} item load?{% plural %}Did all {{ pieces }} pieces in {{ n }} items load?{% endblocktranslate %}{% endif %}</p>
   <form class="out-box__all" id="everything" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
     {% csrf_token %}

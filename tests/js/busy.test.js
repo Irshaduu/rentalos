@@ -10,6 +10,7 @@ import { test } from "node:test";
 
 import {
   ANSWER_LIMIT,
+  BESIDE_LIMIT,
   SEND_LIMIT,
   askServer,
   claim,
@@ -110,6 +111,21 @@ test("a send that never leaves the page frees its form after a while", (t) => {
 
   assert.equal(form.dataset.sending, "sent");
   t.mock.timers.tick(SEND_LIMIT - 1);
+  assert.equal(claim(form, button), false);
+  t.mock.timers.tick(1);
+  assert.equal(isBusy(button), false);
+  assert.equal(claim(form, button), true);
+});
+
+test("a form whose answer opens beside its page is soon free, after a double tap", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const button = fakeButton();
+  const form = fakeForm(button);
+  form.dataset.answersBeside = "";
+  claim(form, button);
+  goes(form);
+
+  t.mock.timers.tick(BESIDE_LIMIT - 1);
   assert.equal(claim(form, button), false);
   t.mock.timers.tick(1);
   assert.equal(isBusy(button), false);

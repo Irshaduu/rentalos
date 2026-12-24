@@ -1,13 +1,17 @@
-"""Reading the godown's work: what it does next, its timetable, and the loads that left
-(docs/ARCHITECTURE.md).
+"""Reading the godown's work: its Loading Sheets, the loads that left, what it does next, and its
+timetable (docs/ARCHITECTURE.md).
 
 The rules: docs/rules/godown.md.
 """
 
+import hashlib
+import json
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from enum import StrEnum
+from functools import cached_property
+from itertools import groupby
 from typing import NamedTuple
 
 from django.db.models import Q, Sum
@@ -16,8 +20,15 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.bookings.models import Booking, BookingLine, BorrowedItem, Status
-from apps.bookings.selectors import ShownStatus, shown_status
-from apps.godown.models import Out, OutLine
+from apps.bookings.selectors import (
+    ShownStatus,
+    WaitingLoad,
+    borrowed_of,
+    lines_of,
+    shown_status,
+    waiting_loads,
+)
+from apps.godown.models import Out, OutLine, SheetPrint
 from apps.stock.availability import standing_at, start_of
 from apps.stock.holds import holds_of
 from apps.stock.models import Item
@@ -78,6 +89,146 @@ def more_than_there(business, branch, out, now):
         if more > 0:
             found.append(MoreThanThere(item, more))
     return found
+
+
+# ---------------------------------------------------------------------------
+# The two papers that go with a load
+
+
+@dataclass(frozen=True)
+class LoadingSheet:
+    """The Loading Sheet of the load that waits, as it would print now (PAPER-11)."""
+
+    booking: Booking
+    load: WaitingLoad
+    #: 1 for the first load. A second trip has a sheet of its own (GODOWN-11).
+    trip: int
+    #: The last print of this trip, or None.
+    last: SheetPrint | None
+
+    @property
+    def groups(self):
+        return _by_category(self.load.lines)
+
+    @cached_property
+    def mark(self):
+        """Says what stands on the paper. Two sheets with one mark hold the same. A rent, a note or
+        the service staff are not on it, so a change of those asks for no new print."""
+        booking = self.booking
+        held = [
+            booking.customer.name,
+            booking.event,
+            booking.venue.name,
+            booking.venue.town,
+            booking.contact_name,
+            booking.contact_phone,
+            booking.site_manager,
+            str(booking.first_day),
+            str(booking.last_day),
+            *(at.timestamp() for at in (booking.loading_at, booking.setup_at, booking.back_at)),
+            [[line.item.name, line.waiting] for line in self.load.lines],
+            [[one.name, one.lender, one.waiting] for one in self.load.borrowed],
+        ]
+        return hashlib.sha256(json.dumps(held).encode()).hexdigest()
+
+    @property
+    def is_old(self):
+        """Whether the paper in the godown is not right any more (GODOWN-5)."""
+        return self.last is not None and self.last.mark != self.mark
+
+    @property
+    def next_copy(self):
+        """The number of a print made now. One of a sheet that did not change is the same paper
+        again, so it keeps the number."""
+        if self.last is None:
+            return 1
+        return self.last.copy + 1 if self.is_old else self.last.copy
+
+
+def loading_sheets(business, branch, bookings):
+    """The Loading Sheet of each booking that has pieces to load, by its key. The queries stay the
+    same however many bookings there are."""
+    loads = waiting_loads(business, branch, bookings)
+    waiting = [booking for booking in bookings if loads[booking.pk].parts]
+    if not waiting:
+        return {}
+    outs = outs_that_count(business, branch).filter(booking__in=waiting)
+    left = Counter(outs.values_list("booking", flat=True))
+    prints = SheetPrint.objects.for_business(business).for_branch(branch)
+    last = {
+        (one.booking_id, one.trip): one
+        for one in prints.filter(booking__in=waiting)
+        .select_related("made_by")
+        .order_by("made_at", "pk")
+    }
+    return {
+        booking.pk: LoadingSheet(
+            booking,
+            loads[booking.pk],
+            trip=left[booking.pk] + 1,
+            last=last.get((booking.pk, left[booking.pk] + 1)),
+        )
+        for booking in waiting
+    }
+
+
+def loading_sheet(business, branch, booking):
+    """The sheet of one booking, or None when nothing waits to be loaded."""
+    return loading_sheets(business, branch, [booking]).get(booking.pk)
+
+
+def old_sheets(business, branch, bookings):
+    """The Loading Sheets that changed after their last print, by the key of the booking. It is
+    asked only of a load that has not left yet: the paper that left is the right one (GODOWN-5)."""
+    sheets = loading_sheets(business, branch, bookings)
+    return {key: sheet for key, sheet in sheets.items() if sheet.is_old}
+
+
+def find_print(business, branch, key):
+    prints = SheetPrint.objects.for_business(business).for_branch(branch)
+    return get_object_or_404(prints.select_related("booking__customer", "booking__venue"), pk=key)
+
+
+@dataclass(frozen=True)
+class DeliveryList:
+    """What left the godown for a booking, on all its trips together, for the customer to sign
+    (PAPER-12). No money. `pieces_out` of each line is what was sent."""
+
+    booking: Booking
+    lines: list
+    borrowed: list
+    #: When the last load left.
+    left_at: datetime
+
+    @property
+    def groups(self):
+        return _by_category(self.lines)
+
+    @property
+    def pieces(self):
+        return sum(part.pieces_out for part in [*self.lines, *self.borrowed])
+
+
+def delivery_list(business, branch, booking):
+    """None before a load left."""
+    out = last_out(business, branch, booking)
+    if out is None:
+        return None
+    return DeliveryList(
+        booking,
+        lines=[line for line in lines_of(business, branch, [booking]) if line.pieces_out],
+        borrowed=[one for one in borrowed_of(business, branch, booking) if one.pieces_out],
+        left_at=out.made_at,
+    )
+
+
+def _by_category(lines):
+    """Each category with its lines, which come in the order of the categories (GODOWN-4)."""
+    return [(category, list(of_it)) for category, of_it in groupby(lines, _category_of)]
+
+
+def _category_of(line):
+    return line.item.category
 
 
 # ---------------------------------------------------------------------------
@@ -195,6 +346,8 @@ class Move:
     pieces: int
     days_late: int
     status: ShownStatus
+    #: What goes out changed after its Loading Sheet was printed (GODOWN-5).
+    sheet_is_old: bool = False
 
 
 @dataclass(frozen=True)
@@ -239,7 +392,8 @@ def timetable(business, branch, now):
         .select_related("customer", "venue")
     )
     loads = loads_of(business, branch, bookings)
-    moves = [move for one in bookings for move in _moves_of(one, loads[one.pk], now)]
+    old = old_sheets(business, branch, bookings)
+    moves = [move for one in bookings for move in _moves_of(one, loads[one.pk], now, one.pk in old)]
     on_day = {day: [] for day in dates}
     for move in moves:
         day = timezone.localdate(move.at or now)
@@ -259,13 +413,14 @@ def _by_the_clock(move):
     return (move.at is not None, move.at, move.booking.number)
 
 
-def _moves_of(booking, load, now):
+def _moves_of(booking, load, now, sheet_is_old):
     """The load that goes out, when it has not left, and the one that comes back. Only the step that
     comes next can be late (GODOWN-2)."""
     step = next_step(booking, load, now)
     if step.doing == Doing.MARK_OUT:
         to_load = ShownStatus(_("To load"), "brand")
-        yield _move(booking, Way.OUT, step.due_at, step.pieces, step.days_late, to_load, now)
+        move = _move(booking, Way.OUT, step.due_at, step.pieces, step.days_late, to_load, now)
+        yield replace(move, sheet_is_old=sheet_is_old)
     is_out = booking.status == Status.OUT
     yield _move(
         booking,

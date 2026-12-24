@@ -9,6 +9,8 @@ from apps.users.models import Role
 PERMISSIONS = {
     # The timetable.
     "see_godown": {Role.OWNER, Role.GODOWN_MANAGER},
+    # ROLE-26: the Loading Sheet and the delivery list.
+    "print_papers": {Role.OWNER, Role.GODOWN_MANAGER},
     # ROLE-27: with what was really loaded; and undo it.
     "mark_out": {Role.OWNER, Role.GODOWN_MANAGER},
 }

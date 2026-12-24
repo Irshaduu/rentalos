@@ -1,4 +1,4 @@
-"""The loads that left the godown.
+"""The loads that left the godown, and the prints of their Loading Sheets.
 
 The rules: docs/rules/godown.md. How many pieces of a line are out stands on the line itself, in
 `bookings`, because its pages and its holds need it (docs/ARCHITECTURE.md). Each save writes both,
@@ -13,6 +13,42 @@ from django.utils.translation import gettext_lazy as _
 from apps.bookings.models import Booking, BookingLine, BorrowedItem
 from apps.businesses.constraints import SameBranch, SameBusiness
 from apps.businesses.models import BranchModel, WrittenOnce
+
+
+class SheetPrint(WrittenOnce, BranchModel):
+    """One print of a Loading Sheet: who, when, and a mark of what it held, so a paper that is not
+    right any more is caught (GODOWN-5)."""
+
+    booking = models.ForeignKey(
+        Booking, on_delete=models.PROTECT, related_name="+", verbose_name=_("booking")
+    )
+    # 1 for the first load, 2 for a second trip, which has a sheet of its own (GODOWN-11).
+    trip = models.PositiveSmallIntegerField(_("trip"))
+    # Of this trip. A print of a sheet that did not change has the number of the one before it.
+    copy = models.PositiveSmallIntegerField(_("copy"))
+    mark = models.CharField(_("mark of what it held"), max_length=64)
+    made_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name=_("made by"),
+    )
+    made_at = models.DateTimeField(_("made at"))
+
+    class Meta(BranchModel.Meta):
+        verbose_name = _("sheet print")
+        verbose_name_plural = _("sheet prints")
+        constraints = [
+            *BranchModel.Meta.constraints,
+            SameBusiness("booking", name="godown_sheetprint_booking_same_business"),
+            SameBranch("booking", name="godown_sheetprint_booking_same_branch"),
+            models.CheckConstraint(
+                condition=Q(trip__gte=1, copy__gte=1), name="godown_sheetprint_counted_from_1"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.booking.number}, {self.made_at}"
 
 
 class Out(BranchModel):

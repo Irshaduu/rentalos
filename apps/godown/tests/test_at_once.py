@@ -4,6 +4,7 @@ Each call has its own thread and its own connection to PostgreSQL. Which one com
 chance, so most of these run a few times.
 """
 
+import uuid
 from functools import partial
 
 import pytest
@@ -16,6 +17,8 @@ from apps.bookings.services import Edit, LoadChanged, PiecesShort, give_time_bac
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.test_at_once import ORDER, split, tables_locked
 from apps.core.tests.at_once import at_once
+from apps.godown.selectors import loading_sheet
+from apps.godown.services import print_sheet
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -90,6 +93,39 @@ def test_avail_16_more_loaded_and_a_new_booking_at_one_moment_see_each_other(yar
         assert booked == (split(answers)[1] == [])
 
 
+def test_godown_5_two_people_print_at_one_moment_and_get_one_paper(yard):
+    for _ in range(TIMES):
+        booking = yard.trip({yard.item(10): 8}, at(12, 14), at(14, 11))
+
+        one, other = at_once(*[partial(prints, yard, booking)] * 2)
+
+        assert one.pk != other.pk
+        assert (one.copy, other.copy) == (1, 1)
+        assert one.mark == other.mark
+
+
+def test_godown_5_a_print_at_the_moment_of_a_change_is_right_or_known_as_old(yard):
+    """It holds the booking before the change, and then a new print is asked for; or after it."""
+    for _ in range(TIMES):
+        dish = yard.item(100)
+        booking = yard.trip({dish: 8}, at(12, 14), at(14, 11))
+        before = loading_sheet(*yard.place, yard.saved(booking)).mark
+
+        one, _changed = at_once(
+            partial(prints, yard, booking),
+            partial(yard.change, booking, pieces={dish.pk: Edit(8, 11)}),
+        )
+
+        sheet = loading_sheet(*yard.place, yard.saved(booking))
+        assert one.mark in (before, sheet.mark)
+        assert sheet.last == one
+        assert sheet.is_old == (one.mark == before)
+
+
+def prints(yard, booking, now=None):
+    return print_sheet(*yard.place, booking.pk, uuid.uuid7(), yard.person, now=now)
+
+
 # The order of the locks, and the clock
 
 
@@ -101,10 +137,11 @@ def acts(yard):
     def booking():
         return yard.trip({dish: 1, tray: 1}, at(12, 14), at(14, 11))
 
-    to_leave, to_undo, to_wait = booking(), booking(), booking()
+    to_leave, to_undo, to_wait, to_print = booking(), booking(), booking(), booking()
     out, _now = yard.leaves(to_undo)
     yard.leaves(to_wait)
     return {
+        "print": lambda: prints(yard, to_print),
         "mark out": lambda: yard.leaves(to_leave, now=None),
         "undo": lambda: yard.undo(to_undo, out=out, now=None),
         "time back": lambda: give_time_back(
@@ -122,6 +159,7 @@ def test_avail_16_every_service_of_a_load_takes_its_locks_in_the_one_order(acts,
         seen[name] = tables_locked(queries.captured_queries)
 
     assert seen == {
+        "print": ["bookings_booking"],
         "mark out": ["bookings_booking", "stock_item"],
         "undo": ["bookings_booking", "stock_item"],
         # The status is looked at first, under the same lock.

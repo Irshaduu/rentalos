@@ -20,6 +20,7 @@ from apps.bookings.tests.factories import BookingFactory, BookingLineFactory
 from apps.businesses.models import Branch
 from apps.businesses.tests.factories import BranchFactory, BusinessFactory
 from apps.customers.tests.factories import CustomerFactory
+from apps.godown.services import print_sheet
 from apps.godown.tests.factories import OutFactory
 from apps.stock.tests.factories import ItemFactory, ItemPhotoFactory
 from apps.users.decorators import page
@@ -30,6 +31,7 @@ from apps.users.tests.factories import (
     BusinessDetailsFactory,
     DeveloperFactory,
     MembershipFactory,
+    UserFactory,
 )
 
 #: Addresses that are not pages of the app, and why.
@@ -124,6 +126,13 @@ MATRIX: dict[str, dict] = {
     "bookings:edit_customer": row(owner=200, accountant=403, office=200, godown=403),
     "bookings:put_together": row(owner=200, accountant=403, office=200, godown=403),
     "godown:godown": row(owner=200, accountant=403, office=403, godown=200),
+    # ROLE-26: each paper's page, and its file. Opened by its address, "print_sheet" is the first
+    # one.
+    "godown:loading_sheet": row(owner=200, accountant=403, office=403, godown=200),
+    "godown:print_sheet": row(owner=200, accountant=403, office=403, godown=200),
+    "godown:sheet_file": row(owner=200, accountant=403, office=403, godown=200),
+    "godown:delivery_list": row(owner=200, accountant=403, office=403, godown=200),
+    "godown:delivery_file": row(owner=200, accountant=403, office=403, godown=200),
     # ROLE-27
     "godown:mark_out": row(owner=200, accountant=403, office=403, godown=200),
     "godown:undo_out": row(owner=200, accountant=403, office=403, godown=200),
@@ -136,7 +145,7 @@ MATRIX: dict[str, dict] = {
 PHOTOS = {"stock:small_photo", "stock:big_photo"}
 PICTURES = PHOTOS | {"users:logo"}
 #: The same, with the papers as files.
-FILES = PICTURES | {"bookings:estimate_file"}
+FILES = PICTURES | {"bookings:estimate_file", "godown:sheet_file", "godown:delivery_file"}
 
 
 def branch_of(business=None):
@@ -161,6 +170,17 @@ def load_to_go(business=None):
 
 def load_that_left(business=None):
     return booking_in(business, Status.OUT)
+
+
+def load_with_its_out(business=None):
+    """A booking whose load left, with the row that says so."""
+    return out_in(business).booking
+
+
+def print_in(business=None):
+    """A print of a Loading Sheet that is still right."""
+    booking = load_to_go(business)
+    return print_sheet(booking.business, booking.branch, booking.pk, uuid.uuid7(), UserFactory())
 
 
 def out_in(business=None):
@@ -202,6 +222,11 @@ RECORD_PAGES = (
     )
     | {
         "bookings:time_back": load_that_left,
+        "godown:loading_sheet": load_to_go,
+        "godown:print_sheet": load_to_go,
+        "godown:sheet_file": print_in,
+        "godown:delivery_list": load_with_its_out,
+        "godown:delivery_file": load_with_its_out,
         "godown:mark_out": load_to_go,
         "godown:undo_out": out_in,
     }

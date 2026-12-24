@@ -6,7 +6,7 @@ from django.utils import timezone
 from apps.bookings.models import Status
 from apps.bookings.tests.factories import BookingFactory, BookingLineFactory, OfABookingFactory
 from apps.businesses.tests.factories import BranchRecordFactory
-from apps.godown.models import Out, OutLine
+from apps.godown.models import Out, OutLine, SheetPrint
 from apps.users.tests.factories import UserFactory
 
 
@@ -37,3 +37,19 @@ class OutLineFactory(BranchRecordFactory):
     )
     booked = 12
     loaded = 12
+
+
+class SheetPrintFactory(OfABookingFactory):
+    """A print of a sheet that held something else, written around the service."""
+
+    class Meta:
+        model = SheetPrint
+
+    booking = factory.SubFactory(
+        BookingFactory, branch=factory.SelfAttribute("..branch"), status=Status.BOOKED
+    )
+    trip = 1
+    copy = 1
+    mark = "0" * 64
+    made_by = factory.SubFactory(UserFactory)
+    made_at = factory.LazyFunction(timezone.now)

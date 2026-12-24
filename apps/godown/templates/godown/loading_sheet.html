@@ -1,0 +1,39 @@
+{% load i18n phones %}
+{% comment %}
+The Loading Sheet: one paper for the whole trip (GODOWN-3), ticked while loading, checked at the venue,
+and counted against on the way back. The site manager has only this paper, so what is not known yet is a
+line to write on. No money (PAPER-11). `sheet` is a LoadingSheet.
+{% endcomment %}
+{% partialdef cells %}<td class="paper__tick"><span class="paper__box"></span></td><td class="paper__tick"><span class="paper__box"></span></td><td class="paper__count"></td><td class="paper__count"></td><td class="paper__notes"></td>{% endpartialdef %}
+<article class="paper" aria-label="{% translate 'Loading Sheet, as printed' %}">
+  {% translate "Loading Sheet" as what %}
+  {% blocktranslate asvar which with number=booking.number %}Booking {{ number }}{% endblocktranslate %}
+  {% if sheet.trip == 2 %}{% blocktranslate asvar which %}{{ which }}, second trip{% endblocktranslate %}{% elif sheet.trip > 2 %}{% blocktranslate asvar which with trip=sheet.trip %}{{ which }}, trip {{ trip }}{% endblocktranslate %}{% endif %}
+  {% if copy > 1 %}{% blocktranslate asvar which %}{{ which }}, Copy {{ copy }}{% endblocktranslate %}{% endif %}
+  {% include "components/letterhead.html" %}
+  <dl class="paper__facts">
+    <div><dt>{% translate "Customer" %}</dt><dd>{{ booking.customer.name }}</dd></div>
+    <div><dt>{% translate "Event" %}</dt><dd>{{ booking.event }}, {% if booking.last_day != booking.first_day %}{{ booking.first_day|date:"D j M" }} {% translate "to" %} {% endif %}{{ booking.last_day|date:"D j M Y" }}</dd></div>
+    <div><dt>{% translate "Venue" %}</dt><dd>{{ booking.venue.name }}, {{ booking.venue.town }}</dd></div>
+    <div><dt>{% translate "Contact at the venue" %}</dt><dd>{% if booking.contact_name or booking.contact_phone %}{{ booking.contact_name }}{% if booking.contact_name and booking.contact_phone %}, {% endif %}<span class="paper__phone">{{ booking.contact_phone|phone }}</span>{% else %}<span class="paper__line"></span>{% endif %}</dd></div>
+    <div><dt>{% translate "Loading" %}</dt><dd>{{ booking.loading_at|date:"D j M, g:i A" }}</dd></div>
+    <div><dt>{% translate "Setup" %}</dt><dd>{{ booking.setup_at|date:"D j M, g:i A" }}</dd></div>
+    <div><dt>{% translate "Back, expected" %}</dt><dd>{{ booking.back_at|date:"D j M, g:i A" }}</dd></div>
+    <div><dt>{% translate "Site manager" %}</dt><dd>{% if booking.site_manager %}{{ booking.site_manager }}{% else %}<span class="paper__line"></span>{% endif %}</dd></div>
+    <div class="paper__wide"><dt>{% translate "Vehicle number" %}</dt><dd><span class="paper__line"></span></dd></div>
+    <div class="paper__wide"><dt>{% translate "Driver" %}</dt><dd><span class="paper__line"></span></dd></div>
+  </dl>
+  <table class="paper__write">
+    <thead><tr><th scope="col">{% translate "Item" %}</th><th scope="col" class="paper__number">{% translate "Sent" %}</th><th scope="col" class="paper__tick">{% translate "Loaded" %}</th><th scope="col" class="paper__tick">{% translate "Site check" %}</th><th scope="col" class="paper__count">{% translate "Came back" %}</th><th scope="col" class="paper__count">{% translate "Broken" %}</th><th scope="col" class="paper__notes">{% translate "Notes" %}</th></tr></thead>
+    {% for category, lines in sheet.groups %}<tbody>
+      <tr class="paper__group"><th scope="rowgroup" colspan="7">{{ category.name }}</th></tr>
+      {% for line in lines %}<tr><td>{{ line.item.name }}</td><td class="paper__number paper__pieces">{{ line.waiting|floatformat:"0g" }}</td>{% partial cells %}</tr>{% endfor %}
+    </tbody>{% endfor %}
+    {% if sheet.load.borrowed %}<tbody>
+      <tr class="paper__group"><th scope="rowgroup" colspan="7">{% translate "Borrowed items, to give back" %}</th></tr>
+      {% for one in sheet.load.borrowed %}<tr><td>{% blocktranslate with name=one.name lender=one.lender %}{{ name }}, from {{ lender }}{% endblocktranslate %}</td><td class="paper__number paper__pieces">{{ one.waiting|floatformat:"0g" }}</td>{% partial cells %}</tr>{% endfor %}
+    </tbody>{% endif %}
+  </table>
+  <div class="paper__signs"><p>{% translate "Loaded by" %}</p><p>{% translate "Received by, site manager" %}</p><p>{% translate "Returned and checked by" %}</p></div>
+  <p class="paper__note">{% translate "Printed on" %} {{ printed_at }}</p>
+</article>

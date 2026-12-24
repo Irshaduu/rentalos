@@ -1,18 +1,54 @@
-"""Changes in the godown: a load leaves, and a wrong Mark Out is undone (docs/ARCHITECTURE.md).
+"""Changes in the godown: a Loading Sheet is printed, a load leaves, and a wrong Mark Out is undone
+(docs/ARCHITECTURE.md).
 
 The rules: docs/rules/godown.md. The booking keeps what left in the same save, through the services
 of `bookings` (lines_leave() and lines_never_left()). Locks are taken in one order for the whole
 system (CONTRIBUTING.md).
 """
 
+import uuid
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.bookings.models import BookingLine, Status
 from apps.bookings.services import LoadedPart, lines_leave, lines_never_left, lock_booking
-from apps.godown.models import Out, OutLine
-from apps.godown.selectors import find_out, last_out, lines_of_out
+from apps.businesses.services import save_once
+from apps.godown.models import Out, OutLine, SheetPrint
+from apps.godown.selectors import find_out, last_out, lines_of_out, loading_sheet
+
+
+@transaction.atomic
+def print_sheet(business, branch, key, print_key, by, *, now=None):
+    """Keeps one print of the Loading Sheet of the load that waits, as it is now, and answers with
+    it (GODOWN-5). None when nothing waits: the load left, or it was never booked.
+
+    `print_key` comes from the page. The same tap sent twice gets the print it made. When the sheet
+    changed since that one, the page is an old one, and its print would be too: it gets a new one.
+    """
+    # So the sheet cannot change between this look and the row that says what it held.
+    booking = lock_booking(business, branch, key)
+    sheet = loading_sheet(business, branch, booking)
+    if sheet is None:
+        return None
+    one = SheetPrint(
+        id=print_key,
+        business=business,
+        branch=branch,
+        booking=booking,
+        trip=sheet.trip,
+        copy=sheet.next_copy,
+        mark=sheet.mark,
+        made_by=by,
+        made_at=now or timezone.now(),
+    )
+    saved, _saved_now = save_once(one, parent="booking")
+    if (saved.trip, saved.mark) == (one.trip, one.mark):
+        return saved
+    one.pk = uuid.uuid7()
+    return save_once(one, parent="booking")[0]
 
 
 @transaction.atomic
