@@ -27,9 +27,11 @@ from apps.godown.forms import (
     BorrowedPriceForm,
     CameBackForm,
     CountForm,
+    FoundForm,
     GiveBackForm,
     LoadedForm,
 )
+from apps.godown.models import Step
 from apps.users.decorators import page
 from apps.users.selectors import details_of, letterhead_files
 
@@ -498,12 +500,14 @@ def _nothing_new_was_saved(request):
 @page(MARK_CAME_BACK)
 @require_http_methods(["GET", "POST"])
 def undo_came_back(request, key):
-    """Asks, then undoes what one save marked as come back (GODOWN-24). `key` is one step's."""
+    """Asks, then undoes what one save marked as come back (GODOWN-24), or as found after the final
+    bill (GODOWN-21). `key` is one step's."""
     place = (request.business, request.branch)
     step = selectors.find_step(*place, key)
     booking = step.gone.count.booking
+    is_found = step.step == Step.FOUND
     if request.method == "GET":
-        if step.undone_at or booking.status != Status.BACK:
+        if step.undone_at or (booking.status != Status.BACK and not is_found):
             return to_the_booking(request, booking)
         steps = selectors.steps_sent_with(*place, step.send_key)
         context = {"came_back": selectors.CameBack(steps), "booking": booking}
@@ -514,12 +518,76 @@ def undo_came_back(request, key):
     except ValidationError as refused:
         messages.error(request, " ".join(refused.messages))
         return to_the_booking(request, booking)
-    if done_now:
+    if done_now and is_found:
+        messages.success(request, _("Undone. They are charged, and out of the stock again."))
+        # Nothing of this booking holds them now, so warn_left_short() would name nobody.
+        short_now = short_beside(*place, booking, timezone.now())
+        if any(short > short_before.get(line, 0) for line, short in short_now.items()):
+            said = _("%(item)s is short now for another booking. Availability says on which day.")
+            messages.warning(request, said % {"item": step.gone.name})
+    elif done_now:
         messages.success(request, _("Undone. They are missing again."))
         warn_left_short(request, booking, timezone.now(), before=short_before)
     else:
         messages.info(request, _("It was undone already."))
     return to_the_booking(request, booking)
+
+
+@page(MARK_CAME_BACK)
+@require_http_methods(["GET", "POST"])
+def found(request, key, new_key):
+    """Marks charged pieces as found after the final bill (GODOWN-21). The charge stays."""
+    place = (request.business, request.branch)
+    row = selectors.find_gone(*place, key)
+    booking = row.count.booking
+    before = selectors.steps_sent_with(*place, new_key)
+    if before:
+        return _found_before(request, row, before[0])
+    charged = selectors.still_charged(*place, row)
+    if request.method == "GET" and not charged:
+        # Found, or the bill was cancelled, meanwhile: its page says so.
+        return to_the_booking(request, booking)
+    form = FoundForm(request.POST if request.method == "POST" else None, initial={"pieces": 1})
+    if form.is_valid():
+        try:
+            services.mark_found(*place, key, new_key, request.user, **form.cleaned_data)
+        except ValidationError as refused:
+            refuse(form, refused)
+        else:
+            return _marked_as_found(request, row, form.cleaned_data["pieces"])
+    point_at_the_problem(form)
+    context = {"form": form, "row": row, "booking": booking, "charged": charged, "key": new_key}
+    return render_box(request, "godown/found_box.html", context, 422 if form.errors else 200)
+
+
+def _marked_as_found(request, row, pieces):
+    shown = {"n": floatformat(pieces, "0g")}
+    if row.borrowed:
+        # Never stock, so nobody can promise it (BORROW-2).
+        said = ngettext(
+            "Saved: %(n)s was found. Give it back to its owner.",
+            "Saved: %(n)s were found. Give them back to their owner.",
+            pieces,
+        )
+    else:
+        said = ngettext(
+            "Saved: %(n)s was found, and is in the stock again.",
+            "Saved: %(n)s were found, and are in the stock again.",
+            pieces,
+        )
+    messages.success(request, said % shown)
+    return to_the_booking(request, row.count.booking)
+
+
+def _found_before(request, row, before):
+    """As _came_back_before()."""
+    if request.method == "POST":
+        form = FoundForm(request.POST)
+        same = form.is_valid() and form.cleaned_data["pieces"] == before.pieces
+        if same and before.step == Step.FOUND and not before.undone_at:
+            return _marked_as_found(request, row, before.pieces)
+        _nothing_new_was_saved(request)
+    return to_the_booking(request, row.count.booking)
 
 
 # ---------------------------------------------------------------------------

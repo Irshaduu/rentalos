@@ -1,0 +1,6 @@
+{% load i18n icons %}
+{% comment %}The next step of a booking that is Billed: its balance, until it is paid. `card` is a MoneySoFar.{% endcomment %}
+<div class="next-step">
+  <p>{% if card.to_pay %}{% blocktranslate with amount=card.to_pay|floatformat:"-2g" %}₹{{ amount }} is still to pay.{% endblocktranslate %}{% elif card.above %}{% blocktranslate with amount=card.above|floatformat:"-2g" %}₹{{ amount }} was paid above the bill. It waits in Accounts, to give back or to move.{% endblocktranslate %}{% else %}{% translate "Everything is paid." %}{% endif %}</p>
+  <div class="button-row"><a class="btn" href="{% url 'bills:final_bill' booking.pk %}">{% icon "file-text" %}{% translate "See the final bill" %}</a></div>
+</div>

@@ -1,0 +1,24 @@
+{% extends "box_page.html" %}
+{% load i18n icons %}
+{% comment %}Cancel a final bill, always with a reason (BILL-13), so it can be made again.{% endcomment %}
+{% block title %}{% translate "Cancel this bill" %}{% endblock %}
+{% block page_name %}{% translate "Cancel this bill" %}{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% translate "Cancel this bill" as title %}{% blocktranslate asvar under with who=booking.customer.name number=bill.number %}{{ who }}, final bill {{ number }}{% endblocktranslate %}{% url "bills:final_bill" booking.pk as back %}
+{% include "components/box_head.html" %}
+{% url "bills:cancel_final_bill" bill.pk as address %}
+<form class="stack" id="cancel-bill" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+  {% csrf_token %}
+  {% include "components/form_problem.html" %}
+  {% with field=form.why %}
+  <fieldset class="choice-field"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+    <legend class="field__label">{{ field.label }}</legend>
+    <div class="chips chips--wrap">{% for radio in field %}<label class="chips__one">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}</div>
+    {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}
+  </fieldset>
+  {% endwith %}
+  {% include "components/field.html" with field=form.note %}
+  <div class="notice">{% icon "info" %}<p class="notice__text">{% translate "It is kept with its number, and a new one takes the next number. The payments stay. Charged pieces are open again, and back in the stock." %}</p></div>
+  <button class="btn btn--danger btn--large btn--block" type="submit">{{ title }}</button>
+</form>
+{% endpartialdef %}{% endblock %}

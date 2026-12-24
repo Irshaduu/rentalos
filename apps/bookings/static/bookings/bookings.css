@@ -188,12 +188,6 @@
 
   /* New estimate and Edit */
 
-  /* What Enter presses. Nobody sees it, and it still has its place, or Safari would pass it by. */
-  .enter-button {
-    position: absolute;
-    visibility: hidden;
-  }
-
   /* Lines of text above a control can end on a part of a pixel. A little more height, and a finger never
      loses the edge of the smallest tap to that. */
   #estimate :is(.btn, .chips__one, .fold__toggle, .tick, .field__input:not(textarea)),

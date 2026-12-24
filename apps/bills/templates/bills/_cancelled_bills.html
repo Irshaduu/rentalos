@@ -1,0 +1,11 @@
+{% load i18n icons %}
+{% comment %}The final bills of this booking that were cancelled, each with why and the way to its paper (BILL-13).{% endcomment %}
+{% if cancelled %}
+<div class="notice">{% icon "info" %}<div class="notice__text problem">
+  {% for bill in cancelled %}
+    <div><p><b>{% blocktranslate with number=bill.number %}Final bill {{ number }} was cancelled.{% endblocktranslate %}</b> {{ bill.get_cancelled_why_display }}.{% if bill.cancelled_note %} {{ bill.cancelled_note }}{% endif %}</p>
+      <p class="steps__label">{{ bill.cancelled_by.shown_name }}, {{ bill.cancelled_at }}</p>
+      {% if perms.bills.send_final_bill %}<a class="tap-link" href="{% url 'bills:cancelled_bill' bill.pk %}">{% translate "See the cancelled bill" %}<span class="sr-only">, {{ bill.number }}</span></a>{% endif %}</div>
+  {% endfor %}
+</div></div>
+{% endif %}

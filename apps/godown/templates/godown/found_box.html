@@ -1,0 +1,26 @@
+{% extends "box_page.html" %}
+{% load i18n static icons %}
+{% comment %}
+Charged pieces that came back after the final bill (GODOWN-21): they are in the stock again, and the
+charge stays. `row` is the row of missing pieces, and `charged` how many nobody has found yet.
+{% endcomment %}
+{% block title %}{% translate "Found" %}{% endblock %}
+{% block page_name %}{% translate "Found" %}{% endblock %}
+{% block page_js %}<script src="{% static 'js/stepper.js' %}" type="module"></script>{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% translate "Found" as title %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% url "bookings:booking" booking.pk as back %}
+{% include "components/box_head.html" %}
+{% url "godown:found" row.pk key as address %}
+<form class="stack" id="found" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+  {% csrf_token %}
+  {% include "components/form_problem.html" %}
+  <dl class="pairs"><div><dt>{{ row.name }}</dt><dd>{% blocktranslate with n=charged|default:0|floatformat:"0g" %}{{ n }} charged{% endblocktranslate %}</dd></div></dl>
+  {% with field=form.pieces %}
+    <div class="field"><label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {% include "components/stepper.html" with large=True %}
+      {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}</div>
+  {% endwith %}
+  <div class="notice">{% icon "info" %}<p class="notice__text">{% if row.borrowed %}{% translate "The charge stays on the final bill. A broken piece stays charged too, so leave it out." %}{% else %}{% translate "They are in the stock again, and the charge stays on the final bill. Leave a broken piece out: it stays charged, and out of the stock." %}{% endif %}</p></div>
+  <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Save" %}</button>
+</form>
+{% endpartialdef %}{% endblock %}

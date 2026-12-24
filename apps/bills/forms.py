@@ -1,15 +1,27 @@
-"""Checks what was typed about a payment."""
+"""Checks what was typed about a payment, and about a final bill."""
 
 from datetime import date
+from decimal import Decimal
 
 from django import forms
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from apps.bills.models import PICK_WHY, TAKEN_OFF, Payment, Way, WhyCorrected
+from apps.bills.models import (
+    PICK_WHY,
+    PICK_WHY_CANCELLED,
+    TAKEN_OFF,
+    Charge,
+    FinalBill,
+    Payment,
+    RoundTo,
+    Way,
+    WhyBillCancelled,
+    WhyCorrected,
+)
 from apps.bills.services import Part, part_of
-from apps.core.forms import text_box
+from apps.core.forms import ChangeForm, text_box
 from apps.core.money import TYPE_AN_AMOUNT, MoneyFormField
 from apps.core.text import tidy
 
@@ -194,3 +206,91 @@ def day_opened(data):
         return date.fromisoformat(data.get("opened_on", ""))
     except ValueError:
         return None
+
+
+def _charge_box(charge):
+    return MoneyFormField(label=charge.label, required=False, allow_zero=True, zero_is_empty=True)
+
+
+class BillForm(ChangeForm):
+    """What is typed for a final bill: the extra charges (BILL-4), the discount (BILL-5) and the
+    round-off, which is picked (BILL-6). An empty amount is none.
+
+    The charges are saved ones, so two people never undo each other's: only what this person changed
+    is sent on. The other two are saved with the bill alone. Before the booking is Back there are
+    only the charges, and a role that gives no discount has no box for one (ROLE-9).
+    """
+
+    # Each is the name of its Charge.
+    transport = _charge_box(Charge.TRANSPORT)
+    loading = _charge_box(Charge.LOADING)
+    washing = _charge_box(Charge.WASHING)
+    setup = _charge_box(Charge.SETUP)
+    service_staff = _charge_box(Charge.SERVICE_STAFF)
+    discount = MoneyFormField(
+        label=gettext_lazy("Discount"), required=False, allow_zero=True, zero_is_empty=True
+    )
+    round_to = forms.ChoiceField(
+        label=gettext_lazy("Round-off"),
+        choices=RoundTo.choices,
+        required=False,
+        widget=forms.RadioSelect,
+    )
+
+    def __init__(self, *args, charges, before=None, with_discount=True, **kwargs):
+        """`charges` is what is saved, by its kind. `before` is the last final bill of this booking,
+        which was cancelled: its discount and its way to round are filled in again."""
+        super().__init__(*args, **kwargs)
+        self.initial = {charge.value: amount for charge, amount in charges.items()}
+        if not with_discount:
+            del self.fields["discount"], self.fields["round_to"]
+            return
+        self.initial["discount"] = before.discount if before else Decimal(0)
+        self.initial["round_to"] = _way_of(before.round_off if before else 0)
+        for box in ("discount", "round_to"):
+            self.fields[box].show_hidden_initial = False
+
+    def charge_boxes(self):
+        return [self[charge.value] for charge in Charge]
+
+    def clean_round_to(self):
+        # The page leaves it out when there is nothing to round.
+        return self.cleaned_data["round_to"] or RoundTo.NONE
+
+    def typed(self):
+        """What the bill is made with. On a form that was not sent, what it opens with."""
+        values = self.cleaned_data if self.is_bound else self.initial
+        typed = {box: values[box] for box in ("discount", "round_to") if box in self.fields}
+        if self.is_bound:
+            typed["charges"] = {
+                Charge(box): amount for box, amount in self.changes().items() if box in Charge
+            }
+        return typed
+
+    def as_sent(self):
+        """Every box as it was sent, for the box that asks before the bill is made."""
+        names = [*self.fields, *(self.add_initial_prefix(box) for box in self.fields)]
+        return [(name, self.data[name]) for name in names if name in self.data]
+
+
+def _way_of(round_off):
+    if not round_off:
+        return RoundTo.NONE
+    return RoundTo.DOWN if round_off < 0 else RoundTo.UP
+
+
+class CancelBillForm(forms.Form):
+    """Why a final bill is cancelled (BILL-13)."""
+
+    why = forms.ChoiceField(
+        label=gettext_lazy("Why"),
+        choices=WhyBillCancelled.choices,
+        widget=forms.RadioSelect,
+        error_messages={"required": PICK_WHY_CANCELLED, "invalid_choice": PICK_WHY_CANCELLED},
+    )
+    note = forms.CharField(
+        label=gettext_lazy("Note, if you want"),
+        max_length=FinalBill._meta.get_field("cancelled_note").max_length,
+        required=False,
+        widget=text_box(),
+    )

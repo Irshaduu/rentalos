@@ -1,0 +1,10 @@
+{% load i18n %}
+{% comment %}What a final bill adds up to, downwards (BILL-3), with each extra charge. `sums` is a Sums.{% endcomment %}
+<dl class="sums">
+  <div class="sums__one"><dt>{% translate "Rent" %}</dt><dd>&#8377;{{ sums.rent|floatformat:"-2g" }}</dd></div>
+  {% for line in sums.charge_lines %}<div class="sums__one"><dt>{{ line.name }}</dt><dd>&#8377;{{ line.amount|floatformat:"-2g" }}</dd></div>{% endfor %}
+  {% if sums.gone %}<div class="sums__one"><dt>{% translate "Missing and broken" %}</dt><dd>&#8377;{{ sums.gone|floatformat:"-2g" }}</dd></div>{% endif %}
+  {% if sums.discount %}<div class="sums__one"><dt>{% translate "Discount" %}</dt><dd>&minus;&#8377;{{ sums.discount|floatformat:"-2g" }}</dd></div>{% endif %}
+  {% if sums.round_off %}<div class="sums__one"><dt>{% translate "Round-off" %}</dt><dd>{% if sums.round_off < 0 %}&minus;{% endif %}&#8377;{{ sums.round_off|floatformat:"-2g"|cut:"-" }}</dd></div>{% endif %}
+  <div class="sums__one sums__one--total"><dt>{% translate "Final bill" %}</dt><dd>&#8377;{{ sums.total|floatformat:"-2g" }}</dd></div>
+</dl>

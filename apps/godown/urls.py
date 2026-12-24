@@ -26,6 +26,7 @@ urlpatterns = [
     # The key of the missing pieces, then of one step of them.
     path("godown/gone/<uuid:key>/came-back/<uuid:new_key>/", views.came_back, name="came_back"),
     path("godown/came-back/<uuid:key>/undo/", views.undo_came_back, name="undo_came_back"),
+    path("godown/gone/<uuid:key>/found/<uuid:new_key>/", views.found, name="found"),
     # The key of the borrowed item, then of one time that pieces were given back.
     path("godown/borrowed/<uuid:key>/give-back/<uuid:new_key>/", views.give_back, name="give_back"),
     path("godown/given-back/<uuid:key>/undo/", views.undo_give_back, name="undo_give_back"),

@@ -191,6 +191,12 @@ class CameBackForm(forms.Form):
         return {name: self.cleaned_data[name] or 0 for name in self.fields}
 
 
+class FoundForm(forms.Form):
+    """How many charged pieces came back whole after the final bill (GODOWN-21)."""
+
+    pieces = PiecesFormField(label=gettext_lazy("How many came back whole"))
+
+
 class GiveBackForm(forms.Form):
     """How many pieces of a borrowed item went back to their owner (BORROW-4)."""
 

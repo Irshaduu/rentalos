@@ -22,6 +22,12 @@ export function comesTooLate(isReplaced, isClosed, status) {
   return isReplaced || (isClosed && status !== 422);
 }
 
+// Where an answer went. The server can send one to another place than its ask named, like a question
+// that opens over the form it is about (HX-Retarget). htmx then has only the name of that place.
+export function placeOf(target, page) {
+  return typeof target === "string" ? page.querySelector(target) : target;
+}
+
 // Brings the part that asks for the eye, like the first wrong box of a refused form, to the middle.
 // The browser alone would put it right under the page's top bar, with its label behind the bar.
 function showWhatAsks(place) {
@@ -63,7 +69,7 @@ if (typeof document !== "undefined") {
     if (detail.ctx.swap === "none") {
       return;
     }
-    if (detail.ctx.target !== box) {
+    if (placeOf(detail.ctx.target, document) !== box) {
       if (detail.ctx.response.status === 422) {
         showWhatAsks(document.getElementById("main"));
       }

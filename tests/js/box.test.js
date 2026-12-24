@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { comesTooLate, onTheShade } from "../../static/js/box.js";
+import { comesTooLate, onTheShade, placeOf } from "../../static/js/box.js";
 
 const box = { left: 800, right: 1260, top: 0, bottom: 700 };
 
@@ -35,4 +35,12 @@ test("an answer never takes the place of what the box shows by now", () => {
 test("a closed box stays closed, unless its form was refused", () => {
   assert.equal(comesTooLate(false, true, 200), true);
   assert.equal(comesTooLate(false, true, 422), false);
+});
+
+test("an answer that the server sent to another place is found there", () => {
+  const box = { id: "box" };
+  const page = { querySelector: (name) => (name === "#box" ? box : null) };
+
+  assert.equal(placeOf("#box", page), box);
+  assert.equal(placeOf(box, page), box);
 });

@@ -212,6 +212,9 @@
        as wide as Home's cards. */
     --column-width: 720px;
 
+    /* An amount to type, beside its word, like an extra charge on a final bill */
+    --amount-box: 160px;
+
     /* The month calendar: on a phone, from a tablet on (wide), and on a laptop
        (widest) */
     --calendar-head-height: 56px;

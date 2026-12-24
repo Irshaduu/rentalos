@@ -1,0 +1,67 @@
+{% extends "app.html" %}
+{% load i18n static icons %}
+{% comment %}
+The final bill before it is made, in one column that adds up downwards (BILL-3): the rent, the extra
+charges, each a typed total, the missing and broken pieces, the discount, the round-off, then the total,
+big. The server adds it up again while a person types (`answer`), and never touches a box. Make the final
+bill asks first, in a box over the page (make_box.html). Before the booking is Back there are only the
+charges, and Save the charges makes no bill (BILL-4).
+{% endcomment %}
+{% block title %}{% if booking.status == "back" %}{% translate "Final bill" %}{% else %}{% translate "Extra charges" %}{% endif %} {{ booking.number }}{% endblock %}
+{% block page_name %}{% if booking.status == "back" %}{% translate "Final bill" %}{% else %}{% translate "Extra charges" %}{% endif %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'bills/bills.css' %}">{% endblock %}
+{% block page_js %}<script src="{% static 'js/leaving.js' %}" type="module"></script>{% endblock %}
+{% block content %}
+{% partialdef typed %}
+<div class="amounts__one"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<p class="field__error amounts__error" id="{{ field.auto_id }}_error">{% icon "circle-alert" %}<span>{{ field.errors.0 }}</span></p>{% endif %}</div>
+{% endpartialdef %}
+
+{% partialdef answer %}
+{% if draft and not draft.discount_problem %}
+  {% if form.round_to and draft.round_off_ways %}
+    <fieldset class="choice-field"><legend class="field__label">{{ form.round_to.label }}</legend>
+      <div class="choices choices--short">{% for one in draft.round_off_ways %}<label class="choices__one"><input type="radio" name="round_to" id="round-{{ one.way }}" value="{{ one.way }}"{% if one.is_picked %} checked{% endif %}>{% if one.way == "none" %}{{ one.way.label }}{% else %}&#8377;{{ one.total|floatformat:"-2g" }}{% endif %}</label>{% endfor %}</div>
+    </fieldset>
+  {% endif %}
+  <div class="bill-total"><h2 class="card__title">{% if draft.gone.names_with_no_price %}{% translate "So far" %}{% elif booking.status == "back" %}{% translate "Final bill" %}{% else %}{% translate "Rent and charges" %}{% endif %}</h2><b>&#8377;{{ draft.sums.total|floatformat:"-2g" }}</b></div>
+  {% if so_far.paid %}<dl class="sums"><div class="sums__one"><dt>{% translate "Paid" %}</dt><dd>&minus;&#8377;{{ so_far.paid|floatformat:"-2g" }}</dd></div><div class="sums__one"><dt>{% if so_far.above %}{% translate "Paid above it" %}{% elif booking.status == "back" %}{% translate "Balance" %}{% else %}{% translate "To pay so far" %}{% endif %}</dt><dd><b>&#8377;{% if so_far.above %}{{ so_far.above|floatformat:"-2g" }}{% else %}{{ so_far.to_pay|floatformat:"-2g" }}{% endif %}</b></dd></div></dl>{% endif %}
+{% elif draft %}
+  <p class="field__error">{% icon "circle-alert" %}<span>{{ draft.discount_problem }}</span></p>
+{% else %}
+  {% for field in form %}{% if field.errors %}<p class="field__error">{% icon "circle-alert" %}<span>{{ field.label }}: {{ field.errors.0 }}</span></p>{% endif %}{% endfor %}
+{% endif %}
+{% endpartialdef %}
+
+{% partialdef bill_form inline %}
+<form class="column" id="final-bill" method="post" action="{{ address }}" novalidate data-ask-leaving{% if request.method == "POST" %} data-unsaved{% endif %}
+  hx-post="{{ address }}" hx-target="this" hx-swap="outerHTML">
+  {% csrf_token %}
+  {% comment %} Enter in a box presses the first button of a form. So this one stands first: it only adds up again. {% endcomment %}
+  <button class="enter-button" type="submit" name="do" value="look" hx-post="{{ address }}" hx-target="#bill-answer" hx-swap="innerMorph">{% translate "Add up again" %}</button>
+  <header class="page-head__titles"><h1>{% if booking.status == "back" %}{% translate "Final bill" %}{% else %}{% translate "Extra charges" %}{% endif %}</h1><p class="page-head__sub"><a class="tap-link" href="{% url 'bookings:booking' booking.pk %}">{% blocktranslate with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}</a></p><p class="page-head__sub">{{ booking.event }}, {{ booking.first_day|date:"D j M Y" }}</p></header>
+  {% if form.non_field_errors %}<div class="stack" tabindex="-1" autofocus>{% include "components/form_problem.html" %}</div>{% endif %}
+  {% include "bills/_cancelled_bills.html" %}
+
+  <section class="card stack" aria-label="{% translate 'What it adds up to' %}">
+    <div class="amounts">
+      <div class="amounts__one"><span>{% translate "Rent" %}<br><span class="lines__under">{% blocktranslate count n=saved.sums.rent_lines|length with pieces=saved.sums.pieces|floatformat:"0g" %}{{ pieces }} in {{ n }} item{% plural %}{{ pieces }} in {{ n }} items{% endblocktranslate %}</span></span><span class="amounts__fixed">{{ saved.sums.rent|floatformat:"-2g" }}</span></div>
+      {% for field in form.charge_boxes %}{% partial typed %}{% endfor %}
+      {% for one in saved.gone.rows %}<div class="amounts__one"><span>{{ one.pieces|floatformat:"0g" }} {{ one.name }}<br><span class="lines__under">{% if one.kind == "missing" %}{% translate "Missing" %}{% else %}{% translate "Broken" %}{% endif %}{% if one.price %}, &#8377;{{ one.price|floatformat:"-2g" }} {% translate "a piece" %}{% endif %}</span></span>{% if one.price %}<span class="amounts__fixed">{{ one.amount|floatformat:"-2g" }}</span>{% elif one.row.line %}<a class="tap-link amounts__door" href="{% url 'stock:item' one.row.line.item.pk %}">{% translate "No price yet" %}<span class="sr-only">, {{ one.name }}</span></a>{% else %}<a class="tap-link amounts__door" href="{% url 'godown:borrowed_price' one.row.borrowed.pk %}">{% translate "No price yet" %}<span class="sr-only">, {{ one.name }}</span></a>{% endif %}</div>{% endfor %}
+      {% if form.discount %}{% with field=form.discount %}{% partial typed %}{% endwith %}{% endif %}
+    </div>
+    <div class="stack" id="bill-answer" aria-live="polite">{% partial answer %}</div>
+    <div hidden hx-post="{{ address }}" hx-vals='{"do": "look"}' hx-trigger="input delay:300ms from:#final-bill" hx-target="#bill-answer" hx-swap="innerMorph" hx-sync="this:replace" hx-config='{"timeout": "10s"}'></div>
+    {% if booking.status == "back" %}
+      {% if saved.in_the_way %}
+        <div class="notice notice--danger">{% icon "circle-alert" %}<div class="notice__text problem">{% for reason in saved.in_the_way %}<p>{{ reason }}</p>{% endfor %}</div></div>
+      {% elif saved.gone.rows %}
+        <div class="notice">{% icon "info" %}<p class="notice__text">{% translate "Making the bill charges the missing and broken pieces, and takes them out of the stock." %}</p></div>
+      {% endif %}
+      {% if perms.bills.make_final_bill %}<button class="btn btn--primary btn--large btn--block" type="submit" name="do" value="make"{% if saved.in_the_way %} disabled{% endif %}>{% translate "Make the final bill" %}</button>{% endif %}
+    {% endif %}
+    <button class="btn{% if booking.status != "back" %} btn--primary{% endif %} btn--large btn--block" type="submit" name="do" value="save">{% translate "Save the charges" %}</button>
+  </section>
+</form>
+{% endpartialdef %}
+{% include "components/leave_card.html" %}
+{% endblock %}

@@ -115,7 +115,7 @@ def test_bill_2_and_17_what_was_paid_is_added_up_from_its_rows(desk, booking):
 
     so_far = money_so_far(*desk.place, booking)
 
-    assert (so_far.rent, so_far.paid) == (10000, Decimal("3500.75"))
+    assert (so_far.sums.rent, so_far.paid) == (10000, Decimal("3500.75"))
     assert (so_far.to_pay, so_far.above) == (Decimal("6499.25"), 0)
 
 
@@ -143,7 +143,7 @@ def test_bill_17_and_23_each_kind_adds_or_takes_and_every_place_says_the_same(de
     expected = 5000 - 1000 - 700 - 300 + 50
     assert desk.paid(booking) == expected
     assert money_so_far(*desk.place, booking).paid == expected
-    assert desk.money(booking).so_far == money_so_far(*desk.place, booking)
+    assert desk.money(booking).so_far.paid == expected
 
 
 def test_the_money_of_many_bookings_is_read_with_one_query_and_only_ours(

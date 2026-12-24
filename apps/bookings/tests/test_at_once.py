@@ -289,6 +289,7 @@ ORDER = [
     "bookings_booking",
     "bookings_venue",
     "stock_item",
+    "bills_billcounter",
 ]
 
 
