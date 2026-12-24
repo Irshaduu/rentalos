@@ -31,19 +31,31 @@ from apps.bills.management.demo_bookings import (
     Corrected,
     Found,
     GaveBack,
+    Kept,
+    MoneyBack,
+    Moved,
     Paid,
     Priced,
     Printed,
     bookings_of,
 )
 from apps.bills.models import Way
-from apps.bills.selectors import bill_that_counts, draft_of, money_so_far, payments_of
+from apps.bills.selectors import (
+    bill_that_counts,
+    bookings_that_take_money,
+    draft_of,
+    money_so_far,
+    payments_of,
+)
 from apps.bills.services import (
     Part,
     add_payment,
     cancel_final_bill,
     correct_payment,
+    give_money_back,
+    keep_money,
     make_final_bill,
+    move_money,
     save_charges,
 )
 from apps.bookings.selectors import borrowed_of, find_booking, waiting_load
@@ -289,6 +301,34 @@ class MadeUpWork:
             known |= {way: to_pay - sum(known.values()) for way in parts if way not in known}
         return [Part(way, known[way], "" if way == Way.CASH else reference) for way in parts]
 
+    def keep(self, one, key, step, *, now):
+        amount = Decimal(step.amount)
+        keep_money(*self.place, key, uuid.uuid7(), self.accountant, amount=amount, now=now)
+
+    def give_money_back(self, one, key, step, *, now):
+        give_money_back(
+            *self.place,
+            key,
+            uuid.uuid7(),
+            self.accountant,
+            part=Part(step.way, Decimal(step.amount)),
+            paid_on=timezone.localdate(now),
+            now=now,
+        )
+
+    def move(self, one, key, step, *, now):
+        others = bookings_that_take_money(*self.place, self.booking(key), now)
+        to = next(other.booking for other in others if other.booking.event == step.to)
+        move_money(
+            *self.place,
+            key,
+            uuid.uuid7(),
+            self.accountant,
+            amount=Decimal(step.amount),
+            to_key=to.pk,
+            now=now,
+        )
+
     def bill(self, one, key, step, *, now):
         """As its page does: with the total that the person saw."""
         typed = {
@@ -338,6 +378,9 @@ STEPS = {
     Paid: (time(17, 10), MadeUpWork.pay),
     Corrected: (time(17, 20), MadeUpWork.correct),
     Cancel: (time(17, 30), MadeUpWork.cancel),
+    Kept: (time(17, 40), MadeUpWork.keep),
+    MoneyBack: (time(17, 45), MadeUpWork.give_money_back),
+    Moved: (time(17, 50), MadeUpWork.move),
     Printed: (time(18, 0), MadeUpWork.print),
     Change: (time(19, 10), MadeUpWork.change),
 }
