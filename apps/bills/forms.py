@@ -45,8 +45,8 @@ class PaymentForm(forms.Form):
     past midnight still holds the day before, which nobody chose, so it asks again (BILL-16).
     """
 
-    # The two that must be there are checked in clean(), in the words of this form. A box that the
-    # browser asks for would stop the form that corrects a payment while it is hidden.
+    # What must be there is checked in clean(). A box that the browser itself asks for would stop
+    # the form that corrects a payment while it is hidden.
     amount = MoneyFormField(label=gettext_lazy("Amount, in rupees"), required=False)
     way = _way_box(gettext_lazy("How"), initial=Way.UPI)
     reference = _reference_box(gettext_lazy("Reference, if you want"))
