@@ -45,11 +45,13 @@ come through their lists too.
 - **`apps/stock/availability.py` works out the rest** with plain functions
   that need no database: the busiest moment of a stretch, what is free, a
   day, the next weeks. So the hard part is tested on its own, fast.
-- **The same kind of list serves two more places.** The booking page shows
+- **The same kind of list serves three more places.** The booking page shows
   cards of the apps above it (the missing pieces from `godown`, the money
-  from `bills`), and the lists show a booking's balance. Each is one small
-  list in the lower app, filled from `ready()`. The upper app checks the
-  permission of what it hands down.
+  from `bills`), a cancel says what was paid (`paid_sources`), and the lists
+  show a booking's balance. Each is one small list in the lower app, filled
+  from `ready()`. A source that hands down something to show, like a card,
+  checks the permission itself. One that hands down plain amounts leaves that
+  to whoever asks, who looks before asking.
 - **A source only reads.** It is called by name, in one place, and changes
   nothing, so the flow stays visible. It is not a signal.
 - **The lock is on the items.** Every service that changes what holds pieces,
