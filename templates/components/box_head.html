@@ -2,10 +2,11 @@
 {% comment %}
 The top of every box: its title, a line under it, the way to close it, and the answer to what was
 just saved in it. `back` is the page it opens over, where Close leads when the box is a page of its
-own; the frame shows the answer there.
+own; the frame shows the answer there. With `back_form`, the id of a form, Close on such a page sends that
+form instead, so what was typed goes back too.
 {% endcomment %}
 <div class="box__head">
   <div class="box__title"><h2 id="box-title">{{ title }}</h2>{% if under %}<p class="page-head__sub">{{ under }}</p>{% endif %}</div>
-  <a class="btn btn--icon" href="{{ back }}" aria-label="{% translate 'Close' %}" data-box-close>{% icon "x" %}</a>
+  {% if back_form and not alone %}<button class="btn btn--icon" type="submit" form="{{ back_form }}" aria-label="{% translate 'Close' %}">{% icon "x" %}</button>{% else %}<a class="btn btn--icon" href="{{ back }}" aria-label="{% translate 'Close' %}" data-box-close>{% icon "x" %}</a>{% endif %}
 </div>
 {% if alone %}{% include "components/notices.html" %}{% endif %}

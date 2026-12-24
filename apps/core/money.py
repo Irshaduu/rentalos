@@ -18,6 +18,8 @@ from apps.core.forms import NUMBER_BOX, text_box
 MAX_DIGITS = 12
 DECIMAL_PLACES = 2
 ONE_PAISA = Decimal("0.01")
+#: The highest amount that a column holds.
+HIGHEST_AMOUNT = Decimal(10) ** (MAX_DIGITS - DECIMAL_PLACES) - ONE_PAISA
 
 #: What a person may type: digits, one point, and a minus so a negative gets its own words.
 #: Python reads more than this, like "2_95" as 295 and "1e3" as 1000: the same slip as a comma.

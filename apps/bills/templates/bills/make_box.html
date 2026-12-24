@@ -3,19 +3,27 @@
 {% comment %}
 Asked before the final bill is made (BILL-8): everything it adds up, its total, and what making it does.
 What was typed goes along unseen, with `seen`, the mark of this very bill: when anything of it moved
-meanwhile nothing is saved, and this box comes back with the new total.
+meanwhile nothing is saved, and this box comes back with the new total. A charge that somebody else
+saved under the one typed here is named, because the total does not show it.
 {% endcomment %}
 {% block title %}{% translate "Make the final bill" %}{% endblock %}
 {% block page_name %}{% translate "Make the final bill" %}{% endblock %}
 {% block box %}{% partialdef box inline %}
 {% translate "Make the final bill" as title %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% url "bills:final_bill" booking.pk as back %}
-{% include "components/box_head.html" %}
+{% if not alone %}{% comment %}With no script, Close sends what was typed back to the page of the bill, or it would be lost.{% endcomment %}
+<form id="back-to-the-bill" method="post" action="{{ back }}" hidden>
+  {% csrf_token %}
+  {% for name, value in form.as_sent %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+  <input type="hidden" name="do" value="look">
+</form>{% endif %}
+{% include "components/box_head.html" with back_form="back-to-the-bill" %}
 {% url "bills:make_final_bill" booking.pk new_key as address %}
 <form class="stack" id="make-bill" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
   {% csrf_token %}
   {% for name, value in form.as_sent %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
   <input type="hidden" name="seen" value="{{ draft.mark }}">
   {% include "components/form_problem.html" %}
+  {% if moved %}<div class="notice notice--warning">{% icon "triangle-alert" %}<div class="notice__text problem">{% for one in moved %}<p>{% blocktranslate with charge=one.charge saved=one.saved|floatformat:"-2g" typed=one.typed|floatformat:"-2g" %}{{ charge }}: ₹{{ saved }} was saved meanwhile. This bill has ₹{{ typed }} in its place.{% endblocktranslate %}</p>{% endfor %}</div></div>{% endif %}
   {% include "bills/_sums.html" with sums=draft.sums %}
   {% if so_far.paid %}<dl class="sums sums--apart"><div class="sums__one"><dt>{% translate "Paid" %}</dt><dd>&minus;&#8377;{{ so_far.paid|floatformat:"-2g" }}</dd></div><div class="sums__one"><dt>{% if so_far.above %}{% translate "To give back" %}{% else %}{% translate "Balance" %}{% endif %}</dt><dd>&#8377;{% if so_far.above %}{{ so_far.above|floatformat:"-2g" }}{% else %}{{ so_far.to_pay|floatformat:"-2g" }}{% endif %}</dd></div></dl>{% endif %}
   <div class="notice">{% icon "info" %}<p class="notice__text">{% if draft.gone.rows %}{% translate "The missing and broken pieces are charged, and leave the stock." %} {% endif %}{% translate "A final bill cannot be changed. When it is wrong, it is cancelled and made again." %}</p></div>

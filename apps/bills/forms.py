@@ -2,6 +2,7 @@
 
 from datetime import date
 from decimal import Decimal
+from typing import NamedTuple
 
 from django import forms
 from django.utils.formats import date_format
@@ -208,6 +209,12 @@ def day_opened(data):
         return None
 
 
+class MovedCharge(NamedTuple):
+    charge: str
+    saved: Decimal
+    typed: Decimal
+
+
 def _charge_box(charge):
     return MoneyFormField(label=charge.label, required=False, allow_zero=True, zero_is_empty=True)
 
@@ -266,6 +273,17 @@ class BillForm(ChangeForm):
                 Charge(box): amount for box, amount in self.changes().items() if box in Charge
             }
         return typed
+
+    def moved_under(self, saved):
+        """The charges that somebody else saved while this page was open, and that this person typed
+        over. `saved` is what is saved now, by its kind."""
+        moved = []
+        for charge, typed in self.typed()["charges"].items():
+            opened = self.data.get(self.add_initial_prefix(charge.value), "")
+            now = saved.get(charge, Decimal(0))
+            if now != typed and self.fields[charge.value].has_changed(now, opened):
+                moved.append(MovedCharge(charge.label, now, typed))
+        return moved
 
     def as_sent(self):
         """Every box as it was sent, for the box that asks before the bill is made."""
