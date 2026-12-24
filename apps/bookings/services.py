@@ -635,8 +635,13 @@ def put_together(business, key, right_key, by, *, now=None):
     # not for_branch: a customer books in every branch.
     bookings = Booking.objects.for_business(business).filter(customer=wrong).order_by("pk")
     moved = list(bookings.select_for_update(no_key=True))
-    homes = Venue.objects.for_business(business).filter(customer=wrong).order_by("pk")
-    now_at = {home.pk: _home_of(right, home) for home in homes.select_for_update(no_key=True)}
+    # The homes of both, because a map link can be typed on the right one's at the same moment.
+    homes = Venue.objects.for_business(business).filter(customer__in=[wrong, right]).order_by("pk")
+    now_at = {
+        home.pk: _home_of(right, home)
+        for home in homes.select_for_update(no_key=True)
+        if home.customer_id == wrong.pk
+    }
     kept = _Kept(business, by, wrong.put_together_at)
     for booking in moved:
         kept.add(booking, What.CUSTOMER, wrong, right)
@@ -650,7 +655,8 @@ def put_together(business, key, right_key, by, *, now=None):
 
 def _home_of(right, home):
     """The key of the home that the right customer has instead of this one of the wrong customer:
-    the same one, now theirs, or their own by the same name and town (VENUE-2)."""
+    the same one, now theirs, or their own by the same name and town (VENUE-2). The homes of both
+    are locked, so the map link read here is the one that is there."""
     home.customer = right
     theirs = same_venue(home)
     if theirs is None:

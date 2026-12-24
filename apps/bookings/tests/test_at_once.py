@@ -25,6 +25,7 @@ from apps.bookings.services import (
     save_map_link,
 )
 from apps.bookings.tests.conftest import NOW, Office, at
+from apps.bookings.tests.factories import VenueFactory
 from apps.core.tests.at_once import at_once, wait_for_a_lock
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.models import Why
@@ -246,6 +247,22 @@ def test_cust_8_an_estimate_saved_a_moment_before_goes_along(office):
     )
 
     assert office.saved(booking).customer == right
+
+
+def test_cust_8_a_map_link_typed_at_the_same_moment_is_never_lost(office):
+    right, wrong = (CustomerFactory(business=office.business) for _ in range(2))
+    place = {"business": office.business, "name": "Home", "town": "Sample Town"}
+    VenueFactory(**place, customer=wrong, map_link=f"{MAP}-old")
+    home = VenueFactory(**place, customer=right)
+
+    answers = one_after_the_other(
+        partial(save_map_link, office.business, home.pk, MAP),
+        partial(put_together, office.business, wrong.pk, right.pk, office.person),
+    )
+
+    assert split(answers)[1] == []
+    home.refresh_from_db()
+    assert home.map_link == MAP
 
 
 def test_cust_8_two_people_who_pick_the_other_one_as_right_never_lose_both(office):
