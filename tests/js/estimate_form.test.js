@@ -5,7 +5,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { asItIsNow, isEmpty, isTheTyped } from "../../apps/bookings/static/bookings/estimate_form.js";
+import {
+  asItIsNow,
+  hasGoneOn,
+  isEmpty,
+  isTheTyped,
+} from "../../apps/bookings/static/bookings/estimate_form.js";
 
 test("an ask that waited sends the boxes of now, with what it wanted", () => {
   const boxes = [
@@ -35,4 +40,18 @@ test("a borrowed item is empty until more than its 1 piece is typed", () => {
   assert.equal(isEmpty([{ name: "borrowed-1-name", value: "Arch" }, piece]), false);
   // One that has left: its cost is not known yet, and it has no other box.
   assert.equal(isEmpty([{ name: "borrowed-1-cost", value: "" }]), false);
+});
+
+test("an answer takes the keyboard only from a person who did not go on", () => {
+  const venue = { name: "venue_q" };
+  const search = { name: "item_q" };
+  const pieces = { name: "line-1-pieces" };
+
+  assert.equal(hasGoneOn(search, venue, null), true);
+  // A tap on a button leaves the keyboard in no box, or in the box it was in.
+  assert.equal(hasGoneOn(null, venue, null), false);
+  assert.equal(hasGoneOn(venue, venue, null), false);
+  assert.equal(hasGoneOn(search, null, null), true);
+  // Two items tapped quickly: the answer about the first one gave the keyboard to its count.
+  assert.equal(hasGoneOn(pieces, search, pieces), false);
 });

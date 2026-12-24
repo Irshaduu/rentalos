@@ -27,8 +27,20 @@ export function isEmpty(boxes) {
   );
 }
 
+// Whether a person went on to another box while an ask was on its way. The answer then leaves the
+// keyboard there: what they type would be lost, or land in another box. A box that only an answer
+// before it gave the keyboard to is none of theirs, until they type in it.
+export function hasGoneOn(boxNow, boxAtTheTap, boxGiven) {
+  return boxNow !== null && boxNow !== boxAtTheTap && boxNow !== boxGiven;
+}
+
 if (typeof document !== "undefined") {
   const form = () => document.getElementById("estimate");
+  const boxInUse = () => form()?.querySelector(":is(input, select, textarea):focus") ?? null;
+
+  // The box that had the keyboard at the tap of each ask, and the one an answer gave it to.
+  const atTheTap = new WeakMap();
+  let given = null;
 
   // An ask that waits looks up its line (hx-sync) again when its turn comes. The button of a second
   // tap can be gone from the page by then, with nothing to inherit it from, and every ask behind it,
@@ -36,11 +48,27 @@ if (typeof document !== "undefined") {
   document.addEventListener("htmx:config:request", ({ detail: { ctx } }) => {
     if (ctx.request.form === form() && ctx.sourceElement !== form()) {
       ctx.sourceElement.setAttribute("hx-sync", "#estimate:queue all");
+      atTheTap.set(ctx, boxInUse());
     }
   });
   document.addEventListener("htmx:before:request", ({ detail: { ctx } }) => {
     if (ctx.request.form === form()) {
       ctx.request.body = asItIsNow(new FormData(form()), ctx.request.body.get("do"));
+    }
+  });
+
+  // htmx gives the keyboard to what has autofocus in an answer. On a weak signal the answer about a
+  // tapped venue can come while the next box is typed in. A refused save is no ask: its first wrong
+  // box always gets the keyboard.
+  document.addEventListener("htmx:before:swap", ({ detail: { ctx, tasks } }) => {
+    if (!atTheTap.has(ctx)) {
+      return;
+    }
+    const wanted = tasks.flatMap(({ fragment }) => [...fragment.querySelectorAll("[autofocus]")]);
+    if (hasGoneOn(boxInUse(), atTheTap.get(ctx), given)) {
+      wanted.forEach((box) => box.removeAttribute("autofocus"));
+    } else {
+      given = wanted[0] ?? given;
     }
   });
 
@@ -70,6 +98,9 @@ if (typeof document !== "undefined") {
     }
   });
   document.addEventListener("input", ({ target }) => {
+    if (target === given) {
+      given = null;
+    }
     if (target.id) {
       lightTheTyped(target);
     }
