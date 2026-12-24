@@ -272,7 +272,9 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   a box that somebody may be typing in. Its asks wait for each other
   (`hx-sync="...:queue all"`), and each one sends the form as it is when it leaves
   (`apps/bookings/static/bookings/estimate_form.js`): htmx reads the form at the
-  tap, so without that an item just added would be missing from the save.
+  tap, so without that an item just added would be missing from the save. A
+  button there may get a second tap after its first answer: that one changes
+  nothing that is typed.
 - **A form that takes long to fill asks before it is left:** `data-ask-leaving` on
   the form, `components/leave_card.html` and `static/js/leaving.js`. A search box
   counts for nothing.

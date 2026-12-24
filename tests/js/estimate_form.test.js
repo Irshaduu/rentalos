@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { asItIsNow, isTheTyped } from "../../apps/bookings/static/bookings/estimate_form.js";
+import { asItIsNow, isEmpty, isTheTyped } from "../../apps/bookings/static/bookings/estimate_form.js";
 
 test("an ask that waited sends the boxes of now, with what it wanted", () => {
   const boxes = [
@@ -26,4 +26,11 @@ test("a save wants nothing more, so it stays a save", () => {
 test("a usual event is lit however it is typed", () => {
   assert.equal(isTheTyped(" Wedding\n", "wedding "), true);
   assert.equal(isTheTyped("Wedding", "Wedding party"), false);
+});
+
+test("a borrowed item is empty until more than its 1 piece is typed", () => {
+  const piece = { name: "borrowed-1-pieces", value: "1" };
+
+  assert.equal(isEmpty([{ name: "borrowed-1-name", value: " " }, piece]), true);
+  assert.equal(isEmpty([{ name: "borrowed-1-name", value: "Arch" }, piece]), false);
 });

@@ -451,6 +451,9 @@ class TypedBooking:
         self.parts.add("who")
 
     def _open_new_customer(self, _about):
+        if NEW_CUSTOMER in self._open_parts():
+            # A second tap. What stands typed there stays.
+            return
         typed = tidy(self.data.get("customer_q", ""))
         opened_with = {"phone" if is_digits(typed) else "name": typed}
         form = CustomerForm(prefix=NEW_CUSTOMER, initial=opened_with)
@@ -460,6 +463,8 @@ class TypedBooking:
 
     def _back_to_the_customers(self, _about):
         """To the search, with what was typed so far."""
+        if NEW_CUSTOMER not in self._open_parts():
+            return
         name, phone = (self.data.get(f"{NEW_CUSTOMER}-{box}", "") for box in ("name", "phone"))
         self.data["customer_q"] = name or phone
         self._close_new_customer()
@@ -499,6 +504,8 @@ class TypedBooking:
         self._close_new_venue()
 
     def _open_new_venue(self, _about):
+        if NEW_VENUE in self._open_parts():
+            return
         typed = "" if self.venue else tidy(self.data.get("venue_q", ""))
         boxes = _boxes_of(VenueForm(prefix=NEW_VENUE, initial={"name": typed}))
         # A box that is not ticked is not sent.
@@ -508,6 +515,8 @@ class TypedBooking:
         self._opened_part = NEW_VENUE
 
     def _back_to_the_venues(self, _about):
+        if NEW_VENUE not in self._open_parts():
+            return
         self.data["venue_q"] = self.data.get(f"{NEW_VENUE}-name", "")
         self._close_new_venue()
 
@@ -579,6 +588,9 @@ class TypedBooking:
             self.changed_rows.add(line.item.pk)
 
     def _add_borrowed(self, _about="", *, boxes=None):
+        if boxes is None and any(self._is_empty(one) for one in self.borrowed):
+            # A second tap, or one that was never filled in: that one is there to type in.
+            return False
         if len(self.borrowed) >= MOST_BORROWED:
             self.parts.add("items")
             self.items_problem = _("One estimate holds at most 30 borrowed items.")
@@ -587,6 +599,11 @@ class TypedBooking:
         self.data |= _new_borrowed_boxes(key, boxes or {"pieces": 1})
         self.new_rows.add(key)
         return True
+
+    def _is_empty(self, one):
+        """Whether nothing is typed in a borrowed item yet, but for its 1 piece."""
+        boxes = (one.form.add_prefix(name) for name in ("name", "lender", "rent", "cost"))
+        return not one.is_taken_off and not any(tidy(self.data.get(box, "")) for box in boxes)
 
     # -----------------------------------------------------------------------
     # Saving it
