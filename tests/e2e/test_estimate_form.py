@@ -221,6 +221,31 @@ def test_an_answer_leaves_the_keyboard_to_a_person_who_went_on(
     expect(pieces_of(page, "Chafing dish")).to_be_focused()
 
 
+def test_an_answer_leaves_the_keyboard_also_to_a_person_who_goes_on_at_that_very_moment(
+    owners_page, office, dish, listening
+):
+    """htmx puts an answer in its place first, and moves the keyboard a moment later."""
+    page = owners_page
+    page.goto(new_address(f"?customer={office.customer.pk}"))
+    listening(page.locator("#estimate"))
+    venue = page.get_by_label("Venue", exact=True)
+    venue.fill(office.venue.name)
+    found = page.locator("#found-venues").get_by_role("button", name=re.compile(office.venue.name))
+    expect(found).to_be_visible()
+    page.evaluate(
+        """() => document.addEventListener(
+          "htmx:before:settle", () => document.getElementById("item_q").focus(), { once: true }
+        )"""
+    )
+
+    found.click()
+
+    expect(venue).to_have_value(str(office.venue))
+    expect(page.get_by_label("Add an item")).to_be_focused()
+    page.keyboard.type("dish")
+    expect(page.locator("#found-items").get_by_role("button")).to_contain_text("Chafing dish")
+
+
 def test_the_times_that_stand_open_stay_open_when_the_event_moves(
     owners_page, office, dish, event_day, listening
 ):
