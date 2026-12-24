@@ -22,7 +22,7 @@ picked way show (stock.css).
   <div class="notice notice--danger">{% icon "circle-alert" %}<p class="notice__text">{% if look.standing.in_godown %}{% blocktranslate count n=look.standing.in_godown with shown=look.standing.in_godown|floatformat:"0g" %}Only {{ shown }} is in the godown now, so only {{ shown }} can be taken out.{% plural %}Only {{ shown }} are in the godown now, so only {{ shown }} can be taken out.{% endblocktranslate %}{% else %}{% translate "None are in the godown now, so none can be taken out." %}{% endif %}</p></div>
 {% elif look.short %}
   <input type="hidden" name="warned" value="{{ pieces }}">
-  <div class="notice notice--danger"{% if stopped %} role="alert" tabindex="-1" autofocus{% endif %}>{% icon "triangle-alert" %}<p class="notice__text"><b>{% blocktranslate with day=look.short.date|date:"D j M" n=look.short.pieces|floatformat:"0g" %}Then {{ day }} is {{ n }} short.{% endblocktranslate %}</b> {% translate "Bookings hold more pieces than you would own. Borrow pieces, or lower a booking." %}</p></div>
+  <div class="notice notice--danger"{% if stopped %} role="alert" tabindex="-1" autofocus{% endif %}>{% icon "triangle-alert" %}<p class="notice__text"><b>{% blocktranslate with day=look.short.date|date:"D j M" n=look.short.pieces|floatformat:"0g" %}Then {{ day }} is {{ n }} short.{% endblocktranslate %}</b> {% translate "Bookings hold more pieces than you would own. Borrow pieces, or lower a booking." %}{% if look.red_on_home %} {% translate "Home shows it in red on that event." %}{% endif %}</p></div>
 {% elif pieces and not taking %}
   <p class="field__hint is-good">{% blocktranslate with n=pieces|floatformat:"0g" %}From today, every day has {{ n }} more.{% endblocktranslate %}</p>
 {% endif %}

@@ -842,7 +842,7 @@ def test_stock_10_while_the_pieces_are_typed_the_page_shows_what_the_change_woul
     )
     short = look(way="out", pieces="20")
     assert f"After saving 140 Then {day} is 10 short." in short
-    assert short.endswith("Take out 20 pieces")
+    assert short.endswith("Home shows it in red on that event. Take out 20 pieces")
     assert "Only 160 are in the godown now, so only 160 can be taken out." in look(
         way="out", pieces="161"
     )

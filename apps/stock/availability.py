@@ -196,6 +196,31 @@ def look_at_trip(owned, holds, needed, loading_at, back_at, now, *, already_out=
     )
 
 
+def is_red_on_a_booking(owned, holds, now):
+    """Whether a booking of this item is short in red, as Home shows it on its event: short but for
+    what a load due back earlier today holds, which is a plain hand-over (AVAIL-19)."""
+    for waiting in (hold for hold in holds if hold.kind is HoldKind.BOOKED):
+        out = sum(
+            hold.pieces
+            for hold in holds
+            if hold.booking == waiting.booking and hold.kind is HoldKind.OUT
+        )
+        look = look_at_trip(
+            owned,
+            holds,
+            out + waiting.pieces,
+            # A second trip leaves at any moment (GODOWN-11).
+            now if waiting.booking_is_out else waiting.starts,
+            waiting.back_at,
+            now,
+            already_out=out,
+            booking=waiting.booking,
+        )
+        if look.late or look.short_anyway:
+            return True
+    return False
+
+
 def _shared_over(loads, pieces):
     """The loads that these pieces come from, the one that was due first before the others."""
     found = []

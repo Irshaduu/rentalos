@@ -5,6 +5,7 @@ No database here. The holds of real bookings: apps/bookings/tests/test_holds.py.
 
 import itertools
 import uuid
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 
 import pytest
@@ -15,6 +16,7 @@ from apps.stock.availability import (
     ShortDay,
     days_from,
     first_short_day,
+    is_red_on_a_booking,
     look_at_trip,
     standing_at,
     standing_on,
@@ -351,6 +353,30 @@ def test_avail_17_only_the_pieces_that_have_not_left_can_be_short():
     assert look(holds, needed=8, already_out=8).short == 0
     # Counted, so it needs nothing any more.
     assert look(holds, needed=0, already_out=8).short == 0
+
+
+def test_avail_17_and_19_a_booking_is_red_when_it_is_short_or_waits_for_a_late_load():
+    def is_red(*holds):
+        return is_red_on_a_booking(OWNED, holds, NOW)
+
+    waits = hold(6, LOADING, BACK)
+
+    assert not is_red(waits)
+    assert is_red(waits, late_hold(5, at(10, 11), booking=OURS))
+    assert is_red(waits, hold(5, LOADING, BACK, booking=OURS))
+    # What comes back later today is a plain hand-over, and a load alone needs nothing.
+    assert not is_red(waits, replace(due_today(8, at(12, 9)), booking=OURS))
+    assert not is_red(late_hold(OWNED + 1, at(10, 11)))
+
+
+def test_avail_17_a_second_trip_is_red_only_for_the_pieces_that_have_not_left():
+    left = hold(8, at(10), BACK, HoldKind.OUT)
+    second = replace(hold(3, at(10), BACK), booking_is_out=True)
+
+    def is_red(owned):
+        return is_red_on_a_booking(owned, [left, second], NOW)
+
+    assert (is_red(11), is_red(10)) == (False, True)
 
 
 def test_an_empty_stretch_answers_for_its_one_moment():
