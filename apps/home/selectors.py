@@ -282,6 +282,13 @@ class Hands:
     def days_late(self):
         return max(load.hold.days_late for load in self.loads)
 
+    @property
+    def loading_at(self):
+        """The first loading time of them. None when all wait for a second trip, which has no time
+        of its own (GODOWN-11): the hold of one starts when the first load left."""
+        times = (load.hold.starts for load in self.loads if not load.hold.booking_is_out)
+        return min(times, default=None)
+
 
 @dataclass(frozen=True)
 class EventCard:

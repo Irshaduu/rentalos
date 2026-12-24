@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.bookings.models import Status
+from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import VenueFactory, move_to
 from apps.customers.tests.factories import CustomerFactory
@@ -63,11 +64,15 @@ def main_of(html):
     return html[html.index("<main") : html.index("</main>")]
 
 
+def html_of_card(html, booking):
+    return re.search(rf'<article class="event" id="event-{booking.pk}">.*?</article>', html, re.S)[
+        0
+    ]
+
+
 def card_of(html, booking):
     """The words of one event's card."""
-    return seen(
-        re.search(rf'<article class="event" id="event-{booking.pk}">.*?</article>', html, re.S)[0]
-    )
+    return seen(html_of_card(html, booking))
 
 
 def event_box(client, booking, **more):
@@ -179,6 +184,31 @@ def test_avail_18_the_lines_of_a_hand_over(client, signed_in, office, dish):
     assert "hands__one--bad" not in html
 
 
+def test_avail_18_pieces_that_go_to_a_second_trip_name_no_loading_time(client, signed_in, office):
+    signed_in()
+    pot, pan = office.item(12, name="Pot"), office.item(2, name="Pan")
+    lotus = CustomerFactory(business=office.business, name="Lotus Events")
+    giving = office.out({pot: 7, pan: 2}, at(10, 9), at(12, 9))
+    second = office.out({pot: 1}, at(11, 14), at(14, 11), customer=lotus)
+    office.change(second, pieces={pot.pk: Edit(1, 5)})
+    office.lose(pot, 2)
+
+    # The first load of it left yesterday. These pieces did not.
+    assert card_of(client.get("/").text, giving).endswith(
+        "Then 2 pieces go to Lotus Events, for a second trip"
+    )
+    assert f"Then pieces go to Lotus Events Booking {second.number}, for a second trip 2 Pot" in (
+        seen(event_box(client, giving).text)
+    )
+
+    # Beside a load that has a time, that time is said.
+    planned = office.trip({pan: 2}, at(12, 14), at(14, 11), booked=False)
+    move_to(planned, Status.BOOKED, NOW)
+    assert card_of(client.get("/").text, giving).endswith(
+        "Then 4 pieces go to 2 events, loading Today, 2:00 PM"
+    )
+
+
 def test_avail_19_a_load_that_was_due_this_morning_is_plain_and_said_as_due(
     client, signed_in, office, dish
 ):
@@ -209,9 +239,9 @@ def test_avail_17_and_19_what_is_late_or_short_is_red_and_only_the_worst_is_said
     tent = office.item(1, name="Tent")
     short = move_to(office.make({tent: 3, dish: 9}, day=26), Status.BOOKED, NOW)
 
-    assert card_of(client.get("/").text, short).endswith(
-        "2 pieces short, even if everything comes back Short"
-    )
+    html = client.get("/").text
+    assert card_of(html, short).endswith("2 pieces short, even if everything comes back Short")
+    assert html_of_card(html, short).count("hands__one--bad") == 1
 
 
 def test_home_2_the_button_says_how_many_more_and_brings_the_next_part(
@@ -502,6 +532,30 @@ def test_role_43_the_accountant_gets_no_door_to_availability(client, signed_in):
     signed_in(Role.ACCOUNTANT)
 
     assert "/availability/" not in day_box(client, 20)
+
+
+@pytest.mark.parametrize(
+    ("role", "said"),
+    [
+        (Role.OWNER, "Booking 1001 Not back yet"),
+        (Role.ACCOUNTANT, "Nothing on this day."),
+        (Role.OFFICE_STAFF, "Nothing on this day."),
+        (Role.GODOWN_MANAGER, "Comes back"),
+    ],
+)
+def test_home_6_only_the_owner_also_gets_the_load_that_was_due_back_then(
+    client, signed_in, office, dish, role, said
+):
+    signed_in(role)
+    # Its event was two days before, so it is on this day only as a load.
+    booking = office.booked({dish: 1}, day=9, back_at=at(11, 11), now=at(7, 9))
+    move_to(booking, Status.OUT, at(8, 14))
+
+    shown = seen(day_box(client, 11))
+
+    assert said in shown
+    assert ("Nothing on this day." in shown) == (role in (Role.ACCOUNTANT, Role.OFFICE_STAFF))
+    assert ("Comes back" in shown) == (role == Role.GODOWN_MANAGER)
 
 
 def test_home_6_a_late_load_says_what_to_do(client, signed_in, office, dish):
