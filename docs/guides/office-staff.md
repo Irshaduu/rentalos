@@ -10,7 +10,8 @@ just like that.
 
 1. Open the address the Owner gave you.
 2. The Owner makes a code for you. Type it within 10 minutes, and tap **Continue**.
-3. You stay signed in on this phone. A new phone or laptop needs a new code.
+3. You stay signed in on this phone. A new phone or laptop needs a new code, and so does this one
+   when you did not open the system for 30 days.
 
 ## In the morning
 

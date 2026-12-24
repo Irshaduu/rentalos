@@ -9,7 +9,8 @@ screen just like that.
 
 1. Open the address the Owner gave you.
 2. The Owner makes a code for you. Type it within 10 minutes, and tap **Continue**.
-3. You stay signed in on this laptop. A new device needs a new code.
+3. You stay signed in on this laptop. A new device needs a new code, and so does this one when you
+   did not open the system for 30 days.
 
 ## In the morning
 
@@ -36,7 +37,8 @@ One sum for several bookings is typed on each of them, with the same day.
    this earlier, on the booking: **Add extra charges**.
 3. Missing and broken pieces stand there already, at their purchase price. Where it says **No price yet**,
    type the price first: in **Stock**, or for a borrowed piece on the booking.
-4. Type a discount, if any, and pick the **Round-off**.
+4. Type a discount, if any. **Round-off** shows only when the total is not a full 10 rupees: pick one
+   there.
 5. Tap **Make the final bill**, read the total, then **Make this bill**.
 6. Tap **Share** or **Download**, and send it.
 
