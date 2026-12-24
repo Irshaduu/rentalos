@@ -12,6 +12,7 @@ import pytest
 from django import forms
 from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponse
+from django.test import Client
 from django.urls import URLPattern, URLResolver, get_resolver, include, path, reverse
 from django.utils import timezone
 
@@ -61,6 +62,8 @@ VISITORS = [SIGNED_OUT, OWNER, ACCOUNTANT, OFFICE, GODOWN, TURNED_OFF, DEVELOPER
 
 #: Where a visitor who is not signed in is sent.
 SIGN_IN = "/sign-in/"
+#: The two answers that let nobody in.
+NO_WAY_IN = (403, SIGN_IN)
 
 
 def row(*, owner, accountant, office, godown):
@@ -430,9 +433,9 @@ def sign_in_as(client, visitor):
     return member.business
 
 
-def answer_of(client, address):
+def answer_of(client, address, method="GET"):
     """What the page answers: its status code, or the address it sends the visitor to."""
-    response = client.get(address)
+    response = client.generic(method, address)
     return urlsplit(response.url).path if response.status_code == 302 else response.status_code
 
 
@@ -462,6 +465,37 @@ def test_role_11_each_visitor_gets_in_or_is_refused(client, name, visitor):
     business = sign_in_as(client, visitor)
 
     assert answer_of(client, address_of(name, business)) == MATRIX[name][visitor]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("name", sorted(PAGES))
+def test_role_11_a_save_is_refused_to_everyone_whom_the_page_is_shut_to(name):
+    """Sent as a save is, with a POST. The others may be refused for what they sent, and never for
+    who they are."""
+    shut = {visitor: is_said for visitor, is_said in MATRIX[name].items() if is_said in NO_WAY_IN}
+    answers = {}
+    for visitor in VISITORS:
+        client = Client()
+        business = sign_in_as(client, visitor)
+        answers[visitor] = answer_of(client, address_of(name, business), "POST")
+
+    assert {visitor: answers[visitor] for visitor in shut} == shut
+    assert 403 not in {answers[visitor] for visitor in VISITORS if visitor not in shut}
+
+
+@pytest.mark.django_db
+def test_no_page_takes_a_save_that_does_not_come_from_our_own_page():
+    """Another site can make a browser send a form here, and never knows its safety code (CSRF)."""
+    client = Client(enforce_csrf_checks=True)
+    business = sign_in_as(client, OWNER)
+
+    let_in = [
+        name
+        for name in sorted(PAGES)
+        if "This page was open too long" not in client.post(address_of(name, business)).text
+    ]
+
+    assert let_in == []
 
 
 def test_every_page_with_a_key_says_what_its_key_is():

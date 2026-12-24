@@ -7,7 +7,7 @@ them (ROLE-5). Home itself, its days and its events open to every role, and hold
 from apps.users.models import Role
 
 PERMISSIONS = {
-    # ROLE-43: what is available on a day.
+    # ROLE-43: the page Availability.
     "see_availability": {Role.OWNER, Role.OFFICE_STAFF, Role.GODOWN_MANAGER},
     # HOME-3 and HOME-6: Home's calendar and its days hold the events. For a role without it, whose
     # work is in the godown, they hold the loads that go out or come back.
