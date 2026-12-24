@@ -20,6 +20,8 @@ from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
 
 DAY = timedelta(days=1)
+#: The first bill of a business, whatever the financial year is by now (BILL-12).
+FIRST_BILL = r"Final bill \d\d-\d\d/0001"
 
 
 @pytest.fixture
@@ -110,7 +112,7 @@ def test_from_the_charges_to_a_balance_of_0(
     # The question itself is a send, and send_twice() would hold it.
     expect(box).to_be_visible()
     sent = send_twice(page, box.get_by_role("button", name="Make this bill"))
-    expect(page.get_by_role("heading", level=1)).to_have_text(re.compile("^Final bill 26-27/0001"))
+    expect(page.get_by_role("heading", level=1)).to_have_text(re.compile(f"^{FIRST_BILL}"))
     assert len(sent) == 1
     (bill,) = till.bills(booking)
     assert till.total(bill) == 18260
@@ -146,7 +148,7 @@ def test_bill_8_what_moved_meanwhile_comes_back_with_the_new_total(signed_in_as,
     expect(box).to_contain_text("Final bill₹13,200")
     assert till.bills(booking) == []
     box.get_by_role("button", name="Make this bill").click()
-    expect(page.get_by_role("heading", name="Final bill 26-27/0001")).to_be_visible()
+    expect(page.get_by_role("heading", level=1)).to_have_text(re.compile(f"^{FIRST_BILL}"))
     assert till.total(till.the_bill(booking)) == 13200
 
 
@@ -201,7 +203,7 @@ def test_bill_13_and_godown_21_a_found_piece_and_then_a_cancelled_bill(
     box = page.get_by_role("dialog", name="Cancel this bill")
     box.get_by_text("Missing pieces came back").click()
     box.get_by_role("button", name="Cancel this bill").click()
-    expect(page.get_by_text("Final bill 26-27/0001 is cancelled.")).to_be_visible()
+    expect(page.get_by_text(re.compile(rf"{FIRST_BILL} is cancelled\."))).to_be_visible()
     # The page is the form again, with the discount as it was. The found piece is not on it.
     expect(page.get_by_label("Discount")).to_have_value("100")
     expect(total_of(page)).to_have_text("₹13,100")
@@ -234,5 +236,5 @@ def test_with_no_script_the_bill_is_added_up_asked_about_and_made(plain_page, ti
     assert till.bills(booking) == []
     page.get_by_role("button", name="Make this bill").click()
 
-    expect(page.get_by_text("Final bill 26-27/0001 is made.")).to_be_visible()
+    expect(page.get_by_text(re.compile(rf"{FIRST_BILL} is made\."))).to_be_visible()
     assert till.total(till.the_bill(booking)) == 17890

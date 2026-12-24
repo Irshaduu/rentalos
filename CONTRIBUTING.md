@@ -433,7 +433,9 @@ with the version before it: add first, remove one release later.**
   what a browser shows: a box, a second tap, no internet. Each stage adds the
   flows it builds. A rule is still tested at its service. Before a test types
   in a box that asks the server meanwhile, it waits with `listening()`
-  (`tests/e2e/conftest.py`). How to run them: `README.md`.
+  (`tests/e2e/conftest.py`). They run on the real day, so none of them names a month,
+  a year or a bill's number: a week from today can stand in the next month, and on
+  1 April the numbers begin again. How to run them: `README.md`.
 - **Every page is measured for every role** (`tests/e2e/test_every_page.py`),
   light and dark: contrast, 44 pixel taps, sideways scroll, figures and
   buttons on one line, ids used twice. It finds a new page by itself, and
