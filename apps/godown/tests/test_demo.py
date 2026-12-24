@@ -4,17 +4,19 @@ import io
 import re
 
 import pytest
+from django.apps import apps
 from django.contrib.auth import authenticate
 from django.core.management import CommandError, call_command
 
-from apps.businesses.models import Business
+from apps.businesses.models import Business, BusinessModel
 from apps.businesses.tests.factories import BusinessFactory
 from apps.customers.models import Customer
+from apps.godown.management.commands import demo as command
 from apps.godown.management.commands.demo import CUSTOMERS, DEMO, ITEMS, NAME, OWNER
-from apps.stock.models import Category, CountChange, Item, PriceChange
+from apps.stock.models import CountChange, Item, PriceChange
 from apps.stock.selectors import stock_list
 from apps.stock.services import edit_item
-from apps.users.models import Membership, Role
+from apps.users.models import Role
 from apps.users.selectors import details_of, membership_of, people_of
 from apps.users.services import edit_user, turn_off
 from apps.users.tests.factories import MembershipFactory
@@ -26,6 +28,12 @@ pytestmark = pytest.mark.django_db
 def on_the_laptop(settings):
     """The tests run with DEBUG off, as a server does. The laptop has it on."""
     settings.DEBUG = True
+
+
+@pytest.fixture
+def without_bookings(monkeypatch):
+    """For the tests about something else: the bookings take most of the command's time."""
+    monkeypatch.setattr(command, "make_bookings", lambda *_: None)
 
 
 def demo(*options):
@@ -48,22 +56,23 @@ def signed_in_by(said):
 
 
 def rows_of(business):
-    """Every saved row that the command makes, with what it holds."""
-    models = (Membership, Category, Item, CountChange, PriceChange, Customer)
+    """Every saved row of this business, with what it holds."""
+    # not for_branch: the test looks at everything there is.
     return {
         model: list(model.objects.for_business(business).order_by("pk").values())
-        for model in models
+        for model in apps.get_models()
+        if issubclass(model, BusinessModel)
     }
 
 
-def test_each_role_signs_in_with_its_printed_code():
+def test_each_role_signs_in_with_its_printed_code(without_bookings):
     signed_in = signed_in_by(demo())
 
     assert set(signed_in) == set(Role.values)
     assert {member.business for member in signed_in.values()} == {the_demo()}
 
 
-def test_every_screen_has_something_to_show():
+def test_stock_the_customers_and_the_business_details_have_something_to_show(without_bookings):
     demo()
 
     business = the_demo()
@@ -77,7 +86,7 @@ def test_every_screen_has_something_to_show():
     assert details.name == NAME and details.address and details.logo
 
 
-def test_the_changes_are_made_by_a_person_whose_role_may_make_them():
+def test_the_changes_are_made_by_a_person_whose_role_may_make_them(without_bookings):
     demo()
 
     people = people_of(the_demo())
@@ -105,7 +114,7 @@ def test_a_second_run_changes_nothing_and_gives_new_codes():
     assert set(signed_in_by(second)) == set(Role.values)
 
 
-def test_the_codes_follow_the_people_as_they_are_now():
+def test_the_codes_follow_the_people_as_they_are_now(without_bookings):
     demo()
     business = the_demo()
     owner, accountant, office, godown = (people_of(business).get(role=role) for role in Role.values)
@@ -122,7 +131,7 @@ def test_the_codes_follow_the_people_as_they_are_now():
     }
 
 
-def test_a_server_with_debug_off_is_refused_and_staging_says_what_it_is(settings):
+def test_a_server_with_debug_off_is_refused_and_staging_says_what_it_is(settings, without_bookings):
     settings.DEBUG = False
 
     with pytest.raises(CommandError, match="may be the server of a real business"):
@@ -132,7 +141,7 @@ def test_a_server_with_debug_off_is_refused_and_staging_says_what_it_is(settings
     assert set(signed_in_by(demo("--staging"))) == set(Role.values)
 
 
-def test_a_real_business_with_the_same_name_is_never_touched():
+def test_a_real_business_with_the_same_name_is_never_touched(without_bookings):
     real = MembershipFactory(owner=True, business=BusinessFactory(name=NAME))
     before = rows_of(real.business)
 
