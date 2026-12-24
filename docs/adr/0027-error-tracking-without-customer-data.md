@@ -28,6 +28,11 @@ it runs on staging.
   library adds.
 - **An error in the log is told too,** like a code by email that did not go out,
   with which part of the code wrote it and none of its words.
+- **The same error is told 3 times a day at most,** and the server's own log keeps
+  each one. The free plan takes 5,000 a month: a database that is down, or a
+  stranger with one broken request, would use them up, and then a real error is
+  told to nobody. A strange request that Django refuses by itself is not told at
+  all, because nothing broke.
 - **No tracing, no log lines, no counts of visits.** Each one sends more, and
   nobody needs it yet.
 - **Tests prove it** (`tests/test_errors.py`): a page breaks with a made-up name,
@@ -43,6 +48,7 @@ it runs on staging.
 
 ## Consequences
 
+- How often an error came is read in the server's log, not at Sentry.
 - A report says where, not whose. To repeat an error, the developer asks the
   person who met it.
 - One more package on the server, and two free accounts to make.
