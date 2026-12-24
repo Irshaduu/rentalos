@@ -57,6 +57,11 @@ from apps.users.tests.factories import MembershipFactory, UserFactory
 
 FEW, MANY = 2, 12
 
+#: No page asks the database more often than this. A booking's page asked most when it was set, 29
+#: times (2026-12-25). Each query is a trip to the database, so one that passes this joins some of
+#: them, or raises the limit and says why in its pull request.
+MOST_QUERIES = 40
+
 #: A day that has not passed when these tests run.
 NEXT_YEAR = timezone.localdate() + timedelta(days=365)
 
@@ -721,6 +726,7 @@ def assert_same_queries(client, address, add_row):
         f"{address} made {len(few)} queries with {FEW} rows and {len(many)} with {MANY}:\n"
         + "\n".join(many)
     )
+    assert len(many) <= MOST_QUERIES, f"{address} made {len(many)} queries:\n" + "\n".join(many)
 
 
 def test_every_page_says_whether_it_shows_rows():
