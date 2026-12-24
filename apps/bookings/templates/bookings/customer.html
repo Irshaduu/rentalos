@@ -1,6 +1,6 @@
 {% extends "app.html" %}
 {% load i18n static icons phones %}
-{% comment %}One customer: how to reach them, and every booking of theirs, the newest first (CUST-6).{% endcomment %}
+{% comment %}One customer: how to reach them, what they still owe, and every booking of theirs, the newest first (CUST-6).{% endcomment %}
 {% block title %}{{ customer.name }}{% endblock %}
 {% block page_name %}{{ customer.name }}{% endblock %}
 
@@ -12,6 +12,7 @@
   <div class="page-head__titles">
     <h1>{{ customer.name }}</h1>
     <p class="page-head__sub">{{ customer.get_kind_display }}{% if customer.place %}, {{ customer.place }}{% endif %}{% if customer.phone %}. <span class="nowrap num">{{ customer.phone|phone }}</span>{% endif %}</p>
+    {% if owes %}<p class="page-head__sub num">{% translate "Balance" %} <b>&#8377;{{ owes|floatformat:"-2g" }}</b></p>{% endif %}
   </div>
   <div class="page-head__actions">
     {% if customer.phone %}<a class="btn" href="tel:{{ customer.phone }}">{% icon "phone" %}{% translate "Call" %}</a>{% endif %}
