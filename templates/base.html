@@ -6,6 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <title>{% block title %}{% endblock %} | RentalOS</title>
+  <link rel="icon" href="{% static 'icons/mark.ico' %}" sizes="32x32">
+  <link rel="icon" href="{% static 'icons/mark.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'icons/mark-180.png' %}">
+  <meta name="apple-mobile-web-app-title" content="RentalOS">
   <link rel="preload" href="{% static 'fonts/anek-malayalam/latin.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
@@ -16,9 +20,10 @@
 </head>
 <body>
 {% comment %}
-The page every other page builds on: the language, the design system, the
-font, the busy button with its notice for a send that did not go
-(docs/DESIGN.md, Weak signal) and the kasavu border.
+The page every other page builds on: the language, the app's mark for the
+browser's tab and a phone's Home Screen, the design system, the font, the
+busy button with its notice for a send that did not go (docs/DESIGN.md,
+Weak signal) and the kasavu border.
 It uses nothing from a request, so a state page still shows when the app
 itself fails. A page adds its own files in the css and js blocks, never
 inside the page (ADR-0010).

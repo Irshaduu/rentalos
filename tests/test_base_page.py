@@ -12,6 +12,7 @@ from django.template import engines
 from django.test import Client
 from django.urls import path
 from django.views.decorators.http import require_POST
+from PIL import Image
 
 PAGE = '{% extends "base.html" %}{% block title %}A page{% endblock %}'
 
@@ -92,6 +93,37 @@ def test_every_file_the_base_page_names_exists(client):
 
     assert files
     assert [file for file in files if finders.find(file) is None] == []
+
+
+def test_every_page_has_the_apps_mark_for_the_tab_and_for_a_phones_home_screen(client, settings):
+    html = client.get("/page/").content.decode()
+    icons = settings.BASE_DIR / "static" / "icons"
+
+    named = re.findall(r'<link rel="(?:apple-touch-)?icon" href="/static/icons/([^"]+)"', html)
+    assert named == ["mark.ico", "mark.svg", "mark-180.png"]
+    # Without this the Home Screen shows the page's own name, cut short.
+    assert '<meta name="apple-mobile-web-app-title" content="RentalOS">' in html
+    with Image.open(icons / "mark.ico") as tab, Image.open(icons / "mark-180.png") as phone:
+        assert tab.size == (32, 32)
+        # A phone cuts the corners itself, and shows a clear part in black.
+        assert (phone.size, phone.mode) == ((180, 180), "RGB")
+
+
+def test_the_apps_mark_has_the_shapes_of_the_sprite_and_the_colours_of_the_tokens(settings):
+    # A picture in the browser's tab reads neither of them, so the drawing repeats both.
+    static = settings.BASE_DIR / "static"
+    mark = (static / "icons" / "mark.svg").read_text(encoding="utf-8")
+    sprite = (static / "icons" / "icons.svg").read_text(encoding="utf-8")
+    tokens = (static / "css" / "tokens.css").read_text(encoding="utf-8")
+    dish = re.search(r'<symbol id="chafing-dish".*?</symbol>', sprite, re.DOTALL)
+    shapes = re.findall(r"<(?:path|circle|rect) [^>]+>", dish.group())
+    gold = re.search(r"--color-gold: light-dark\((#[0-9a-f]{6}),", tokens)
+    ink = re.search(r"--color-on-gold: (#[0-9a-f]{6});", tokens)
+
+    assert shapes
+    assert [shape for shape in shapes if shape not in mark] == []
+    assert f'fill="{gold.group(1)}"' in mark
+    assert f'stroke="{ink.group(1)}"' in mark
 
 
 def test_a_page_says_it_is_indian_english(client):

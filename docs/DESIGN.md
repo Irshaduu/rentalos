@@ -47,6 +47,10 @@ and no complications.
   its tile.
 - **Icons** come from one family, Lucide (ADR-0016), and never stand alone:
   a word or a label always says what they mean.
+- **The app's mark** is a chafing dish on gold. It stands on the phone's top
+  bar, in the browser's tab and on a phone's Home Screen, there with the name
+  RentalOS under it. `static/icons/mark.svg` is the drawing, `mark.ico` and
+  `mark-180.png` are pictures of it. A change makes all three again.
 - **The frame** (`templates/app.html`): on
   a phone, a top bar with the page's name and the round button, and at most
   five tabs at the bottom; from 900 pixels wide, a sidebar with the person on
