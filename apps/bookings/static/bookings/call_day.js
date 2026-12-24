@@ -8,7 +8,11 @@ document.addEventListener("input", ({ target }) => {
     return;
   }
   if (target.type === "radio") {
-    choice.querySelector('[type="date"]').value = "";
+    const day = choice.querySelector('[type="date"]');
+    day.value = "";
+    // Safari's engine looks whether the box is right before it has emptied it, finds half a day
+    // there, and then stops the form without a word. This makes it look again.
+    day.setCustomValidity("");
   } else if (target.value) {
     for (const usual of choice.querySelectorAll('[type="radio"]')) {
       usual.checked = false;
