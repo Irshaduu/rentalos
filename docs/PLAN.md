@@ -121,7 +121,7 @@ first uses it.
 | 5 | Godown out and return | 3 | `[ ]` |
 | 6 | Accounts and bills | 3 | `[ ]` |
 | 7 | Borrowed items | 2, 3 | `[~]` |
-| 8 | Close Release 1 | 4 | `[ ]` |
+| 8 | Close Release 1 | 4 | `[~]` |
 | 9 | Release 2: staff and salary | | `[ ]` |
 | Later | SaaS business features | | `[ ]` |
 
@@ -306,7 +306,7 @@ tests in the same pull request.
       it, return it, make its bill, take its payment
 - [ ] The full test suite timed, with a time limit in CI
 - [ ] The Overview (`docs/rules/overview.md`)
-- [ ] Loading the first stock list from a file (STOCK-22)
+- [x] Loading the first stock list from a file (STOCK-22)
 - [ ] A page size limit, measured with a browser set to act like a slow
       phone, checked in CI
 - [ ] A short guide for each role, in plain words
