@@ -9,8 +9,8 @@
 {% url "godown:undo_came_back" came_back.first.pk as address %}
 <form class="sections" id="undo-came-back" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
   {% csrf_token %}
-  <p>{% blocktranslate with who=came_back.first.made_by.shown_name when=came_back.first.made_at|date:"D j M, g:i A" name=came_back.name %}{{ who }} marked on {{ when }} that {{ name }} came back:{% endblocktranslate %} <b>{% include "godown/_whole_and_broken.html" with pieces=came_back.pieces %}</b></p>
-  <p>{% translate "Undo it only when that is wrong. They are missing again then." %}</p>
+  <p>{% blocktranslate with who=came_back.first.made_by.shown_name when=came_back.first.made_at|date:"D j M, g:i A" name=came_back.name %}{{ who }} marked on {{ when }} that {{ name }} came back:{% endblocktranslate %} <b>{% include "godown/_whole_and_broken.html" %}</b></p>
+  <p>{% if came_back.found %}{% translate "Undo it only when that is wrong. They leave the stock again then, and the charge stays." %}{% else %}{% translate "Undo it only when that is wrong. They are missing again then." %}{% endif %}</p>
   <div class="button-row">
     <a class="btn btn--large" href="{{ back }}" data-box-close>{% translate "Keep it" %}</a>
     <button class="btn btn--danger btn--large" type="submit">{% translate "Undo" %}</button>

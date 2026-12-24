@@ -1,0 +1,51 @@
+{% load i18n %}
+{% comment %}
+The final bill as it prints (PAPER-14), on its page and in its file, from its own copy of every line
+(BILL-11). `shown` is bill_paper() (apps/bills/selectors.py). It goes to the customer: what was borrowed
+stands as Other items, with no word about whose it is (BORROW-6). A cancelled one says so across its top
+(PAPER-15), and asks for no money.
+{% endcomment %}
+{% with bill=shown.bill sums=shown.sums %}
+<article class="paper" aria-label="{% translate 'The final bill, as printed' %}">
+  {% if bill.cancelled_at %}<p class="paper__cancelled">{% translate "Cancelled" %}</p>{% endif %}
+  {% translate "Final bill" as what %}{% blocktranslate asvar which with number=bill.number booking=bill.booking.number day=bill.day|date %}{{ number }}, booking {{ booking }}, {{ day }}{% endblocktranslate %}{% include "components/letterhead.html" %}
+  <dl class="paper__facts">
+    <div><dt>{% translate "Customer" %}</dt><dd>{{ bill.customer }}</dd></div>
+    <div><dt>{% translate "Event" %}</dt><dd>{{ bill.event }}</dd></div>
+    <div><dt>{% translate "Date" %}</dt><dd>{% if bill.last_day == bill.first_day %}{{ bill.first_day|date:"D j M Y" }}{% else %}{% blocktranslate with first=bill.first_day|date:"D j M Y" last=bill.last_day|date:"D j M Y" %}{{ first }} to {{ last }}{% endblocktranslate %}{% endif %}</dd></div>
+    <div><dt>{% translate "Venue" %}</dt><dd>{{ bill.venue }}</dd></div>
+  </dl>
+  <table>
+    <thead><tr><th scope="col">{% translate "Item" %}</th><th scope="col" class="paper__number">{% translate "Pieces" %}</th><th scope="col" class="paper__number">{% translate "Price of one" %}, &#8377;</th><th scope="col" class="paper__number">{% translate "Amount" %}, &#8377;</th></tr></thead>
+    {% for category, lines in shown.categories %}<tbody>
+      <tr class="paper__group"><th scope="rowgroup" colspan="4">{{ category }}</th></tr>
+      {% for line in lines %}<tr><td>{{ line.name }}</td><td class="paper__number">{{ line.pieces|floatformat:"0g" }}</td><td class="paper__number">{{ line.price|floatformat:"2g" }}</td><td class="paper__number">{{ line.amount|floatformat:"2g" }}</td></tr>{% endfor %}
+    </tbody>{% endfor %}
+    {% if shown.borrowed %}<tbody>
+      <tr class="paper__group"><th scope="rowgroup" colspan="4">{% translate "Other items" %}</th></tr>
+      {% for line in shown.borrowed %}<tr><td>{{ line.name }}</td><td class="paper__number">{{ line.pieces|floatformat:"0g" }}</td><td class="paper__number">{{ line.price|floatformat:"2g" }}</td><td class="paper__number">{{ line.amount|floatformat:"2g" }}</td></tr>{% endfor %}
+    </tbody>{% endif %}
+    {% if sums.charge_lines %}<tbody>
+      <tr class="paper__group"><th scope="rowgroup" colspan="4">{% translate "Extra charges" %}</th></tr>
+      {% for line in sums.charge_lines %}<tr><td colspan="3">{{ line.name }}</td><td class="paper__number">{{ line.amount|floatformat:"2g" }}</td></tr>{% endfor %}
+    </tbody>{% endif %}
+    {% if sums.gone_lines %}<tbody>
+      <tr class="paper__group"><th scope="rowgroup" colspan="4">{% translate "Missing and broken" %}</th></tr>
+      {% for line in sums.gone_lines %}<tr><td>{{ line.name }}, {% if line.kind == "missing" %}{% translate "missing" %}{% else %}{% translate "broken" %}{% endif %}</td><td class="paper__number">{{ line.pieces|floatformat:"0g" }}</td><td class="paper__number">{{ line.price|floatformat:"2g" }}</td><td class="paper__number">{{ line.amount|floatformat:"2g" }}</td></tr>{% endfor %}
+    </tbody>{% endif %}
+  </table>
+  <table class="paper__sums"><tbody>
+    <tr><th scope="row">{% translate "Rent" %}</th><td class="paper__number">{{ sums.rent|floatformat:"2g" }}</td></tr>
+    {% if sums.charges %}<tr><th scope="row">{% translate "Extra charges" %}</th><td class="paper__number">{{ sums.charges|floatformat:"2g" }}</td></tr>{% endif %}
+    {% if sums.gone %}<tr><th scope="row">{% translate "Missing and broken" %}</th><td class="paper__number">{{ sums.gone|floatformat:"2g" }}</td></tr>{% endif %}
+    {% if sums.discount %}<tr><th scope="row">{% translate "Discount" %}</th><td class="paper__number">&minus;{{ sums.discount|floatformat:"2g" }}</td></tr>{% endif %}
+    {% if sums.round_off %}<tr><th scope="row">{% translate "Round-off" %}</th><td class="paper__number">{% if sums.round_off < 0 %}&minus;{% endif %}{{ sums.round_off|floatformat:"2g"|cut:"-" }}</td></tr>{% endif %}
+    <tr class="paper__total"><th scope="row">{% translate "Final bill" %}, &#8377;</th><td class="paper__number">{{ sums.total|floatformat:"2g" }}</td></tr>
+    {% if not bill.cancelled_at %}
+      {% for payment in shown.payments %}<tr><th scope="row">{{ payment.get_kind_display }} {{ payment.paid_on }}{% if payment.way %}, {{ payment.get_way_display }}{% endif %}</th><td class="paper__number">{% if not payment.takes %}&minus;{% endif %}{{ payment.amount|floatformat:"2g" }}</td></tr>{% endfor %}
+      <tr class="paper__total"><th scope="row">{% if shown.to_give_back %}{% translate "To give back" %}{% else %}{% translate "Balance" %}{% endif %}, &#8377;</th><td class="paper__number">{% if shown.to_give_back %}{{ shown.to_give_back|floatformat:"2g" }}{% else %}{{ shown.balance|floatformat:"2g" }}{% endif %}</td></tr>
+    {% endif %}
+  </tbody></table>
+  <p class="paper__note">{% if shown.is_due and shown.details.how_to_pay %}{{ shown.details.how_to_pay }}<br>{% endif %}{{ shown.details.bill_note }}</p>
+</article>
+{% endwith %}

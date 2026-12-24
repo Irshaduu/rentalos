@@ -13,8 +13,10 @@ from django import forms
 from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponse
 from django.urls import URLPattern, URLResolver, get_resolver, include, path, reverse
+from django.utils import timezone
 
-from apps.bills.tests.factories import PaymentFactory
+from apps.bills.models import WhyBillCancelled
+from apps.bills.tests.factories import FinalBillFactory, FinalBillLineFactory, PaymentFactory
 from apps.bookings.models import Status
 from apps.bookings.tests.factories import (
     BookingFactory,
@@ -24,6 +26,7 @@ from apps.bookings.tests.factories import (
 from apps.businesses.models import Branch
 from apps.businesses.tests.factories import BranchFactory, BusinessFactory
 from apps.customers.tests.factories import CustomerFactory
+from apps.godown.models import Step
 from apps.godown.services import print_sheet
 from apps.godown.tests.factories import (
     GivenBackFactory,
@@ -153,6 +156,14 @@ MATRIX: dict[str, dict] = {
     # ROLE-36 and ROLE-37.
     "bills:add_payment": row(owner=200, accountant=200, office=403, godown=403),
     "bills:correct_payment": row(owner=200, accountant=200, office=403, godown=403),
+    # ROLE-32 to ROLE-34. Opened by its address, "make_final_bill" is the bill's page.
+    "bills:final_bill": row(owner=200, accountant=200, office=403, godown=403),
+    "bills:make_final_bill": row(owner=200, accountant=200, office=403, godown=403),
+    # ROLE-35: the page of a cancelled one, and the file of each.
+    "bills:cancelled_bill": row(owner=200, accountant=200, office=403, godown=403),
+    "bills:bill_file": row(owner=200, accountant=200, office=403, godown=403),
+    # ROLE-42
+    "bills:cancel_final_bill": row(owner=200, accountant=200, office=403, godown=403),
     # ROLE-43
     "home:availability": row(owner=200, accountant=403, office=200, godown=200),
     # ROLE-28
@@ -161,6 +172,7 @@ MATRIX: dict[str, dict] = {
     # ROLE-29
     "godown:came_back": row(owner=200, accountant=403, office=403, godown=200),
     "godown:undo_came_back": row(owner=200, accountant=403, office=403, godown=200),
+    "godown:found": row(owner=200, accountant=403, office=403, godown=200),
     # ROLE-30
     "godown:give_back": row(owner=200, accountant=403, office=403, godown=200),
     "godown:undo_give_back": row(owner=200, accountant=403, office=403, godown=200),
@@ -180,6 +192,7 @@ FILES = PICTURES | {
     "godown:sheet_file",
     "godown:delivery_file",
     "godown:damage_file",
+    "bills:bill_file",
 }
 
 
@@ -236,6 +249,32 @@ def missing_in(business=None):
 def back_with_one_missing(business=None):
     """A booking that is Back, with missing pieces that have their price."""
     return missing_in(business).count.booking
+
+
+def counted_in(business=None):
+    """A booking that is Back, with a line to bill."""
+    booking = booking_in(business, Status.BACK)
+    BookingLineFactory(branch=booking.branch, booking=booking, pieces_out=12)
+    return booking
+
+
+def bill_in(business=None, **more):
+    """A final bill that counts, with one line."""
+    bill = FinalBillFactory(branch=branch_of(business), **more)
+    FinalBillLineFactory(branch=bill.branch, bill=bill)
+    return bill
+
+
+def cancelled_bill_in(business=None):
+    cancelled = {"cancelled_at": timezone.now(), "cancelled_why": WhyBillCancelled.AMOUNT}
+    return bill_in(business, booking__status=Status.BACK, cancelled_by=UserFactory(), **cancelled)
+
+
+def charged_in(business=None):
+    """A row of missing pieces that a final bill charged."""
+    missing = GonePiecesFactory(branch=branch_of(business), count__booking__status=Status.BILLED)
+    GoneStepFactory(branch=missing.branch, gone=missing, step=Step.CHARGED, pieces=missing.pieces)
+    return missing
 
 
 def came_back_in(business=None):
@@ -306,6 +345,7 @@ RECORD_PAGES = (
         "godown:save_count": load_that_left,
         "godown:came_back": missing_in,
         "godown:undo_came_back": came_back_in,
+        "godown:found": charged_in,
         "godown:give_back": borrowed_in,
         "godown:undo_give_back": given_back_in,
         "godown:damage_bill": back_with_one_missing,
@@ -315,7 +355,15 @@ RECORD_PAGES = (
     | dict.fromkeys(
         ["bookings:customer", "bookings:edit_customer", "bookings:put_together"], CustomerFactory
     )
-    | {"bills:add_payment": booking_in, "bills:correct_payment": payment_in}
+    | {
+        "bills:add_payment": booking_in,
+        "bills:correct_payment": payment_in,
+        "bills:final_bill": counted_in,
+        "bills:make_final_bill": counted_in,
+        "bills:cancelled_bill": cancelled_bill_in,
+        "bills:bill_file": bill_in,
+        "bills:cancel_final_bill": bill_in,
+    }
 )
 
 #: Pages whose one key is a new one, made by the page before.

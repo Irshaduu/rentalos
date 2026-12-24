@@ -84,6 +84,16 @@
     overflow-wrap: anywhere;
   }
 
+  /* Across the top of a final bill that counts no more (PAPER-15) */
+  .paper__cancelled {
+    margin-bottom: 4mm;
+    padding: 1mm 4mm;
+    border: 2px solid var(--color-paper-text);
+    font-size: 18pt;
+    font-weight: var(--weight-bold);
+    text-align: center;
+  }
+
   .paper__top {
     display: flex;
     align-items: flex-start;
@@ -211,6 +221,7 @@
 
   .paper .paper__sums th,
   .paper .paper__sums td {
+    padding-block: 1mm;
     border: 0;
     font-size: 12pt;
     font-weight: var(--weight-normal);
@@ -218,6 +229,7 @@
 
   .paper .paper__sums .paper__total th,
   .paper .paper__sums .paper__total td {
+    padding-block: 2mm;
     border-top: 2px solid var(--color-paper-text);
     font-size: 14pt;
     font-weight: var(--weight-bold);
@@ -289,6 +301,11 @@
   }
 
   .paper__signs + .paper__note {
+    break-before: avoid;
+  }
+
+  /* Nor only the last words under a sum */
+  .paper__sums + .paper__note {
     break-before: avoid;
   }
 

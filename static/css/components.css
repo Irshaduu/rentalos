@@ -442,6 +442,12 @@
     text-align: center;
   }
 
+  /* What Enter presses. Nobody sees it, and it still has its place, or Safari would pass it by. */
+  .enter-button {
+    position: absolute;
+    visibility: hidden;
+  }
+
   /* A choice of a few: radio buttons shown as one bar, so one tap picks. Its
      name is the fieldset's legend. */
   .choice-field {
@@ -1339,6 +1345,17 @@
   .sums__one dd {
     font-weight: var(--weight-medium);
     white-space: nowrap;
+  }
+
+  /* What it adds up to before the payments, like a final bill */
+  .sums__one--so-far {
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .sums__one--so-far :is(dt, dd) {
+    color: var(--color-text);
+    font-weight: var(--weight-semibold);
   }
 
   .sums__one--total:not(:first-child) {

@@ -18,10 +18,10 @@ from django.http import HttpResponse
 from django.test.utils import CaptureQueriesContext
 from django.urls import path, reverse
 from django.utils import timezone
-from test_permissions import PAGES
+from test_permissions import PAGES, bill_in, cancelled_bill_in
 
-from apps.bills.models import WhyCorrected
-from apps.bills.tests.factories import PaymentFactory
+from apps.bills.models import WhyBillCancelled, WhyCorrected
+from apps.bills.tests.factories import FinalBillFactory, FinalBillLineFactory, PaymentFactory
 from apps.bookings.models import Status
 from apps.bookings.tests.factories import (
     BookingChangeFactory,
@@ -92,9 +92,12 @@ NO_ROWS = {
     # One booking, and one payment of it.
     "bills:add_payment",
     "bills:correct_payment",
+    # One bill, by its number.
+    "bills:cancel_final_bill",
     # Each is about one line, or one borrowed item.
     "godown:came_back",
     "godown:undo_came_back",
+    "godown:found",
     "godown:give_back",
     "godown:undo_give_back",
     "godown:borrowed_price",
@@ -261,6 +264,70 @@ def what_came_back(member):
         add_what_came_back(count.booking, count)
 
     return reverse("bookings:booking", args=[count.booking.pk]), add_row
+
+
+def lines_to_bill(member):
+    """The final bill before it is made: one more line, with what is gone of it and what was
+    borrowed, and one more bill that was cancelled."""
+    count = ReturnCheckFactory(branch=member.branch)
+    booking = count.booking
+
+    def add_row():
+        add_what_came_back(booking, count)
+        FinalBillFactory(
+            branch=member.branch,
+            booking=booking,
+            cancelled_at=timezone.now(),
+            cancelled_by=UserFactory(),
+            cancelled_why=WhyBillCancelled.AMOUNT,
+        )
+
+    return reverse("bills:final_bill", args=[booking.pk]), add_row
+
+
+def lines_by_the_address_that_makes_it(member):
+    """The same page, opened by the address that makes the bill."""
+    address, add_row = lines_to_bill(member)
+    return f"{address}{uuid.uuid7()}/make/", add_row
+
+
+def add_to_the_bill(bill):
+    """One more line of a saved bill, and one more payment."""
+    FinalBillLineFactory(branch=bill.branch, bill=bill)
+    PaymentFactory(branch=bill.branch, booking=bill.booking)
+
+
+def lines_that_were_billed(member):
+    """The final bill once it is made, with its paper."""
+    bill = bill_in(member.business)
+    return reverse("bills:final_bill", args=[bill.booking.pk]), lambda: add_to_the_bill(bill)
+
+
+def lines_in_the_file_of_a_bill(member):
+    bill = bill_in(member.business)
+    return reverse("bills:bill_file", args=[bill.pk]), lambda: add_to_the_bill(bill)
+
+
+def lines_of_a_cancelled_bill(member):
+    bill = cancelled_bill_in(member.business)
+    return reverse("bills:cancelled_bill", args=[bill.pk]), lambda: add_to_the_bill(bill)
+
+
+def add_a_billed_booking(member, **more):
+    booking = BookingFactory(branch=member.branch, status=Status.BILLED, **more)
+    BookingLineFactory(branch=member.branch, booking=booking)
+    add_to_the_bill(FinalBillFactory(branch=member.branch, booking=booking))
+
+
+def billed_bookings(member):
+    """The bookings that are billed: one more, with its balance."""
+    return f"{reverse('bookings:bookings')}?show=billed", lambda: add_a_billed_booking(member)
+
+
+def billed_bookings_of_a_customer(member):
+    customer = CustomerFactory(business=member.business)
+    address = reverse("bookings:customer", args=[customer.pk])
+    return address, lambda: add_a_billed_booking(member, customer=customer)
 
 
 def lines_of_a_booking(member):
@@ -525,12 +592,19 @@ WITH_ROWS = {
     "godown:save_count": lines_with_a_key,
     "godown:damage_bill": lines_that_are_gone,
     "godown:damage_file": that_bill_as_a_file,
+    "bills:final_bill": lines_to_bill,
+    "bills:make_final_bill": lines_by_the_address_that_makes_it,
+    "bills:cancelled_bill": lines_of_a_cancelled_bill,
+    "bills:bill_file": lines_in_the_file_of_a_bill,
 }
 
 #: Pages that show other rows in another state, by a name of their own.
 IN_ANOTHER_STATE = {
     "bookings:booking that is Back": what_came_back,
     "home:day that has passed": late_loads_of_a_day,
+    "bookings:bookings that are Billed": billed_bookings,
+    "bookings:customer with bills": billed_bookings_of_a_customer,
+    "bills:final_bill that is made": lines_that_were_billed,
 }
 
 

@@ -15,7 +15,7 @@ PERMISSIONS = {
     "mark_out": {Role.OWNER, Role.GODOWN_MANAGER},
     # ROLE-28
     "check_return": {Role.OWNER, Role.GODOWN_MANAGER},
-    # ROLE-29: missing pieces, whole or broken; and undo it.
+    # ROLE-29: missing pieces, whole or broken, or charged ones as found; and undo it.
     "mark_came_back": {Role.OWNER, Role.GODOWN_MANAGER},
     # ROLE-30: a borrowed item; and undo it.
     "give_back": {Role.OWNER, Role.GODOWN_MANAGER},

@@ -1,0 +1,37 @@
+{% extends "app.html" %}
+{% load i18n static icons %}
+{% comment %}
+The final bill once it is made: its balance, the biggest thing on the page, with the payments; the ways
+it leaves; then its paper as it prints. Cancel stands last, as plain red words (BILL-13).
+{% endcomment %}
+{% block title %}{% translate "Final bill" %} {{ shown.bill.number }}{% endblock %}
+{% block page_name %}{% translate "Final bill" %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/paper.css' %}">
+  <link rel="stylesheet" href="{% static 'bills/bills.css' %}">{% endblock %}
+{% block page_js %}
+  {% comment %}Before the page first shows, so its buttons never change under a finger.{% endcomment %}
+  <script src="{% static 'js/paper.js' %}" type="module" blocking="render"></script>
+  <script src="{% static 'js/fill.js' %}" type="module"></script>
+{% endblock %}
+{% block content %}
+{% with bill=shown.bill %}
+<div class="column">
+  <header class="page-head__titles"><h1>{% translate "Final bill" %} {{ bill.number }}</h1><p class="page-head__sub"><a class="tap-link" href="{% url 'bookings:booking' booking.pk %}">{% blocktranslate with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}</a></p><p class="page-head__sub">{{ bill.event }}, {{ bill.first_day|date:"D j M Y" }}</p></header>
+  {% include "bills/_cancelled_bills.html" %}
+  <section class="card stack" aria-labelledby="balance-title">
+    <div class="bill-total"><h2 class="card__title" id="balance-title">{% if shown.is_due %}{% translate "Balance" %}{% elif shown.to_give_back %}{% translate "Paid, and to give back" %}{% else %}{% translate "Paid in full" %}{% endif %}</h2><b>&#8377;{% if shown.to_give_back %}{{ shown.to_give_back|floatformat:"-2g" }}{% else %}{{ shown.balance|floatformat:"-2g" }}{% endif %}</b></div>
+    <dl class="sums">
+      <div class="sums__one"><dt>{% translate "Final bill" %}</dt><dd>&#8377;{{ shown.sums.total|floatformat:"-2g" }}</dd></div>
+      {% for payment in shown.payments %}<div class="sums__one"><dt>{{ payment.get_kind_display }} {{ payment.paid_on|date:"j M" }}{% if payment.way %}, {{ payment.get_way_display }}{% endif %}</dt><dd>{% if not payment.takes %}&minus;{% endif %}&#8377;{{ payment.shown_amount }}</dd></div>{% endfor %}
+    </dl>
+    <p class="steps__label">{% blocktranslate with who=bill.made_by.shown_name when=bill.made_at %}Made by {{ who }}, {{ when }}{% endblocktranslate %}</p>
+    <div class="button-row">
+      {% if shown.is_due and perms.bills.record_payment %}{% url "bills:add_payment" booking.pk payment_key as pay_address %}<a class="btn btn--primary" href="{{ pay_address }}" hx-get="{{ pay_address }}" hx-target="#box">{% icon "wallet" %}{% translate "Add payment" %}</a>{% endif %}
+      {% if perms.bills.send_final_bill %}{% include "components/paper_buttons.html" with quiet=shown.is_due %}{% endif %}
+    </div>
+  </section>
+</div>
+<div class="paper-frame bill-paper" role="region" tabindex="0" aria-label="{% translate 'The paper, as it prints' %}">{% include paper %}</div>
+{% if perms.bills.cancel_final_bill %}{% url "bills:cancel_final_bill" bill.pk as cancel_address %}<div class="page-foot"><a class="btn btn--text-danger" href="{{ cancel_address }}" hx-get="{{ cancel_address }}" hx-target="#box">{% translate "Cancel this bill" %}</a></div>{% endif %}
+{% endwith %}
+{% endblock %}

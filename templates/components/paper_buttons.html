@@ -3,10 +3,11 @@
 The ways a paper leaves its page (PAPER-6). static/js/paper.js shows the ones this device can use: a
 phone shares the file itself, a laptop downloads it, and Print opens it. With no script, Download and
 Print work on every device. The address of each says which tap asked (was_tapped(), apps/core/pdf.py).
-A paper that keeps when it was sent gives `sent_address`, and Share posts there.
+A paper that keeps when it was sent gives `sent_address`, and Share posts there. With `quiet` another
+button of the page is its main one.
 {% endcomment %}
-<button class="btn btn--primary" type="button" data-way="share" data-pdf="{{ pdf_address }}" data-file-name="{{ file_name }}.pdf" hidden>{% icon "share-2" %}{% translate "Share" %}</button>
-<a class="btn btn--primary" href="{{ pdf_address }}?download" data-way="download">{% icon "download" %}{% translate "Download" %}</a>
+<button class="btn{% if not quiet %} btn--primary{% endif %}" type="button" data-way="share" data-pdf="{{ pdf_address }}" data-file-name="{{ file_name }}.pdf" hidden>{% icon "share-2" %}{% translate "Share" %}</button>
+<a class="btn{% if not quiet %} btn--primary{% endif %}" href="{{ pdf_address }}?download" data-way="download">{% icon "download" %}{% translate "Download" %}</a>
 <a class="btn" href="{{ pdf_address }}?print" target="_blank" rel="noopener" data-way="print">{% icon "printer" %}{% translate "Print" %}</a>
 {% if sent_address %}<form method="post" action="{{ sent_address }}" data-paper-sent hidden>{% csrf_token %}</form>{% endif %}
 <p class="paper-said" role="status" data-paper-said data-not-here="{% translate 'The file did not come. Try again in a minute.' %}" data-not-shared="{% translate 'Not shared yet. Tap Share again.' %}"></p>

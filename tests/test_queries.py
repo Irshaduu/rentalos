@@ -14,9 +14,11 @@ the line above:
 A record with a branch that truly spans branches says # not for_branch: and why.
 
 A query on a payment also says which rows it reads (ADR-0024): .counted(), .corrected(), or both
-with a line that says why. A corrected payment in a sum would count twice.
+with a line that says why. A corrected payment in a sum would count twice. So does a query on a
+final bill: .counted(), .cancelled(), or both.
 
     # with corrected: the page shows the wrong ones too, marked.
+    # with cancelled: its number is on a paper that somebody holds.
 
 A form's link field queries by itself too, with no code of ours to read. So it starts
 empty, and the form fills it for its business: the check stands at the end.
@@ -387,7 +389,10 @@ def test_a_line_that_does_not_really_say_why_is_caught(source):
 
 #: Each model that keeps its wrong rows, marked: the two ways to pick, and the words of a query
 #: that reads both.
-MARKED_ROWS = {"Payment": ({"counted", "corrected"}, "with corrected")}
+MARKED_ROWS = {
+    "Payment": ({"counted", "corrected"}, "with corrected"),
+    "FinalBill": ({"counted", "cancelled"}, "with cancelled"),
+}
 
 
 def chain_calls(node, parents):
@@ -423,13 +428,14 @@ def which_rows_problems(source):
     return sorted(found)
 
 
-def test_adr_0024_every_query_on_payments_says_which_rows_it_reads():
+def test_adr_0024_every_query_on_payments_and_final_bills_says_which_rows_it_reads():
     found = {
         str(path): which_rows_problems(path.read_text(encoding="utf-8")) for path in scanned_files()
     }
 
     assert {name: lines for name, lines in found.items() if lines} == {}, (
-        "Choose counted() or corrected(), or say why on the line above (# with corrected: ...)."
+        "Choose counted(), or corrected() or cancelled(), or say why on the line above "
+        "(# with corrected: ... or # with cancelled: ...)."
     )
 
 
@@ -444,6 +450,9 @@ def test_adr_0024_every_query_on_payments_says_which_rows_it_reads():
         "# with corrected:\nPayment.objects.for_business(b)",
         "# not for_branch: another reason\nPayment.objects.for_business(b)",
         "# with corrected: a reason\nx = 1\nPayment.objects.for_business(b)",
+        "FinalBill.objects.for_business(b).for_branch(br)",
+        "FinalBill.objects.for_business(b).corrected()",
+        "# with corrected: the word of the other one\nFinalBill.objects.for_business(b)",
     ],
 )
 def test_a_query_on_payments_that_does_not_say_which_is_caught(source):
@@ -458,6 +467,9 @@ def test_a_query_on_payments_that_does_not_say_which_is_caught(source):
         "Payment.objects.for_business(b).filter(a=1).counted().first()",
         "# with corrected: a key names one payment\nPayment.objects.for_business(b)",
         "Payment.objects.none()",
+        "FinalBill.objects.for_business(b).for_branch(br).counted()",
+        "FinalBill.objects.for_business(b).for_branch(br).cancelled()",
+        "# with cancelled: a number names one bill\nFinalBill.objects.for_business(b)",
         "Item.objects.for_business(b)",
         "objects = PaymentQuerySet.as_manager()",
     ],

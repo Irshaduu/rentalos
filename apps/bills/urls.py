@@ -1,10 +1,25 @@
 from django.urls import path
 
-from apps.bills import views
+from apps.bills import bill_views, views
 
 app_name = "bills"
 
 urlpatterns = [
+    # The key of the booking. The bill gets a new one from the box that asks before it is made.
+    path("bookings/<uuid:key>/final-bill/", bill_views.final_bill, name="final_bill"),
+    path(
+        "bookings/<uuid:key>/final-bill/<uuid:new_key>/make/",
+        bill_views.make_final_bill,
+        name="make_final_bill",
+    ),
+    # The key of the bill.
+    path("bookings/final-bills/<uuid:key>/", bill_views.cancelled_bill, name="cancelled_bill"),
+    path("bookings/final-bills/<uuid:key>/file/", bill_views.bill_file, name="bill_file"),
+    path(
+        "bookings/final-bills/<uuid:key>/cancel/",
+        bill_views.cancel_final_bill,
+        name="cancel_final_bill",
+    ),
     # The new key is made by the page that opens the box, so the same form sent twice saves once
     # (docs/ARCHITECTURE.md, Saving once).
     path("bookings/<uuid:key>/add-payment/<uuid:new_key>/", views.add_payment, name="add_payment"),

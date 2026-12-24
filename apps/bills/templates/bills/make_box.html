@@ -1,0 +1,24 @@
+{% extends "box_page.html" %}
+{% load i18n icons %}
+{% comment %}
+Asked before the final bill is made (BILL-8): everything it adds up, its total, and what making it does.
+What was typed goes along unseen, with `seen`, the mark of this very bill: when anything of it moved
+meanwhile nothing is saved, and this box comes back with the new total.
+{% endcomment %}
+{% block title %}{% translate "Make the final bill" %}{% endblock %}
+{% block page_name %}{% translate "Make the final bill" %}{% endblock %}
+{% block box %}{% partialdef box inline %}
+{% translate "Make the final bill" as title %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% url "bills:final_bill" booking.pk as back %}
+{% include "components/box_head.html" %}
+{% url "bills:make_final_bill" booking.pk new_key as address %}
+<form class="stack" id="make-bill" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
+  {% csrf_token %}
+  {% for name, value in form.as_sent %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+  <input type="hidden" name="seen" value="{{ draft.mark }}">
+  {% include "components/form_problem.html" %}
+  {% include "bills/_sums.html" with sums=draft.sums %}
+  {% if so_far.paid %}<dl class="sums sums--apart"><div class="sums__one"><dt>{% translate "Paid" %}</dt><dd>&minus;&#8377;{{ so_far.paid|floatformat:"-2g" }}</dd></div><div class="sums__one"><dt>{% if so_far.above %}{% translate "To give back" %}{% else %}{% translate "Balance" %}{% endif %}</dt><dd>&#8377;{% if so_far.above %}{{ so_far.above|floatformat:"-2g" }}{% else %}{{ so_far.to_pay|floatformat:"-2g" }}{% endif %}</dd></div></dl>{% endif %}
+  <div class="notice">{% icon "info" %}<p class="notice__text">{% if draft.gone.rows %}{% translate "The missing and broken pieces are charged, and leave the stock." %} {% endif %}{% translate "A final bill cannot be changed. When it is wrong, it is cancelled and made again." %}</p></div>
+  <button class="btn btn--primary btn--large btn--block" type="submit"{% if draft.in_the_way or draft.discount_problem %} disabled{% endif %}>{% translate "Make this bill" %}</button>
+</form>
+{% endpartialdef %}{% endblock %}

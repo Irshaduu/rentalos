@@ -1,0 +1,6 @@
+{% load i18n icons %}
+{% comment %}The next step of a booking that is Back: its final bill. `card` is the last one that was cancelled, or None.{% endcomment %}
+<div class="next-step">
+  <p>{% if card %}{% blocktranslate with number=card.number %}Final bill {{ number }} was cancelled.{% endblocktranslate %} {{ card.get_cancelled_why_display }}. {% translate "Make a new one when it is right." %}{% else %}{% translate "Everything is counted. The final bill is next." %}{% endif %}</p>
+  <div class="button-row"><a class="btn btn--primary" href="{% url 'bills:final_bill' booking.pk %}">{% icon "file-text" %}{% translate "Final bill" %}</a></div>
+</div>

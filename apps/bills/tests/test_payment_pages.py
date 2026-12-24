@@ -31,6 +31,16 @@ IN_A_BOX = {"HX-Request": "true"}
 #: A record's key in an address, whose digits are no amount.
 KEY = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 MONEY_WORKERS = {Role.OWNER, Role.ACCOUNTANT}
+#: ROLE-32 to ROLE-37 and ROLE-42.
+MONEY_WORK = {
+    "save_charges",
+    "give_discount",
+    "make_final_bill",
+    "send_final_bill",
+    "record_payment",
+    "correct_payment",
+    "cancel_final_bill",
+}
 
 pytestmark = pytest.mark.django_db
 
@@ -96,8 +106,8 @@ TYPED = {
 # Who may do what
 
 
-def test_role_36_and_role_37_the_owner_and_the_accountant_take_and_correct_payments():
-    assert PERMISSIONS == {"record_payment": MONEY_WORKERS, "correct_payment": MONEY_WORKERS}
+def test_role_32_to_37_and_role_42_the_owner_and_the_accountant_do_the_money_work():
+    assert PERMISSIONS == dict.fromkeys(MONEY_WORK, MONEY_WORKERS)
 
 
 @pytest.mark.parametrize("role", [Role.OWNER, Role.ACCOUNTANT, Role.OFFICE_STAFF])
@@ -139,7 +149,7 @@ def test_the_money_card_adds_up_downwards(client, signed_in, desk, booking):
     said = words(money_card(client, booking))
 
     # With no payment the rent is the whole of it.
-    assert before == "Money Add payment Rent ₹10,000"
+    assert before == "Money Add payment Rent ₹10,000 Add extra charges"
     assert (
         "Money Add payment Rent ₹10,000 Paid 5 Dec, Cash , correct it −₹2,000 "
         "Paid 11 Dec, UPI , correct it −₹1,500.50 To pay so far ₹6,499.50"

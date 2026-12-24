@@ -1,8 +1,9 @@
 {% load i18n icons %}
 {% comment %}
-The Missing & Damage list of a booking (GODOWN-20): what is still missing or broken, then what came back
-later, each with its undo (GODOWN-24). `card` is a GonePart. The amounts are only for a role that sees
-money (ROLE-18), and each role gets only its own doors (ROLE-8).
+The Missing & Damage list of a booking (GODOWN-20): what is still missing or broken, or what the final
+bill charged, then what came back later, each with its undo (GODOWN-24). A charged piece that comes back
+is marked as found (GODOWN-21). `card` is a GonePart. The amounts are only for a role that sees money
+(ROLE-18), and each role gets only its own doors (ROLE-8). That a piece was charged is no amount.
 {% endcomment %}
 <section class="card" aria-labelledby="gone-title">
   <div class="card__head"><h2 class="card__title" id="gone-title">{% translate "Missing and broken" %}</h2>{% if card.has_bill and not card.bill_waits %}<a class="btn" href="{% url 'godown:damage_bill' booking.pk %}">{% icon "share-2" %}{% translate "Send the bill" %}</a>{% endif %}</div>
@@ -16,13 +17,21 @@ money (ROLE-18), and each role gets only its own doors (ROLE-8).
       {% if one.kind == "missing" and card.can_change and perms.godown.mark_came_back %}{% url "godown:came_back" one.row.pk card.new_key as back_address %}<a class="btn" href="{{ back_address }}" hx-get="{{ back_address }}" hx-target="#box">{% translate "Came back" %}<span class="sr-only">, {{ one.name }}</span></a>{% else %}<span class="badge badge--danger">{{ one.kind.label }}</span>{% endif %}
     </div>
   {% endfor %}
+  {% for one in card.gone.charged %}
+    <div class="lines__one">
+      {% if one.row.line %}{% include "components/tile.html" with item=one.row.line.item size="small" %}{% else %}<span class="tile tile--small">{% icon "undo-2" %}</span>{% endif %}
+      <div class="lines__what"><p class="lines__name">{{ one.pieces|floatformat:"0g" }} {{ one.name }}</p>
+        <p class="lines__under">{% if one.kind == "missing" %}{% translate "Did not come back" %}{% else %}{% translate "Came back broken" %}{% endif %}{% if one.row.borrowed %}. {% blocktranslate with lender=one.row.borrowed.lender %}From {{ lender }}{% endblocktranslate %}{% endif %}. {% translate "Charged on the final bill" %}</p></div>
+      {% if one.kind == "missing" and perms.godown.mark_came_back %}{% url "godown:found" one.row.pk card.new_key as found_address %}<a class="btn" href="{{ found_address }}" hx-get="{{ found_address }}" hx-target="#box">{% translate "Found" %}<span class="sr-only">, {{ one.name }}</span></a>{% else %}<span class="badge">{% translate "Charged" %}</span>{% endif %}
+    </div>
+  {% endfor %}
   {% if card.came_back %}
     <h3 class="lines__group">{% translate "Came back later" %}</h3>
     {% for one in card.came_back %}
       <div class="lines__one">
         <span class="tile tile--small">{% icon "check" %}</span>
-        <div class="lines__what"><p class="lines__name">{{ one.name }}</p><p class="lines__under">{% include "godown/_whole_and_broken.html" with pieces=one.pieces %}</p><p class="lines__under">{{ one.first.made_at|date:"D j M, g:i A" }}, {{ one.first.made_by.shown_name }}</p></div>
-        {% if card.can_change and perms.godown.mark_came_back %}{% url "godown:undo_came_back" one.first.pk as undo_address %}<a class="btn" href="{{ undo_address }}" hx-get="{{ undo_address }}" hx-target="#box">{% translate "Undo" %}<span class="sr-only">, {{ one.name }}</span></a>{% endif %}
+        <div class="lines__what"><p class="lines__name">{{ one.name }}</p><p class="lines__under">{% include "godown/_whole_and_broken.html" with came_back=one %}</p><p class="lines__under">{{ one.first.made_at|date:"D j M, g:i A" }}, {{ one.first.made_by.shown_name }}</p></div>
+        {% if perms.godown.mark_came_back %}{% if card.can_change or one.found %}{% url "godown:undo_came_back" one.first.pk as undo_address %}<a class="btn" href="{{ undo_address }}" hx-get="{{ undo_address }}" hx-target="#box">{% translate "Undo" %}<span class="sr-only">, {{ one.name }}</span></a>{% endif %}{% endif %}
       </div>
     {% endfor %}
   {% endif %}

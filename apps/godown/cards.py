@@ -83,9 +83,9 @@ def delivery_card(booking, user, now):
 @dataclass(frozen=True)
 class GonePart:
     gone: Gone
-    #: What was marked as come back, each with its undo.
+    #: What was marked as come back, or as found, each with its undo.
     came_back: list
-    #: The final bill charged the rest, so nothing here can change any more (GODOWN-20).
+    #: Until the final bill. It charges the rest, and then only what is found changes (GODOWN-21).
     can_change: bool
     #: The Missing & Damage bill can be sent (ROLE-31), and what it waits for, if anything.
     has_bill: bool
@@ -110,7 +110,8 @@ def gone_card(booking, user, now):
         has_bill=has_bill,
         bill_waits=why_no_damage_bill(gone) if has_bill else "",
     )
-    return [Card("godown/_gone.html", shown)] if shown.gone.rows or shown.came_back else []
+    has_any = shown.gone.rows or shown.gone.charged or shown.came_back
+    return [Card("godown/_gone.html", shown)] if has_any else []
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,10 @@
+{% extends "paper_page.html" %}
+{% load i18n icons %}
+{% comment %}A final bill that was cancelled, with its paper (PAPER-15). It can still be sent: it says itself that it counts no more.{% endcomment %}
+{% block title %}{% translate "Final bill" %} {{ shown.bill.number }}{% endblock %}
+{% block page_name %}{% translate "Final bill" %}{% endblock %}
+{% block paper_name %}{% blocktranslate with number=shown.bill.number %}Final bill {{ number }}, cancelled{% endblocktranslate %}{% endblock %}
+{% block paper_about %}<a class="tap-link" href="{% url 'bills:final_bill' booking.pk %}">{% blocktranslate with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}</a>{% endblock %}
+{% block before_paper %}
+{% with bill=shown.bill %}<div class="notice main__notice">{% icon "info" %}<div class="notice__text problem"><p>{{ bill.get_cancelled_why_display }}.{% if bill.cancelled_note %} {{ bill.cancelled_note }}{% endif %}</p><p class="steps__label">{{ bill.cancelled_by.shown_name }}, {{ bill.cancelled_at }}</p></div></div>{% endwith %}
+{% endblock %}
