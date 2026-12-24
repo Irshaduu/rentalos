@@ -152,6 +152,9 @@ flowchart LR
         outload["Out"]
         returncheck["Return check"]
         missing["Gone pieces"]
+        gonestep["Step of gone pieces"]
+        borrowedprice["Price of a borrowed piece"]
+        givenback["Given back"]
     end
     subgraph app_staff ["staff, Release 2"]
         staff["Staff"]
@@ -162,7 +165,6 @@ flowchart LR
         booking["Booking"]
         line["Booking line"]
         borrowed["Borrowed item"]
-        givenback["Given back"]
         followup["Follow-up"]
         statuschange["Status change"]
         bookingchange["Booking change"]
@@ -197,9 +199,11 @@ flowchart LR
     sheetprint --> booking
     outload --> booking
     returncheck --> booking
-    missing --> booking
+    missing --> returncheck
     missing --> line
     missing --> borrowed
+    gonestep --> missing
+    borrowedprice --> borrowed
     line --> booking
     line --> item
     borrowed --> booking
@@ -248,14 +252,16 @@ flowchart LR
 | Booking | `bookings` | Yes | From the estimate to the final bill: its number, the customer, the venue, the event details with the setup, loading and expected back times, the site manager's name, the contact at the venue, and the status |
 | Booking line | `bookings` | Yes | The pieces of one item on a booking, how many of them have gone Out, and the rent saved when it was added, so a later rent change never changes it |
 | Borrowed item | `bookings` | Yes | An item taken from another event group for one booking: its pieces, how many have gone Out, its cost to us and its rent |
-| Given back | `bookings` | Yes | Pieces of a borrowed item given back to their owner: how many, who and when. One row each time |
 | Follow-up | `bookings` | Yes | When to call the customer back about an estimate, and what was said |
 | Status change | `bookings` | Yes | One row per change of a booking's status, with who and when. A cancel keeps its reason |
 | Booking change | `bookings` | Yes | One row per change to a saved booking: what it was, what it is, who and when |
 | Sheet print | `godown` | Yes | Each print of a Loading Sheet: for which trip, its copy number, who, when, and a mark of what it held, so an older paper is caught |
 | Out | `godown` | Yes | A load leaving the godown: who, when, and the pieces loaded on each line. A second trip is a second Out (`docs/MODULES.md`, point 11) |
-| Return check | `godown` | Yes | The count of what came back: on each line, the pieces back and broken |
-| Gone pieces | `godown` | Yes | Pieces of one line from a return check, of an item or of a borrowed item, missing or broken, with the price of one that day: open, then recovered or charged |
+| Return check | `godown` | Yes | The count of what came back: on each line, the pieces sent, back and broken. Counted again, the one before is kept and marked |
+| Gone pieces | `godown` | Yes | Pieces of one line from a return check, of an item or of a borrowed item, missing or broken, with the price of one that day. Written once: how many are open now is worked out from it and its steps (`gone_now()`) |
+| Step of gone pieces | `godown` | Yes | What happened to them after the count: came back whole or broken, how many, who and when. One that was undone is kept and marked |
+| Price of a borrowed piece | `godown` | Yes | What one piece of a borrowed item costs when it is missing or broken: who typed it and when. The newest one counts |
+| Given back | `godown` | Yes | Pieces of a borrowed item given back to their owner: how many, who and when. One row each time. It is here and not in `bookings`, because only the return check knows how many came back |
 | Extra charge | `bills` | Yes | One typed total for a booking: transport, loading and unloading, washing, setup, or service staff |
 | Final bill | `bills` | Yes | Its number, per branch and financial year, ready for GST bills later; its lines as they were printed; the discount, the round-off, who made it and when; and its cancel, if any (ADR-0024) |
 | Payment | `bills` | Yes | Money received for a booking, given back, kept after a cancel, or moved to another booking of the same customer: the amount, the date, how it was paid, and who recorded it. A mixed payment is one row per way. A wrong one is marked, never changed |

@@ -86,15 +86,18 @@ the code (models, functions, files, addresses) and in the docs.
 | Not back yet | | overdue | A booking still Out from the day after it was expected back. Its pieces stay held until the return check. Shown in red, with how many days late |
 | Back | | returned | A booking whose pieces came back and were counted. The final bill is next |
 | Site manager | | | Leads the team at the venue. Works only from the Loading Sheet and does not sign in (Release 1) |
-| Return check | `ReturnCheck` | | The Godown Manager counting the items that came back |
+| Return check | `ReturnCheck` | | The Godown Manager counting the items that came back. Its count of one line is a `ReturnLine`. Count again puts a new one in its place |
 | Second trip | | second load | Pieces added to a booking that is already Out, with their own Loading Sheet and their own Mark Out |
 | Delivery list | `delivery_list` | delivery note | The items sent, for the customer to sign. No money |
 | Missing | | lost | A piece that did not come back. Lost is only a reason for a count change, for a piece that is gone from the godown |
 | Broken | | damaged | A piece that came back broken |
 | Missing & Damage bill | `damage_bill` | | The paper of the missing and broken pieces of one booking, with their prices, sent to the customer before the final bill |
 | Missing & Damage list | | | The missing and broken pieces of one booking, with their charges. The godown makes it; the office sends it with its bill |
-| Recovered | | | A missing piece brought back, or collected by our staff. No longer charged, and available again |
+| Came back | `GoneStep` | | Missing pieces that came later, whole or broken. In code, a step is one thing that happened to gone pieces after the count |
+| Recovered | step `came_back_whole` | | A missing piece brought back, or collected by our staff. No longer charged, and available again. On screen: came back whole |
 | Gone | `GonePieces` | | Pieces of one line that are missing or broken after a return check: open, recovered or charged. On screen always the word itself, Missing or Broken |
+| Given back (a borrowed item) | `GivenBack` | returned | Pieces of a borrowed item that their owner has again |
+| Price of a borrowed piece | `BorrowedPrice` | | What one piece of a borrowed item costs when it is missing or broken, typed by the Owner or the Accountant. Not its rent, and not its cost to us |
 | Charged | | | A missing or broken piece added to the final bill at its purchase price, and taken out of stock |
 | Found | | | A charged piece that came back after its final bill, and is in the stock again. The charge stays |
 | Borrowed item | `BorrowedItem` | sub-rental | An item taken from another event group for one booking. Not stock. On the estimate a customer gets, these stand under Other items |

@@ -13,8 +13,8 @@ database with a made-up business to try it with. Of stage 2, every rule under
 the bookings is built, with their list, the page of one booking, the form
 that makes and changes them, the paper that goes to the customer, the
 customers' pages, and Availability. Of stage 3, the godown has its timetable,
-prints its Loading Sheet and marks a load Out, and a booking's payments are taken
-and corrected on its page.
+prints its Loading Sheet, marks a load Out and counts what came back, and a
+booking's payments are taken and corrected on its page.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -292,7 +292,10 @@ tests in the same pull request.
 - [ ] Edit on a booking that is Out, with only what BOOK-15 allows
 - [x] The Loading Sheet, with a word when it changed after its last print, and the
       delivery list
-- [ ] The return check, the Missing & Damage list and bill, Recovered
+- [x] The return check, counted again too, with what is typed kept on the phone;
+      the missing and broken pieces, what of them comes back later, and what one
+      borrowed piece costs (`docs/rules/godown.md`)
+- [ ] The Missing & Damage bill
 - [ ] Home finished: a load not back yet, and the godown's next steps (HOME-4,
       HOME-5)
 
@@ -312,8 +315,9 @@ tests in the same pull request.
       us and what is left (`docs/rules/bookings.md`)
 - [x] Borrowed items on the form, also made from a short line with one tap
 - [x] Borrowed items on the estimate's paper
-- [ ] Borrowed items on the godown's papers and lists and on the bill, and given
-      back to their owner
+- [x] Borrowed items on the return check, and given back to their owner
+- [x] Borrowed items on the Loading Sheet and the delivery list
+- [ ] Borrowed items on the bills
 
 ### Step 8: Close Release 1
 

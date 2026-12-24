@@ -2,8 +2,8 @@
 
 The rules of Customers, Estimates and follow-ups, Bookings and Borrowed items
 (`docs/MODULES.md`). Built in stage 2 (`docs/PLAN.md`); what needs the godown
-or the bills is finished in stage 3: CUST-6's money, BORROW-3,
-BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
+or the bills is finished in stage 3: CUST-6's money, BORROW-3
+on the Loading Sheet, HOME-4 and HOME-5. What a booking may take from the stock:
 `docs/rules/availability.md`. Who may do what: `docs/rules/roles.md`. Look:
 `docs/DESIGN.md`.
 
@@ -175,8 +175,10 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
   group, last, with whose it is, so it is not forgotten.
 - **BORROW-4** The godown marks how many pieces were given back to their
   owner, with who and when. The Godown page shows the line until the rest
-  are given back. Pieces missing or broken in the return check are not waited
-  for.
+  are given back. It starts with the return check, because only then it is
+  known how many came back. Pieces missing or broken in it are not waited
+  for, until they come back whole. A wrong tap can be undone, and both steps
+  are kept.
 - **BORROW-5** From a short line, one tap makes a borrowed line with just
   the pieces that are missing, at the item's rent. The item's own line goes
   down by the same number, so each piece is charged once and the line is no
