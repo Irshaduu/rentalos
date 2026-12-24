@@ -21,7 +21,7 @@ from apps.core.tests.paper_reader import boxes, cells, foot, pages_of, rows, wor
 from apps.customers.tests.factories import CustomerFactory
 from apps.godown.models import SheetPrint
 from apps.godown.selectors import delivery_list, loading_sheet, old_sheets, timetable
-from apps.godown.services import print_sheet
+from apps.godown.services import print_sheet, set_borrowed_price
 from apps.godown.tests.conftest import Yard
 from apps.godown.tests.factories import SheetPrintFactory
 from apps.stock.services import edit_item
@@ -236,9 +236,14 @@ def test_paper_11_and_12_no_amount_of_the_booking_is_on_either_paper(yard, vesse
     papers = [words(page) for page in sheet_paper(yard, booking)]
     yard.leaves(booking)
     papers += [words(page) for page in delivery_paper(yard, booking)]
+    # Opened again after the count, when what is missing has its price too (GODOWN-16, GODOWN-23).
+    yard.counted(booking, {"Dish": (6, 0), "Fountain": (0, 0)})
+    fountain = yard.borrowed(booking, "Fountain")
+    set_borrowed_price(*yard.place, fountain.pk, yard.person, price=MARKED)
+    papers += [words(page) for page in delivery_paper(yard, booking)]
 
     # The rows are there, so the search has read the papers.
-    assert len(seen) == len(papers) == 2
+    assert len(seen) == len(papers) == 3
     for text in [*seen, *papers]:
         assert "Dish" in text
         assert "Fountain" in text
