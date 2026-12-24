@@ -125,10 +125,13 @@ def test_venue_2_a_form_sent_again_for_another_customer_never_gives_the_first_on
 
 
 def test_venue_2_a_home_never_belongs_to_another_businesss_customer(business):
-    with pytest.raises(ValidationError) as refused:
+    with pytest.raises(Http404):
         add(business, customer=CustomerFactory())
+    with pytest.raises(ValidationError) as refused:
+        VenueFactory.build(business=business, customer=CustomerFactory()).full_clean()
 
     assert list(refused.value.message_dict) == ["customer"]
+    assert not venues_of(business).exists()
 
 
 def test_cust_7_a_customer_with_a_home_cannot_be_deleted(business):
