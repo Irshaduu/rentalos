@@ -338,7 +338,10 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   module imports another one, because the hash is not put there. Tests read both
   (`tests/test_production.py`).
 - **A log line holds a record's key,** never a name, a phone number, an email or a
-  code (ADR-0027).
+  code (ADR-0027). A line written with `logger.error()` or `logger.exception()`
+  is told to the developer at once, so it is only for what they must look at.
+- **An error report holds only what `config/errors.py` names.** Whoever adds to
+  that list, or updates the library, reads `tests/test_errors.py` first.
 - **Delete code; never comment it out.** Git remembers.
 - **No dead files, no experiments on `main`.**
 - **Every new dependency needs an ADR.**

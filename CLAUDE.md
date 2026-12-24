@@ -33,7 +33,9 @@ The design system is in `static/`, with its lab in `design/lab/system/`; the
 base page, the app's frame, its shared components and the state pages are in
 `templates/`. What a server needs is in the repo too, tried in CI, and no server runs yet:
 the image (`Dockerfile`), the servers as code (`render.yaml`), their settings
-(`config/settings/production.py`) and the release (ADR-0026). Run every command through `uv run` (see `README.md`). Every new
+(`config/settings/production.py`), the release, the nightly copy of the database
+(`deploy/backup/`, ADR-0026), and the reports of errors, with no customer data in them
+(`config/errors.py`, ADR-0027). Run every command through `uv run` (see `README.md`). Every new
 dependency needs an ADR first.
 
 ## The documents: each fact has one home

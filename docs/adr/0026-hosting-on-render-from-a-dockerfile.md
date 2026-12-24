@@ -53,6 +53,11 @@ host and its cost, and staging runs there.
 - **Backups:** the host keeps every moment of the last days. A nightly job
   makes one more copy outside it, encrypted before it leaves, that nobody can
   delete for 30 days. A restore is tried before go-live, and each month.
+- **That copy is made by an image of its own** (`deploy/backup/`), with three
+  tools: PostgreSQL's own `pg_dump`, `age`, which locks the copy, and `rclone`,
+  which sends it to any bucket that speaks S3. The server holds only the key that
+  locks. CI makes a copy, brings it back into an empty database and compares
+  every row (`tests/image/try_backup.py`).
 
 ## Consequences
 
