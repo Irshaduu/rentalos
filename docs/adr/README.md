@@ -36,6 +36,7 @@ project, then checked again for this system before they were written here.
 | [0026](0026-hosting-on-render-from-a-dockerfile.md) | Hosting: Render in Singapore, from a Dockerfile in the repo | Proposed |
 | [0027](0027-error-tracking-without-customer-data.md) | Errors and uptime: told at once, with no customer data | Proposed |
 | [0028](0028-one-column-and-one-box-for-money.md) | Money: one column and one box for every amount | Accepted |
+| [0029](0029-ci-runs-the-tests-side-by-side.md) | CI runs the tests side by side, with pytest-xdist | Accepted |
 
 ## Rules
 
