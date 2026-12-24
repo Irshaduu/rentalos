@@ -2,6 +2,7 @@
 over it saves, and the person keeps their place; and a photo is made smaller before it is sent
 (static/js/photo.js)."""
 
+import contextlib
 import re
 import uuid
 
@@ -9,6 +10,7 @@ import pytest
 from django.core.signals import request_started
 from django.urls import reverse
 from PIL import ExifTags, Image
+from playwright.sync_api import Error as BrowserError
 from playwright.sync_api import expect
 
 from apps.businesses.tests.factories import GodownFactory
@@ -150,6 +152,42 @@ def test_a_save_in_a_box_keeps_the_place_on_the_list(owners_page, owner, vessels
     # The keyboard goes on from the row that opened the box.
     expect(row).to_be_focused()
     assert scrolled(page) == place
+
+
+def test_a_late_answer_never_covers_a_newer_search(owners_page, owner, vessels, listening):
+    """A save asks for the list again. On a weak signal that answer can come after the answer to
+    what the person typed next."""
+    page = owners_page
+    item_with(20, owner.branch, name="Tray", category=vessels)
+    item_with(20, owner.branch, name="Ladle", category=vessels)
+    page.goto(STOCK)
+    late = []
+
+    def hold(route):
+        if route.request.method == "GET" and not late:
+            late.append(route)
+        else:
+            route.fallback()
+
+    page.get_by_role("link", name="Tray").click()
+    page.get_by_role("dialog").get_by_role("link", name="Change the count").click()
+    counting = listening(page.get_by_role("dialog", name="Change the count"))
+    counting.get_by_role("textbox", name="How many pieces").fill("5")
+    page.route(re.compile(re.escape(STOCK) + r"(\?.*)?$"), hold)
+    counting.get_by_role("button", name="Add 5 pieces").click()
+    expect(page.get_by_role("dialog").get_by_text("25 pieces in stock now.")).to_be_visible()
+    page.keyboard.press("Escape")
+    assert len(late) == 1
+
+    page.get_by_role("searchbox").press_sequentially("ladle")
+    rows = page.locator(".stock-row")
+    expect(rows).to_have_count(1)
+    # The page may have given the first ask up by now.
+    with contextlib.suppress(BrowserError):
+        late[0].continue_()
+    page.wait_for_timeout(500)
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text("Ladle")
 
 
 def test_the_search_shows_one_sign_to_clear_it(owners_page, owner, vessels):
