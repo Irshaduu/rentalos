@@ -7,10 +7,10 @@ import pytest
 from django.contrib.auth import authenticate
 from django.core.management import CommandError, call_command
 
-from apps.bookings.management.commands.demo import CUSTOMERS, DEMO, ITEMS, NAME, OWNER
 from apps.businesses.models import Business
 from apps.businesses.tests.factories import BusinessFactory
 from apps.customers.models import Customer
+from apps.godown.management.commands.demo import CUSTOMERS, DEMO, ITEMS, NAME, OWNER
 from apps.stock.models import Category, CountChange, Item, PriceChange
 from apps.stock.selectors import stock_list
 from apps.stock.services import edit_item
