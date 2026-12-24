@@ -6,11 +6,24 @@
 # host's own is too short (check --deploy, W009):
 #   uv run python -c "import secrets; print(secrets.token_urlsafe(64))"
 #
+# After the first time, set Auto Sync to No on the Blueprint's Settings page at the host. Otherwise a
+# merge that changes this file deploys what it changed at once, the real server too, with no release
+# tag, whatever autoDeployTrigger says. When this file has changed, press Manual sync there at the
+# time of a release, while main still stands at its tag. The host asks for a "sync: false" value only
+# the first time: one that is added later is typed at the service itself.
+#
+# Two more settings are typed at the service by hand, only when they are needed, and taken away
+# afterwards:
+#   DJANGO_SECRET_KEY_FALLBACKS  the old secret key, on the day DJANGO_SECRET_KEY changes. Without it
+#                                every person is signed out. It goes 30 days later (ADR-0019).
+#   DJANGO_ADMIN                 "on" opens the admin's page, for an emergency (SIGN-35).
+#
 # A setting that the app needs to start gets its line under every service. CI runs each command
 # below in the image with exactly these variables (tests/image/try_image.py).
 
 services:
-  # The real one. It changes only with a release tag (.github/workflows/release.yml).
+  # The real one. It changes only with a release tag (.github/workflows/release.yml), once Auto Sync
+  # is off (above).
   - type: web
     name: rentalos
     runtime: docker
@@ -23,6 +36,9 @@ services:
     healthCheckPath: /health/
     maxShutdownDelaySeconds: 60
     envVars:
+      # The site's names, with a comma between two and no https://. First the one the host gives, like
+      # rentalos.onrender.com. Our own is added before it is set up at the host: its health check asks
+      # by that name from then on, and a name that is not here counts as a site that is down.
       - key: ALLOWED_HOSTS
         sync: false
       - key: DJANGO_SECRET_KEY
@@ -93,6 +109,7 @@ services:
     healthCheckPath: /health/
     maxShutdownDelaySeconds: 60
     envVars:
+      # As above, with the name of staging.
       - key: ALLOWED_HOSTS
         sync: false
       - key: DJANGO_SECRET_KEY

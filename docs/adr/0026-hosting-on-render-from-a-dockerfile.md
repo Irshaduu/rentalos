@@ -40,7 +40,9 @@ host and its cost, and staging runs there.
 - **Staging gets every merge to `main`** once CI is green, with made-up data
   only. **Production gets a release tag,** through a small job that calls the
   host (`.github/workflows/release.yml`). It sends only a commit of `main` that
-  passed every check.
+  passed every check. The host has a second way: it deploys what changed in
+  `render.yaml` at every merge. So a person turns Auto Sync off there once, and
+  presses Manual sync with a release that changes the file (its first lines).
 - **Migrations run before traffic moves.** Each one works with the version
   before it too: add first, remove one release later. So a rollback is safe.
 - **`config/settings/production.py`** holds the security settings, and CI
