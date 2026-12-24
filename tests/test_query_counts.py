@@ -29,6 +29,7 @@ from apps.bookings.tests.factories import (
     BookingLineFactory,
     BorrowedItemFactory,
     FollowUpFactory,
+    StatusChangeFactory,
 )
 from apps.businesses.models import Branch
 from apps.businesses.tests.factories import BranchFactory
@@ -267,6 +268,11 @@ def loads(member):
             left = {"pieces": 12, "pieces_out": 5 if status == Status.OUT else 0}
             BookingLineFactory(branch=member.branch, booking=booking, **left)
             BorrowedItemFactory(branch=member.branch, booking=booking)
+            if status == Status.OUT:
+                # The row that says when it left. Availability counts from it (AVAIL-5).
+                StatusChangeFactory(
+                    branch=member.branch, booking=booking, status=status, made_at=day
+                )
 
     return reverse("godown:godown"), add_row
 
