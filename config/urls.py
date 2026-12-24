@@ -1,12 +1,12 @@
 """Every address of the site. Each app adds its own pages with include()."""
 
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
 from config.health import health
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
     path("health/", health, name="health"),
     path("", include("apps.users.urls")),
     path("", include("apps.stock.urls")),
@@ -15,3 +15,6 @@ urlpatterns = [
     path("", include("apps.bills.urls")),
     path("", include("apps.home.urls")),
 ]
+
+if settings.ADMIN_IS_ON:
+    urlpatterns.append(path("admin/", admin.site.urls))
