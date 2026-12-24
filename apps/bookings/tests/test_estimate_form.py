@@ -1041,6 +1041,47 @@ def test_book_18_a_borrowed_item_is_taken_off_with_no_pieces(edit, office, booki
     assert borrowed_of(*office.place, booking) == []
 
 
+@pytest.mark.parametrize("looks", [0, 1])
+def test_borrow_1_one_is_added_on_edit(edit, office, booking, looks):
+    form = edit(booking).press("new_borrowed")
+    key = form.borrowed[-1]
+    # Its 1 piece stays as it is.
+    form.type(**{f"borrowed-{key}-name": "Fountain", f"borrowed-{key}-rent": "2500"})
+    for _look in range(looks):
+        form.press("look")
+    # Refused once, for whose it is.
+    assert form.save().errors == ["Type whose it is."]
+
+    form.type(**{f"borrowed-{key}-lender": "Sample Group"}).save()
+
+    assert form.answer.status_code == 302
+    there = {one.name: one for one in borrowed_of(*office.place, booking)}
+    assert there.keys() == {"Arch", "Fountain"}
+    fountain = there["Fountain"]
+    assert (fountain.lender, fountain.pieces, fountain.rent) == ("Sample Group", 1, 2500)
+
+
+@pytest.mark.parametrize("borrowed_pieces", ["3", "4"])
+def test_borrow_5_a_booking_that_grows_becomes_whole_with_one_tap(
+    edit, office, dish, borrowed_pieces
+):
+    office.booked({dish: 5})
+    booking = office.booked({dish: 4})
+    form = edit(booking).type(**{f"line-{dish.pk}-pieces": "8"}).press("look")
+    form.press(f"borrow:{dish.pk}").press("look")
+    (key,) = form.borrowed
+
+    form.type(
+        **{f"borrowed-{key}-lender": "Sample Group", f"borrowed-{key}-pieces": borrowed_pieces}
+    ).save()
+
+    assert form.answer.status_code == 302
+    assert office.lines(booking) == {"Dish": 5}
+    (one,) = borrowed_of(*office.place, booking)
+    assert (one.name, one.pieces) == ("Dish", int(borrowed_pieces))
+    assert office.short(booking) == {}
+
+
 @pytest.mark.parametrize("status", [Status.OUT, Status.BACK, Status.BILLED])
 def test_book_15_one_that_left_is_not_changed_here(client, edit, office, booking, status):
     form = edit(booking)
@@ -1169,6 +1210,16 @@ def test_book_16_a_refused_form_shows_what_somebody_else_changed(edit, office, d
     assert second.answer.status_code == 302
     assert office.saved(booking).back_at == at(26, 18)
     assert office.lines(booking) == {"Dish": 0, "Tray": 5}
+
+
+def test_book_16_one_person_alone_is_never_told_of_somebody_else(edit, office, dish, booking):
+    tray = office.item(20, name="Tray")
+    office.booked({dish: 5})
+
+    form = edit(booking).add(tray, 0).type(**{f"line-{dish.pk}-pieces": "9"}).save()
+
+    assert "Not saved: some pieces are short." in form.said
+    assert "Somebody else" not in form.said
 
 
 # ---------------------------------------------------------------------------
