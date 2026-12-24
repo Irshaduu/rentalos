@@ -639,6 +639,105 @@ def test_the_money_of_a_booking_in_every_state(page, sign_in, owner, business, m
     none_of(measured.problems)
 
 
+def test_the_return_check_in_every_state(page, sign_in, owner, business, measured):
+    """What a count, and what is gone from it, show only in some states: the two numbers of a line,
+    a count that is refused, one that is done again, and every box of what comes back later. With
+    long names and a load of thousands."""
+    yard = Yard(branch=owner.branch)
+    long = "Conventioncentretown" * 4
+    dish, tray = yard.item(10, name="Chafing dish, steel"), yard.item(2500, name=long)
+    now = timezone.localtime().replace(hour=9, minute=0, second=0, microsecond=0)
+    fountain = {"name": f"Fountain{long}", "lender": long, "pieces": 1200, "rent": Decimal(9)}
+    booking = yard.trip(
+        {dish: 1, tray: 2200},
+        now - timedelta(days=3),
+        now - timedelta(days=1),
+        now=now - timedelta(days=4),
+        customer=CustomerFactory(business=business, name=long),
+        borrowed={uuid.uuid7(): fountain},
+    )
+    yard.leaves(booking, now=booking.loading_at)
+    sign_in(page.context, owner.user)
+
+    page.goto(reverse("godown:return_check", args=[booking.pk]))
+    page.get_by_role("radio", name="It is back").check()
+    expect(page.get_by_text("1 of 3 lines counted")).to_be_visible()
+    for part, back in ((long, "1100"), ("Borrowed", "")):
+        line = page.locator(".count").nth(1 if part == long else 2)
+        line.get_by_role("radio", name="Not all, or broken").check()
+        line.get_by_role("textbox").first.fill(back)
+    expect(page.get_by_text("1,100")).to_be_visible()
+    measured("a count that is half done")
+    page.locator(".count").nth(1).get_by_role("textbox").first.fill("2300")
+    for box in page.locator(".count").nth(2).get_by_role("textbox").all():
+        box.fill("1100")
+    page.locator(".count").nth(1).get_by_role("textbox").last.fill("0")
+    page.get_by_role("button", name="Save the count").click()
+    expect(page.get_by_text("Only 2,200 went out.")).to_be_visible()
+    measured("a count that is refused")
+    page.locator(".count").nth(1).get_by_role("textbox").first.fill("1100")
+    page.get_by_role("button", name="Save the count").click()
+    expect(page.get_by_text("Counted: 1,200 missing, 1,100 broken.")).to_be_visible()
+    page.wait_for_load_state()
+    measured("a booking with missing and broken pieces")
+    page.get_by_role("link", name="Count again").click()
+    expect(page.get_by_text("What you save now takes the place")).to_be_visible()
+    measured("a count that is done again")
+
+    page.goto(reverse("bookings:booking", args=[booking.pk]))
+    page.get_by_role("link", name="Came back").first.click()
+    box = page.locator("dialog#box")
+    box.get_by_role("textbox").first.fill("2000")
+    box.get_by_role("button", name="Save").click()
+    expect(box.get_by_text("Only 1,100 missing.")).to_be_visible()
+    measured("more come back than are missing")
+    box.get_by_role("textbox").first.fill("400")
+    box.get_by_role("textbox").last.fill("5")
+    box.get_by_role("button", name="Save").click()
+    expect(page.get_by_text("came back whole, and 5 broken.")).to_be_visible()
+
+    other = yard.trip(
+        {tray: 1},
+        now - timedelta(days=2),
+        now - timedelta(days=1),
+        now=now - timedelta(days=4),
+        borrowed={uuid.uuid7(): fountain | {"pieces": 3}},
+    )
+    yard.leaves(other, now=other.loading_at)
+    yard.counted(other, now=now)
+    yard.give_back(other, fountain["name"], 1, now=now)
+    page.goto(reverse("bookings:booking", args=[booking.pk]))
+    expect(page.get_by_role("heading", name="Came back later")).to_be_visible()
+    measured("pieces that came back later")
+    page.get_by_role("link", name="Undo", exact=True).click()
+    expect(box.get_by_text("400 whole, 5 broken")).to_be_visible()
+    measured("the question before Came back is undone")
+    page.goto(reverse("bookings:booking", args=[booking.pk]))
+    page.get_by_role("link", name="Type what one costs").first.click()
+    box.get_by_role("textbox").fill("9,000")
+    box.get_by_role("button", name="Save").click()
+    expect(box.locator(".field__error")).to_be_visible()
+    measured("a price that is no amount")
+
+    page.goto(reverse("bookings:booking", args=[other.pk]))
+    expect(page.get_by_role("heading", name="Given back to their owner")).to_be_visible()
+    measured("a borrowed item, given back in parts")
+    page.get_by_role("link", name="Given back").click()
+    box.get_by_role("textbox").fill("3")
+    box.get_by_role("button", name="Save").click()
+    expect(box.locator(".field__error")).to_be_visible()
+    measured("more given back than is left")
+    page.goto(reverse("bookings:booking", args=[other.pk]))
+    page.get_by_role("link", name="Undo", exact=True).click()
+    expect(box.get_by_role("button", name="Undo")).to_be_visible()
+    measured("the question before Given back is undone")
+    page.goto(reverse("godown:godown"))
+    expect(page.get_by_role("region", name="Borrowed items to give back")).to_be_visible()
+    measured("the godown with what is gone and what is borrowed")
+
+    none_of(measured.problems)
+
+
 def test_a_page_with_a_problem_is_caught(page, measured):
     """Proves that each measure finds what it must, on a page that has every problem."""
     wrong = """<!doctype html><title>Wrong</title>
