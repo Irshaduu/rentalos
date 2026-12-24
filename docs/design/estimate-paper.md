@@ -15,5 +15,5 @@ Made-up data. What the paper shows: `docs/rules/papers.md`. The other decisions:
   company too, so the paper never says whose it is.
 - **What is not in the rent yet is said under it:** transport, loading, washing and
   service staff. Then the business's own line, from Business details.
-- **The page says when the estimate was first sent.** The office sees it before the
-  next call.
+- **The page says when the estimate was first sent,** so nobody has to guess whether
+  it went.

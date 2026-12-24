@@ -21,6 +21,7 @@ from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.core.tests.paper_reader import cells, foot, pages_of, rows, words_in
 from apps.customers.tests.factories import CustomerFactory
+from apps.stock.services import edit_item
 from apps.users.selectors import letterhead_files
 from apps.users.tests.factories import BusinessDetailsFactory
 
@@ -122,6 +123,32 @@ def test_paper_10_an_event_of_several_days_and_an_estimate_with_no_venue_yet(
 
     assert "Date Sun 20 Dec 2026 to Tue 22 Dec 2026 Item" in said
     assert "Venue" not in said
+
+
+def test_paper_10_its_day_is_the_day_it_is_made(client, signed_in, office, dish, clock):
+    """Neither the day it was typed nor the day it was first sent."""
+    signed_in()
+    booking = office.make({dish: 1})
+    clock["now"] = at(13, 9)
+    client.post(page_of(booking))
+    clock["now"] = at(14, 9)
+
+    said = words(paper_in(client.get(page_of(booking)).text))
+
+    assert office.saved(booking).sent_on == on(13)
+    assert f"Estimate {booking.number}, 14 Dec 2026 " in said
+
+
+def test_stock_13_the_paper_prints_the_rent_of_the_line_not_of_the_item_today(
+    client, signed_in, office, dish
+):
+    signed_in()
+    booking = office.make({dish: 4})
+    edit_item(office.business, dish.pk, office.person, changes={"rent": Decimal(999)})
+
+    said = words(paper_in(client.get(page_of(booking)).text))
+
+    assert "Dish 4 180.50 722.00 Rent in all, ₹ 722.00" in said
 
 
 def test_paper_1_the_page_and_the_file_and_the_booking_show_the_same(
