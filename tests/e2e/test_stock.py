@@ -173,8 +173,11 @@ def test_a_late_answer_never_covers_a_newer_search(owners_page, owner, vessels, 
     page.get_by_role("dialog").get_by_role("link", name="Change the count").click()
     counting = listening(page.get_by_role("dialog", name="Change the count"))
     counting.get_by_role("textbox", name="How many pieces").fill("5")
-    page.route(re.compile(re.escape(STOCK) + r"(\?.*)?$"), hold)
-    counting.get_by_role("button", name="Add 5 pieces").click()
+    the_list = re.compile(re.escape(STOCK) + r"(\?.*)?$")
+    page.route(the_list, hold)
+    # The list is asked for a moment after the box shows what was saved.
+    with page.expect_request(the_list):
+        counting.get_by_role("button", name="Add 5 pieces").click()
     expect(page.get_by_role("dialog").get_by_text("25 pieces in stock now.")).to_be_visible()
     page.keyboard.press("Escape")
     assert len(late) == 1
