@@ -56,16 +56,16 @@ def test_avail_15_it_is_never_refused_and_the_bookings_it_leaves_short_are_named
     far = office.trip({dish: 9}, at(16, 14), at(17, 9))
     near = office.trip({dish: 5}, at(13, 14), at(14, 9))
     enough = office.trip({dish: 2}, at(15, 14), at(16, 9))
-    assert left_short(*office.place, out, NOW) == []
+    assert left_short(*office.place, out, NOW, before={}) == []
 
     give(office, out, at(17, 9))
 
-    found = left_short(*office.place, out, NOW)
+    found = left_short(*office.place, out, NOW, before={})
     assert [(one.booking, one.pieces) for one in found] == [(near, 3), (far, 7)]
     assert office.short(enough) == {}
     # An estimate promises nothing, so none is named.
     office.make({dish: 10}, day=16)
-    assert len(left_short(*office.place, out, NOW)) == 2
+    assert len(left_short(*office.place, out, NOW, before={})) == 2
 
 
 def test_avail_15_one_that_is_short_through_somebody_else_is_not_named(office, dish):
@@ -79,7 +79,7 @@ def test_avail_15_one_that_is_short_through_somebody_else_is_not_named(office, d
     give(office, out, at(25, 9))
 
     assert office.short(other)
-    assert left_short(*office.place, out, NOW) == []
+    assert left_short(*office.place, out, NOW, before={}) == []
 
 
 def test_avail_14_a_time_that_has_passed_would_hold_them_longer_so_it_is_refused(office, late):

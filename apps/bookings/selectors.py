@@ -309,35 +309,51 @@ def _not_said_yet(hands, lines):
 
 @dataclass(frozen=True)
 class LeftShort:
-    """A booking that is short of pieces which another one holds, and how many."""
+    """A booking that a save of another one left short, and how many pieces it misses now."""
 
     booking: Booking
     pieces: int
 
 
-def left_short(business, branch, booking, now):
-    """The other bookings that are short of pieces this one holds, the first one to leave first
-    (AVAIL-15). It counts what their own pages show in red. The queries stay the same however many
-    there are."""
-    lines = BookingLine.objects.for_business(business).for_branch(branch).filter(pieces__gt=0)
-    items = lines.filter(booking=booking).values("item")
-    others = list(
-        _bookings(business, branch)
-        .filter(status__in=HOLDING, pk__in=lines.filter(item__in=items).values("booking"))
-        .exclude(pk=booking.pk)
-        .order_by("loading_at", "number")
-    )
-    looks = look_at_bookings(business, branch, others, now)
+def short_beside(business, branch, booking, now):
+    """How many pieces the other bookings are short of the items of this one, by the key of their
+    line. A page asks before it saves, so left_short() knows what the save changed."""
+    looked_at = _look_beside(business, branch, booking, now)
+    return {one.line.pk: one.short_in_red for _other, look in looked_at for one in look.short}
+
+
+def left_short(business, branch, booking, now, *, before):
+    """The other bookings that a save of this one left short, the first one to leave first
+    (AVAIL-15): this one holds their pieces, and they miss more than `before` the save
+    (short_beside()). It counts what their own pages show in red."""
     found = []
-    for other in others:
+    for other, look in _look_beside(business, branch, booking, now):
         pieces = sum(
             one.short_in_red
-            for one in looks[other.pk].short
-            if any(hold.booking == booking.pk for hold in one.holders)
+            for one in look.short
+            if one.short_in_red > before.get(one.line.pk, 0)
+            and any(hold.booking == booking.pk for hold in one.holders)
         )
         if pieces:
             found.append(LeftShort(other, pieces))
     return found
+
+
+def _look_beside(business, branch, booking, now):
+    """Each other booking that needs an item of this one, with its look, the first one to leave
+    first. The queries stay the same however many there are."""
+    lines = BookingLine.objects.for_business(business).for_branch(branch)
+    # A line of this one that has no pieces now counts too: an undo can give them back.
+    items = lines.filter(booking=booking).values("item")
+    needing = lines.filter(item__in=items, pieces__gt=0).values("booking")
+    others = list(
+        _bookings(business, branch)
+        .filter(status__in=HOLDING, pk__in=needing)
+        .exclude(pk=booking.pk)
+        .order_by("loading_at", "number")
+    )
+    looks = look_at_bookings(business, branch, others, now)
+    return [(other, looks[other.pk]) for other in others]
 
 
 def look_at_items(business, branch, pieces, *, loading_at, back_at, now, booking=None):

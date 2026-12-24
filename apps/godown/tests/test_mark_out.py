@@ -124,7 +124,7 @@ def test_godown_7_and_avail_15_a_booking_that_more_pieces_leave_short_is_named(y
 
     yard.leaves(first, {"Dish": 11})
 
-    ((left),) = left_short(*yard.place, first, NOW)
+    ((left),) = left_short(*yard.place, first, NOW, before={})
     assert (left.booking, left.pieces) == (other, 3)
     assert yard.short(other) == {"Dish": 3}
 
@@ -257,7 +257,7 @@ def test_book_23_a_load_that_is_out_on_the_first_day_is_marked_at_once(yard, dis
 # A second trip
 
 
-def test_godown_11_pieces_added_to_a_load_that_is_out_are_a_second_load(yard, dish, booking):
+def test_godown_11_pieces_added_to_a_load_that_is_out_are_a_second_trip(yard, dish, booking):
     cloth = yard.item(40, name="Cloth")
     yard.leaves(booking)
 
@@ -420,9 +420,8 @@ def test_godown_9_and_avail_15_an_undo_that_leaves_it_short_is_never_refused(yar
     assert yard.undo(booking)[1]
 
     assert yard.short(booking) == {"Dish": 10}
-    assert [(one.booking, one.pieces) for one in left_short(*yard.place, booking, NOW)] == [
-        (other, 10)
-    ]
+    found = left_short(*yard.place, booking, NOW, before={})
+    assert [(one.booking, one.pieces) for one in found] == [(other, 10)]
 
 
 # The rows
