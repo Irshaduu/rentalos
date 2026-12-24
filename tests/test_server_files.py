@@ -1,0 +1,36 @@
+"""The files a server is made from (ADR-0026), held to the files that say the same thing."""
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def in_file(name, pattern):
+    return re.search(pattern, (ROOT / name).read_text(encoding="utf-8"), re.MULTILINE)[1]
+
+
+def test_the_image_has_the_python_of_the_laptop_and_the_uv_of_ci():
+    python = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
+
+    assert in_file("Dockerfile", r"^FROM python:([\d.]+)-") == python
+    assert in_file("Dockerfile", r"^FROM ghcr\.io/astral-sh/uv:([\d.]+) ") == in_file(
+        ".github/workflows/ci.yml", r'^  UV_VERSION: "([\d.]+)"'
+    )
+
+
+def test_the_image_takes_only_the_files_that_are_named():
+    """So no .env, no backup and no private file is ever in it."""
+    lines = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    rules = [line for line in lines if line and not line.startswith("#")]
+    taken = {rule.removeprefix("!") for rule in rules if rule.startswith("!")}
+
+    assert rules[0] == "*"
+    assert taken == {
+        *("apps", "config", "static", "templates"),
+        *(".python-version", "gunicorn.conf.py", "manage.py", "pyproject.toml", "uv.lock"),
+    }
+
+
+def test_no_secret_is_named_in_the_image():
+    assert re.findall(r"^\s*ARG\b", (ROOT / "Dockerfile").read_text(encoding="utf-8"), re.M) == []

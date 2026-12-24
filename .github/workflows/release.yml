@@ -1,0 +1,56 @@
+# Sends a release to production (ADR-0026): git tag v1.2.3, then git push origin v1.2.3.
+#
+# It asks the host to deploy the tag's commit. The address to ask is a secret that a person sets once:
+# RENDER_DEPLOY_HOOK, from the settings of the service "rentalos" at the host. Until then this does
+# nothing, and says so.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  # To see that CI passed.
+  actions: read
+
+# Two tags at once go out one after the other.
+concurrency: release
+
+jobs:
+  production:
+    name: Send to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history, to see whether main holds the commit.
+          fetch-depth: 0
+      - name: Only a commit of main that passed every check
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit=$(git rev-parse "HEAD^{commit}")
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "::error::This tag is not on main, so nothing was sent."
+            exit 1
+          fi
+          passed=$(gh run list --workflow CI --branch main --commit "$commit" --status success --json databaseId --jq length)
+          if [ "$passed" = 0 ]; then
+            echo "::error::CI has not passed on main for this commit, so nothing was sent. Tag the last commit of a merged pull request, once CI is green."
+            exit 1
+          fi
+          echo "id=$commit" >> "$GITHUB_OUTPUT"
+      - name: Ask the host to deploy it
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          COMMIT: ${{ steps.commit.outputs.id }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::The secret RENDER_DEPLOY_HOOK is not set yet, so nothing was sent to the host."
+            exit 0
+          fi
+          curl --fail --silent --show-error --output /dev/null --request POST "$HOOK&ref=$COMMIT"
+          echo "::notice::The host deploys $COMMIT now. Its dashboard says when it is live."

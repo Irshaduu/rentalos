@@ -1,0 +1,142 @@
+# The servers, as code (ADR-0026). The host, Render, makes them from this file, and nobody sets them
+# up by hand in its dashboard. The plans and their prices are read again before go-live.
+#
+# "sync: false" is a value a person types once at the host: a secret, or one that nobody knows yet.
+# No file in the repo holds it. The secret key is made by hand, one for each server, because the
+# host's own is too short (check --deploy, W009):
+#   uv run python -c "import secrets; print(secrets.token_urlsafe(64))"
+#
+# A setting that the app needs to start gets its line under every service. CI runs each command
+# below in the image with exactly these variables (tests/image/try_image.py).
+
+services:
+  # The real one. It changes only with a release tag (.github/workflows/release.yml).
+  - type: web
+    name: rentalos
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    branch: main
+    autoDeployTrigger: "off"
+    # Before traffic moves. When it fails, the version before stays.
+    preDeployCommand: python manage.py migrate --noinput
+    healthCheckPath: /health/
+    maxShutdownDelaySeconds: 60
+    envVars:
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: DB_HOST
+        fromDatabase: { name: rentalos-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: rentalos-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: rentalos-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: rentalos-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: rentalos-db, property: password }
+      # The mail service for the Owner's sign-in codes (ADR-0019).
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      # Where errors are told (ADR-0027).
+      - key: SENTRY_DSN
+        sync: false
+
+  # Takes the ended sessions out of the real database (ADR-0019), every night at 02:30 in India. The
+  # host reads the time in UTC. It follows main, not the release: the one table it touches is
+  # Django's own.
+  - type: cron
+    name: rentalos-cleanup
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    branch: main
+    autoDeployTrigger: checksPass
+    schedule: "0 21 * * *"
+    dockerCommand: python manage.py clearsessions
+    envVars:
+      # It answers no address and reads no session, so neither of these two is a real one.
+      - key: ALLOWED_HOSTS
+        value: none
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DB_HOST
+        fromDatabase: { name: rentalos-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: rentalos-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: rentalos-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: rentalos-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: rentalos-db, property: password }
+
+  # Staging: every merge to main, once CI is green, with made-up data only. The same as the real one,
+  # because sign-in, mail and errors are proved here. Its plan is a paid one, because a free one lets
+  # no mail out.
+  - type: web
+    name: rentalos-staging
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    branch: main
+    autoDeployTrigger: checksPass
+    preDeployCommand: python manage.py migrate --noinput
+    healthCheckPath: /health/
+    maxShutdownDelaySeconds: 60
+    envVars:
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: DB_HOST
+        fromDatabase: { name: rentalos-staging-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: rentalos-staging-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: rentalos-staging-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: rentalos-staging-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: rentalos-staging-db, property: password }
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+
+# The region, the version, the name and the user of a database can never be changed. A disk can grow,
+# and never shrink.
+databases:
+  - name: rentalos-db
+    region: singapore
+    plan: 0.1c-256mb
+    postgresMajorVersion: "18"
+    diskSizeGB: 5
+    storageAutoscalingEnabled: true
+    databaseName: rentalos
+    user: rentalos
+    # Closed to the internet: only our own services reach it. With no line here it is open to all.
+    ipAllowList: []
+
+  - name: rentalos-staging-db
+    region: singapore
+    plan: 0.1c-256mb
+    postgresMajorVersion: "18"
+    diskSizeGB: 1
+    databaseName: rentalos_staging
+    user: rentalos_staging
+    ipAllowList: []

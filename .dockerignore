@@ -1,0 +1,15 @@
+# What the image may hold: only what is named here, so no .env, no backup and no private file can
+# ever slip into it. A new folder that the app needs on the server gets its line.
+*
+!apps
+!config
+!static
+!templates
+!.python-version
+!gunicorn.conf.py
+!manage.py
+!pyproject.toml
+!uv.lock
+
+**/__pycache__
+**/tests
