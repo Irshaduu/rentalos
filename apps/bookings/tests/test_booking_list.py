@@ -171,6 +171,20 @@ def test_book_26_everything_that_waits_for_work_is_shown_and_only_old_estimates_
     assert shown(found.months) == [*coming, *old[::-1]]
 
 
+@pytest.mark.parametrize("status", [Status.BOOKED, Status.OUT, Status.BACK])
+def test_book_26_work_that_waits_never_stands_behind_the_button(office, dish, parts_of_3, status):
+    """A load that is late, or a final bill that nobody made for months: all of them show."""
+    waiting = [office.booked({dish: 1}, day=day) for day in (15, 16, 33, 34, 65)]
+    for booking in waiting:
+        if status != Status.BOOKED:
+            move_to(booking, status, NOW)
+    then = at(130)
+
+    for chip in ("", status):
+        found = listed(office, now=then, show=chip)
+        assert (shown(found.months), found.over.left) == (waiting, 0)
+
+
 def test_book_26_a_search_looks_through_all_of_them(office, dish, parts_of_3):
     for day in range(40, 50):
         office.cancel(office.booked({dish: 1}, day=day))
