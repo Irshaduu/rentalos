@@ -131,7 +131,7 @@ no money gets none of it, also not in the words (ROLE-18).
       <h2 class="card__title" id="changes-title">{% translate "Changes" %}</h2>
       <details class="fold fold--plain"><summary class="fold__toggle"><span class="fold__show">{% blocktranslate count n=shown.changes|length %}Show {{ n }} change{% plural %}Show {{ n }} changes{% endblocktranslate %}</span><span class="fold__hide">{% translate "Hide the changes" %}</span>{% icon "chevron-down" %}</summary>
         {% regroup shown.changes by made_at as saves %}
-        <ol role="list">
+        <ol class="saves" role="list">
           {% for save in saves %}
             <li class="save"><p class="save__who">{{ save.list.0.made_by.shown_name }}, {{ save.grouper }}</p>
               <dl class="save__what">{% for change in save.list %}<div><dt>{% if change.item %}{{ change.item.name }}, {% elif change.borrowed %}{{ change.borrowed.name }}, {% endif %}{{ change.get_what_display }}</dt><dd>{{ change|after }} <span class="save__before">{% translate "was" %} {{ change|before }}</span></dd></div>{% endfor %}</dl>
