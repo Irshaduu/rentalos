@@ -4,6 +4,7 @@ types, added in a box, and led to by a phone number that is typed again."""
 from django.urls import reverse
 from playwright.sync_api import expect
 
+from apps.bookings.tests.factories import BookingFactory
 from apps.customers.models import Customer
 from apps.customers.tests.factories import CustomerFactory
 
@@ -57,3 +58,35 @@ def test_a_customer_is_found_added_and_never_added_twice(owners_page, business, 
     expect(page.get_by_text("Saved. Sample Caterers is changed.")).to_be_visible()
     expect(page.get_by_text("90000 00002")).to_be_visible()
     expect(page.get_by_role("link", name="Call")).to_have_attribute("href", "tel:+919000000002")
+
+
+def test_a_customer_typed_twice_is_put_together_with_the_right_one(
+    owners_page, business, owner, listening
+):
+    page = owners_page
+    pearl = CustomerFactory(business=business, name="Pearl Events", phone="+919000000001")
+    CustomerFactory(business=business, name="Grand Weddings")
+    twice = CustomerFactory(business=business, name="Perl Events", place="", phone="")
+    BookingFactory(branch=owner.branch, customer=twice, event="Nikah")
+    page.goto(reverse("bookings:customer", args=[twice.pk]))
+    expect(page.get_by_text("Nikah, Sample Town")).to_be_visible()
+
+    page.get_by_role("link", name="This customer was typed twice").click()
+    box = listening(page.get_by_role("dialog", name="Put together"))
+    # The one with nearly the same name is there already, and any other by typing.
+    choices = box.locator(".choice-card")
+    expect(choices).to_have_count(1)
+    expect(choices).to_contain_text("Pearl Events")
+    box.get_by_role("button", name="Put together").click()
+    expect(box.locator(".field__error")).to_have_text("Pick the right one.")
+    listening(box)
+    box.get_by_role("searchbox").press_sequentially("90000 00001")
+    expect(choices).to_have_count(1)
+    choices.click()
+    box.get_by_role("button", name="Put together").click()
+
+    expect(page.get_by_role("heading", name="Pearl Events")).to_be_visible()
+    expect(page.get_by_text("Put together. Every booking of both is here now.")).to_be_visible()
+    expect(page.get_by_text("Nikah, Sample Town")).to_be_visible()
+    twice.refresh_from_db()
+    assert twice.right_one == pearl

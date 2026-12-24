@@ -15,7 +15,7 @@ changes three places: the list, and by hx-swap-oob the chips and the line that s
 
 {% block content %}
 {% partialdef chips %}{% translate "Show" as label %}{% include "components/chips.html" %}{% endpartialdef %}
-{% partialdef found %}{% if listed.search %}{% if listed.shown_count %}{% blocktranslate count total=listed.booking_count with n=listed.shown_count %}Showing {{ n }} of {{ total }}.{% plural %}Showing {{ n }} of {{ total }}.{% endblocktranslate %}{% else %}<span class="sr-only">{% translate "Nothing matched" %}</span>{% endif %}{% endif %}{% endpartialdef %}
+{% partialdef found %}{% if listed.search %}{% if listed.shown_count %}{% blocktranslate with n=listed.shown_count|floatformat:"0g" total=listed.booking_count|floatformat:"0g" %}Showing {{ n }} of {{ total }}.{% endblocktranslate %}{% else %}<span class="sr-only">{% translate "Nothing matched" %}</span>{% endif %}{% endif %}{% endpartialdef %}
 {% partialdef list_answer %}{% partial booking_list %}
 <div id="bookings-chips" hx-swap-oob="innerHTML">{% partial chips %}</div>
 <p id="bookings-found" hx-swap-oob="innerHTML">{% partial found %}</p>{% endpartialdef %}
@@ -31,7 +31,7 @@ changes three places: the list, and by hx-swap-oob the chips and the line that s
 {% if listed.booking_count %}
   <div class="bookings-tools">
     {% translate "Find a booking" as find %}{% include "components/search.html" with label=find asked=listed.search kept_name="show" kept=show part="booking-list" %}
-    <div class="bookings-chips" id="bookings-chips">{% partial chips %}</div>
+    <div id="bookings-chips">{% partial chips %}</div>
     <p class="bookings-found num" id="bookings-found" role="status">{% partial found %}</p>
   </div>
 {% endif %}

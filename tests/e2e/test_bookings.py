@@ -1,0 +1,141 @@
+"""The bookings in a real browser (docs/rules/bookings.md): the office finds an estimate, calls
+again, books it, is refused when the pieces are gone, and cancels; the godown adds a map link."""
+
+import re
+from datetime import timedelta
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+from playwright.sync_api import expect
+
+from apps.bookings.models import FollowUp, Status
+from apps.bookings.tests.conftest import Office
+from apps.customers.tests.factories import CustomerFactory
+from apps.users.models import Role
+from apps.users.tests.factories import MembershipFactory
+
+DAY = timedelta(days=1)
+
+
+@pytest.fixture
+def office(owner):
+    return Office(branch=owner.branch)
+
+
+@pytest.fixture
+def estimate_for(office):
+    """An estimate of a trip in a week, whose first call was due yesterday."""
+
+    def make(name, pieces):
+        now = timezone.localtime().replace(hour=9, minute=0, second=0, microsecond=0)
+        customer = CustomerFactory(business=office.business, name=name)
+        leaves = now + 7 * DAY
+        return office.trip(
+            pieces, leaves, leaves + 2 * DAY, booked=False, now=now - 3 * DAY, customer=customer
+        )
+
+    return make
+
+
+def test_the_office_calls_again_books_and_is_told_who_has_the_pieces(
+    owners_page, office, estimate_for, send_twice
+):
+    page = owners_page
+    dish = office.item(10, name="Chafing dish")
+    pearl, lotus = estimate_for("Pearl Events", {dish: 8}), estimate_for("Lotus", {dish: 5})
+    page.goto(reverse("bookings:bookings"))
+    calls = page.get_by_role("region", name="To call")
+    expect(calls.get_by_role("link")).to_have_count(2)
+    expect(calls.get_by_role("link", name="Pearl Events")).to_contain_text("1 day late")
+
+    # The search as it is typed: the calls go, and the chips count what is found.
+    search = page.get_by_role("searchbox")
+    search.press_sequentially("lotus")
+    rows = page.locator(".ledger__row")
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text("Lotus")
+    expect(page.get_by_role("link", name="Estimates 1")).to_be_visible()
+    expect(search).to_be_focused()
+    page.get_by_role("link", name="Clear the search").click()
+    expect(calls).to_be_visible()
+
+    # A call, with two more taps while the first is on its way.
+    calls.get_by_role("link", name="Pearl Events").click()
+    expect(page.get_by_text("Every piece is free for this trip.")).to_be_visible()
+    page.get_by_role("link", name="Call again later").click()
+    box = page.get_by_role("dialog", name="Call again later")
+    box.get_by_text("In 3 days", exact=True).click()
+    box.get_by_label("What they said").fill("Asks his brother")
+    sent = send_twice(page, box.get_by_role("button", name="Save"))
+    expect(page.get_by_text("Saved. Call again on")).to_be_visible()
+    expect(page.get_by_text("They said: Asks his brother")).to_be_visible()
+    assert len(sent) == 1
+    follow_ups = FollowUp.objects.for_business(office.business).for_branch(office.branch)
+    assert follow_ups.filter(booking=pearl).count() == 2
+
+    # Two people have the last pieces on their screens. The second one is told who has them.
+    second = page.context.new_page()
+    second.goto(reverse("bookings:booking", args=[lotus.pk]))
+    expect(second.get_by_text("Every piece is free for this trip.")).to_be_visible()
+    sent = send_twice(page, page.get_by_role("button", name="Make it a booking"))
+    expect(page.get_by_text("It is booked. Its pieces are held from")).to_be_visible()
+    assert len(sent) == 1
+    second.get_by_role("button", name="Make it a booking").click()
+    expect(second.get_by_text("It was not booked: some pieces are short.")).to_be_visible()
+    expect(second.get_by_text("3 pieces short")).to_be_visible()
+    expect(second.get_by_role("button", name="Make it a booking")).to_be_disabled()
+    assert office.saved(lotus).status == Status.ESTIMATE
+    second.get_by_role("link", name=f"Pearl Events, booking {pearl.number}").click()
+    expect(second.get_by_role("heading", name="Pearl Events")).to_be_visible()
+
+    # Cancelled, always with why. Its pieces are free for the other one.
+    second.get_by_role("link", name="Cancel this booking").click()
+    box = second.get_by_role("dialog", name="Cancel this booking")
+    box.get_by_text("They chose another company", exact=True).click()
+    box.get_by_role("button", name="Cancel this booking").click()
+    expect(second.get_by_text("Cancelled. It is kept, with why.")).to_be_visible()
+    page.goto(reverse("bookings:booking", args=[lotus.pk]))
+    page.get_by_role("button", name="Make it a booking").click()
+    expect(page.get_by_text("It is booked. Its pieces are held from")).to_be_visible()
+
+
+def test_the_godown_manager_adds_a_map_link_and_sees_no_money(page, sign_in, office, estimate_for):
+    person = MembershipFactory(branch=office.branch, role=Role.GODOWN_MANAGER)
+    sign_in(page.context, person.user)
+    booking = estimate_for("Pearl Events", {office.item(10, name="Chafing dish"): 8})
+    page.goto(reverse("bookings:booking", args=[booking.pk]))
+    expect(page.get_by_role("heading", name="Pearl Events")).to_be_visible()
+    expect(page.get_by_text("₹")).to_have_count(0)
+
+    page.get_by_role("link", name="Add a map link").click()
+    box = page.get_by_role("dialog", name="Add a map link")
+    box.get_by_label("Google Maps link").fill("Sample Hall")
+    box.get_by_role("button", name="Save the link").click()
+    expect(box.locator(".field__error")).to_contain_text("Paste a Google Maps link")
+    link = "https://maps.app.goo.gl/sample"
+    box.get_by_label("Google Maps link").fill(f"Sample Hall {link}")
+    box.get_by_role("button", name="Save the link").click()
+
+    expect(page.get_by_text("has this map link now.")).to_be_visible()
+    expect(page.get_by_role("link", name=re.compile("^Map"))).to_have_attribute("href", link)
+
+
+def test_with_no_script_a_booking_is_called_about_booked_and_cancelled(
+    plain_page, office, estimate_for
+):
+    page = plain_page
+    booking = estimate_for("Pearl Events", {office.item(10): 8})
+    page.goto(reverse("bookings:bookings"))
+    page.get_by_role("region", name="To call").get_by_role("link").click()
+
+    page.get_by_role("link", name="Call again later").click()
+    page.get_by_role("button", name="Save").click()
+    expect(page.get_by_text("Saved. Call again on")).to_be_visible()
+    page.get_by_role("button", name="Make it a booking").click()
+    expect(page.get_by_text("It is booked.")).to_be_visible()
+    page.get_by_role("link", name="Cancel this booking").click()
+    page.get_by_text("Typed by mistake", exact=True).click()
+    page.get_by_role("button", name="Cancel this booking").click()
+    expect(page.get_by_text("Cancelled. It is kept, with why.")).to_be_visible()
+    assert office.saved(booking).status == Status.CANCELLED

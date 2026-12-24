@@ -15,7 +15,6 @@ page was opened, because the booking may have another one when it is sent.
   <input type="hidden" name="venue" value="{{ booking.venue.pk }}">
   {% include "components/form_problem.html" %}
   {% include "components/field.html" with field=form.map_link %}
-  {{ form.as_opened.map_link }}
   <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Save the link" %}</button>
 </form>
 {% endpartialdef %}{% endblock %}

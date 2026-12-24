@@ -23,6 +23,10 @@ from apps.users.tests.factories import MembershipFactory
 # Django's guard.
 os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
 
+# How long a check waits for what it looks for. Playwright's own 5 seconds are too short when a
+# laptop builds something else beside the tests. A check that passes never waits longer.
+expect.set_options(timeout=10_000)
+
 LAPTOP = {"viewport": {"width": 1280, "height": 720}}
 
 #: What htmx works on, and does not listen to yet.
