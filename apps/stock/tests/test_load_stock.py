@@ -149,8 +149,28 @@ def test_stock_22_a_file_as_a_spreadsheet_saves_it_is_read(load, owner, rows, ho
     assert in_stock(owner) == THE_TWO
 
 
+def test_stock_22_the_file_that_excel_saved_is_read(load, owner):
+    # Word for word what Excel 16 wrote for "CSV UTF-8", with a row left empty.
+    load(
+        "Name,Category,Pieces,Rent,Purchase price",
+        '"Chafing dish, steel",Serving Vessels,48,180,3200',
+        '"Table 24"" wide",Counters,1200,12.5,123456.75',
+        ",,,,",
+        "നിലവിളക്ക്,premium ,8,700.5,",
+        "",
+        encoding="utf-8-sig",
+        end="\r\n",
+    )
+
+    assert in_stock(owner) == {
+        "Chafing dish, steel": ("Serving Vessels", 48, Decimal("180"), Decimal("3200")),
+        'Table 24" wide': ("Counters", 1200, Decimal("12.50"), Decimal("123456.75")),
+        "നിലവിളക്ക്": ("Premium", 8, Decimal("700.50"), None),
+    }
+
+
 def test_stock_22_a_malayalam_name_stays_as_it_is(load, owner):
-    load(HEADINGS, "നിലവിളക്ക്,Premium,8,700,", encoding="utf-8-sig")
+    load(HEADINGS, "നിലവിളക്ക്,Premium,8,700,")
 
     assert set(in_stock(owner)) == {"നിലവിളക്ക്"}
 
