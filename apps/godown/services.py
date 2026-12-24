@@ -339,7 +339,8 @@ def _lock_item_of(row):
 def undo_came_back(business, branch, key, by, *, now=None):
     """Undoes a wrong tap: the pieces are missing again (GODOWN-24), or charged again and out of the
     stock when they were marked as found (GODOWN-21). `key` is one step's, and everything that its
-    form saved is undone with it. Answers with those steps, and whether this call did it."""
+    form saved is undone with it. Pieces that went out again are not missing, so then it is refused.
+    Answers with those steps, and whether this call did it."""
     found = find_step(business, branch, key)
     booking = lock_booking(business, branch, found.gone.count.booking_id)
     # Read again: another tap can have undone them while this one waited.
@@ -351,20 +352,23 @@ def undo_came_back(business, branch, key, by, *, now=None):
     if not is_found:
         _refuse_after_the_bill(booking)
     row = steps[0].gone
+    whole = sum(one.pieces for one in steps if one.step in (Step.CAME_BACK_WHOLE, Step.FOUND))
     if row.borrowed:
-        _refuse_if_given_back(business, branch, booking, steps)
+        _refuse_if_given_back(business, branch, booking, row.borrowed, whole)
     _lock_item_of(row)
     now = now or timezone.now()
-    if is_found and row.line:
-        _take_out_again(booking, row.line.item, steps[0].pieces, by, now)
+    if row.line:
+        _refuse_if_out_again(booking, row.line.item, whole, now)
+        if is_found:
+            _move_count(booking, {row.line.item: -whole}, Why.CHARGED, by, now)
     for one in steps:
         _undo(one, by, now)
     return steps, True
 
 
-def _take_out_again(booking, item, pieces, by, now):
-    """Pieces that were found by mistake leave the stock again. Those that are out or gone by now
-    really were found (STOCK-9)."""
+def _refuse_if_out_again(booking, item, pieces, now):
+    """Pieces that are out or gone again by now really came back: only those that are in the godown
+    can have been a wrong tap (STOCK-9). The item is locked by the caller."""
     look = look_at_count(
         booking.business, booking.branch, item, pieces=pieces, taking=True, now=now
     )
@@ -372,7 +376,6 @@ def _take_out_again(booking, item, pieces, by, now):
         said = _("Only %(pieces)s of them are in the godown now, so this cannot be undone.")
         here = floatformat(look.standing.in_godown, "0g")
         raise ValidationError(said % {"pieces": here})
-    _move_count(booking, {item: -pieces}, Why.CHARGED, by, now)
 
 
 def _move_count(booking, moves, why, by, now):
@@ -390,11 +393,10 @@ def _undo(row, by, now):
     row.save(update_fields=["undone_by", "undone_at"])
 
 
-def _refuse_if_given_back(business, branch, booking, steps):
+def _refuse_if_given_back(business, branch, booking, borrowed, pieces):
     """A borrowed piece that its owner has again cannot be missing."""
-    whole = sum(one.pieces for one in steps if one.step in (Step.CAME_BACK_WHOLE, Step.FOUND))
-    (one,) = to_give_back(business, branch, count__booking=booking, borrowed=steps[0].gone.borrowed)
-    if whole > one.pieces:
+    (one,) = to_give_back(business, branch, count__booking=booking, borrowed=borrowed)
+    if pieces > one.pieces:
         raise ValidationError(_("They went back to their owner already. Undo that first."))
 
 

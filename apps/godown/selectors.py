@@ -89,17 +89,17 @@ def pieces_of_out(business, branch, out):
 
 
 class MoreThanThere(NamedTuple):
-    """An item of which more pieces are out than the system has."""
+    """An item of which more pieces are out, missing or broken than the system has."""
 
     item: Item
     pieces: int
 
 
-def more_than_there(business, branch, out, now):
-    """The items of a load of which fewer pieces were in the godown than were loaded, as the system
-    counts them, each with how many (GODOWN-8). Their count in Stock is then wrong. It is asked
-    after the save, with the load among what is out."""
-    items = [line.line.item for line in lines_of_out(business, branch, out) if line.line]
+def more_than_there(business, branch, items, now):
+    """Those of these items of which more pieces are out, missing or broken than the system has,
+    each with how many more. Their count in Stock is then wrong. It is asked after a save that is
+    never refused because of it: a load that left (GODOWN-8), or a count of what came back
+    (GODOWN-17)."""
     owned, holds = pieces_owned(business, branch, items), holds_of(business, branch, items, now)
     found = []
     for item in items:

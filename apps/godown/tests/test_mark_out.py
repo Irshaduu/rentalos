@@ -68,6 +68,10 @@ def held(yard, item, now=NOW):
     return holds_of(*yard.place, [item], now)[item.pk]
 
 
+def more_than_the_stock(yard, *items):
+    return [(one.item, one.pieces) for one in more_than_there(*yard.place, items, NOW)]
+
+
 def booked_and_loaded(yard, out):
     return [(line.booked, line.loaded) for line in lines_of_out(*yard.place, out)]
 
@@ -133,12 +137,24 @@ def test_godown_8_mark_out_is_never_refused_because_of_the_count(yard, dish):
     yard.leaves(yard.trip({dish: 15}, at(11, 14), at(14, 11), now=at(11, 9)), now=at(11, 14))
     second = yard.trip({dish: 5}, at(12, 14), at(14, 11))
 
-    out, done_now = yard.leaves(second, {"Dish": 9})
+    _out, done_now = yard.leaves(second, {"Dish": 9})
 
     # 20 owned and 24 out, so the count in Stock is wrong by 4.
     assert done_now
-    assert [(one.item, one.pieces) for one in more_than_there(*yard.place, out, NOW)] == [(dish, 4)]
+    assert more_than_the_stock(yard, dish) == [(dish, 4)]
     yard.assert_everything_agrees()
+
+
+def test_godown_8_pieces_that_are_missing_or_broken_are_not_there_to_load_either(yard, dish):
+    earlier = yard.trip({dish: 20}, at(12, 7), at(12, 9), now=at(12, 6))
+    yard.leaves(earlier, now=at(12, 7))
+    yard.counted(earlier, {"Dish": (17, 1)}, now=at(12, 9))
+    booking = yard.trip({dish: 16}, at(12, 14), at(14, 11))
+
+    # 20 owned, 3 missing and 1 broken, so 16 are there.
+    yard.leaves(booking, {"Dish": 18})
+
+    assert more_than_the_stock(yard, dish) == [(dish, 2)]
 
 
 def test_godown_8_nothing_is_said_when_the_pieces_were_there(yard, dish):
@@ -146,9 +162,9 @@ def test_godown_8_nothing_is_said_when_the_pieces_were_there(yard, dish):
     yard.booked({dish: 10}, day=20)
     booking = yard.trip({dish: 20}, at(12, 14), at(14, 11))
 
-    out, _now = yard.leaves(booking)
+    yard.leaves(booking)
 
-    assert more_than_there(*yard.place, out, NOW) == []
+    assert more_than_the_stock(yard, dish) == []
 
 
 @pytest.mark.parametrize("status", [Status.ESTIMATE, Status.CANCELLED, Status.BACK, Status.BILLED])

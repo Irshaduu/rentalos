@@ -583,6 +583,38 @@ def test_godown_24_and_avail_15_an_undo_that_leaves_another_short_is_never_refus
     assert [one.pieces for one in left_short(*yard.place, out, NOW, before=before)] == [8]
 
 
+def test_godown_24_pieces_that_went_out_again_really_came_back(yard, out, dish):
+    yard.counted(out, {"Dish": (4, 0)})
+    (first,), _now = yard.came_back(out, "Dish", whole=1)
+    (second,), _now = yard.came_back(out, "Dish", whole=3)
+    # 18 of the 20 are out again, so 2 are in the godown.
+    yard.leaves(yard.booked({dish: 18}))
+
+    with pytest.raises(ValidationError) as refused:
+        yard.undo_came_back(second)
+
+    assert refusal(refused) == "Only 2 of them are in the godown now, so this cannot be undone."
+    assert yard.gone(out) == {}
+    # The one of the other time can still be a wrong tap.
+    assert yard.undo_came_back(first)[1]
+    assert yard.gone(out) == {("Dish", "missing"): 1}
+    yard.assert_everything_agrees()
+
+
+def test_godown_24_one_that_came_back_broken_can_always_be_missing_again(yard, out, dish):
+    """It was never in the godown to load. Nor does our stock say anything of a borrowed piece."""
+    yard.counted(out, {"Dish": (6, 0), "Fountain": (1, 0)})
+    (broken,), _now = yard.came_back(out, "Dish", broken=2)
+    (fountains,), _now = yard.came_back(out, "Fountain", whole=2)
+    yard.leaves(yard.booked({dish: 18}))
+
+    assert yard.undo_came_back(broken)[1]
+    assert yard.undo_came_back(fountains)[1]
+
+    assert yard.gone(out) == {("Dish", "missing"): 2, ("Fountain", "missing"): 2}
+    yard.assert_everything_agrees()
+
+
 def test_godown_20_and_24_after_the_final_bill_nothing_of_it_changes(yard, out):
     yard.counted(out, {"Dish": (4, 0)})
     row = yard.missing_row(out, "Dish")

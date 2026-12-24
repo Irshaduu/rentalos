@@ -99,7 +99,10 @@ Out, the return check, the missing and broken pieces. Built in stage 3
   piece of it was marked as come back. The first count is kept and marked. A
   count of somebody else is never replaced unseen: the page names who counted
   meanwhile, and asks once more. It never says that fewer borrowed pieces came
-  back whole than their owner has again (BORROW-4).
+  back whole than their owner has again (BORROW-4). It is saved also when pieces
+  of it went out again meanwhile. When more are then out, missing or broken than
+  the stock has, the page says so and asks for a stock count, as Mark Out does
+  (GODOWN-8).
 - **GODOWN-18** When a load comes back in two trips, it is counted at the
   first. What comes later is marked as come back (GODOWN-19).
 
@@ -112,7 +115,8 @@ Out, the return check, the missing and broken pieces. Built in stage 3
 - **GODOWN-24** That can be undone until the final bill, for a wrong tap. The
   pieces are then missing again. Both steps are kept. Whole and broken ones
   that were typed together are undone together, and a borrowed piece that its
-  owner has again is not missing: undo that first.
+  owner has again is not missing: undo that first. It cannot be undone for pieces
+  that went out again meanwhile: then they really came back.
 - **GODOWN-20** Missing and broken pieces stay open until the final bill,
   which charges them (BILL-10). There is no fixed waiting time.
 - **GODOWN-21** After the final bill, a charged piece that comes back is put

@@ -18,7 +18,12 @@ from apps.bookings.models import Status
 from apps.bookings.selectors import mark_of_what_left
 from apps.bookings.services import Edit, LeftMeanwhile, LoadChanged, PiecesShort, give_time_back
 from apps.bookings.tests.conftest import NOW, at
-from apps.bookings.tests.test_at_once import ORDER, split, tables_locked
+from apps.bookings.tests.test_at_once import (
+    ORDER,
+    one_after_the_other,
+    split,
+    tables_locked,
+)
 from apps.core.tests.at_once import at_once
 from apps.godown.selectors import loading_sheet
 from apps.godown.services import (
@@ -304,6 +309,42 @@ def test_avail_16_an_undo_and_a_new_booking_at_one_moment_see_each_other(yard):
         assert all(isinstance(refused, PiecesShort) for refused in split(answers)[1])
         # Booked first, it is short now, and its page says so.
         assert yard.short(estimate) == {dish.name: 4}
+
+
+@pytest.fixture
+def came_back_and_booked(yard):
+    """The two ends of a wrong tap: its undo, and a load that takes all 10 dishes with them."""
+    dish = yard.item(10, name="Dish")
+    booking = out_and_borrowed(yard, dish)
+    yard.counted(booking, {"Dish": (4, 0)})
+    (step,), _now = yard.came_back(booking, "Dish", whole=4)
+    other = yard.booked({dish: 10})
+    return booking, partial(yard.undo_came_back, step), partial(yard.leaves, other)
+
+
+def test_godown_24_an_undo_that_waited_for_a_load_sees_that_the_pieces_left(
+    yard, came_back_and_booked
+):
+    booking, undo, leaves = came_back_and_booked
+
+    (_out, done_now), refused = one_after_the_other(leaves, undo)
+
+    assert done_now
+    assert isinstance(refused, ValidationError)
+    assert yard.gone(booking) == {}
+    yard.assert_everything_agrees()
+
+
+def test_godown_8_and_24_a_load_that_waited_for_the_undo_leaves_all_the_same(
+    yard, came_back_and_booked
+):
+    booking, undo, leaves = came_back_and_booked
+
+    (_steps, undone_now), (_out, left_now) = one_after_the_other(undo, leaves)
+
+    assert (undone_now, left_now) == (True, True)
+    assert yard.gone(booking) == {("Dish", "missing"): 4}
+    yard.assert_everything_agrees()
 
 
 # The order of the locks, and the clock
