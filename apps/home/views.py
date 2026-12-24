@@ -12,10 +12,12 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_safe
 
 from apps.bookings.models import HOLDING
-from apps.bookings.selectors import borrowed_of, find_booking
+from apps.bookings.selectors import borrowed_of, find_booking, waiting_load
 from apps.bookings.views import SEE_MONEY, map_link_box, to_the_booking
 from apps.core.days import day_named, month_named
 from apps.core.htmx import asks_for_a_part, render_box
+from apps.godown.selectors import next_steps, old_sheets
+from apps.godown.views import CHECK_RETURN, MARK_OUT, mark_out_box
 from apps.home.selectors import (
     MONTHS_EACH_WAY,
     coming_events,
@@ -123,14 +125,32 @@ def _event_box(request, key):
     if booking.status not in HOLDING:
         return to_the_booking(request, booking)
     place = (request.business, request.branch)
+    now = timezone.now()
     borrowed = borrowed_of(*place, booking)
     context = {
-        "card": event_card(*place, booking, now=timezone.now()),
+        "card": event_card(*place, booking, now=now),
         "booking": booking,
         "borrowed": borrowed,
         "borrowed_pieces": sum(one.pieces for one in borrowed),
     }
+    context |= _next_step(request, booking, now)
     return render_box(request, "home/event_box.html", context)
+
+
+def _next_step(request, booking, now):
+    """What the godown does next with this event, on the day it is due or after, for a role that
+    does it (HOME-5). The template shows each role only its own doors."""
+    user, place = request.user, (request.business, request.branch)
+    if not (user.has_perm(MARK_OUT) or user.has_perm(CHECK_RETURN)):
+        return {}
+    step = next_steps(*place, [booking], now)[booking.pk]
+    if not step.is_due:
+        return {}
+    return {
+        "step": step,
+        "second_trip": waiting_load(*place, booking) if step.is_second else None,
+        "old_sheet": old_sheets(*place, [booking]).get(booking.pk),
+    }
 
 
 @page("bookings.save_map_link")
@@ -141,10 +161,18 @@ def map_link(request, key):
     return map_link_box(request, key, leave=_back_to_the_event, back=back)
 
 
+@page(MARK_OUT)
+@require_http_methods(["GET", "POST"])
+def mark_out(request, key):
+    """Mark Out, over Home. The event's box comes after it, and Home under it is up to date."""
+    back = reverse("home:event", args=[key])
+    return mark_out_box(request, key, leave=_back_to_the_event, back=back)
+
+
 def _back_to_the_event(request, booking):
     if not asks_for_a_part(request):
         return redirect("home:event", booking.pk)
-    # Read again: the link was saved after this one was read.
+    # Read again: what the box saved came after this one was read.
     answer = _event_box(request, booking.pk)
     answer["HX-Trigger"] = EVENTS_CHANGED
     return answer

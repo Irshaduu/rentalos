@@ -3,13 +3,15 @@
 {% comment %}
 The details box (approved 2026-11-22): the event's card opened up, in the card's order, with what the
 card leaves out. No money, so it is safe to show to a driver. A problem first, in red; the place with
-Map and Share, or the way to add its map link once; the trip with its times; the hand-overs that go to
-plan; and the load, every item behind one tap, in the order of the Loading Sheet.
+Map and Share, or the way to add its map link once; the trip with its times, and the godown's next step
+at its stop, on the day it is due or after (HOME-5); the hand-overs that go to plan; and the load, every
+item behind one tap, in the order of the Loading Sheet.
 {% endcomment %}
 {% block title %}{{ booking.customer.name }}{% endblock %}
 {% block page_name %}{{ booking.customer.name }}{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'home/home.css' %}">{% endblock %}
-{% block page_js %}<script src="{% static 'js/share.js' %}" type="module"></script>{% endblock %}
+{% block page_js %}<script src="{% static 'js/share.js' %}" type="module"></script>
+  <script src="{% static 'js/stepper.js' %}" type="module"></script>{% endblock %}
 {% block box %}{% partialdef box inline %}
 {% with trip=card.trip look=card.look tag=booking|day_tag %}
 {% url "home:home" as back %}{% url "bookings:booking" booking.pk as booking_page %}
@@ -36,6 +38,14 @@ plan; and the load, every item behind one tap, in the order of the Loading Sheet
         <span class="steps__label">{% translate "Loading" %}{% include "home/_state.html" with state=trip.loading only %}</span>
         <span class="steps__value">{{ booking.loading_at|full_day }}, <span class="nowrap">{{ booking.loading_at|date:"g:i A" }}</span></span>
         <span class="steps__detail">{% if booking.setup_at|date:"Y-m-d" == booking.loading_at|date:"Y-m-d" %}{% translate "Setup at the place from" %}{% else %}{% translate "Setup at the place" %} {{ booking.setup_at|full_day_inside }},{% endif %} <span class="nowrap">{{ booking.setup_at|date:"g:i A" }}</span></span>
+        {% if step.doing == "mark_out" and perms.godown.mark_out %}{% url "home:mark_out" booking.pk as out_address %}
+          {% if old_sheet %}{% include "godown/_old_sheet.html" with card=old_sheet %}{% endif %}
+          <div class="next-step">
+            {% if second_trip %}{% include "godown/_second_trip.html" with load=second_trip %}{% else %}<p>{% translate "Print the Loading Sheet, tick it while loading, then mark Out in one step." %}</p>{% endif %}
+            <div class="button-row">{% if perms.godown.print_papers %}<a class="btn" href="{% url 'godown:loading_sheet' booking.pk %}">{% icon "printer" %}{% translate "Loading Sheet" %}</a>{% endif %}<a class="btn btn--primary" href="{{ out_address }}" hx-get="{{ out_address }}" hx-target="#box">{% icon "truck" %}{% translate "Mark Out" %}</a></div>
+          </div>
+        {% endif %}
+        {% if booking.status == "out" and perms.godown.print_papers %}{% include "godown/_delivery_door.html" %}{% endif %}
       </div></li>
       <li class="steps__one{% if trip.event %} steps__one--{{ trip.event }}{% endif %}"><span class="steps__dot" aria-hidden="true"></span><div class="steps__body">
         <span class="steps__label">{% translate "Event" %}{% include "home/_state.html" with state=trip.event only %}</span>
@@ -44,6 +54,12 @@ plan; and the load, every item behind one tap, in the order of the Loading Sheet
       <li class="steps__one{% if trip.back %} steps__one--{{ trip.back }}{% endif %}"><span class="steps__dot" aria-hidden="true"></span><div class="steps__body">
         <span class="steps__label">{% translate "Back, expected" %}{% include "home/_state.html" with state=trip.back only %}</span>
         <span class="steps__value">{{ booking.back_at|full_day }}, <span class="nowrap">{{ booking.back_at|date:"g:i A" }}</span></span>
+        {% if step.doing == "return_check" and perms.godown.check_return %}
+          <div class="next-step">
+            <p>{% translate "Count everything against the Loading Sheet, in its order." %}</p>
+            <div class="button-row"><a class="btn btn--primary" href="{% url 'godown:return_check' booking.pk %}">{% icon "square-check-big" %}{% translate "Start the return check" %}</a></div>
+          </div>
+        {% endif %}
       </div></li>
     </ol>
   </section>

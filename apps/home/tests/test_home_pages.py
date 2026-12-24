@@ -16,6 +16,7 @@ from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import VenueFactory, move_to
 from apps.customers.tests.factories import CustomerFactory
+from apps.godown.services import print_sheet
 from apps.home.permissions import PERMISSIONS
 from apps.stock.models import Category
 from apps.stock.services import make_categories
@@ -370,6 +371,180 @@ def test_home_4_the_calendar_of_availability_has_no_sign(client, signed_in, offi
 # The box of an event
 
 
+def stops_of(html):
+    """The words of the three stops of the trip: loading, event, back."""
+    trip = html[html.index('<ol class="steps"') : html.index("</ol>")]
+    first = '<li class="steps__one'
+    return [seen(first + one) for one in trip.split(first)[1:]]
+
+
+GODOWNS_WORK = (Role.OWNER, Role.GODOWN_MANAGER)
+
+
+@pytest.mark.parametrize("role", Role)
+@pytest.mark.parametrize("leaves", [at(12, 14), at(11, 14)])
+def test_home_5_mark_out_stands_at_the_loading_on_its_day_or_after(
+    client, signed_in, office, dish, role, leaves
+):
+    signed_in(role)
+    booking = office.trip({dish: 1}, leaves, at(14, 11), now=at(10, 9))
+
+    html = event_box(client, booking, headers=AN_ASK).text
+
+    loading, _event, back = stops_of(html)
+    step = (
+        " Print the Loading Sheet, tick it while loading, then mark Out in one step. "
+        "Loading Sheet Mark Out"
+    )
+    assert loading.endswith(step) == (role in GODOWNS_WORK)
+    assert back.endswith("11:00 AM")
+    address = reverse("home:mark_out", args=[booking.pk])
+    assert (f'hx-get="{address}" hx-target="#box"' in html) == (role in GODOWNS_WORK)
+    assert (reverse("godown:loading_sheet", args=[booking.pk]) in html) == (role in GODOWNS_WORK)
+    assert ("next-step" in html) == (role in GODOWNS_WORK)
+
+
+@pytest.mark.parametrize("role", Role)
+def test_home_5_nothing_is_said_before_its_day(client, signed_in, office, dish, role):
+    signed_in(role)
+    to_load = office.trip({dish: 1}, at(13, 0), at(14, 11))
+    left = office.out({dish: 1}, at(11, 9), at(13, 0))
+
+    for booking in (to_load, left):
+        assert "next-step" not in event_box(client, booking).text
+
+
+@pytest.mark.parametrize("role", Role)
+@pytest.mark.parametrize("comes", [at(12, 23), at(11, 11)])
+def test_home_5_the_return_check_stands_at_the_way_back_on_its_day_or_after(
+    client, signed_in, office, dish, role, comes
+):
+    signed_in(role)
+    booking = office.out({dish: 1}, at(9, 9), comes)
+
+    html = event_box(client, booking, headers=AN_ASK).text
+
+    loading, _event, back = stops_of(html)
+    step = " Count everything against the Loading Sheet, in its order. Start the return check"
+    assert back.endswith(step) == (role in GODOWNS_WORK)
+    # The list of what was sent, for the customer to sign, from the moment that it left.
+    assert loading.endswith("Delivery list") == (role in GODOWNS_WORK)
+    for name in ("return_check", "delivery_list"):
+        door = f'href="{reverse(f"godown:{name}", args=[booking.pk])}"'
+        assert html.count(door) == (role in GODOWNS_WORK)
+    assert "Mark Out" not in html
+
+
+def test_home_5_and_godown_11_a_second_trip_goes_before_the_return_check(
+    client, signed_in, office, dish
+):
+    signed_in(Role.GODOWN_MANAGER)
+    booking = office.trip({dish: 4}, at(9, 9), at(12, 23), now=at(8, 9))
+    office.leaves(booking, now=at(9, 9))
+    office.change(booking, now=at(10, 9), pieces={dish.pk: Edit(4, 6)})
+
+    html = event_box(client, booking).text
+
+    loading, _event, back = stops_of(html)
+    assert loading.endswith(
+        "2 pieces wait for a second trip. Mark them Out when they leave. 2 Dish "
+        "Loading Sheet Mark Out Delivery list"
+    )
+    assert back.endswith("11:00 PM")
+    assert "return-check" not in html
+
+
+def test_godown_5_the_box_says_when_the_loading_sheet_is_not_right_any_more(
+    client, signed_in, office, dish
+):
+    booking = office.trip({dish: 1}, at(12, 14), at(14, 11), now=at(11, 9))
+    print_sheet(*office.place, booking.pk, uuid.uuid7(), office.person, now=at(11, 10))
+    said = "The Loading Sheet is not right any more."
+
+    signed_in(Role.GODOWN_MANAGER)
+    assert said not in seen(event_box(client, booking).text)
+    office.change(booking, now=at(11, 11), changes={"site_manager": "Sample Manager"})
+    html = event_box(client, booking).text
+    assert said in stops_of(html)[0]
+    assert html.count(f'href="{reverse("godown:loading_sheet", args=[booking.pk])}"') == 1
+    signed_in(Role.OFFICE_STAFF)
+    assert said not in seen(event_box(client, booking).text)
+
+
+def test_home_5_a_late_load_it_waits_for_has_a_return_check_of_its_own(
+    client, signed_in, office, dish
+):
+    """The two doors never lead to the same count."""
+    signed_in(Role.GODOWN_MANAGER)
+    late = office.out({dish: 8}, at(7, 9), at(9, 11))
+    waits = move_to(office.make({dish: 12}, day=12, back_at=at(13, 9)), Status.BOOKED, NOW)
+
+    html = event_box(client, waits).text
+
+    counts = re.findall(r'href="(/godown/[^"]*/return-check/)"', html)
+    assert counts == [reverse("godown:return_check", args=[late.pk])]
+    assert "next-step" in html
+
+
+def test_role_27_mark_out_over_home_comes_back_to_the_box(client, signed_in, office, dish):
+    signed_in(Role.GODOWN_MANAGER)
+    booking = office.trip({dish: 8}, at(12, 14), at(14, 11))
+    address = reverse("home:mark_out", args=[booking.pk])
+    back = reverse("home:event", args=[booking.pk])
+
+    opened = client.get(address, headers=AN_ASK).text
+    assert f'action="{address}" hx-post="{address}"' in opened
+    assert f'<a class="btn btn--block" href="{back}" hx-get="{back}" hx-target="#box">' in opened
+    load = re.search(r'name="load" value="([^"]+)"', opened)[1]
+
+    # A count that is refused keeps the box, with its own address.
+    line = office.rows(booking)[0]
+    refused = client.post(address, {"load": load, f"line-{line.pk}": "x"}, headers=AN_ASK)
+    assert refused.status_code == 422
+    assert f'hx-post="{address}"' in refused.text
+
+    saved = client.post(address, {"load": load, "everything": "yes"}, headers=AN_ASK)
+
+    assert saved.status_code == 200
+    assert "It is Out, with 8 pieces." in seen(saved.text)
+    assert "Delivery list" in stops_of(saved.text)[0]
+    assert "events-changed" in saved["HX-Trigger"]
+    assert office.saved(booking).status == Status.OUT
+    # A second tap says so, in the same box.
+    again = client.post(address, {"load": load, "everything": "yes"}, headers=AN_ASK)
+    assert "It was marked Out already." in seen(again.text)
+    assert len(office.outs(booking)) == 1
+
+
+def test_role_27_with_no_script_mark_out_comes_back_to_the_page_of_the_event(
+    client, signed_in, office, dish
+):
+    signed_in(Role.OWNER)
+    booking = office.trip({dish: 8}, at(12, 14), at(14, 11))
+    address = reverse("home:mark_out", args=[booking.pk])
+    load = re.search(r'name="load" value="([^"]+)"', client.get(address).text)[1]
+
+    saved = client.post(address, {"load": load, "everything": "yes"}, follow=True)
+
+    assert saved.redirect_chain == [(reverse("home:event", args=[booking.pk]), 302)]
+    assert "It is Out, with 8 pieces." in seen(saved.text)
+
+
+def test_a_load_that_was_cancelled_meanwhile_leads_to_its_page(client, signed_in, office, dish):
+    """The box of an event is only for one that is booked or out (HOME-1)."""
+    signed_in(Role.GODOWN_MANAGER)
+    booking = office.trip({dish: 8}, at(12, 14), at(14, 11))
+    address = reverse("home:mark_out", args=[booking.pk])
+    load = re.search(r'name="load" value="([^"]+)"', client.get(address).text)[1]
+    office.cancel(booking)
+
+    answer = client.post(address, {"load": load, "everything": "yes"}, headers=AN_ASK)
+
+    page = reverse("bookings:booking", args=[booking.pk])
+    assert answer["HX-Redirect"] == page
+    assert "alert" in client.get(page).text
+
+
 def test_the_box_shows_the_card_opened_up(client, signed_in, office):
     signed_in()
     make_categories(office.business)
@@ -649,7 +824,12 @@ def test_home_1_no_role_finds_money_on_home_or_in_the_box_of_an_event(
     booking = office.booked({dish: 3}, borrowed={uuid.uuid7(): fountain})
     office.out({dish: 3}, at(8, 9), at(10, 11))
 
-    pages = [client.get("/").text, event_box(client, booking).text, day_box(client, 20)]
+    # Its next step is due, with every door of it (HOME-5).
+    due = office.trip({dish: 1}, at(12, 14), at(14, 11))
+    left = office.out({dish: 1}, at(9, 9), at(12, 9))
+
+    pages = [client.get("/").text, day_box(client, 20), day_box(client, 10)]
+    pages += [event_box(client, one).text for one in (booking, due, left)]
 
     for html in pages:
         # The digits of a record's key are no figure.

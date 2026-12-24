@@ -1109,6 +1109,11 @@
     margin-top: var(--space-2);
   }
 
+  /* As in the head of a card: one pixel more keeps the whole tap */
+  .steps__body .button-row > .btn {
+    min-height: calc(var(--tap-min) + 1px);
+  }
+
   .steps__value {
     font-weight: var(--weight-heading);
   }

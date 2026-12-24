@@ -1,0 +1,7 @@
+{% load i18n %}
+{% comment %}
+What waits for a second trip (GODOWN-11), in the next step of a booking's page and of Home's box.
+`step` is its NextStep, and `load` its WaitingLoad.
+{% endcomment %}
+<p>{% blocktranslate count n=step.pieces with shown=step.pieces|floatformat:"0g" %}{{ shown }} piece waits for a second trip. Mark it Out when it leaves.{% plural %}{{ shown }} pieces wait for a second trip. Mark them Out when they leave.{% endblocktranslate %}</p>
+<ul class="piece-list" role="list">{% for line in load.lines %}<li><b>{{ line.waiting|floatformat:"0g" }}</b><span>{{ line.item.name }}</span></li>{% endfor %}{% for one in load.borrowed %}<li><b>{{ one.waiting|floatformat:"0g" }}</b><span>{{ one.name }}</span></li>{% endfor %}</ul>

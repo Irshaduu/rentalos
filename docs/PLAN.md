@@ -311,7 +311,7 @@ tests in the same pull request.
       the missing and broken pieces, what of them comes back later, and what one
       borrowed piece costs (`docs/rules/godown.md`)
 - [x] The Missing & Damage bill, sent once every piece on it has its price
-- [ ] Home finished: a load not back yet, and the godown's next steps (HOME-4,
+- [x] Home finished: a load not back yet, and the godown's next steps (HOME-4,
       HOME-5)
 
 ### Step 6: Accounts and bills

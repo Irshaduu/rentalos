@@ -59,7 +59,7 @@ role's menu comes from this list. Who may do what on a screen:
 | Change the count | Owner, Godown Manager | Pieces in or out, with why | 3 |
 | Home | every role | The month calendar, then every booked event from today on, nearest first. No money | 4 |
 | Day box | every role | One day of the calendar: its events, or its loads for the Godown Manager | 4 |
-| Event details box | every role | The event card opened up, with no money: a problem first, the venue with Map and Share, the trip with its times, the hand-overs, the load, and Open the booking. The Owner and the Godown Manager get their next step at its stop, on the day it is due | 4 |
+| Event details box | every role | The event card opened up, with no money: a problem first, the venue with Map and Share, the trip with its times, the hand-overs, the load, and Open the booking. The Owner and the Godown Manager get their next step at its stop, on the day it is due, and the delivery list once a load left | 4 |
 | Availability | Owner, Office Staff, Godown Manager | What is available on a day, by category, with search | 4 |
 | Bookings | Owner, Office Staff, Accountant | The follow-ups due, then estimates and bookings by event date, with search and filters | 4 |
 | New estimate | Owner, Office Staff | The customer, the event details and the items, with what is available over the booking's trip. A customer or a venue that is not there yet is added in its place on the form. Also opened from a customer, from a day on Availability, and by Copy on an earlier one | 4 |
@@ -76,7 +76,7 @@ role's menu comes from this list. Who may do what on a screen:
 | Godown | Owner, Godown Manager | The timetable: what is late, then each day's loads by the clock, the missing and broken pieces, and the borrowed items to give back | 5 |
 | Loading Sheet | Owner, Godown Manager | The printed sheet for one booking, or for a second trip's items, and a word when it changed after its last print | 5 |
 | Delivery list | Owner, Godown Manager | The items sent, to print or share for the customer (`docs/MODULES.md`, point 4) | 5 |
-| Mark Out box | Owner, Godown Manager | Out in one step, or with what was really loaded | 5 |
+| Mark Out box | Owner, Godown Manager | Out in one step, or with what was really loaded. Opened from a booking, or from the event details box, which comes back after it | 5 |
 | New time back box | Owner, Office Staff, Godown Manager | A new expected back time for a load that is Out | 5 |
 | Undo Out box | Owner, Godown Manager | Asks before a wrong Mark Out is undone | 5 |
 | Return check | Owner, Godown Manager | The count, in the Loading Sheet's order | 5 |
@@ -135,6 +135,7 @@ flowchart LR
     evbox --> sheet
     evbox --> markout
     evbox --> returncheck
+    evbox --> delivery
 
     stock --> itembox("Item box")
     avail --> itembox

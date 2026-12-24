@@ -454,8 +454,8 @@ def test_a_booking_in_every_state(page, sign_in, owner, business, measured):
 
 def test_home_in_every_state(page, sign_in, owner, business, measured):
     """What Home and its boxes show only in some states: hand-overs, a late load, what is short,
-    long names, another month, and a day whose load is not back yet."""
-    office = Office(branch=owner.branch)
+    long names, another month, a past day with what is still open on it, and each next step."""
+    office = Yard(branch=owner.branch)
     long = "Conventioncentretown" * 4
     dish, tray = office.item(10, name="Chafing dish, steel"), office.item(1500, name=long)
     now = timezone.localtime().replace(hour=9, minute=0, second=0, microsecond=0)
@@ -508,6 +508,36 @@ def test_home_in_every_state(page, sign_in, owner, business, measured):
         page.goto(reverse("home:day") + f"?day={was_due:%Y-%m-%d}")
         expect(page.get_by_text("Until then its pieces stay held")).to_be_visible()
         measured(f"a day with a late load, for {user.first_name}")
+        page.goto(reverse("home:home") + f"?month={was_due:%Y-%m}")
+        expect(page.locator(".calendar__day--open .calendar__mark")).to_have_count(1)
+        measured(f"Home with an open day, for {user.first_name}")
+
+    # The next steps of the godown, from the day they are due, with everything they can say.
+    waits = trip({dish: 1, tray: 90}, 0, 2, name=long)
+    print_sheet(*office.place, waits.pk, uuid.uuid7(), owner.user, now=now - timedelta(hours=1))
+    office.change(waits, now=now, changes={"site_manager": long})
+    second = trip({tray: 7}, -1, 1, borrowed={uuid.uuid7(): fountain})
+    office.leaves(second, now=now - timedelta(days=1))
+    office.change(second, now=now, pieces={tray.pk: Edit(7, 1200)})
+    due_back = trip({tray: 5}, -2, 0)
+    office.leaves(due_back, now=now - timedelta(days=2))
+    for booking, said in (
+        (waits, "The Loading Sheet is not right any more."),
+        (second, "wait for a second trip"),
+        (due_back, "Start the return check"),
+    ):
+        for width in (PHONE, LAPTOP):
+            set_width(page, width)
+            page.goto(reverse("home:home"))
+            page.locator(f"#event-{booking.pk} a").click()
+            box = page.get_by_role("dialog")
+            expect(box.get_by_text(said)).to_be_visible()
+            measured(f"the next step of event {booking.number}, opened at {width}")
+        if booking != due_back:
+            box.get_by_role("link", name="Mark Out").click()
+            box = page.get_by_role("dialog", name="Mark Out")
+            box.get_by_text("Some lines loaded differently").click()
+            measured(f"Mark Out of event {booking.number} over Home")
 
     none_of(measured.problems)
 
