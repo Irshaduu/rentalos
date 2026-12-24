@@ -32,7 +32,7 @@ goes with each ask: htmx reads what stands inside it.
     <p class="events__none">{% translate "No booked events from today on." %}</p>
   {% endfor %}
   {% if coming.later %}
-    <a class="btn events__later" id="home-later" href="{{ more }}#day-{{ coming.next_day|date:'Y-m-d' }}" hx-get="{{ more }}" hx-target="#home-events" hx-swap="innerMorph">{% if coming.until.year == today.year %}{% blocktranslate count n=coming.later with day=coming.until|date:"D j M" %}{{ n }} more event after {{ day }}{% plural %}{{ n }} more events after {{ day }}{% endblocktranslate %}{% else %}{% blocktranslate count n=coming.later with day=coming.until|date:"D j M Y" %}{{ n }} more event after {{ day }}{% plural %}{{ n }} more events after {{ day }}{% endblocktranslate %}{% endif %}</a>
+    <a class="btn events__later" id="home-later" href="{{ more }}#day-{{ coming.next_day|date:'Y-m-d' }}" hx-get="{{ more }}" hx-target="#home-events" hx-swap="innerMorph">{% blocktranslate count n=coming.later with day=coming.until|date:"D j M" %}{{ n }} more event after {{ day }}{% plural %}{{ n }} more events after {{ day }}{% endblocktranslate %}</a>
   {% endif %}
 {% endpartialdef %}</section>
 {% endblock %}
