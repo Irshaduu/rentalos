@@ -631,7 +631,8 @@ def test_a_page_with_a_problem_is_caught(page, measured):
       <p style="color: #999">Pale words</p>
       <p class="late">Pale in the dark</p>
       <p style="color: #999"><span class="days__one--past" aria-hidden="true">Past day</span>
-        <span class="days__one--past">Past day read out</span></p>
+        <span class="days__one--past">Past day read out</span>
+        <span class="calendar__outside" aria-hidden="true">Next month</span></p>
       <p><input aria-label="No edge" style="border-color: #eee"></p>
       <p><input aria-label="No border" style="border: 0"></p>
       <p role="group" style="border: 1px solid #000">
@@ -645,6 +646,8 @@ def test_a_page_with_a_problem_is_caught(page, measured):
       <p><button style="min-width: 0; width: 30px; height: 30px">x</button></p>
       <p><button style="min-width: 0; width: 43px; height: 43px">y</button></p>
       <p><button style="min-width: 0; width: 44px; height: 44px">z</button></p>
+      <p><button class="calendar__day" style="min-width: 0; width: 40px">d</button></p>
+      <p><button class="calendar__day" style="min-width: 0; width: 36px">e</button></p>
       <p><button class="btn" style="width: 80px">Two lines of words</button></p>
       <p class="num" style="width: 40px">12 345</p>
       <div class="stat" style="width: 50px"><p class="stat__value"
@@ -656,14 +659,15 @@ def test_a_page_with_a_problem_is_caught(page, measured):
 
     measured("wrong")
 
-    def found(words, look="light"):
-        return any(f"320 {look}: {words}" in problem for problem in measured.problems)
+    def found(words, look="light", width=320):
+        return any(f"{width} {look}: {words}" in problem for problem in measured.problems)
 
     assert found('text contrast: p "Pale words"')
     assert found('text contrast: p.late "Pale in the dark"', "dark")
     assert not found('text contrast: p.late "Pale in the dark"')
     assert not found('text contrast: span.days__one--past "Past day"')
     assert found('text contrast: span.days__one--past "Past day read out"')
+    assert not found('text contrast: span.calendar__outside "Next month"')
     assert found('box edge: input "No edge"')
     assert found('box edge: input "No border"')
     assert not found('box edge: input "Edge of its group"')
@@ -675,6 +679,10 @@ def test_a_page_with_a_problem_is_caught(page, measured):
     assert found('tap under 44 pixels: button "x" 30 by 30')
     assert found('tap under 44 pixels: button "y" 43 by 43')
     assert not found('tap under 44 pixels: button "z"')
+    # A day of the calendar may be narrower only where seven of 44 pixels have no room.
+    assert not found('tap under 44 pixels: button.calendar__day "d"')
+    assert found('tap under 44 pixels: button.calendar__day "d" 40 by 48', width=375)
+    assert found('tap under 44 pixels: button.calendar__day "e" 36 by 48')
     assert found('button\'s words on two lines: button.btn "Two lines of words"')
     assert found('figure on two lines: p.num "12 345"')
     assert found('figure past the edge of its tile: p.stat__value "12,34,56,789"')

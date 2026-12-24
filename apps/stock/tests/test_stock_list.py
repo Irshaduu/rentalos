@@ -12,7 +12,7 @@ from django.utils import timezone
 from apps.businesses.tests.factories import BranchFactory, GodownFactory
 from apps.stock.holds import HoldKind
 from apps.stock.models import Category, Why
-from apps.stock.selectors import find_item, item_box, stock_list
+from apps.stock.selectors import find_item, item_box, stock_list, stock_on_day
 from apps.stock.services import make_categories
 from apps.stock.tests.factories import (
     CountChangeFactory,
@@ -183,6 +183,40 @@ def test_a_longer_list_makes_no_more_queries(
 
 
 # One item
+
+
+def test_the_list_of_a_day_finds_the_same_items_as_the_stock_list(
+    business, branch, listed, categories
+):
+    now = timezone.now()
+    vessels = str(categories["Serving Vessels"].pk)
+
+    for asked in ({}, {"search": "steel"}, {"search": "counter", "category": vessels}):
+        stock, on_day = listed(**asked), stock_on_day(business, branch, now=now, **asked)
+
+        assert names(on_day) == names(stock)
+        assert on_day.chips == stock.chips
+        assert on_day.found_elsewhere == stock.found_elsewhere
+
+
+def test_avail_8_9_and_17_the_list_of_a_day_says_how_each_item_stands_on_it(
+    business, branch, stocked, hold_pieces
+):
+    now = timezone.now()
+    today = timezone.localdate(now)
+    kettle, dish = stocked["Soup kettle, steel"], stocked["Chafing dish, steel"]
+    hold_pieces(kettle, 32, HoldKind.OUT, ends=now + timedelta(days=2))
+    hold_pieces(dish, 3, HoldKind.BROKEN)
+
+    def on(day):
+        # Whatever is searched, what is short is named.
+        found = stock_on_day(business, branch, now=now, day=day, search="dish")
+        ((row,),) = [shelf.rows for shelf in found.shelves]
+        return found.day, row.broken, row.standing.available, [one.item for one in found.short]
+
+    assert on(None) == on(today - timedelta(days=9)) == (today, 3, 157, [kettle])
+    assert on(today + timedelta(days=5)) == (today + timedelta(days=5), 3, 157, [])
+    assert on(date.max)[0] == today + timedelta(days=730)
 
 
 def test_an_item_of_another_business_is_not_found(business):

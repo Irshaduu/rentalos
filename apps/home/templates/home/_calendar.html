@@ -1,0 +1,24 @@
+{% load i18n icons %}
+{% comment %}
+The month at a glance, always full width and the first thing on its page (docs/DESIGN.md). Darker gold
+means a busier day (HOME-3, HOME-7). `days` is each day of `calendar` with the address it leads to: a
+day with none is plain. `ringed` is the day with the ring. `month_before`, `month_after` and `to_today`
+are addresses too; the first two are empty where the calendar ends.
+{% endcomment %}
+<section class="card calendar" aria-label="{% translate 'The month at a glance' %}">
+  <div class="calendar__head">
+    <h2 class="calendar__month">{{ calendar.month|date:"YEAR_MONTH_FORMAT" }}</h2>
+    <div class="calendar__moves">
+      {% if not calendar.is_now %}<a class="btn" href="{{ to_today }}">{% icon "rotate-ccw" %}{% translate "Today" %}</a>{% endif %}
+      {% translate "Previous month" as words %}{% if month_before %}<a class="btn btn--icon" href="{{ month_before }}" aria-label="{{ words }}">{% icon "chevron-left" %}</a>{% else %}<button class="btn btn--icon" type="button" aria-label="{{ words }}" disabled>{% icon "chevron-left" %}</button>{% endif %}
+      {% translate "Next month" as words %}{% if month_after %}<a class="btn btn--icon" href="{{ month_after }}" aria-label="{{ words }}">{% icon "chevron-right" %}</a>{% else %}<button class="btn btn--icon" type="button" aria-label="{{ words }}" disabled>{% icon "chevron-right" %}</button>{% endif %}
+    </div>
+  </div>
+  <div class="calendar__days">
+    {% for day in calendar.days|slice:":7" %}<span class="calendar__weekday" aria-hidden="true">{{ day.date|date:"D" }}</span>{% endfor %}
+    {% for day, address in days %}
+      {% if day.is_outside %}<span class="calendar__outside" aria-hidden="true">{{ day.date|date:"j" }}</span>
+      {% else %}<{% if address %}a href="{{ address }}"{% if day.date == ringed %} aria-current="date"{% endif %}{% else %}span{% endif %} class="calendar__day{% if day.heat %} calendar__day--{{ day.heat }}{% endif %}{% if day.is_past %} calendar__day--past{% endif %}{% if day.is_today %} calendar__day--today{% endif %}{% if day.date == ringed %} calendar__day--ring{% endif %}"><span>{{ day.date|date:"j" }}<span class="sr-only"> {{ day.date|date:"M" }}{% if day.is_today %}, {% translate "today" %}{% endif %}, {% blocktranslate count n=day.count %}{{ n }} event{% plural %}{{ n }} events{% endblocktranslate %}</span></span>{% if day.count %}<span class="calendar__count" aria-hidden="true">{{ day.count }}</span>{% endif %}</{% if address %}a{% else %}span{% endif %}>{% endif %}
+    {% endfor %}
+  </div>
+</section>

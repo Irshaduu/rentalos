@@ -104,14 +104,31 @@ def items(member):
 
 
 def changes_of_an_item(member):
-    """An item's box: one more change of its count and of its price, each by another person."""
+    """An item's box: one more change of its count and of its price, each by another person, and one
+    more booking that has its pieces."""
     item = ItemFactory(business=member.business)
 
     def add_row():
+        booking = BookingFactory(
+            branch=member.branch, status=Status.BOOKED, first_day=timezone.localdate()
+        )
+        BookingLineFactory(branch=member.branch, booking=booking, item=item)
         CountChangeFactory(branch=member.branch, item=item)
         PriceChangeFactory(business=member.business, item=item)
 
     return reverse("stock:item", args=[item.pk]), add_row
+
+
+def items_on_a_day(member):
+    """Availability: one more item with its photo, more of it booked today than there is."""
+
+    def add_row():
+        today = timezone.localdate()
+        booking = BookingFactory(branch=member.branch, status=Status.BOOKED, first_day=today)
+        line = BookingLineFactory(branch=member.branch, booking=booking)
+        ItemPhotoFactory(business=member.business, item=line.item)
+
+    return reverse("home:availability"), add_row
 
 
 def customers(member):
@@ -331,6 +348,7 @@ WITH_ROWS = {
     "godown:delivery_list": lines_that_left,
     "godown:delivery_file": that_list_as_a_file,
     "godown:mark_out": lines_to_load,
+    "home:availability": items_on_a_day,
 }
 
 

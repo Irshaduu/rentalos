@@ -30,8 +30,8 @@ from apps.stock.models import Category, CountChange, Item, ItemPhoto, Price, Pri
 #: How many days the item box shows: whole weeks, from a Monday.
 DAYS_SHOWN = 21
 
-#: The last day the item box shows, counted from today. A day typed into an address can be any
-#: day, up to the last one Python knows.
+#: The last day that can be picked, counted from today (AVAIL-11). A day typed into an address can
+#: be any day, up to the last one Python knows.
 DAYS_AHEAD = 730
 
 #: Who has an item's pieces: those out first, then the bookings, then what did not come back whole.
@@ -46,7 +46,7 @@ NAME_LENGTH = Item._meta.get_field("name").max_length
 
 
 # ---------------------------------------------------------------------------
-# The Stock list
+# The Stock list, and the same list on one day
 
 
 @dataclass(frozen=True)
@@ -70,6 +70,16 @@ class Row:
 
 
 @dataclass(frozen=True)
+class DayRow:
+    """An item with where its pieces are on a day."""
+
+    item: Item
+    standing: Standing
+    missing: int
+    broken: int
+
+
+@dataclass(frozen=True)
 class Shelf:
     """A category with the items of it that the page shows."""
 
@@ -81,17 +91,12 @@ class Shelf:
         return sum(row.pieces for row in self.rows)
 
 
-@dataclass(frozen=True)
-class StockList:
-    """The Stock list as one person asked for it."""
+@dataclass(frozen=True, kw_only=True)
+class FoundItems:
+    """The items that one person asked for, under their categories."""
 
     #: Of the whole stock, whatever was searched.
     item_count: int
-    piece_count: int
-    #: What the stock was bought for, as far as the prices are known. None without prices.
-    bought_for: Decimal | None
-    #: The items with no purchase price yet (STOCK-16). Empty without prices.
-    no_price: list
     search: str
     chips: list
     shelves: list
@@ -108,44 +113,106 @@ class StockList:
         return sum(len(shelf.rows) for shelf in self.shelves)
 
 
+@dataclass(frozen=True, kw_only=True)
+class StockList(FoundItems):
+    """The Stock list as one person asked for it."""
+
+    #: Of the whole stock, whatever was searched.
+    piece_count: int
+    #: What the stock was bought for, as far as the prices are known. None without prices.
+    bought_for: Decimal | None
+    #: The items with no purchase price yet (STOCK-16). Empty without prices.
+    no_price: list
+
+
+@dataclass(frozen=True, kw_only=True)
+class StockOnDay(FoundItems):
+    """What is available of every item on one day, as one person asked for it."""
+
+    day: date
+    #: The rows of every item that is short on the day, whatever was searched (AVAIL-17).
+    short: list
+
+
 def stock_list(business, branch, *, search="", category="", with_prices=False):
     """The items under their categories, in the one order of every list (STOCK-4), with their
     pieces in this branch.
 
     `category` is the key of a category as text. One that is not there shows them all.
     """
-    items = list(_items(business, with_prices).order_by("category__place", Lower("name"), "pk"))
-    owned = pieces_owned(business, branch, items)
-    # Only what is gone shows here, and that has no end.
-    holds = holds_of(business, branch, items, timezone.now())
-    categories = categories_of(business)
-
-    words = words_of(search)
-    found = [item for item in items if _is_found(item, words)]
-    picked = category if category in {str(one.pk) for one in categories} else ""
-    shown = [item for item in found if picked in ("", str(item.category_id))]
+    items, owned, holds = _whole_stock(business, branch, timezone.now(), with_prices=with_prices)
     rows = [
         Row(
             item,
             owned[item.pk],
+            # Only what is gone shows here, and that has no end.
             missing=_held(holds[item.pk], HoldKind.MISSING),
             broken=_held(holds[item.pk], HoldKind.BROKEN),
         )
-        for item in shown
+        for item in items
     ]
     return StockList(
-        item_count=len(items),
         piece_count=sum(owned.values()),
         bought_for=_bought_for(items, owned) if with_prices else None,
         no_price=[item for item in items if item.purchase_price is None] if with_prices else [],
-        search=tidy(search),
-        chips=_chips(categories, found, picked),
-        shelves=[
-            Shelf(shelf, list(on_it))
-            for shelf, on_it in groupby(rows, key=lambda row: row.item.category)
-        ],
-        found_elsewhere=0 if shown else len(found),
+        **_found(business, rows, search, category),
     )
+
+
+def stock_on_day(business, branch, *, now, day=None, search="", category=""):
+    """The same list, with where the pieces of each item are on a day at its busiest moment
+    (AVAIL-8, AVAIL-9). The day is today when none is given, and the nearest one that can be picked
+    for any other (AVAIL-11)."""
+    items, owned, holds = _whole_stock(business, branch, now)
+    day = day_to_pick(day, now)
+    rows = []
+    for item in items:
+        standing = standing_on(owned[item.pk], holds[item.pk], day, now)
+        missing = _held(standing.held_by, HoldKind.MISSING)
+        broken = _held(standing.held_by, HoldKind.BROKEN)
+        rows.append(DayRow(item, standing, missing, broken))
+    return StockOnDay(
+        day=day,
+        short=[row for row in rows if row.standing.short],
+        **_found(business, rows, search, category),
+    )
+
+
+def day_to_pick(day, now):
+    """The nearest day that can be picked (AVAIL-11), or today when none is given."""
+    today = timezone.localdate(now)
+    return min(max(day or today, today), last_day_to_pick(now))
+
+
+def last_day_to_pick(now):
+    return timezone.localdate(now) + timedelta(days=DAYS_AHEAD)
+
+
+def _whole_stock(business, branch, now, *, with_prices=False):
+    """Every item in the one order of every list (STOCK-4), with the pieces of it in this branch,
+    and what holds them."""
+    items = list(_items(business, with_prices).order_by("category__place", Lower("name"), "pk"))
+    return items, pieces_owned(business, branch, items), holds_of(business, branch, items, now)
+
+
+def _found(business, rows, search, category):
+    """The rows that match the search, in the chosen category (STOCK-20, STOCK-21): what both lists
+    say about them."""
+    categories = categories_of(business)
+    words = words_of(search)
+    found = [row for row in rows if _is_found(row.item, words)]
+    picked = category if category in {str(one.pk) for one in categories} else ""
+    shown = [row for row in found if picked in ("", str(row.item.category_id))]
+    return {
+        "item_count": len(rows),
+        "search": tidy(search),
+        "chips": _chips(categories, [row.item for row in found], picked),
+        "shelves": [
+            Shelf(shelf, list(on_it))
+            for shelf, on_it in groupby(shown, key=lambda row: row.item.category)
+        ],
+        "found_elsewhere": 0 if shown else len(found),
+    }
 
 
 def _items(business, with_prices):
@@ -277,8 +344,7 @@ def item_box(business, branch, key, *, now, day=None, with_prices=False):
     one (AVAIL-11)."""
     item = find_item(business, key, with_prices=with_prices)
     owned, holds = _owned_and_holds(business, branch, item, now)
-    today = timezone.localdate(now)
-    day = min(max(day or today, today), today + timedelta(days=DAYS_AHEAD))
+    day = day_to_pick(day, now)
     standing = standing_on(owned, holds, day, now)
     monday = day - timedelta(days=day.weekday())
     return ItemBox(
