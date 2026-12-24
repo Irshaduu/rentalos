@@ -128,7 +128,8 @@ def _corrected_before(request, wrong, new_key):
     right = selectors.payments_of_form(
         request.business, request.branch, wrong.booking, wrong.corrected_key
     )
-    if request.method == "POST" and wrong.corrected_key == new_key:
+    still_counts = not any(payment.corrected_at for payment in right)
+    if request.method == "POST" and wrong.corrected_key == new_key and still_counts:
         form = CorrectForm(request.POST, payment=wrong, today=timezone.localdate())
         if form.is_valid() and form.is_saved_as(right):
             before = (wrong.corrected_why, wrong.corrected_note)

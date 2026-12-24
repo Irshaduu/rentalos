@@ -459,10 +459,13 @@ def test_bill_20_a_correction_sent_twice_gets_the_same_answer(
 
     again = client.post(address, typed)
     other = client.post(address, typed | {"amount": "700"})
+    desk.correct(desk.payments(booking)[1], cash(50))
+    too_late = client.post(address, typed)
 
     assert notices(again)[-1] == "Corrected. Cash ₹500 counts now."
-    assert notices(other)[-1].startswith("Nothing was saved. ")
-    assert desk.paid(booking) == 500
+    for response in (other, too_late):
+        assert notices(response)[-1].startswith("Nothing was saved. ")
+    assert desk.paid(booking) == 50
 
 
 def test_bill_19_one_corrected_by_somebody_else_says_who(client, signed_in, desk, booking, wrong):
