@@ -4,14 +4,15 @@ What we build, in what order, and where we are.
 How we work: `CONTRIBUTING.md`. Structure: `docs/ARCHITECTURE.md`.
 Parts: `docs/MODULES.md`. Design: `docs/DESIGN.md`. Why: `docs/adr/`.
 
-**Now:** stage 1 of the four stages below is built, and stage 2, Bookings,
-has begun. The whole map is drawn, and every part's rules and every screen's
+**Now:** stage 1 of the four stages below is built, and stage 2, Bookings, and
+stage 3, Godown and money, have begun. The whole map is drawn, and every part's rules and every screen's
 design are written. Each role signs in and stands in the app's frame, the
 Owner has the Users screen and the business details for the papers, the
 stock list can be filled, with photos, and one command fills an empty
 database with a made-up business to try it with. Of stage 2, every rule under
 the bookings is built, with their list, the page of one booking, and the
-customers' pages. The form that makes an estimate is still to come.
+customers' pages. The form that makes an estimate is still to come. Of stage 3,
+the godown has its timetable, and marks a load Out.
 **Alongside:** the written agreement with the client, needed before go-live,
 not before code.
 
@@ -118,7 +119,7 @@ first uses it.
 | 2 | Going live | 4 | `[ ]` |
 | 3 | Stock | 1 | `[x]` |
 | 4 | Availability and bookings | 2 | `[~]` |
-| 5 | Godown out and return | 3 | `[ ]` |
+| 5 | Godown out and return | 3 | `[~]` |
 | 6 | Accounts and bills | 3 | `[ ]` |
 | 7 | Borrowed items | 2, 3 | `[~]` |
 | 8 | Close Release 1 | 4 | `[~]` |
@@ -281,9 +282,11 @@ tests in the same pull request.
 
 ### Step 5: Godown out and return
 
-- [ ] The Loading Sheet, Out, the return check, the Missing & Damage list
-      and bill, Recovered (`docs/rules/godown.md`)
-- [ ] The Godown timetable, and the delivery list
+- [x] The Godown timetable, Mark Out with its undo and a second trip, and a new
+      time back for a load that is Out (`docs/rules/godown.md`)
+- [ ] Edit on a booking that is Out, with only what BOOK-15 allows
+- [ ] The Loading Sheet and the delivery list
+- [ ] The return check, the Missing & Damage list and bill, Recovered
 - [ ] Home finished: a load not back yet, and the godown's next steps (HOME-4,
       HOME-5)
 

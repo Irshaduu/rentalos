@@ -143,7 +143,10 @@ in its rules (`docs/rules/`).
   when and where, the items, and the total always in reach of a thumb. The
   times are one line that opens only to change them.
 - **Godown:** a timetable. What is late first, then each day once, its loads
-  by the clock. A tap opens the same details box as Home.
+  by the clock. A tap opens the booking, with the godown's next step at its
+  place. Why it looks like this: `docs/design/godown.md`.
+- **Mark Out:** one big button when everything loaded. The lines are behind one
+  tap, and once they are open their own button is the only one.
 - **Return check:** one card for each line of the sheet. The usual line
   takes one tap, All 48 back; only a line that differs opens its two
   numbers.

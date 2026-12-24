@@ -126,8 +126,9 @@ BORROW-4, HOME-4 and HOME-5. What a booking may take from the stock:
 - **BOOK-15** An estimate, and a booking that is Booked, can be changed in
   everything. Once it is Out, only the event's name, the site manager, the
   service staff, the contact, the note and the time back can change, and
-  pieces can be added for a second trip (GODOWN-11). Once it is Back, its
-  pieces never change. Once it is Billed, nothing does, except its customer,
+  pieces can be added for a second trip (GODOWN-11). Of a borrowed item that
+  left, only its cost to us can. Once it is Back, its pieces and its time back
+  never change. Once it is Billed, nothing does, except its customer,
   with that customer's home, when two are put together (CUST-8), and two
   things about a borrowed item that are on no bill: that it was given back
   (BORROW-4), and its cost to us.

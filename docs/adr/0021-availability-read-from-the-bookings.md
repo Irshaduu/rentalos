@@ -1,8 +1,9 @@
 # 0021: Availability is read from the bookings, and an upper app adds its part through a source
 
 **Status:** Proposed (2026-12-23). The bookings are a source, every save
-meets at the items, and a booking's page has its list of cards. Accepted when
-the missing pieces, the first cards and the balance come through their lists.
+meets at the items, and the godown's next step comes to a booking's page
+through the list of cards. Accepted when the missing pieces and the balance
+come through their lists too.
 
 ## Context
 

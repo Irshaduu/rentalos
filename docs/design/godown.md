@@ -1,0 +1,24 @@
+# Godown
+
+![The Godown's timetable on a laptop: what is late in red, then the loads of today and tomorrow](godown.png)
+
+Made-up data. What each part may show: `docs/rules/godown.md`. The other
+decisions: `docs/DESIGN.md`, The screens.
+
+- **A timetable, not a list of bookings.** The godown's question is what leaves and
+  what comes back today, so one booking stands on two days: when its load goes out,
+  and when it comes back.
+- **What is late stands first, in red,** each load with its own word: Not back yet for
+  one that is out, Not marked Out for one that nobody marked.
+- **The number of pieces is the biggest thing on a row,** because it says how much
+  work the load is.
+- **A second trip has no time, so it stands first under today** and says Waits.
+
+![The box Mark Out on a phone: one big button, and the lines behind one tap](mark-out.png)
+
+- **The usual answer is one tap.** The lines are behind a second one, for a load that
+  was not as booked.
+- **Once the lines are open, their own button is the only one,** so a count that was
+  typed is never lost to the other.
+- **The truck is real, so nothing here is refused because of a count.** After the save
+  the page names the bookings that are short now, and the items to count again.
