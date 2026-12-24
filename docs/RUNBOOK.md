@@ -185,7 +185,8 @@ Each row is done once, on staging, before the real server is used.
    It says that the business is ready. It is never deleted, so look at each letter first.
 7. The Owner signs in with that email. They fill Business details, with the logo, and add
    each person on Users. When a person is ready with their phone in hand, the Owner makes
-   their code: it lasts 10 minutes.
+   their code: it lasts 10 minutes. Give each one the guide of their role, from
+   [docs/guides](guides/).
 8. The stock list. Make the file and try it on your own machine, as in
    [Load a stock list](../README.md#load-a-stock-list). To bring it to the server, type
    this in the shell, with the lines of the file in the middle:
@@ -214,13 +215,16 @@ Pick a quiet day when **no load is out** (BOOK-23 in
    paid goes in with its real day. A rent that was promised lower than the list: keep it in
    the client's notebook with the booking's number, and take it off as a discount on the final
    bill. Never write it in the note of the booking, because the godown reads that (BOOK-19).
-3. A load is out after all: make its booking with today as its last day. The godown marks
+3. What customers still owe from earlier events is not typed in. It stays in the notebook and in
+   Tally until it is paid, and the Accountant knows it: a balance in the system begins today
+   ([point 27](MODULES.md#points-to-settle-with-the-default-we-use)).
+4. A load is out after all: make its booking with today as its last day. The godown marks
    it Out at once.
-4. The page says that a booking is short: the notebook promised too much. Better today than
+5. The page says that a booking is short: the notebook promised too much. Better today than
    on the day of the event. The client decides: other pieces, or borrowed ones.
-5. Read the next 8 days on the Godown page against the notebook, line by line. Then the
+6. Read the next 8 days on the Godown page against the notebook, line by line. Then the
    busiest dates in Availability.
-6. Make an export: `rentalos-db`, Recovery, Create export. The host keeps it for 7 days.
+7. Make an export: `rentalos-db`, Recovery, Create export. The host keeps it for 7 days.
 
 **The notebook runs beside it for the first weeks.** Each evening somebody compares the two
 for the next days. A difference is told to the developer the same day.
@@ -230,6 +234,7 @@ for the next days. A difference is told to the developer the same day.
 At a quiet time agreed with the client, never while a truck is loaded or an event runs.
 
 1. Staging has run this version, and you looked at what changed there. CI is green on `main`.
+   `CHANGELOG.md` has a part with the new number and today's date, and what is new under it.
 2. A new setting: type it at `rentalos`, Environment, Save only.
 3. It changes the database: `rentalos-db`, Recovery, Create export, and wait until it is
    there.
@@ -250,7 +255,7 @@ At a quiet time agreed with the client, never while a truck is loaded or an even
 7. `render.yaml` changed too: press Manual sync on the Blueprint now, while `main` still
    stands at this tag.
 8. Look for ten minutes: sign in, open Home, a booking and one paper. Sentry stays quiet.
-   Tell the client what is new.
+   Tell the client what is new, in the words of `CHANGELOG.md`.
 
 ## Back to the version before
 
@@ -426,7 +431,8 @@ The order matters, because each step decides which pieces are free for the next.
 2. **What came back.** The return check, from the paper.
 3. **New bookings and changes.** Now they are checked against what is really there. One that
    is short was promised too often: call the customer today.
-4. **Payments,** each with its real day.
+4. **Payments,** each with its real day. Money that was given back, kept or moved is chosen in
+   Accounts, and gets the day it is typed.
 5. Read the Godown page and Home against the notebook, line by line.
 
 An Out and a count carry the time they are typed. **An event that is over** cannot be typed

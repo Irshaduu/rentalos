@@ -168,3 +168,4 @@ them in one list; points 8 and 9 wait for Release 2 and later.
 | 24 | Can a broken piece be repaired and used again? | It is charged and leaves the stock, like any broken piece. If it is repaired, it is added back as found in a count |
 | 25 | Does an event company sometimes pay one sum for several bookings? | It is typed on each booking, with the same date. The customer's page shows what they owe over all of them |
 | 26 | What must an estimate say at its foot, and a bill about how to pay? | One line each, typed by the Owner in Business details |
+| 27 | What do customers still owe from events before the first day? | It stays in the notebook and in Tally until it is paid. The system counts only what was booked in it, so what a customer owes there begins on the first day (BOOK-23) |
