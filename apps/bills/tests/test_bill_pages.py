@@ -534,6 +534,10 @@ def test_bill_13_cancel_needs_a_reason_and_then_the_page_is_the_form_again(
     signed_in()
     bill, _now = till.bill(booking, discount=100, round_to=RoundTo.NONE)
     address = reverse("bills:cancel_final_bill", args=[bill.pk])
+    assert (
+        "It is kept with its number, and a new one takes the next number. The payments stay. "
+        "The charged pieces are missing or broken again, and count in the stock."
+    ) in words(client.get(address, headers=headers).text)
 
     refused = client.post(address, {"why": "", "note": ""}, headers=headers)
     assert refused.status_code == 422
