@@ -13,13 +13,15 @@ from django.test import Client, RequestFactory
 from django.utils import timezone
 
 from apps.users import addresses
-from apps.users.addresses import TRIES, count_try, tries_end_at
+from apps.users.addresses import count_try, tries_end_at
 from apps.users.tests.factories import MembershipFactory, SignInCodeFactory
 from config.settings import base
 
 HEADER = "CF-Connecting-IP"
 #: Made-up addresses, from the blocks that are kept for examples.
 OFFICE, STRANGER = "192.0.2.10", "198.51.100.20"
+#: The number of the rule, typed here, so another one in the code is seen.
+TRIES = 20
 WAIT = "Too many tries to sign in from this internet connection. Try again after 2:45 PM."
 DOES_NOT_WORK = "That code does not work."
 

@@ -356,6 +356,13 @@ def test_over_4_the_items_that_earn_most_with_the_events_they_went_to(till, dish
     ]
 
 
+def test_over_4_no_more_than_six_items_and_the_best_of_them(till, shown):
+    items = [till.item(10, name=f"Item {n}", rent=Decimal(n)) for n in range(1, 9)]
+    till.booked(dict.fromkeys(items, 1))
+
+    assert [one.rent for one in shown().month.items] == [8, 7, 6, 5, 4, 3]
+
+
 def test_over_4_the_rent_is_the_one_each_booking_kept(till, dish, shown):
     till.booked({dish: 2})
     changes = {"rent": Decimal("300.00"), "name": "Big dish"}
