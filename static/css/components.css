@@ -1139,6 +1139,19 @@
     font-size: var(--text-13);
   }
 
+  /* One of them, then what it has: under it when both do not fit on one line */
+  .problem__holder {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-1);
+  }
+
+  /* The line can stand on a part of a pixel, so a tap keeps its edge. */
+  .problem__holder .tap-link {
+    min-height: calc(var(--tap-min) + 2px);
+  }
+
   /* Pieces of items: the count in a straight column, then the name */
   .piece-list {
     display: grid;
