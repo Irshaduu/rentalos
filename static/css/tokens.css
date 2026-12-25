@@ -288,6 +288,8 @@
     --day-cell: 48px;
     --stat-min-width: 200px;
     --pair-min-width: 160px;
+    /* The part of the screen that shows, also while the phone's own bars come and go */
+    --screen-height: 100dvh;
     --box-width: 460px;
     --box-max-height: 88dvh;
     --box-grip-width: 40px;
@@ -295,6 +297,74 @@
     --confirm-width: 380px;
     --state-width: 500px;
     --text-measure: 42ch;
+  }
+
+  /* A phone or a laptop that cannot get the newest browser any more (docs/DESIGN.md, Devices and
+     their users). It does not know light-dark(): with no value, every colour would be gone. So it
+     gets the light one of each token above, also when the device is dark. The shade behind a box takes
+     no token from the page there, so it is named too. A test holds that the two lists agree. */
+  @supports not (color: light-dark(red, red)) {
+    :root,
+    ::backdrop {
+      color-scheme: light;
+      --color-page: #f4f4f1;
+      --color-surface: #ffffff;
+      --color-surface-sunken: #ecece7;
+      --color-border: #e1e0da;
+      --color-border-strong: #c9c7bf;
+      --color-border-control: #8d8b84;
+      --color-text: #17181b;
+      --color-text-muted: #45474d;
+      --color-text-faint: #64666c;
+      --color-gold: #c9a042;
+      --color-primary: #1b1c20;
+      --color-primary-hover: #34363c;
+      --color-on-primary: #ffffff;
+      --color-brand-text: #85661c;
+      --color-brand-soft: #f5eedb;
+      --color-focus: #85661c;
+      --color-success: #1e9a5a;
+      --color-success-text: #146c43;
+      --color-success-soft: #e3f3ea;
+      --color-warning: #c97a00;
+      --color-warning-text: #8a5300;
+      --color-warning-soft: #fcefd6;
+      --color-danger: #d92d20;
+      --color-danger-text: #b42318;
+      --color-danger-soft: #fde7e4;
+      --color-danger-hover: #912018;
+      --color-on-danger: #ffffff;
+      --color-sidebar: #ffffff;
+      --color-sidebar-muted: #55575d;
+      --color-sidebar-active: #f5eedb;
+      --color-held: #9ea0a6;
+      --color-out: #4a4c52;
+      --color-paper: #ffffff;
+      --color-today-soft: #dcf2e4;
+      --color-today-text: #0f5f36;
+      --color-tomorrow-soft: #fbefc0;
+      --color-tomorrow-text: #5f4700;
+      --color-day-0: #f3efe7;
+      --color-day-1: #f3e6c6;
+      --color-day-2: #eedcaf;
+      --color-day-3: #e8cf91;
+      --color-day-4: #e0c070;
+      --color-day-5: #d4ad52;
+      --color-day-outside: #c4bfb4;
+      --color-backdrop: rgb(23 24 27 / 0.45);
+      --color-press: rgb(23 24 27 / 0.05);
+      --shadow-card: 0 1px 2px rgb(23 24 27 / 0.06), 0 4px 14px rgb(23 24 27 / 0.06);
+      --shadow-raised: 0 12px 44px rgb(23 24 27 / 0.2);
+    }
+  }
+
+  /* An older Chrome does not know dvh. Without a height an open box would grow past the screen,
+     where nobody can scroll to it. */
+  @supports not (height: 1dvh) {
+    :root {
+      --screen-height: 100vh;
+      --box-max-height: 88vh;
+    }
   }
 
   /* Paper is always light: a printed page never takes dark mode. */

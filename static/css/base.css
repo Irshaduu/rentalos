@@ -83,7 +83,7 @@
      the page wider. */
   body {
     overflow-wrap: break-word;
-    min-height: 100dvh;
+    min-height: var(--screen-height);
     background: var(--color-page);
     color: var(--color-text);
     font-family: var(--font-sans);
