@@ -24,6 +24,7 @@ from apps.godown.tests.conftest import Yard
 from apps.godown.tests.factories import OutFactory, OutLineFactory
 from apps.stock.availability import standing_on
 from apps.stock.holds import HoldKind, holds_of
+from apps.stock.selectors import look_at_count
 
 FOUNTAIN = {
     "name": "Fountain",
@@ -268,6 +269,25 @@ def test_book_23_a_load_that_is_out_on_the_first_day_is_marked_at_once(yard, dis
 
     (hold,) = held(yard, dish, at(12, 10, 5))
     assert (hold.kind, hold.starts) == (HoldKind.OUT, at(12, 10, 5))
+
+
+def test_book_23_a_load_that_is_out_on_the_first_day_stays_in_the_count_of_stock(yard, settings):
+    """12 stand in the godown and 8 are out, so 20 are owned. Counted as 12, Mark Out would take the
+    8 off a second time. The runbook tells it to the person who counts."""
+    dish = yard.item(12 + 8)
+    booking = yard.trip({dish: 8}, at(12, 11), at(13, 11))
+
+    def in_godown():
+        look = look_at_count(*yard.place, dish, pieces=0, taking=False, now=NOW)
+        return look.standing.in_godown
+
+    yard.leaves(booking)
+    assert in_godown() == 12
+
+    yard.counted(booking)
+    assert in_godown() == 20
+    runbook = (settings.BASE_DIR / "docs/RUNBOOK.md").read_text(encoding="utf-8")
+    assert "a load that is still out counts too" in runbook
 
 
 def test_avail_13_an_event_that_is_over_is_typed_in_on_the_next_free_day(yard, dish):
