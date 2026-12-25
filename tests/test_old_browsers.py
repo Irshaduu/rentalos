@@ -86,3 +86,13 @@ def test_every_page_holds_the_words_for_a_browser_that_is_too_old(client, db, ad
     assert "This browser is too old for RentalOS." in words
     for browser, version in OLDEST.items():
         assert f"{browser} {version} or newer" in words
+
+
+@pytest.mark.parametrize("name", ["README.md", "docs/DESIGN.md", "docs/RUNBOOK.md"])
+def test_every_document_names_the_same_oldest_versions(name):
+    text = " ".join((settings.BASE_DIR / name).read_text(encoding="utf-8").split())
+
+    for browser, version in OLDEST.items():
+        assert f"{browser} {version}" in text
+        # And no other one as the oldest.
+        assert set(re.findall(rf"{browser} ([\d.]+) or newer", text)) <= {version}

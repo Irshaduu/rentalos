@@ -138,6 +138,8 @@ first uses it.
       Windows laptop and the Accountant's own laptop (`docs/DESIGN.md`).
       The printer is point 22 in
       `docs/MODULES.md`
+- [ ] The version of each phone, tablet and laptop, looked at before the first
+      day (`docs/RUNBOOK.md`)
 
 ### Alongside: running it, from the first day
 

@@ -14,6 +14,8 @@ The first release. Nothing is live yet.
 - Home shows the month and every coming event, with what is late or short in red.
 - It works on a phone, a tablet and a laptop, light and dark. With no internet, what you typed
   stays on the screen.
+- An older phone or laptop works too, like an iPhone 8 or a laptop with Windows 7, only always
+  light. A browser that is too old says so, and what to do.
 - It also works with the keyboard alone, at a big zoom and in Windows' high contrast.
 
 **For the office**

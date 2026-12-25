@@ -225,6 +225,22 @@ the office laptop, which runs Windows, and the Accountant's own.
 - Each part is checked on the client's iPhone, on staging, before it goes
   live: every browser on an iPhone uses Safari's engine, not Chrome's.
 
+**The oldest ones that work** (their engines were tried over a whole booking, ADR-0025):
+
+| Device | Needs | The oldest that can have it |
+|---|---|---|
+| iPhone, iPad | iOS 15.4 or newer | iPhone 6s, 7 and the first SE; iPad Air 2 |
+| Android phone, tablet | Chrome 106 or newer, or Samsung Internet 20 | Android 6 |
+| Laptop | Chrome 106 or newer, Edge 106 or Firefox 128 | Windows 7, with its last Chrome, 109 |
+
+- **An older one of these is always light.** Before iOS 17.5, Chrome 123, Samsung
+  Internet 27 and Firefox 120, a browser does not know `light-dark()`: it gets the light
+  colours, from one list in `static/css/tokens.css`. The rest looks the same. Only with
+  iOS 15 some rows are plainer, and a photo is sent whole.
+- **One that is too old says so,** and shows nothing else
+  (`templates/components/too_old.html`): what it needs, and what to do. It works with no
+  script. A page never only looks broken.
+
 ## Weak signal
 
 - A save shows that it is working, and the button stays locked until the

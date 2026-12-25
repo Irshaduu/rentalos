@@ -27,7 +27,11 @@
   style then never beats a component by accident.
 - **Native HTML first:** `<dialog>` and `<details>`. A small JS module only
   where HTML is not enough (ADR-0011).
-- **Only CSS features that are Baseline "widely available".**
+- **Only CSS features that are Baseline "widely available".** That is not enough by itself: it says
+  what the newest browsers have had for some time, and an iPhone 8 or a laptop with Windows 7
+  stays at an old one for good. The oldest devices that work are named in `docs/DESIGN.md`
+  (Devices and their users). A feature that one of them does not know gets a fallback in
+  `static/css/tokens.css`, never a second style sheet.
 - **Fonts and icons are kept in the repo,** never loaded from another site.
   The font must also show Malayalam (ADR-0009).
 - **Page-specific CSS** goes in `static/<app>/`, never inside a template.
