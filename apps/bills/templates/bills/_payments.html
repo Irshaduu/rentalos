@@ -3,7 +3,8 @@
 Payments in the shape of Stock's cards, each day once, with how much came each way in the card's head
 (BILL-25). `listed` is a PaymentList. Money that was given back stands in it too, with a minus, and its
 sums stand on a line of their own, so the cash and the bank each add up. With `by_day_typed` the days are
-those they were typed, and a payment of another day says which (BILL-24).
+those they were typed, and a payment of another day says which, with its year when that is not the year
+of `today` (BILL-24).
 {% endcomment %}
 <section class="card ledger ledger--money" aria-labelledby="paid-title">
   <div class="ledger__head">
@@ -18,7 +19,7 @@ those they were typed, and a payment of another day says which (BILL-24).
     {% for day in listed.days %}{% for payment in day.rows %}{% with booking=payment.booking %}
       <li><a class="ledger__row" href="{% url 'bookings:booking' booking.pk %}">
         <span class="ledger__day">{% if forloop.first %}<b>{{ day.date|date:"j" }}</b><span>{{ day.date|date:"D" }}</span>{% else %}<span class="sr-only">{{ day.date|date:"D j" }}</span>{% endif %}</span>
-        <span class="ledger__main"><span class="ledger__name">{{ booking.customer.name }}</span><span class="ledger__under">{% if payment.takes %}<b>{{ payment.get_kind_display }}.</b> {% endif %}{% translate "Booking" %} {{ booking.number }}<span class="ledger__word">, {{ payment.get_way_display }}</span>{% if payment.reference %}, {{ payment.reference }}{% endif %}{% if by_day_typed and payment.paid_on != day.date %}. <span class="nowrap">{% blocktranslate with day=payment.paid_on|date:"j M" %}Dated {{ day }}{% endblocktranslate %}</span>{% endif %}</span></span>
+        <span class="ledger__main"><span class="ledger__name">{{ booking.customer.name }}</span><span class="ledger__under">{% if payment.takes %}<b>{{ payment.get_kind_display }}.</b> {% endif %}{% translate "Booking" %} {{ booking.number }}<span class="ledger__word">, {{ payment.get_way_display }}</span>{% if payment.reference %}, {{ payment.reference }}{% endif %}{% if by_day_typed and payment.paid_on != day.date %}. <span class="nowrap">{% if payment.paid_on.year == today.year %}{% blocktranslate with day=payment.paid_on|date:"j M" %}Dated {{ day }}{% endblocktranslate %}{% else %}{% blocktranslate with day=payment.paid_on|date:"j M Y" %}Dated {{ day }}{% endblocktranslate %}{% endif %}</span>{% endif %}</span></span>
         <span class="ledger__status" aria-hidden="true">{{ payment.get_way_display }}</span>
         <span class="ledger__money">{% if payment.takes %}&minus;{% endif %}&#8377;{{ payment.shown_amount }}</span>
       </a></li>
