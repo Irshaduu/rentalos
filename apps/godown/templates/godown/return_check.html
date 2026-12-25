@@ -48,7 +48,7 @@ and why it was refused as a whole is brought into view: Save stands far below it
     <h2 class="lines__group">{% translate "Borrowed items" %}</h2>
     {% for part, way, back, broken in form.borrowed %}{% with name=part.name %}{% partial line %}{% endwith %}{% endfor %}
   {% endif %}
-  <div class="actionbar"><p class="actionbar__grow"><b class="count-tally" data-tally aria-live="polite" hidden>{% blocktranslate count n=form.load.parts|length %}<span data-counted></span> of {{ n }} line counted{% plural %}<span data-counted></span> of {{ n }} lines counted{% endblocktranslate %}</b><span class="lines__under" data-what-to-do>{% translate "Count every line, then save." %}</span><a class="tap-link count-left" href="#return-check" data-left hidden><span>{% translate "Still to count:" %}</span> <b></b></a></p><div class="actionbar__buttons"><button class="btn btn--primary" type="submit">{% translate "Save the count" %}</button></div></div>
+  <div class="actionbar"><p class="actionbar__grow"><b class="count-tally" data-tally aria-live="polite" hidden>{% blocktranslate count n=form.load.parts|length %}<span data-counted></span> of {{ n }} line counted{% plural %}<span data-counted></span> of {{ n }} lines counted{% endblocktranslate %}</b><span class="lines__under" data-what-to-do>{% translate "Count every line, then save." %}</span><a class="tap-link count-left" href="#return-check" data-left hidden><span>{% translate "Next:" %}</span> <b></b></a></p><div class="actionbar__buttons"><button class="btn btn--primary" type="submit">{% translate "Save the count" %}</button></div></div>
 </form>
 {% endpartialdef %}
 {% endblock %}
