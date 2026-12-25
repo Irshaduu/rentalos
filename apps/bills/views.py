@@ -261,8 +261,8 @@ def _taken_before(request, found, before):
 @page("bills.correct_payment")
 @require_http_methods(["GET", "POST"])
 def correct_taken(request, key, new_key):
-    """Marks money that was given back, kept or moved as wrong, with why. It waits again
-    (BILL-26)."""
+    """Marks money that was given back, kept or moved as wrong, with why. It is on its booking
+    again then, and mostly waits there (BILL-26)."""
     place = (request.business, request.branch)
     wrong = selectors.find_taken(*place, key)
     found = wrong.booking
@@ -280,6 +280,7 @@ def correct_taken(request, key, new_key):
         "form": form,
         "payment": selectors.with_the_other_booking(*place, wrong),
         "booking": found,
+        "waits_again": selectors.waits_on(*place, found, timezone.now(), back=wrong.amount),
     }
     return _box(request, "bills/correct_taken_box.html", context)
 

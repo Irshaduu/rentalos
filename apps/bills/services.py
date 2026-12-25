@@ -325,7 +325,8 @@ def _refuse_above_what_waits(booking, amount, now):
 def correct_taken(business, branch, key, new_key, by, *, why, note="", now=None):
     """Marks money that was given back, kept or moved as wrong, with who, when and why (BILL-26).
     Both rows of a move are marked together, whichever of them was picked. No right one stands
-    beside it: the money waits again, and is given back, kept or moved once more.
+    beside it: the money is on its booking again. Where it waits there, it is given back, kept or
+    moved once more.
 
     Answers with the marked row, and whether this call did it.
     """

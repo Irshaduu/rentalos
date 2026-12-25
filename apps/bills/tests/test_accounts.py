@@ -801,6 +801,22 @@ def test_bill_22_money_on_an_estimate_whose_date_has_passed_is_said_on_every_pag
     assert "give-back-title" not in client.get(ACCOUNTS).text
 
 
+@pytest.mark.parametrize(("day", "is_offered"), [(11, False), (12, True)])
+def test_bill_22_add_payment_offers_the_rest_only_until_the_date_of_an_estimate_has_passed(
+    client, signed_in, till, dish, day, is_offered
+):
+    """600 of 1,000 is paid. Nothing is to pay any more once the date has passed."""
+    signed_in()
+    estimate = till.make({dish: 4}, day=day, now=at(9, 9))
+    till.pay(estimate, cash(600), day=9, now=at(9, 10))
+
+    address = reverse("bills:add_payment", args=[estimate.pk, uuid.uuid7()])
+    box = client.get(address, headers=IN_A_BOX).text
+
+    assert ("₹400" in words(box)) == is_offered
+    assert ("data-fill" in box) == is_offered
+
+
 def test_role_40_the_office_sees_that_money_of_a_passed_estimate_waits(client, signed_in, passed):
     signed_in(Role.OFFICE_STAFF)
 
@@ -878,6 +894,36 @@ def test_bill_26_a_move_is_corrected_from_either_booking(client, signed_in, till
     assert "It counts no more on either booking." in words(html)
     assert response.url == page_of(other)
     assert (till.waits(cancelled), till.paid(other)) == (5000, 0)
+
+
+def test_bill_26_the_box_says_that_money_waits_again_only_where_it_will(
+    client, signed_in, till, dish, passed
+):
+    signed_in()
+    above = till.back({dish: 4}, day=14)
+    till.pay(above, cash(1500))
+    till.bill(above)
+    given = [till.money_back(one, cash(100))[0][0] for one in (passed, above)]
+
+    def says_that_it_waits(row):
+        html = client.get(correct_address(row), headers=IN_A_BOX).text
+        said = {
+            one: f"It counts no more, and the money {how} again." in words(html)
+            for one, how in ((True, "waits"), (False, "counts as paid"))
+        }
+        assert sum(said.values()) == 1
+        return said[True]
+
+    before = [says_that_it_waits(row) for row in given]
+    # The estimate gets a later day, and the bill is cancelled: nothing waits on either any more.
+    till.change(passed, changes={"first_day": on(20), "last_day": on(20)})
+    till.cancel_bill(till.the_bill(above))
+    after = [says_that_it_waits(row) for row in given]
+
+    assert (before, after) == ([True, True], [False, False])
+    for row, booking, paid in zip(given, (passed, above), ("1200.50", 1500), strict=True):
+        client.post(correct_address(row), {"why": "decided", "note": ""})
+        assert (till.waits(booking), till.paid(booking)) == (0, Decimal(paid))
 
 
 def test_bill_27_the_page_names_what_to_correct_first(client, signed_in, till, cancelled):

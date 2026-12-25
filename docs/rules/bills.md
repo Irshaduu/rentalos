@@ -113,8 +113,10 @@ Why nothing about money is ever changed in place: ADR-0024. Who may do what:
   which booking the other one is. Both are dated the day they are saved.
 - **BILL-26** Money given back, kept or moved can be corrected like a payment:
   marked, with who, when and why. Both rows of a move are marked together.
-  The money then waits in Accounts again, so no right one stands beside it. Its
-  list of reasons has one more: it was decided otherwise.
+  The money then waits in Accounts again, so no right one stands beside it. When
+  nothing waits on that booking any more, like on an estimate that got a later
+  day, the money counts as paid there again (BILL-22). Its list of reasons has one
+  more: it was decided otherwise.
 - **BILL-27** A payment cannot be corrected while more than what is left was
   already given back, kept or moved from its booking. The page names those
   rows, to be corrected first. The same goes for a move whose money has left
