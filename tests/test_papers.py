@@ -17,6 +17,7 @@ from django.http import Http404
 from django.template.loader import render_to_string
 from django.test import RequestFactory
 from django.urls import reverse
+from fontTools.ttLib import TTFont
 from sample_paper import SAMPLE, sample_context
 
 from apps.core import pdf
@@ -378,6 +379,27 @@ def test_only_one_pdf_is_made_at_a_time(details, monkeypatch):
 
     assert held == {"laying out": True, "writing": True}
     assert not pdf.ONE_AT_A_TIME.locked()
+
+
+def test_a_paper_asks_for_no_font_feature_because_each_one_keeps_memory(details):
+    """With any font feature, WeasyPrint makes a list in Pango for each piece of text and never
+    gives it back: about 0.15 MB for a paper of 60 lines, until the site is stopped for its memory.
+    The figures of the paper's font are all of one width without one."""
+    css = Path(settings.BASE_DIR, "static/css/paper.css").read_text(encoding="utf-8")
+    assert re.findall(r"font-(?:variant|feature|kerning|language)[\w-]*\s*:", css) == []
+
+    # Nor does any come from the other stylesheets, or with the font itself.
+    pdf._fonts.cache_clear()
+    laid_out(details)
+    assert pdf._fonts().font_features == {}
+
+
+def test_paper_2_the_figures_of_the_papers_font_are_all_of_one_width():
+    for weight in ("regular", "bold"):
+        font = TTFont(Path(settings.BASE_DIR, f"static/fonts/bill-sans/{weight}.woff2"))
+        letters, widths = font.getBestCmap(), font["hmtx"]
+
+        assert len({widths[letters[ord(figure)]][0] for figure in "0123456789"}) == 1
 
 
 def test_stock_17_a_cut_photo_is_still_refused_after_a_pdf(details):

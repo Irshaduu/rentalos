@@ -46,6 +46,11 @@ printed on the client's printer and shared from the client's iPhone.
   (`static/js/paper.js`), and with no script Download and Print still work.
 - **Every page says at its foot which paper it is and its number,** like 2 / 3,
   also a paper of one page: 1 / 1 says that no page is missing.
+- **A paper asks for no font feature,** like figures of one width: the font has them
+  already. With one, WeasyPrint 70.0 keeps some memory of every paper for good. A site
+  with the memory of the smallest plan was stopped for it, some time after 1,500 papers
+  (tried in CI on 2026-12-25). A test reads `paper.css` for it, and CI makes many
+  papers and looks at the memory (`tests/image/try_image.py`).
 - **One PDF at a time in each process.** The drawing library's font set is
   not safe for two at once.
 - **The delivery list and the Loading Sheet carry no money,** so they are
@@ -57,6 +62,6 @@ printed on the client's printer and shared from the client's iPhone.
 - The server needs Pango, so it runs from our own Dockerfile (ADR-0026).
 - On the developer's laptop a short paper took about 0.1 seconds, and the first
   one after a start 3 to 19 seconds, because the drawing library and the fonts
-  are loaded then (measured on 2026-12-24). The time on the server, and the
-  memory, are measured on staging.
+  are loaded then (measured on 2026-12-24). The time on the server is measured on
+  staging. Its memory is held in CI (ADR-0026).
 - Its security releases are read with the monthly updates.
