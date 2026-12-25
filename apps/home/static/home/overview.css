@@ -105,6 +105,8 @@
   .months__one {
     display: grid;
     grid-column: 1 / -1;
+    /* Each row by itself where a browser does not know subgrid, like Chrome 109 */
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-columns: subgrid;
     align-items: center;
     font-size: var(--text-14);

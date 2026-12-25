@@ -7,7 +7,7 @@
   /* One card alone in the middle of the screen: signing in, and signing out */
   .sign-in {
     display: grid;
-    min-height: 100dvh;
+    min-height: var(--screen-height);
     padding: calc(var(--safe-top) + var(--space-8)) max(var(--page-gutter), var(--safe-right))
       var(--space-8) max(var(--page-gutter), var(--safe-left));
     place-items: center;

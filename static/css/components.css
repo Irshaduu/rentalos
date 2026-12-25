@@ -1163,6 +1163,8 @@
   .piece-list > * {
     display: grid;
     grid-column: 1 / -1;
+    /* Each row by itself where a browser does not know subgrid, like Chrome 109 */
+    grid-template-columns: auto minmax(0, 1fr);
     grid-template-columns: subgrid;
     column-gap: var(--space-2);
   }
@@ -2019,7 +2021,7 @@
     .box {
       inset: 0 0 0 auto;
       width: min(var(--box-width), 100vw);
-      height: 100dvh;
+      height: var(--screen-height);
       max-height: none;
       padding: var(--space-6);
       border-radius: var(--radius-xl) 0 0 var(--radius-xl);
@@ -2173,7 +2175,7 @@
      nothing from the app, so it still shows when the app itself fails. */
   .state-page {
     display: grid;
-    min-height: 100dvh;
+    min-height: var(--screen-height);
     padding: calc(var(--safe-top) + var(--kasavu-height) + var(--space-4))
       max(var(--page-gutter), var(--safe-right)) calc(var(--safe-bottom) + var(--space-4))
       max(var(--page-gutter), var(--safe-left));
