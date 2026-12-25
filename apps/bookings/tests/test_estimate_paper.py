@@ -19,6 +19,7 @@ from apps.bookings.models import Status
 from apps.bookings.selectors import booking_page, estimate_paper
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at, on
+from apps.core.tests.page_reader import paper_in
 from apps.core.tests.paper_reader import cells, foot, pages_of, rows, words_in
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.services import edit_item
@@ -60,10 +61,6 @@ def page_of(booking):
 
 def file_of(booking, tap=""):
     return reverse("bookings:estimate_file", args=[booking.pk]) + tap
-
-
-def paper_in(html):
-    return html[html.index('<article class="paper"') : html.index("</article>")]
 
 
 def words(html):

@@ -12,7 +12,6 @@ from decimal import Decimal
 from html import unescape
 
 import pytest
-from django.contrib.messages import get_messages
 from django.urls import reverse
 from django.utils import timezone
 
@@ -23,7 +22,7 @@ from apps.bills.services import save_charges
 from apps.bills.tests.conftest import cash, cheque, upi
 from apps.bookings.selectors import waiting_load
 from apps.bookings.tests.conftest import NOW, at, on
-from apps.core.tests.page_reader import boxes_of
+from apps.core.tests.page_reader import boxes_of, notices
 from apps.godown.services import mark_out
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
@@ -87,10 +86,6 @@ def money_card(client, booking):
     html = client.get(page_of(booking)).text
     start = html.index('aria-labelledby="money-title"')
     return html[html.rindex("<section", 0, start) : html.index("</section>", start)]
-
-
-def notices(response):
-    return [str(message) for message in get_messages(response.wsgi_request)]
 
 
 #: What the box sends when 5,000 was paid by UPI today.

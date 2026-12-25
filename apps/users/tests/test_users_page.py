@@ -9,11 +9,10 @@ import uuid
 from datetime import datetime, timedelta
 
 import pytest
-from django.contrib.messages import get_messages
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.core.tests.page_reader import boxes_of
+from apps.core.tests.page_reader import boxes_of, notices
 from apps.users.models import Membership, Role, SignInCode
 from apps.users.selectors import people_of
 from apps.users.services import turn_off
@@ -42,10 +41,6 @@ def anjali(owner):
 
 def address(name, person, *more):
     return reverse(f"users:{name}", args=[person.pk, *more])
-
-
-def notices(response):
-    return [str(message) for message in get_messages(response.wsgi_request)]
 
 
 def adds(client, key=None, headers=None, **typed):

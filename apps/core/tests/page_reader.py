@@ -3,12 +3,24 @@
 import re
 from html import unescape
 
+from django.contrib.messages import get_messages
+
 
 def without_made_up_names(html):
     """A page without the numbers that the factories give their names, like Sample Events 180. So a
     test that looks for a figure never finds one of those."""
     names = "Sample Events|Sample Hall|Sample Rentals|Person|Category|Item"
     return re.sub(rf"\b({names}) \d+", r"\1", html)
+
+
+def notices(response):
+    """What the answer says on the next page: that it was saved, or why not."""
+    return [str(message) for message in get_messages(response.wsgi_request)]
+
+
+def paper_in(html):
+    """The paper alone, without the page around it."""
+    return html[html.index('<article class="paper"') : html.index("</article>")]
 
 
 def boxes_of(html, form_id):

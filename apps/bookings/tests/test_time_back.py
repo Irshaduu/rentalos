@@ -7,7 +7,6 @@ It is Saturday 12 December 2026, 10 in the morning.
 import re
 
 import pytest
-from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.urls import reverse
@@ -18,7 +17,7 @@ from apps.bookings.selectors import left_short
 from apps.bookings.services import PiecesShort, give_time_back
 from apps.bookings.tests.conftest import NOW, Office, at
 from apps.bookings.tests.factories import move_to
-from apps.core.tests.page_reader import boxes_of
+from apps.core.tests.page_reader import boxes_of, notices
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
 
@@ -142,10 +141,6 @@ def box_of(booking, opened_from=None):
 
 def page_of(booking):
     return reverse("bookings:booking", args=[booking.pk])
-
-
-def notices(response):
-    return [str(message) for message in get_messages(response.wsgi_request)]
 
 
 @pytest.mark.usefixtures("godown_manager")

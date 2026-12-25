@@ -13,7 +13,6 @@ from html import unescape
 from io import StringIO
 
 import pytest
-from django.contrib.messages import get_messages
 from django.urls import reverse
 from django.utils import timezone
 
@@ -24,7 +23,7 @@ from apps.bills.selectors import money_so_far, money_to_give_back
 from apps.bills.tests.conftest import Desk, cash, upi
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.businesses.tests.factories import BranchFactory
-from apps.core.tests.page_reader import boxes_of
+from apps.core.tests.page_reader import boxes_of, notices
 from apps.customers.tests.factories import CustomerFactory
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
@@ -84,10 +83,6 @@ def card(html, title):
     """The words of the card with this title."""
     start = html.index(f'aria-labelledby="{title}"')
     return words(html[html.rindex("<section", 0, start) : html.index("</section>", start)])
-
-
-def notices(response):
-    return [str(message) for message in get_messages(response.wsgi_request)]
 
 
 def page_of(booking):

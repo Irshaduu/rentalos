@@ -26,7 +26,7 @@ from apps.bookings.tests.factories import VenueFactory, move_to
 from apps.bookings.tests.test_booking_pages import words
 from apps.businesses.tests.factories import BranchFactory
 from apps.core.tests.at_once import at_once
-from apps.core.tests.page_reader import boxes_of
+from apps.core.tests.page_reader import boxes_of, notices
 from apps.customers.models import Customer
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.selectors import categories_of
@@ -113,7 +113,7 @@ class Form:
     @property
     def notices(self):
         """What the last answer said on the page it went on to."""
-        return [str(message) for message in get_messages(self.answer.wsgi_request)]
+        return notices(self.answer)
 
 
 @pytest.fixture
