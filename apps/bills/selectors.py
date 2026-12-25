@@ -558,12 +558,18 @@ class WaitingMoney:
         return _("Date passed")
 
 
-def can_be_kept(booking, now):
+def came_to_nothing(booking, now):
     """Whether nothing came of it: it was cancelled, or it is an estimate whose date has passed. All
-    of its money waits then, and may be kept (BILL-22). Money paid above a final bill is the
-    customer's, so it is never kept (BILL-21)."""
+    of its money waits then (BILL-22)."""
     if booking.status == Status.ESTIMATE:
         return booking.date_has_passed(now)
+    return booking.status == Status.CANCELLED
+
+
+def can_be_kept(booking):
+    """Only what was cancelled is never booked again (BOOK-22), so only its money is kept (BILL-23).
+    An estimate can still get a later day, and what was kept would then be asked for twice. Money
+    paid above a final bill is the customer's (BILL-21)."""
     return booking.status == Status.CANCELLED
 
 
@@ -576,19 +582,17 @@ def money_to_give_back(business, branch, now, balances=None):
     above = [WaitingMoney(one.booking, -one.balance) for one in balances if one.balance < 0]
     paid_on = Payment.objects.for_business(business).for_branch(branch).counted().values("booking")
     bookings = Booking.objects.for_business(business).for_branch(branch)
-    came_to_nothing = [
+    ended = [
         one
         for one in _with_customer(
             bookings.filter(status__in=(Status.CANCELLED, Status.ESTIMATE), pk__in=paid_on)
         )
-        if can_be_kept(one, now)
+        if came_to_nothing(one, now)
     ]
-    paid = paid_on_each(business, branch, came_to_nothing)
+    paid = paid_on_each(business, branch, ended)
     # The last payment of one can be corrected between the two reads. Then nothing waits on it.
     left = [
-        WaitingMoney(one, amount)
-        for one in came_to_nothing
-        if (amount := paid.get(one.pk, Decimal(0))) > 0
+        WaitingMoney(one, amount) for one in ended if (amount := paid.get(one.pk, Decimal(0))) > 0
     ]
     return sorted([*above, *left], key=lambda one: (one.booking.first_day, one.booking.number))
 
@@ -597,7 +601,7 @@ def waits_on(business, branch, booking, now):
     """How much of the money on one booking waits to be given back, kept or moved: what is left on
     one that came to nothing, or what was paid above a final bill. 0 on every other booking, because
     nothing is final yet."""
-    if can_be_kept(booking, now):
+    if came_to_nothing(booking, now):
         paid = paid_on_each(business, branch, [booking]).get(booking.pk, Decimal(0))
         return max(paid, Decimal(0))
     balance = balance_on_each(business, branch, [booking]).get(booking.pk, Decimal(0))
@@ -707,7 +711,7 @@ def money_of(business, branch, booking, now):
         _with_the_other_booking(business, branch, booking, list(typed))
     )
     counted = [payment for payment in every if payment.corrected_at is None]
-    came_to_nothing = can_be_kept(booking, now)
+    is_over = came_to_nothing(booking, now)
     bill = bill_that_counts(business, branch, booking)
     sums = _sums_so_far(business, branch, booking, bill)
     so_far = MoneySoFar(sums, paid_by(counted), bill is not None)
@@ -716,12 +720,12 @@ def money_of(business, branch, booking, now):
         bill=bill,
         rows=[
             # From the rent, what was paid is taken off. On its own it adds up.
-            PaymentRow(payment, uuid.uuid7(), with_minus=payment.takes == came_to_nothing)
+            PaymentRow(payment, uuid.uuid7(), with_minus=payment.takes == is_over)
             for payment in sorted(counted, key=lambda one: one.paid_on)
         ],
         every=every,
         new_key=uuid.uuid7(),
-        came_to_nothing=came_to_nothing,
+        came_to_nothing=is_over,
         takes_payment=booking.status != Status.CANCELLED and not (bill and not so_far.to_pay),
         waits_for_its_bill=booking.status in TAKES_CHARGES and booking.status != Status.BACK,
         borrowed=_left_after_the_cost(business, branch, booking, sums),

@@ -63,12 +63,16 @@ def add_payment(request, key, new_key):
             refuse(form, refused)
         else:
             return _paid(request, found, saved)
+    so_far = selectors.money_so_far(*place, found)
     context = {
         "form": form,
         "booking": found,
         "new_key": new_key,
         "today": today,
-        "so_far": selectors.money_so_far(*place, found),
+        "so_far": so_far,
+        # Nothing is to pay once the date of an estimate has passed, so no amount is offered
+        # (BILL-22).
+        "whole": 0 if selectors.came_to_nothing(found, timezone.now()) else so_far.to_pay,
     }
     return _box(request, "bills/payment_box.html", context)
 
@@ -191,7 +195,7 @@ def money_to_give_back(request, key, new_key):
         "booking": found,
         "waits": waits,
         "takes": takes,
-        "may_keep": selectors.can_be_kept(found, now),
+        "may_keep": selectors.can_be_kept(found),
         "today": form.today,
     }
     return _box(request, "bills/money_to_give_back_box.html", context)
@@ -201,7 +205,7 @@ def _waiting_form(request, found, waits, takes, *, opened_on=None):
     return WaitingMoneyForm(
         request.POST if request.method == "POST" else None,
         waits=waits,
-        may_keep=selectors.can_be_kept(found, timezone.now()),
+        may_keep=selectors.can_be_kept(found),
         takes=takes,
         today=timezone.localdate(),
         opened_on=opened_on,

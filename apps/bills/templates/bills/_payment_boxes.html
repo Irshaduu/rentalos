@@ -2,7 +2,7 @@
 {% comment %}
 What was paid: the amount, how, and when. Behind one tap a second part, when it was paid in two ways, so
 the cash and the bank money each add up on their own (BILL-15). `whole` is what is still to pay: one
-tap fills it in (static/js/fill.js). `so_far` says what it is.
+tap fills it in (static/js/fill.js), and with none there is no such button. `so_far` says what it is.
 {% endcomment %}
 <div class="field">
   {% include "components/field.html" with field=form.amount %}

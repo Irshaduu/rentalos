@@ -29,5 +29,7 @@ other decisions: `docs/DESIGN.md`, The screens.
   booking when the customer has only one that takes money.
 - **Each choice asks only for what it needs:** how and when for money that is given back,
   the booking for money that is moved, and nothing more for money that is kept.
+- **Keep it shows only on a cancelled booking.** An estimate whose date has passed can still
+  get a later day, so its box says to cancel it first, and leads to its page.
 - **The booking's own money still adds up downwards.** What was given back, kept or moved
   is a line of it, and a tap on that line corrects it.

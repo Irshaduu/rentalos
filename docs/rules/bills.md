@@ -99,13 +99,16 @@ Why nothing about money is ever changed in place: ADR-0024. Who may do what:
   customer. Each time, the Owner or the Accountant chooses, for all of it or
   a part. A booking that takes it is not cancelled, and after its final bill it
   takes at most its balance (BILL-18). An estimate whose date has passed is not
-  offered. Money paid on such an estimate waits in the same way, with the same
-  three choices, because nobody can book it any more, and its page never says
-  that something is to pay. When the estimate gets a later day, it can be booked
-  again, and its money waits no more.
+  offered. Money paid on such an estimate waits in the same way, because nobody
+  can book it any more, and its page never says that something is to pay. It is
+  given back or moved. To keep it, the estimate is cancelled first, by who may
+  do that (ROLE-23). When the estimate gets a later day instead, it can be
+  booked again, and its money waits no more.
 - **BILL-23** Money kept is a row of its own kind beside the payments. It
   shows as a cancellation charge on that booking, so its money adds up to 0
-  like any other, and it is in no sum of money received. Money moved is two
+  like any other, and it is in no sum of money received. It stands only on what
+  was cancelled, which is never booked again (BOOK-22): the customer is never
+  asked a second time for money that was kept. Money moved is two
   rows, out of one booking and into the other, saved together, and each says
   which booking the other one is. Both are dated the day they are saved.
 - **BILL-26** Money given back, kept or moved can be corrected like a payment:

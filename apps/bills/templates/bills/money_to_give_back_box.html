@@ -2,9 +2,10 @@
 {% load i18n icons %}
 {% comment %}
 Money that waits: paid on a cancelled booking, on an estimate whose date has passed, or above a final bill.
-It is given back, kept or moved to another booking of the same customer, all of it or a part (BILL-21, BILL-22). The rest still waits. What
-one choice alone asks for shows only once it is picked (components.css, .waiting). The form is
-`novalidate`, as in payment_box.html.
+It is given back, kept or moved to another booking of the same customer, all of it or a part (BILL-21,
+BILL-22). The rest still waits. Only money of a cancelled booking is kept, so on an estimate the box says
+what to do first. What one choice alone asks for shows only once it is picked (components.css, .waiting).
+The form is `novalidate`, as in payment_box.html.
 {% endcomment %}
 {% block title %}{% translate "Money to give back" %}{% endblock %}
 {% block page_name %}{% translate "Money to give back" %}{% endblock %}
@@ -16,10 +17,11 @@ one choice alone asks for shows only once it is picked (components.css, .waiting
   <input type="hidden" name="opened_on" value="{{ today|date:'Y-m-d' }}">
   {% include "components/form_problem.html" %}
   <dl class="pairs">
-    <div><dt>{% if booking.status == "cancelled" %}{% translate "Left on a cancelled booking" %}{% elif may_keep %}{% translate "Left on an estimate whose date has passed" %}{% else %}{% translate "Paid above the final bill" %}{% endif %}</dt><dd>&#8377;{{ waits|floatformat:"-2g" }}</dd></div>
+    <div><dt>{% if booking.status == "cancelled" %}{% translate "Left on a cancelled booking" %}{% elif booking.status == "estimate" %}{% translate "Left on an estimate whose date has passed" %}{% else %}{% translate "Paid above the final bill" %}{% endif %}</dt><dd>&#8377;{{ waits|floatformat:"-2g" }}</dd></div>
   </dl>
   {% include "components/field.html" with field=form.amount %}
   {% include "components/choices.html" with field=form.choice short=True %}
+  {% if booking.status == "estimate" %}<div class="notice">{% icon "info" %}<div class="notice__text"><p>{% translate "To keep it, the Owner or Office Staff cancel this estimate first." %}</p><p><a class="tap-link" href="{% url 'bookings:booking' booking.pk %}">{% translate "Open the estimate" %}</a></p></div></div>{% endif %}
   <div class="stack waiting__give">
     {% include "components/choices.html" with field=form.way %}
     {% include "components/field.html" with field=form.reference %}

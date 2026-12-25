@@ -46,8 +46,9 @@ One sum for several bookings is typed on each of them, with the same day.
 ## Money to give back
 
 Tap it in **Accounts**, look at the amount, and pick **Give it back**, **Move it** to another booking of the
-same customer, or **Keep it**. What somebody paid too much cannot be kept. Nothing goes to the bank by
-itself: you pay it, the system writes it down.
+same customer, or **Keep it**. Only money of a cancelled booking can be kept. For an estimate whose day
+passed, the Owner or Office Staff cancel it first. Nothing goes to the bank by itself: you pay it, the
+system writes it down.
 
 ## Rents and purchase prices
 
