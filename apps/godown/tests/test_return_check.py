@@ -37,7 +37,7 @@ from apps.godown.services import (
     undo_give_back,
 )
 from apps.godown.tests.conftest import Yard, name_of
-from apps.godown.tests.factories import GonePiecesFactory, ReturnLineFactory
+from apps.godown.tests.factories import GonePiecesFactory, GoneStepFactory, ReturnLineFactory
 from apps.stock.availability import standing_on
 from apps.stock.holds import HoldKind, holds_of
 from apps.stock.services import edit_item
@@ -552,6 +552,17 @@ def test_the_same_form_sent_twice_marks_the_pieces_once(yard, out):
     with pytest.raises(Http404):
         yard.came_back(out, "Tray", whole=1, key=key)
     yard.assert_everything_agrees()
+
+
+def test_godown_19_a_key_of_another_business_or_no_key_of_ours_is_not_found(yard, out):
+    """PostgreSQL refused it with words of its own, and the page showed them."""
+    yard.counted(out, {"Dish": (4, 0)})
+
+    for wrong in (GoneStepFactory().send_key, uuid.uuid4()):
+        with pytest.raises(Http404):
+            yard.came_back(out, "Dish", whole=1, key=wrong)
+
+    assert yard.times_back(out) == []
 
 
 def test_godown_24_a_wrong_tap_is_undone_and_both_steps_are_kept(yard, dish, out):

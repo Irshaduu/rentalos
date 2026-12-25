@@ -282,6 +282,7 @@ def came_back(business, branch, gone_key, key, by, *, whole, broken, now=None):
         if saved[0].gone_id != row.pk:
             raise Http404
         return saved, False
+    _refuse_a_used_key(key)
     missing = still_missing(business, branch, row)
     if missing is None:
         raise ValidationError(COUNTED_AGAIN)
@@ -297,6 +298,14 @@ def came_back(business, branch, gone_key, key, by, *, whole, broken, now=None):
         if pieces:
             steps.append(_step(row, step, pieces, key, by, now))
     return steps, True
+
+
+def _refuse_a_used_key(key):
+    """An address can be typed by hand. Its key is a UUID7, as ours are (ADR-0008), and no form of
+    another branch or business used it before."""
+    # not for_business: a key is unique across businesses, and no page ever gives one twice.
+    if key.version != 7 or GoneStep.objects.filter(send_key=key).exists():
+        raise Http404
 
 
 def _step(row, step, pieces, key, by, now):
@@ -459,6 +468,7 @@ def mark_found(business, branch, gone_key, key, by, *, pieces, now=None):
         if saved[0].gone_id != row.pk:
             raise Http404
         return saved[0], False
+    _refuse_a_used_key(key)
     if booking.status != Status.BILLED:
         said = _("It is %(status)s now, with no final bill. Mark them as come back.")
         raise ValidationError(said % {"status": booking.get_status_display()})
