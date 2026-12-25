@@ -32,6 +32,12 @@ def test_an_empty_required_value_stops_start_up():
         env("DB_PASSWORD")
 
 
+def test_a_missing_value_says_where_its_name_stands_on_a_server_too():
+    """.env.example is for a developer's machine, and names nothing that only a server needs."""
+    with pytest.raises(ImproperlyConfigured, match=r"render\.yaml.+\.env\.example"):
+        env("ALLOWED_HOSTS")
+
+
 def test_the_default_is_used_when_the_value_is_missing():
     assert env("DB_PORT", default="5432") == "5432"
 

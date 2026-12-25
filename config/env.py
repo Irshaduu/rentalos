@@ -1,8 +1,8 @@
 """Read settings from environment variables, with an optional local .env file.
 
 The .env file is for a developer's own machine and is never committed;
-.env.example lists every variable. A value already set in the environment
-always wins over the file.
+.env.example lists what it needs, and render.yaml what a server needs. A value
+already set in the environment always wins over the file.
 """
 
 import os
@@ -34,5 +34,8 @@ def env(name: str, default: str | None = None) -> str:
     if value:
         return value
     if default is None:
-        raise ImproperlyConfigured(f"Set {name} in the environment or in .env (see .env.example).")
+        raise ImproperlyConfigured(
+            f"Set {name}. On a server: in its environment (render.yaml names what it needs). "
+            "On your own machine: in .env (see .env.example)."
+        )
     return default
