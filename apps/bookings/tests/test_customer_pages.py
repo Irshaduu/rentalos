@@ -356,7 +356,8 @@ def test_cust_6_a_customers_page_shows_their_bookings_and_nobody_elses(
     html = client.get(page_of(pearl)).text
 
     assert f'href="{reverse("bookings:booking", args=[theirs.pk])}"' in html
-    assert "Nikah, Sample Town" in words(html)
+    # The customer's name stands at the top, so a row is named by its event.
+    assert re.search(r'ledger__name">Nikah</span><span class="ledger__under">Sample Town<', html)
     assert "Housewarming" not in html
 
 

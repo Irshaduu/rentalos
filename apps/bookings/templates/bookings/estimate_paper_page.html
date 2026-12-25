@@ -4,4 +4,4 @@
 {% block title %}{% translate "Estimate" %} {{ booking.number }}{% endblock %}
 {% block page_name %}{% translate "Estimate" %} {{ booking.number }}{% endblock %}
 {% block paper_name %}{% translate "Send the estimate" %}{% endblock %}
-{% block paper_about %}{{ booking.customer.name }}, {% translate "estimate" %} {{ booking.number }}{% if booking.sent_on %}, {% blocktranslate with day=booking.sent_on|date %}first sent on {{ day }}{% endblocktranslate %}{% endif %}{% endblock %}
+{% block paper_about %}<a class="tap-link" href="{% url 'bookings:booking' booking.pk %}">{% blocktranslate with who=booking.customer.name number=booking.number %}{{ who }}, estimate {{ number }}{% endblocktranslate %}</a>{% if booking.sent_on %}, {% blocktranslate with day=booking.sent_on|date %}first sent on {{ day }}{% endblocktranslate %}{% endif %}{% endblock %}

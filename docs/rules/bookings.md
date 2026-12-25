@@ -179,8 +179,8 @@ What a booking may take from the stock:
   the Accountant (BILL-22). The person who cancels is told so. The booking's page
   then never says that something is to pay: its rent and its extra charges stand
   as what they were before it was cancelled.
-- **BOOK-22** A cancelled one is never opened again. A copy makes a new one
-  (BOOK-10).
+- **BOOK-22** A cancelled one is never booked again. A copy makes a new one
+  (BOOK-10). One that was never booked is still called an estimate.
 
 ## The first day
 
