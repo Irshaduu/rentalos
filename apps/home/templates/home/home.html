@@ -13,7 +13,8 @@ goes with each ask: htmx reads what stands inside it.
 {% block page_name %}{% translate "Home" %}{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'home/home.css' %}">{% endblock %}
 {% block page_js %}<script src="{% static 'js/share.js' %}" type="module"></script>
-  <script src="{% static 'js/stepper.js' %}" type="module"></script>{% endblock %}
+  <script src="{% static 'js/stepper.js' %}" type="module"></script>
+  <script src="{% static 'js/new_day.js' %}" type="module"></script>{% endblock %}
 
 {% block content %}
 {% partialdef list_answer %}{% partial events %}

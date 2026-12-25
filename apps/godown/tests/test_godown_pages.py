@@ -174,7 +174,9 @@ def test_the_timetable_with_nothing_on_it(client, signed_in):
 
     said = words(main_of(client, reverse("godown:godown")))
 
-    assert said.count("Nothing goes out or comes back.") == 2
+    # A load that left this morning is gone from today, so nothing is said about all of today.
+    assert "Sat 12 Dec, today Nothing more goes out or comes back. Sun 13 Dec" in said
+    assert "tomorrow Nothing goes out or comes back." in said
     assert "Late" not in said
 
 
