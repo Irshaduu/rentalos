@@ -1,0 +1,11 @@
+{% load i18n %}
+{% comment %}
+What a browser too old for the app shows, in place of the page (static/css/base.css, .too-old). It
+ships hidden on every page. The numbers are those of docs/DESIGN.md, Devices and their users.
+{% endcomment %}
+<div class="too-old" hidden>
+  <p><strong>{% translate "This browser is too old for RentalOS." %}</strong></p>
+  <p>{% translate "On an iPhone or iPad, open Settings, General, Software Update. RentalOS needs iOS 15.4 or newer." %}</p>
+  <p>{% translate "On an Android phone or a laptop, update Chrome, and open this page in it. RentalOS needs Chrome 106 or newer." %}</p>
+  <p>{% translate "If there is no update, use a newer phone or laptop. Everything saved is still there." %}</p>
+</div>

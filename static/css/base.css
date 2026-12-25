@@ -20,6 +20,30 @@
     U+FEFF, U+FFFD;
 }
 
+/* A browser too old for these styles (docs/DESIGN.md, Devices and their users) shows these words
+   alone, never a page that only looks broken. They ship hidden, and stand outside every layer on
+   purpose: a browser that knows no @layer reads only this rule. In all others the reset below keeps
+   them hidden, because among !important rules the lowest layer wins. No token is known here. */
+.too-old {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+  display: block !important;
+  padding: 3em 1.5em;
+  overflow-y: auto;
+  background: white;
+  color: black;
+  font: 1.125em/1.5 sans-serif;
+}
+
+.too-old p {
+  max-width: 32em;
+  margin: 0 auto 1em;
+}
+
 @layer reset {
   *,
   *::before,
@@ -70,6 +94,14 @@
   /* Hidden means hidden, even on a component that sets its own display. */
   [hidden] {
     display: none !important;
+  }
+
+  /* Without :has() nobody sees what is picked, like the way of a payment. So such a browser, like
+     Firefox 115, is too old as well. */
+  @supports not selector(:has(a)) {
+    .too-old[hidden] {
+      display: block !important;
+    }
   }
 }
 
