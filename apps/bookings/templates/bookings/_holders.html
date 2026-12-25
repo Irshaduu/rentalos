@@ -1,9 +1,10 @@
 {% load i18n %}
 {% comment %}
 Who has the pieces of a short item (AVAIL-13): how many are owned, then each booking with how many it has,
-as the item's box says it. `holders` are Holders. With `beside` each link opens in a new tab, because a
-half typed form stands on the page.
+as the item's box says it. Its whole row is the link, so the number stays close to its own booking.
+`holders` are Holders. With `beside` each link opens in a new tab, because a half typed form stands on
+the page.
 {% endcomment %}
 <span>{% blocktranslate with n=owned|floatformat:"0g" %}You own {{ n }}.{% endblocktranslate %}{% if holders %} {% translate "Held by" %}{% endif %}</span>
-{% for one in holders %}<span class="problem__holder"><span><a class="tap-link" href="{% url 'bookings:booking' one.booking %}"{% if beside %} target="_blank" rel="noopener"{% endif %}>{% blocktranslate with who=one.customer number=one.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% if beside %}<span class="sr-only">{% translate ", opens in a new tab" %}</span>{% endif %}</a>:</span> <span>{{ one.has }}{% if one.days_late %}, {% blocktranslate count days=one.days_late %}{{ days }} day late{% plural %}{{ days }} days late{% endblocktranslate %}{% endif %}</span></span>
+{% for one in holders %}<a class="problem__holder" href="{% url 'bookings:booking' one.booking %}"{% if beside %} target="_blank" rel="noopener"{% endif %}><span class="problem__who">{% blocktranslate with who=one.customer number=one.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}</span> <span>{{ one.has }}{% if one.days_late %}, {% blocktranslate count days=one.days_late %}{{ days }} day late{% plural %}{{ days }} days late{% endblocktranslate %}{% endif %}{% if beside %}<span class="sr-only">{% translate ", opens in a new tab" %}</span>{% endif %}</span></a>
 {% endfor %}

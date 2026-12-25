@@ -1141,17 +1141,22 @@
     font-size: var(--text-13);
   }
 
-  /* One of them, then what it has: under it when both do not fit on one line */
+  /* One of them, then what it has: right under it when both do not fit on one line, and further from
+     the next one. The row can stand on a part of a pixel, so a tap keeps its edge. */
   .problem__holder {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    column-gap: var(--space-1);
+    align-content: center;
+    column-gap: var(--space-2);
+    min-height: calc(var(--tap-min) + 2px);
+    padding-block: var(--space-1);
+    color: inherit;
+    text-decoration: none;
   }
 
-  /* The line can stand on a part of a pixel, so a tap keeps its edge. */
-  .problem__holder .tap-link {
-    min-height: calc(var(--tap-min) + 2px);
+  .problem__who {
+    color: var(--color-brand-text);
+    text-decoration: underline;
   }
 
   /* Pieces of items: the count in a straight column, then the name */

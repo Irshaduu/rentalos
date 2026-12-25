@@ -335,6 +335,9 @@ def test_enter_saves_a_customer_and_a_venue_that_are_added_in_place(owners_page,
     page.keyboard.type("9000000031")
     page.keyboard.press("Enter")
     expect(page.locator(".picked")).to_contain_text("Lotus Events")
+    # A slow second Enter does nothing. On the button Change it would take them off again.
+    expect(page.locator(".picked")).to_be_focused()
+    page.keyboard.press("Enter")
 
     # The saved customer brought a new box for the venue.
     listening(page.locator("#estimate"))
@@ -347,8 +350,37 @@ def test_enter_saves_a_customer_and_a_venue_that_are_added_in_place(owners_page,
     page.get_by_label("Town").fill("Hill Town")
     page.get_by_label("Town").press("Enter")
     expect(page.get_by_label("Venue", exact=True)).to_have_value("Rose House, Hill Town")
+    expect(page.locator(".picked")).to_contain_text("Lotus Events")
     # The estimate itself is not saved by Enter.
     assert not bookings_of(office).exists()
+
+
+def test_avail_13_the_number_of_a_holder_stands_close_to_its_own_name(
+    owners_page, office, dish, event_day, listening
+):
+    """Under a long name on a phone, and never as far from it as from the next booking."""
+    page = owners_page
+    page.set_viewport_size({"width": 320, "height": 800})
+    for name in ("Crescent Event Management", "Pearl Events", "Lotus Wedding Planners"):
+        customer = CustomerFactory(business=office.business, name=name)
+        office.booked({dish: 3}, first_day=event_day, now=None, customer=customer)
+    page.goto(new_address(f"?customer={office.customer.pk}&day={is_one_line(event_day)}"))
+    listening(page.locator("#estimate"))
+    add_item(page, "Chafing dish", 5)
+    expect(page.get_by_text("4 short.")).to_be_visible()
+
+    rows = page.locator(".problem__holder").all()
+
+    assert len(rows) == 3
+    ends = None
+    for row in rows:
+        who, has = (one.bounding_box() for one in row.locator("> span").all())
+        gap = has["y"] - (who["y"] + who["height"])
+        # On one line with it, or right under it.
+        assert gap < 4
+        if ends is not None:
+            assert who["y"] - ends > 4
+        ends = has["y"] + has["height"]
 
 
 def test_two_people_on_one_booking(owners_page, office, dish, event_day, listening):

@@ -45,7 +45,8 @@ no pieces can change the items are left out.
   <div class="button-row"><button class="btn" type="submit" name="do" value="no_new_customer" hx-post="{{ address }}">{% translate "Back" %}</button><button class="btn btn--primary" type="submit" name="do" value="save_customer" hx-post="{{ address }}">{% translate "Save customer" %}</button></div>
 {% endwith %}{% elif typed.customer %}
   <input type="hidden" name="customer" value="{{ typed.customer.pk }}">
-  <div class="picked"><div class="picked__words"><b>{{ typed.customer.name }}</b><span>{{ typed.customer.get_kind_display }}{% if typed.customer.place %}, {{ typed.customer.place }}{% endif %}</span></div><button class="btn" type="submit" name="do" value="change_customer" hx-post="{{ address }}"{% if "who" in typed.parts and not typed.is_saving %} autofocus{% endif %}>{% translate "Change" %}</button></div>
+  {% comment %} The keyboard goes to the customer, not to Change: a slow second Enter would press that. {% endcomment %}
+  <div class="picked"{% if "who" in typed.parts and not typed.is_saving %} tabindex="-1" autofocus{% endif %}><div class="picked__words"><b>{{ typed.customer.name }}</b><span>{{ typed.customer.get_kind_display }}{% if typed.customer.place %}, {{ typed.customer.place }}{% endif %}</span></div><button class="btn" type="submit" name="do" value="change_customer" hx-post="{{ address }}">{% translate "Change" %}</button></div>
 {% else %}{% with errors=typed.form.customer.errors %}
   <input type="hidden" name="customer_before" value="{{ typed.data.customer_before }}">
   <div class="field">

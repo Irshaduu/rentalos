@@ -595,8 +595,8 @@ def test_avail_13_who_holds_the_pieces_is_named_a_late_load_first(filled, office
     form.press("look")
 
     beside = ", opens in a new tab"
-    late_one = f"{late.customer.name}, booking {late.number} {beside} : 6 Out, 2 days late"
-    other = f"{booked.customer.name}, booking {booked.number} {beside} : 3 booked"
+    late_one = f"{late.customer.name}, booking {late.number} 6 Out, 2 days late {beside}"
+    other = f"{booked.customer.name}, booking {booked.number} 3 booked {beside}"
     said = f"3 short. Only 1 is free for this trip. You own 10. Held by {late_one} {other}"
     assert said in form.said
     # It opens beside the form, so nothing typed is lost.
