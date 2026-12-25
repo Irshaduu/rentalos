@@ -306,12 +306,17 @@ def test_godown_21_a_found_piece_that_went_out_again_was_really_found(till):
     booking = till.back({dish: 4}, {dish.name: (1, 0)})
     till.bill(booking)
     step, _now = till.found(booking, dish.name, 2)
-    till.leaves(till.booked({dish: 2}))
+    other = till.booked({dish: 2})
+    till.leaves(other)
 
     with pytest.raises(ValidationError, match="Only 1 of them are in the godown now"):
         till.undo_came_back(step)
 
     assert till.owned([dish]) == [3]
+    # The refusal is about this moment: back in the godown, they can be a wrong tap again.
+    till.counted(other)
+    assert till.undo_came_back(step)[1]
+    assert till.owned([dish]) == [1]
 
 
 def test_bill_13_and_godown_21_after_the_cancel_a_found_piece_is_recovered_and_counted_once(
