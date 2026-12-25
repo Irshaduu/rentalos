@@ -1,11 +1,13 @@
 {% extends "state_page.html" %}
 {% load i18n icons %}
 {% comment %}
-Shown by Django when the server fails (docs/DESIGN.md, Server error).
+Shown by Django when the server fails (docs/DESIGN.md, Server error). A save may be finished by
+then, and only its answer broke. So this never says that nothing was saved: somebody who believes
+it types a payment twice.
 Django gives this page no request and no context.
 {% endcomment %}
 {% block title %}{% translate "Something went wrong" %}{% endblock %}
 {% block sign %}{% icon "circle-alert" %}{% endblock %}
 {% block heading %}{% translate "Something went wrong" %}{% endblock %}
-{% block text %}{% translate "Nothing was saved. Please try again in a minute." %}{% endblock %}
+{% block text %}{% translate "Please try again in a minute. If you were saving something, look first if it was saved." %}{% endblock %}
 {% block code %}500{% endblock %}

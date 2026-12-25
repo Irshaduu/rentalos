@@ -147,6 +147,33 @@ def test_a_box_closed_while_the_site_is_asked_sends_nothing(owners_page, new_per
     expect(page.locator("form[data-sending]")).to_have_count(0)
 
 
+def test_a_save_that_was_kept_and_answered_with_an_error_is_not_called_not_saved(
+    owners_page, new_person
+):
+    """The server can fail just after a save. Somebody who reads "Not saved" then types it again."""
+    page, (box, add) = owners_page, new_person
+
+    def save_and_fail(route):
+        if route.request.method != "POST":
+            return route.fallback()
+        route.fetch()
+        page.context.clear_cookies(name="messages")
+        return route.fulfill(status=500, body="It broke.")
+
+    page.route("**/users/new/**", save_and_fail)
+    add.click()
+    notice = box.locator("#not-sent")
+    expect(notice).to_contain_text("Load this page again to see if it was saved")
+    expect(notice).not_to_contain_text("Not saved")
+    assert people_called("Suresh") == 1
+
+    # The same form again is safe.
+    page.unroute("**/users/new/**")
+    add.click()
+    expect(page.get_by_text("Suresh is added.")).to_be_visible()
+    assert people_called("Suresh") == 1
+
+
 def test_an_answer_lost_on_its_way_says_so_and_the_next_tap_saves_no_second_person(
     owners_page, new_person
 ):

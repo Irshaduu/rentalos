@@ -236,12 +236,16 @@ test("an answer lost on its way back never says the form was not saved", () => {
   assert.equal(problemOf(undefined, false), "silent");
 });
 
+test("a server that failed on a save never says the form was not saved", () => {
+  assert.equal(problemOf(500, true), "failed");
+  assert.equal(problemOf(503, true), "failed");
+  assert.equal(problemOf(503, false), "broken");
+});
+
 test("a form refused with its own words needs no notice, and any other refusal does", () => {
   assert.equal(problemOf(422, true), null);
   assert.equal(problemOf(403, true), "refused");
   assert.equal(problemOf(413, true), "big");
-  assert.equal(problemOf(503, true), "broken");
-  assert.equal(problemOf(503, false), "broken");
   // A link's own page says why it does not open.
   assert.equal(problemOf(404, false), null);
 });
