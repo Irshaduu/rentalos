@@ -173,6 +173,15 @@ Each row is done once, on staging, before the real server is used.
    3 and 4. **Leave `rentalos-cleanup` and `rentalos-backup` alone:** they belong to the real
    server. Afterwards type the old database's values in again, delete the new one, and turn
    Auto-Deploy on again on the page Settings: a rollback turns it off.
+9. **Slow senders do not stop the site.** On your machine:
+   `uv run python tests/image/try_slow_senders.py https://staging.example.com`. Never at the
+   real server while people work.
+   - It says Good: the host keeps a form until it is whole, and nobody waits.
+   - It says that the site stopped: a stranger with no account can keep it from answering for
+     as long as they go on. They read nothing, and nothing is lost. Ask the host whether it can
+     keep a send until it is whole, open an issue, and tell the client before go-live. More
+     `threads` in `gunicorn.conf.py` only make it a little harder.
+   - It says that this proves nothing: try again from another internet connection.
 
 ### The real server
 

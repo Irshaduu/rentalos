@@ -405,7 +405,10 @@ bookings/
 - **What the site does not take** (`config/refusals.py`): a send of more than
   12 MB is refused before any of it is kept, whoever sends it, because Django
   writes a whole file to the server's disk before it asks who sends it. A form
-  that cannot be read gets our own page.
+  that cannot be read gets our own page. A form that was cut on its way, like on a
+  phone that lost its signal, counts for nothing: Django alone would take half an
+  amount as the whole one (`whole_sends_only()`, around the app in
+  `config/wsgi.py`).
 - **A visitor's session** ends after a day, and a signed-in one after 30
   (`apps/users/sessions.py`, SIGN-25, SIGN-41).
 

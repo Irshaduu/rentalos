@@ -36,8 +36,9 @@ staging runs there.
   from another store (uv, rclone) by their digest too.** The makers of the first
   two build the same version again with Debian's security fixes, and each release
   takes them. Nobody has a good reason to change a tool behind its version.
-- **gunicorn** serves the app: one process with a few threads, sized for the
-  smallest plan. Its log keeps a page's path, never what was searched for.
+- **gunicorn** serves the app: one process, sized for the smallest plan, with
+  more threads than people, because a slow phone keeps one waiting while its form
+  comes in. What needs much memory is done one at a time. Its log keeps a page's path, never what was searched for.
 - **WhiteNoise serves the static files** from the app itself, compressed and
   with hashed names, so a browser keeps each one until it changes.
   The host compresses the pages.

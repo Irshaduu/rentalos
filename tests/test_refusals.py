@@ -1,14 +1,23 @@
 """What the site refuses before it looks at who asks, and the pages for it (config/refusals.py)."""
 
 import io
+import re
+import socket
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from runpy import run_path
+from threading import Event, Thread
 
 import pytest
+from django.conf import settings as project
 from django.core.files.uploadedfile import SimpleUploadedFile, TemporaryUploadedFile
 from django.core.handlers.wsgi import WSGIRequest
 from django.test import Client, RequestFactory
 
 from apps.users.tests.factories import MembershipFactory
+from config import refusals
 from config.refusals import MAX_SEND_BYTES, MAX_THROWN_AWAY, SendLimitMiddleware
+from config.wsgi import application
 
 pytestmark = pytest.mark.django_db
 
@@ -78,6 +87,112 @@ def test_only_a_send_that_a_person_may_have_made_is_read_to_its_end(size, is_rea
 
     assert answer.status_code == 413
     assert sent.tell() == (size if is_read else 0)
+
+
+def test_a_slow_sender_of_something_too_big_is_not_heard_out(monkeypatch):
+    """gunicorn waits for ever, so a few of them, with a letter now and then, stopped the site."""
+    monkeypatch.setattr(refusals, "SECONDS_TO_THROW_AWAY", 0.3)
+    ours, theirs = socket.socketpair()
+    environ = RequestFactory().post("/sign-in/").environ | {
+        "wsgi.input": ours.makefile("rb"),
+        "gunicorn.socket": ours,
+        "CONTENT_LENGTH": str(MAX_SEND_BYTES + 1),
+    }
+    is_answered = Event()
+
+    def send_slowly():
+        # It gives up after 10 seconds, so a wait without an end fails here and does not hang.
+        ends = time.monotonic() + 10
+        try:
+            while time.monotonic() < ends and not is_answered.wait(0.05):
+                theirs.sendall(b"x")
+        except OSError:
+            pass
+        theirs.close()
+
+    sender = Thread(target=send_slowly)
+    began = time.monotonic()
+    sender.start()
+    answer = SendLimitMiddleware(None)(WSGIRequest(environ))
+    took = time.monotonic() - began
+    is_answered.set()
+    sender.join()
+    ours.close()
+
+    assert answer.status_code == 413
+    assert took < 5
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("cut", "status"), [(0, "422"), (2, "403")])
+def test_a_form_that_was_cut_on_its_way_counts_for_nothing(cut, status):
+    """A phone that loses its signal in the middle. The server then only says that no more comes,
+    and half an amount would be saved as the whole one. It goes through the server's own door, which
+    closes the test's connection to the database, because the client of a test never cuts a form."""
+    body = f"csrfmiddlewaretoken={'a' * 32}&who=BCDF-GHJK".encode()
+    sent = RequestFactory().post("/sign-in/", body, content_type=FORM, secure=True).environ
+    sent |= {
+        "wsgi.input": io.BytesIO(body[: len(body) - cut]),
+        "HTTP_ORIGIN": "https://testserver",
+        "HTTP_COOKIE": f"csrftoken={'a' * 32}",
+    }
+    answered = []
+
+    page = b"".join(application(sent, lambda status, headers: answered.append(status)))
+
+    assert answered[0].startswith(status)
+    # Read whole it is a wrong code, and stands in its box again.
+    assert (b"BCDF-GH" in page) == (cut == 0)
+
+
+# ---------------------------------------------------------------------------
+# The try on staging (tests/image/try_slow_senders.py)
+
+
+@pytest.fixture
+def slow_senders():
+    return run_path(str(project.BASE_DIR / "tests/image/try_slow_senders.py"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_try_says_good_where_nobody_waits(slow_senders, live_server, settings, capsys):
+    settings.ALLOWED_HOSTS = ["127.0.0.1"]
+
+    slow_senders["main"](live_server.url.replace("localhost", "127.0.0.1"), seconds=0.1)
+
+    assert "Good: the site answered all the time" in capsys.readouterr().out
+
+
+def test_the_try_fails_where_slow_senders_stop_the_site(slow_senders, monkeypatch):
+    """A site with one thread, that reads each form to its end before it does anything else."""
+
+    class OneAtATime(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            self.send_response(200)
+            self.end_headers()
+
+        def do_POST(self):  # noqa: N802
+            self.rfile.read(int(self.headers["Content-Length"]))
+
+        def log_message(self, *args):
+            pass
+
+    monkeypatch.setitem(slow_senders["main"].__globals__, "PATIENCE", 1)
+    with HTTPServer(("127.0.0.1", 0), OneAtATime) as site:
+        serving = Thread(target=site.serve_forever)
+        serving.start()
+        with pytest.raises(SystemExit, match="The site stopped"):
+            slow_senders["main"](f"http://127.0.0.1:{site.server_port}", seconds=0.1)
+        site.shutdown()
+        serving.join()
+
+
+def test_the_try_has_more_senders_than_the_app_has_threads(slow_senders):
+    """Or it would say good of any host."""
+    ours = (project.BASE_DIR / "gunicorn.conf.py").read_text(encoding="utf-8")
+    threads = int(re.search(r"^threads = (\d+)$", ours, re.MULTILINE)[1])
+
+    assert slow_senders["SENDERS"] > threads
 
 
 @pytest.mark.parametrize("length", [None, "", "x"])
