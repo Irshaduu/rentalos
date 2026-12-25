@@ -886,21 +886,31 @@ class TypedBooking:
             self.form.add_error(None, said % {"names": names})
         if isinstance(refusal, services.ChangedMeanwhile):
             # The boxes that both changed are named just above, with what the other one typed.
-            self.form.add_error(None, self._whose_stands_now(refusal.there, changed_meanwhile))
+            if said := self._whose_stands_now(refusal.taken, changed_meanwhile):
+                self.form.add_error(None, said)
         elif changed_meanwhile:
             said = _("Somebody else changed this meanwhile. What they changed shows here now.")
             self.form.add_error(None, said)
 
-    def _whose_stands_now(self, there, has_more):
-        """Says whose number a box holds now, when two people changed it (BOOK-16). `has_more` says
-        that the other one changed something else too."""
+    def _whose_stands_now(self, taken, has_more):
+        """Says whose number a box holds now, when two people changed it (BOOK-16). `taken` is each
+        line or borrowed item with the boxes that both changed. `has_more` says that the other one
+        changed something else too."""
         said = []
-        # A borrowed item that was taken off comes back only with its count.
-        if any(isinstance(one, BookingLine) or one.pieces for one in there):
+        # Never a promise that the next save breaks, so it is said only when all of them stand.
+        if all(self._still_stands(one, box) for one, boxes in taken for box in boxes):
             said.append(_("What you typed there still stands, and your next save keeps it."))
         if has_more:
             said.append(_("What else they changed shows here now."))
         return " ".join(said)
+
+    def _still_stands(self, one, box):
+        """Whether what this person typed in a box that both changed is still in the form. It is not
+        when the box can change no more, or when the item was taken off and only something else of
+        it was typed: it comes back only with its count."""
+        row = f"line-{one.item_id}" if isinstance(one, BookingLine) else f"borrowed-{one.pk}"
+        name = f"{row}-{box}"
+        return name in self.data and self.data[name] != self.data.get(f"initial-{name}")
 
     def _catch_up(self, refusal):
         """Puts what somebody else saved meanwhile into the boxes that this person did not touch,

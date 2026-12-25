@@ -156,7 +156,9 @@ What a booking may take from the stock:
   one booking never undo each other's work. When both changed the same
   line, or the same box of a borrowed item, the page says what that box holds
   now and saves neither by guess. What this person typed stays there, and the page
-  says that the next save keeps it. When both changed the same box of the event's
+  says that the next save keeps it. It does not say so when the next save would
+  not: the box can change no more, or somebody took the borrowed item off and
+  this person typed no new count for it. When both changed the same box of the event's
   details, the later one stays, and both are in the changes (BOOK-17). When a
   load left, was counted or was undone while the page was open, no pieces are
   saved either: the page shows what can still change now, with what this person
