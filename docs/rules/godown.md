@@ -115,8 +115,10 @@ Out, the return check, the missing and broken pieces. Built in stage 3
 - **GODOWN-24** That can be undone until the final bill, for a wrong tap. The
   pieces are then missing again. Both steps are kept. Whole and broken ones
   that were typed together are undone together, and a borrowed piece that its
-  owner has again is not missing: undo that first. It cannot be undone for pieces
-  that went out again meanwhile: then they really came back.
+  owner has again is not missing: undo that first. It cannot be undone while fewer
+  of our pieces are in the godown than it says came back whole: the others are
+  out or gone again, so they really came back. Once enough are in the godown, it
+  can be undone.
 - **GODOWN-20** Missing and broken pieces stay open until the final bill,
   which charges them (BILL-10). There is no fixed waiting time.
 - **GODOWN-21** After the final bill, a charged piece that comes back is put
@@ -126,8 +128,8 @@ Out, the return check, the missing and broken pieces. Built in stage 3
   broken one stays charged, and out of the stock. A borrowed piece marked Found
   changes no count, because it was never our stock, and its owner waits for it
   again (BORROW-4). A wrong tap can be undone while the bill counts: the piece
-  leaves the stock again, unless it went out again meanwhile, and then it really
-  was found.
+  leaves the stock again. While fewer pieces are in the godown than that takes, it
+  is refused, as in GODOWN-24.
 - **GODOWN-22** The office sends the Missing & Damage bill, from the card
   Missing and broken on the booking's page. It cannot be sent while an item on it
   has no price; the card names the item.

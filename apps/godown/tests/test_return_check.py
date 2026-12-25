@@ -601,6 +601,21 @@ def test_godown_24_pieces_that_went_out_again_really_came_back(yard, out, dish):
     yard.assert_everything_agrees()
 
 
+def test_godown_24_once_the_pieces_are_in_the_godown_again_it_can_be_undone(yard, out, dish):
+    yard.counted(out, {"Dish": (6, 0)})
+    (step,), _now = yard.came_back(out, "Dish", whole=2)
+    other = yard.booked({dish: 20})
+    yard.leaves(other)
+    with pytest.raises(ValidationError):
+        yard.undo_came_back(step)
+
+    yard.counted(other)
+
+    assert yard.undo_came_back(step)[1]
+    assert yard.gone(out) == {("Dish", "missing"): 2}
+    yard.assert_everything_agrees()
+
+
 def test_godown_24_one_that_came_back_broken_can_always_be_missing_again(yard, out, dish):
     """It was never in the godown to load. Nor does our stock say anything of a borrowed piece."""
     yard.counted(out, {"Dish": (6, 0), "Fountain": (1, 0)})

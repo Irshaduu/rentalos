@@ -1162,6 +1162,46 @@ def test_the_return_check_in_every_state(page, sign_in, owner, business, measure
     none_of(measured.problems)
 
 
+def test_the_notices_about_pieces_that_went_out_again(page, sign_in, owner, business, measured):
+    """A new count that takes more than the stock has, and an undo that is refused because the
+    pieces are out with another load."""
+    yard = Yard(branch=owner.branch)
+    long = "Conventioncentretown" * 4
+    tray = yard.item(2500, name=long)
+    now = timezone.localtime().replace(hour=9, minute=0, second=0, microsecond=0)
+
+    def leaves(pieces, start, end):
+        starts, ends = now + timedelta(days=start), now + timedelta(days=end)
+        booking = yard.trip({tray: pieces}, starts, ends, now=starts - timedelta(hours=1))
+        yard.leaves(booking, now=starts)
+        return booking
+
+    booking = leaves(2000, -5, -3)
+    yard.counted(booking, now=now - timedelta(days=3))
+    leaves(2500, -2, 2)
+    sign_in(page.context, owner.user)
+    set_width(page, PHONE)
+
+    page.goto(reverse("godown:return_check", args=[booking.pk]))
+    page.get_by_role("radio", name="Not all, or broken").check()
+    page.locator(".count").get_by_role("textbox").first.fill("1500")
+    page.locator(".count").get_by_role("textbox").last.fill("0")
+    page.get_by_role("button", name="Save the count").click()
+    expect(page.get_by_text("More pieces are out, missing or broken than")).to_be_visible()
+    page.wait_for_load_state()
+    measured("a new count that takes more than the stock has")
+
+    yard.came_back(booking, long, whole=500, now=timezone.now())
+    page.goto(reverse("bookings:booking", args=[booking.pk]))
+    page.get_by_role("link", name=re.compile("^Undo ?,")).click()
+    page.locator("dialog#box").get_by_role("button", name="Undo").click()
+    expect(page.get_by_text("Only 0 of them are in the godown now")).to_be_visible()
+    page.wait_for_load_state()
+    measured("an undo that is refused because the pieces are out again")
+
+    none_of(measured.problems)
+
+
 def test_a_page_with_a_problem_is_caught(page, measured):
     """Proves that each measure finds what it must, on a page that has every problem."""
     wrong = """<!doctype html><title>Wrong</title>

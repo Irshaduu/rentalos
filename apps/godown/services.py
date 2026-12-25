@@ -339,8 +339,8 @@ def _lock_item_of(row):
 def undo_came_back(business, branch, key, by, *, now=None):
     """Undoes a wrong tap: the pieces are missing again (GODOWN-24), or charged again and out of the
     stock when they were marked as found (GODOWN-21). `key` is one step's, and everything that its
-    form saved is undone with it. Pieces that went out again are not missing, so then it is refused.
-    Answers with those steps, and whether this call did it."""
+    form saved is undone with it. It is refused while fewer whole pieces are in the godown than it
+    takes. Answers with those steps, and whether this call did it."""
     found = find_step(business, branch, key)
     booking = lock_booking(business, branch, found.gone.count.booking_id)
     # Read again: another tap can have undone them while this one waited.
@@ -368,7 +368,8 @@ def undo_came_back(business, branch, key, by, *, now=None):
 
 def _refuse_if_out_again(booking, item, pieces, now):
     """Pieces that are out or gone again by now really came back: only those that are in the godown
-    can have been a wrong tap (STOCK-9). The item is locked by the caller."""
+    can have been a wrong tap (STOCK-9). It looks at this moment only, so once they are back in the
+    godown the undo goes through. The item is locked by the caller."""
     look = look_at_count(
         booking.business, booking.branch, item, pieces=pieces, taking=True, now=now
     )
