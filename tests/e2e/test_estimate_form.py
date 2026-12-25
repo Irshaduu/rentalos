@@ -386,6 +386,42 @@ def test_with_no_internet_nothing_typed_is_lost(owners_page, office, dish, event
     expect(page.get_by_text("Saved. It is estimate")).to_be_visible()
 
 
+def test_book_14_an_error_of_the_server_loses_nothing_typed_and_the_next_tap_saves_once(
+    owners_page, office, dish, event_day, listening
+):
+    """The server failed before it saved. To load the page again would lose all that was typed, so
+    the notice asks for the same tap again."""
+    page = owners_page
+    page.goto(new_address(f"?customer={office.customer.pk}"))
+    listening(page.locator("#estimate"))
+    page.get_by_label("What is it").fill("A long wedding")
+    page.get_by_label("Event date").fill(is_one_line(event_day))
+    add_item(page, "Chafing dish", 4)
+    expect(total(page)).to_contain_text("₹720")
+    page.route(
+        "**/bookings/new/**",
+        lambda route: (
+            route.fulfill(status=500, body="It broke.")
+            if route.request.method == "POST"
+            else route.fallback()
+        ),
+    )
+    save = page.get_by_role("button", name="Save estimate")
+    save.click()
+    notice = page.locator("#not-sent")
+    expect(notice).to_contain_text("What you typed is still here. Tap the same button again")
+    expect(notice).not_to_contain_text("Load this page")
+    expect(page.get_by_label("What is it")).to_have_value("A long wedding")
+    expect(pieces_of(page, "Chafing dish")).to_have_value("4")
+    assert not bookings_of(office).exists()
+
+    page.unroute("**/bookings/new/**")
+    save.click()
+    expect(page.get_by_text("Saved. It is estimate")).to_be_visible()
+    [made] = bookings_of(office)
+    assert (made.event, office.lines(made)) == ("A long wedding", {"Chafing dish": 4})
+
+
 def test_a_save_that_failed_is_said_until_it_is_sent_again(
     owners_page, office, dish, event_day, listening
 ):
@@ -398,7 +434,7 @@ def test_a_save_that_failed_is_said_until_it_is_sent_again(
     page.route("**/edit/", lambda route: route.abort())
     page.get_by_role("button", name="Save the changes").click()
     notice = page.locator("#not-sent")
-    not_known = "Load this page again to see if it was saved"
+    not_known = "it may be saved already"
     expect(notice).to_contain_text(not_known)
 
     with page.expect_event("requestfailed"):

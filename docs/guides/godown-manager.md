@@ -64,6 +64,7 @@ The signal goes away while you count? Go on. Your counts stay on the phone until
   later. After the bill, tell the Accountant.
 - The load comes later than planned: tap **New time back**.
 - The screen says "Not saved": nothing you typed is lost. Wait for the signal and tap again.
-- The screen says that something went wrong: look first if it was saved, before you type it again.
+- The screen says that it may be saved already: tap the same button again after a minute. It is never
+  saved twice. When what you typed is gone, look first if it was saved, before you type it again.
 - The system does not open: write in the notebook what left, what came back and how many are
   broken, with the time and the booking's number, and tell the Owner.

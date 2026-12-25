@@ -243,7 +243,7 @@ def test_what_a_page_shows_only_after_a_form_is_sent(
     measured("not sent, in a box")
     page.route("**/users/new/**", lambda route: route.fulfill(status=500))
     send("Add a user")
-    expect(page.locator("#not-sent")).to_contain_text("see if it was saved")
+    expect(page.locator("#not-sent")).to_contain_text("it may be saved already")
     page.unroute("**/users/new/**")
     measured("an error after a send, in a box")
 
