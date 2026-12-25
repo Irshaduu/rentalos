@@ -597,15 +597,18 @@ def money_to_give_back(business, branch, now, balances=None):
     return sorted([*above, *left], key=lambda one: (one.booking.first_day, one.booking.number))
 
 
-def waits_on(business, branch, booking, now):
+def waits_on(business, branch, booking, now, *, back=Decimal(0)):
     """How much of the money on one booking waits to be given back, kept or moved: what is left on
     one that came to nothing, or what was paid above a final bill. 0 on every other booking, because
-    nothing is final yet."""
+    nothing is final yet. `back` is money that would come back to it first, when what was given back
+    or kept is corrected (BILL-26)."""
     if came_to_nothing(booking, now):
         paid = paid_on_each(business, branch, [booking]).get(booking.pk, Decimal(0))
-        return max(paid, Decimal(0))
-    balance = balance_on_each(business, branch, [booking]).get(booking.pk, Decimal(0))
-    return max(-balance, Decimal(0))
+        return max(paid + back, Decimal(0))
+    balance = balance_on_each(business, branch, [booking]).get(booking.pk)
+    if balance is None:
+        return Decimal(0)
+    return max(back - balance, Decimal(0))
 
 
 @dataclass(frozen=True)

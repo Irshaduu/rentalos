@@ -2,7 +2,7 @@
 {% load i18n icons %}
 {% comment %}
 Money that was given back, kept or moved, and was wrong (BILL-26): what was saved, and what was wrong. No
-right one is typed here, because the money waits again.
+right one is typed here, because the money waits again, or counts as paid on its booking.
 {% endcomment %}
 {% block title %}{% translate "Correct it" %}{% endblock %}
 {% block page_name %}{% translate "Correct it" %}{% endblock %}
@@ -18,7 +18,7 @@ right one is typed here, because the money waits again.
   </dl>
   {% include "bills/_why_wrong.html" with field=form.why %}
   {% include "components/field.html" with field=form.note %}
-  <div class="notice">{% icon "info" %}<p class="notice__text">{% if payment.moved_with %}{% translate "It counts no more on either booking. The money is back where it came from." %}{% else %}{% translate "It counts no more, and the money waits again." %}{% endif %}</p></div>
+  <div class="notice">{% icon "info" %}<p class="notice__text">{% if payment.moved_with %}{% translate "It counts no more on either booking. The money is back where it came from." %}{% elif waits_again %}{% translate "It counts no more, and the money waits again." %}{% else %}{% translate "It counts no more, and the money counts as paid again." %}{% endif %}</p></div>
   <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Correct it" %}</button>
 </form>
 {% endpartialdef %}{% endblock %}
