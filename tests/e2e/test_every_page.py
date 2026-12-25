@@ -384,6 +384,7 @@ def test_a_booking_in_every_state(page, sign_in, owner, business, measured, monk
         event=long,
         note=long * 4,
         contact_name=long,
+        for_godown=long * 2,
         contact_phone="+919000000001",
         borrowed={
             uuid.uuid7(): {"name": long, "lender": long, "pieces": 1200, "rent": Decimal(99999)}

@@ -278,6 +278,7 @@ def test_book_3_an_estimate_is_made_from_the_first_call(new, office, dish):
         contact_name="Meera",
         contact_phone="90000 00001",
         note="Gate at the back",
+        for_godown="Bring the long table",
     )
     form.save()
 
@@ -291,7 +292,7 @@ def test_book_3_an_estimate_is_made_from_the_first_call(new, office, dish):
     # BOOK-19
     assert (made.site_manager, made.service_staff) == ("Ravi", 8)
     assert (made.contact_name, made.contact_phone) == ("Meera", "+919000000001")
-    assert made.note == "Gate at the back"
+    assert (made.note, made.for_godown) == ("Gate at the back", "Bring the long table")
 
 
 def test_book_3_what_is_missing_is_said_beside_its_box(new, office):
@@ -660,7 +661,7 @@ def test_book_14_the_same_form_sent_twice_makes_one_and_says_the_same(filled, of
     form = form.press("new_borrowed")
     (key,) = form.borrowed
     form.type(**{f"borrowed-{key}-name": " Arch ", f"borrowed-{key}-lender": "Sample Group"})
-    form.type(**{f"borrowed-{key}-rent": "100"})
+    form.type(**{f"borrowed-{key}-rent": "100"}, note="Two\ngates", for_godown="Ladder 1\nBoards 3")
 
     first, second = form.save(asked).notices[-1], form.save(asked).notices[-1]
 
@@ -1769,9 +1770,40 @@ def test_book_9_a_short_line_can_be_looked_at_again(new, office, dish):
     assert "short" not in form.said
 
 
-def test_role_18_the_form_says_who_reads_the_note(new):
-    """The godown opens the booking with its note, and sees no money."""
-    assert "The godown reads it too, so write no price here." in new().said
+def test_role_18_the_form_says_who_reads_the_note_and_what_is_for_the_godown(new):
+    """The godown opens the booking with both, and sees no money."""
+    said = new().said
+
+    assert "Note, if any The godown reads it too, so write no price here." in said
+    assert "It is printed on the Loading Sheet, like: Bring the long table. Write no price" in said
+
+
+def test_book_19_what_is_typed_for_the_godown_on_several_lines_stays_so(filled, edit, office):
+    """In one line, "Ladder 1" and "Extension boards 3" would be read as 1 extension board."""
+    # A browser ends each line with two characters, so 200 letters come as more. They still fit.
+    long = "x" * 172
+    sent = f"Ladder 1\r\n\r\nExtension  boards 3\r\n{long}"
+    kept = f"Ladder 1\nExtension boards 3\n{long}"
+    assert len(sent) > len(kept) == 200
+
+    filled().type(for_godown=sent).save()
+
+    (made,) = bookings_of(office)
+    assert made.for_godown == kept
+    # Opened and saved again, nothing changed.
+    assert edit(made).save().notices == ["Nothing changed, so nothing was saved."]
+
+
+def test_book_16_two_lines_for_the_godown_are_no_change_by_somebody_else(edit, office, dish):
+    """A browser with no script ends each line with two characters, a saved text with one."""
+    form = edit(office.booked({dish: 4}, for_godown="Ladder 1\nExtension boards 3"))
+    form.boxes = {name: value.replace("\n", "\r\n") for name, value in form.boxes.items()}
+
+    form.type(**{f"line-{dish.pk}-pieces": "40"}).save()
+
+    assert form.errors != [] or form.problems != []
+    assert "Somebody else" not in form.said
+    assert form.boxes["for_godown"] == "Ladder 1\nExtension boards 3"
 
 
 # ---------------------------------------------------------------------------

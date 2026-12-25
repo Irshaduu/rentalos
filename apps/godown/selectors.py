@@ -148,6 +148,8 @@ class LoadingSheet:
             *(at.timestamp() for at in (booking.loading_at, booking.setup_at, booking.back_at)),
             [[line.item.category.name, line.item.name, line.waiting] for line in self.load.lines],
             [[one.name, one.lender, one.waiting] for one in self.load.borrowed],
+            # Only when there is something, as on the paper: so an older print stays right.
+            *filter(None, [booking.for_godown]),
         ]
         return hashlib.sha256(json.dumps(held).encode()).hexdigest()
 

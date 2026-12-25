@@ -313,7 +313,8 @@ def test_book_14_a_key_used_in_another_branch_is_not_found(office):
 def test_book_19_the_details_are_kept_and_none_is_needed(office):
     dish = office.item()
     plain = office.make({dish: 1})
-    assert (plain.site_manager, plain.service_staff, plain.note) == ("", 0, "")
+    assert (plain.site_manager, plain.service_staff) == ("", 0)
+    assert (plain.note, plain.for_godown) == ("", "")
     assert (plain.contact_name, plain.contact_phone) == ("", "")
 
     full = office.make(
@@ -323,12 +324,13 @@ def test_book_19_the_details_are_kept_and_none_is_needed(office):
         contact_name="Sample Uncle",
         contact_phone="90000 00001",
         note="The gate is at the back",
+        for_godown=" Bring  the long table ",
     )
 
     full.refresh_from_db()
     assert (full.site_manager, full.service_staff) == ("Sample Manager", 12)
     assert (full.contact_name, full.contact_phone) == ("Sample Uncle", "+919000000001")
-    assert full.note == "The gate is at the back"
+    assert (full.note, full.for_godown) == ("The gate is at the back", "Bring the long table")
 
 
 def test_venue_2_a_booking_is_never_at_the_home_of_another_customer(office):

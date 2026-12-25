@@ -7,10 +7,9 @@ from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator
 from django.utils.translation import gettext_lazy as _
 
-from apps.core.forms import ChangeForm, tall_box, text_box
+from apps.core.forms import ChangeForm, LinesField, tall_box, text_box
 from apps.core.phones import PhoneFormField
 from apps.core.pictures import PictureFormField
-from apps.core.text import tidy_lines
 from apps.users.models import BusinessDetails, Role, User
 from apps.users.selectors import signs_in_by_email
 
@@ -143,14 +142,6 @@ class EditUserForm(ChangeForm, PersonForm):
 
 def _longest(column):
     return BusinessDetails._meta.get_field(column).max_length
-
-
-class LinesField(forms.CharField):
-    """A box whose lines stay lines. It tidies them as it reads them, so a browser's own ends of
-    lines never count as a change."""
-
-    def to_python(self, value):
-        return tidy_lines(super().to_python(value))
 
 
 class BusinessDetailsForm(ChangeForm):

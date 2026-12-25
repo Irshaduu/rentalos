@@ -257,7 +257,7 @@ flowchart LR
 | Customer | `customers` | | An event company or a direct party, with a phone number. One that was typed twice keeps a link to the right one, with who put them together and when (CUST-8) |
 | Venue | `bookings` | | Where events happen, with its map link, typed once. A customer's own home belongs to that customer |
 | Booking counter | `bookings` | Yes | The last number given in a branch. Locked while a new one is taken |
-| Booking | `bookings` | Yes | From the estimate to the final bill: its number, the customer, the venue, the event details with the setup, loading and expected back times, the site manager's name, the contact at the venue, and the status |
+| Booking | `bookings` | Yes | From the estimate to the final bill: its number, the customer, the venue, the event details with the setup, loading and expected back times, the site manager's name, the contact at the venue, the note, what is for the godown, and the status |
 | Booking line | `bookings` | Yes | The pieces of one item on a booking, how many of them have gone Out, and the rent saved when it was added, so a later rent change never changes it |
 | Borrowed item | `bookings` | Yes | An item taken from another event group for one booking: its pieces, how many have gone Out, its cost to us and its rent |
 | Follow-up | `bookings` | Yes | When to call the customer back about an estimate, and what was said |
@@ -355,7 +355,8 @@ bookings/
   more. A list can be counted and checked; a typed reason cannot.
 - **What a person typed** is tidied with `tidy()` (`apps/core/text.py`)
   before it is saved: extra spaces go, and so does what nobody can see. A box
-  of several lines, like an address, uses `tidy_lines()`.
+  of several lines, like an address, uses `tidy_lines()`, and is a `LinesField`
+  (`apps/core/forms.py`).
 - **A photo or a logo:** its box is a `PictureFormField` (`apps/core/pictures.py`),
   which gives the picture itself, checked and the right way up. The file is
   never kept: the service makes new pictures from it (ADR-0022).

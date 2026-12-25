@@ -1127,8 +1127,10 @@ def key_of(text):
 
 
 def _holds(record, typed):
-    """Whether a saved record holds just what is typed in these boxes."""
-    return all(
-        (tidy(value) if isinstance(value, str) else value) == getattr(record, name)
-        for name, value in typed.items()
-    )
+    """Whether a saved record holds just what is typed in these boxes. Two texts are the same when
+    their words are, wherever a line ends: some boxes keep their lines, and some do not."""
+    return all(_flat(value) == _flat(getattr(record, name)) for name, value in typed.items())
+
+
+def _flat(value):
+    return tidy(value) if isinstance(value, str) else value

@@ -24,6 +24,9 @@ decisions: `docs/DESIGN.md`, The screens.
   which estimate the first tab made.
 - **The note says who reads it.** The godown opens the booking too, and sees no money,
   so no price belongs in the note.
+- **What the godown must know has a box of its own,** under the note, because it is
+  printed on the Loading Sheet and the note is on no paper. The line under it says where
+  it goes, and once the load has left, that no sheet but a second trip's prints it now.
 - **The total and Save are always in reach of a thumb.** Book now is closed while an
   item is short.
 - **Once the booking is Out, a box that is there can be changed.** What cannot

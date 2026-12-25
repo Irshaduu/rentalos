@@ -21,7 +21,8 @@ screen just like that.
 ## A load goes out
 
 1. Tap **Loading Sheet**, then **Print**. On a phone you can also **Share** it.
-2. Load, and tick each item on the paper.
+2. Read **For the godown** over the items, when it is there: it is what the office wants you to
+   know. Then load, and tick each item on the paper.
 3. Tap **Mark Out**, then **Yes, everything loaded**. Not everything: open **Some lines loaded
    differently**, put the numbers right, and tap **Mark Out with these counts**.
 4. The paper goes with the site manager. They tick **Site check** at the venue, sign, and bring it

@@ -256,7 +256,8 @@ def test_the_page_shows_the_event_the_pieces_and_the_money(client, signed_in, of
         service_staff=8,
         contact_name="Sample Uncle",
         contact_phone="+919000000001",
-        note="Bring the long table",
+        note="They call on Friday",
+        for_godown="Bring the long table",
     )
 
     said = said_on(client, booking)
@@ -268,13 +269,26 @@ def test_the_page_shows_the_event_the_pieces_and_the_money(client, signed_in, of
         "Back, expected Tue 22 Dec, 11:00 AM",
         "Site manager Sample Manager Service staff needed 8",
         "Contact at the venue Sample Uncle, 90000 00001",
-        "Note Bring the long table",
+        "Note They call on Friday For the godown Bring the long table",
         "4 in 1 item",
         "Dish ₹180 a piece Rent ₹180 Pieces 4 Amount ₹720 Pieces 4 Amount ₹720",
         "Money Rent ₹720",
     ):
         assert line in said
     assert "this cost" not in said
+
+
+def test_book_19_the_lines_for_the_godown_show_as_lines_also_in_the_changes(
+    client, signed_in, office, dish
+):
+    signed_in()
+    booking = office.booked({dish: 4}, for_godown="Ladder 1\nExtension boards 3")
+    office.change(booking, changes={"for_godown": "Ladder 2\nNo glass <b>jars</b>"})
+
+    html = client.get(address_of(booking)).text
+
+    assert "<dd>Ladder 2<br>No glass &lt;b&gt;jars&lt;/b&gt;</dd>" in html
+    assert "was Ladder 1<br>Extension boards 3</span>" in html
 
 
 def test_what_was_never_typed_leaves_no_empty_line(client, signed_in, office, dish):
@@ -285,7 +299,10 @@ def test_what_was_never_typed_leaves_no_empty_line(client, signed_in, office, di
     said = said_on(client, office.make({dish: 1}, venue=None))
 
     assert "Site manager Not set Service staff needed None Customer" in said
-    for word in ("Last day", "Contact", "Note", "Map", "map link", "Call Where", "Changes"):
+    for word in (
+        *("Last day", "Contact", "Note", "For the godown", "Map", "map link", "Call Where"),
+        "Changes",
+    ):
         assert word not in said
     assert "It has no venue yet, and a booking needs one." in said
 

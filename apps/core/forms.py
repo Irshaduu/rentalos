@@ -3,6 +3,8 @@ shows."""
 
 from django import forms
 
+from apps.core.text import tidy_lines
+
 #: The look of a box for a number: its digits line up at the right.
 NUMBER_BOX = "field__input field__input--number"
 
@@ -12,9 +14,17 @@ def text_box(**attrs):
     return forms.TextInput(attrs={"class": "field__input", "autocomplete": "off", **attrs})
 
 
-def tall_box():
+def tall_box(rows=3):
     """A box for a few lines."""
-    return forms.Textarea(attrs={"class": "field__input", "rows": 3, "autocomplete": "off"})
+    return forms.Textarea(attrs={"class": "field__input", "rows": rows, "autocomplete": "off"})
+
+
+class LinesField(forms.CharField):
+    """A box whose lines stay lines. It tidies them as it reads them, so a browser's own ends of
+    lines, two characters each, never count as a change or make the text too long."""
+
+    def to_python(self, value):
+        return tidy_lines(super().to_python(value))
 
 
 class ChangeForm(forms.Form):

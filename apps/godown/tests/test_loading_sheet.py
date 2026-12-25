@@ -4,6 +4,8 @@ stands on them, each print, and the paper that is not right any more.
 It is Saturday 12 December 2026, 10 in the morning, unless a test says otherwise.
 """
 
+import hashlib
+import json
 import re
 import uuid
 from datetime import timedelta
@@ -152,6 +154,61 @@ def test_godown_3_and_paper_11_one_paper_serves_the_whole_trip(yard, dish):
         *("Dish", "8", "", "", "", "", ""),
     ]
     assert len([box for box in boxes(page, "InlineBlockBox") if is_a(box, "paper__box")]) == 2
+
+
+def test_paper_11_what_the_office_wrote_for_the_godown_stands_before_the_items(yard, dish):
+    """The site manager has only this paper. The customer signs the delivery list, so it is not on
+    that one, and the note of the booking is on neither."""
+    long = "Bring the long table. " * 9
+    booking = yard.booked({dish: 8}, for_godown=long, note="They call on Friday")
+
+    (page,) = sheet_paper(yard, booking)
+    said = words(page)
+
+    assert f"Driver For the godown {long.strip()} Item Sent" in said
+    assert "Friday" not in said
+    # Over the whole width, so 197 letters take two lines.
+    lines = [line for line in boxes(page, "LineBox") if "table" in words_in(line)]
+    assert len(lines) == 2
+    yard.leaves(booking)
+    (page,) = delivery_paper(yard, booking)
+    assert "long table" not in words(page)
+
+
+def test_paper_11_each_line_for_the_godown_is_a_line_on_the_paper(yard, dish):
+    booking = yard.booked({dish: 8}, for_godown="Ladder 1\nExtension boards 3\nNo glass jars")
+
+    (page,) = sheet_paper(yard, booking)
+
+    lines = [words_in(line).strip() for line in boxes(page, "LineBox")]
+    first = lines.index("Ladder 1")
+    assert lines[first : first + 3] == ["Ladder 1", "Extension boards 3", "No glass jars"]
+
+
+def test_paper_11_with_nothing_for_the_godown_the_sheet_says_nothing(yard, booking):
+    (page,) = sheet_paper(yard, booking)
+
+    assert "For the godown" not in words(page)
+
+
+def test_godown_5_a_sheet_from_before_it_had_words_for_the_godown_stays_right(yard, dish):
+    """So on the day of the update nobody is asked to print a sheet again that did not change."""
+    booking = yard.saved(yard.booked({dish: 8}, contact_name="Meera", site_manager="Ravi"))
+    times = (booking.loading_at, booking.setup_at, booking.back_at)
+    # What the version before kept of a sheet.
+    venue = booking.venue
+    held = [booking.customer.name, "Wedding", venue.name, venue.town, "Meera", "", "Ravi"]
+    held += ["2026-12-20", "2026-12-20", *(at.timestamp() for at in times)]
+    held += [[(dish.category.name, dish.name, 8)], []]
+    before = hashlib.sha256(json.dumps(held).encode()).hexdigest()
+
+    def mark_with(words):
+        yard.change(booking, changes={"for_godown": words})
+        return loading_sheet(*yard.place, yard.saved(booking)).mark
+
+    assert loading_sheet(*yard.place, booking).mark == before
+    assert mark_with("Bring the long table") != before
+    assert mark_with("") == before
 
 
 def is_a(box, name):
@@ -304,6 +361,7 @@ def test_godown_5_the_sheet_says_when_it_was_printed_and_which_copy_it_is(yard, 
         {"site_manager": "Made-up Manager"},
         {"contact_name": "Sample Uncle"},
         {"contact_phone": "+919000000021"},
+        {"for_godown": "Bring the long table"},
     ],
     ids=lambda changes: next(iter(changes)),
 )
@@ -399,7 +457,7 @@ def test_godown_5_a_change_of_its_pieces_asks_for_a_new_print_each_time(yard, di
 def test_godown_5_what_is_not_on_the_sheet_asks_for_nothing(yard, dish, booking):
     prints(yard, booking)
 
-    yard.change(booking, changes={"note": "Bring the long table", "service_staff": 6})
+    yard.change(booking, changes={"note": "They call on Friday", "service_staff": 6})
     edit_item(yard.business, dish.pk, yard.person, changes={"rent": Decimal("250.00")})
     # The top of every paper: the load under it is the same.
     BusinessDetailsFactory(business=yard.business, phone="+919000000031")

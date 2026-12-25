@@ -43,7 +43,7 @@ from apps.bookings.selectors import (
 from apps.bookings.times import whole_minute, with_moved_times
 from apps.businesses.services import save_once
 from apps.core.money import in_rupees
-from apps.core.text import tidy
+from apps.core.text import tidy, tidy_lines
 from apps.customers.services import lock_customers, mark_typed_twice
 from apps.stock.selectors import DAYS_AHEAD
 from apps.stock.services import lock_items
@@ -64,6 +64,7 @@ TYPED = (
     What.CONTACT_NAME,
     What.CONTACT_PHONE,
     What.NOTE,
+    What.FOR_GODOWN,
 )
 WORDS = {What.EVENT, What.SITE_MANAGER, What.CONTACT_NAME, What.NOTE}
 TIMES = {What.LOADING, What.SETUP, What.BACK}
@@ -79,6 +80,7 @@ ONCE_BACK = {
     What.CONTACT_NAME,
     What.CONTACT_PHONE,
     What.NOTE,
+    What.FOR_GODOWN,
 }
 MAY_CHANGE = {
     Status.ESTIMATE: set(TYPED),
@@ -242,6 +244,7 @@ def _cleaned(typed):
     if unknown := typed.keys() - TYPED:
         raise ValueError(f"A booking's {', '.join(sorted(unknown))} cannot be typed here.")
     ways = dict.fromkeys(WORDS, tidy) | dict.fromkeys(TIMES, whole_minute)
+    ways[What.FOR_GODOWN] = tidy_lines
     return {box: ways[box](value) if box in ways else value for box, value in typed.items()}
 
 
