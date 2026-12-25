@@ -46,6 +46,7 @@ from apps.bills.selectors import (
     waits_on,
 )
 from apps.bookings.models import Status
+from apps.bookings.selectors import never_booked
 from apps.bookings.services import is_back_again, is_billed, lock_booking
 from apps.businesses.services import save_once
 from apps.core.money import in_rupees
@@ -180,6 +181,10 @@ def _refuse_below_what_was_taken(booking, wrong, parts=()):
         for one in taken_from(booking.business, booking.branch, booking)
     ]
     said = _("Some of this money left booking %(number)s already. Correct that first: %(rows)s.")
+    if booking.pk in never_booked(booking.business, booking.branch, [booking]):
+        said = _(
+            "Some of this money left estimate %(number)s already. Correct that first: %(rows)s."
+        )
     raise ValidationError(said % {"number": booking.number, "rows": "; ".join(rows)})
 
 
@@ -316,7 +321,7 @@ def _refuse_above_what_waits(booking, amount, now):
     if amount <= waits:
         return
     if not waits:
-        raise ValidationError(_("Nothing waits on this booking any more."))
+        raise ValidationError(_("Nothing waits on it any more."))
     said = _("Only %(amount)s waits, so it cannot be more.")
     raise ValidationError({"amount": said % {"amount": in_rupees(waits)}})
 

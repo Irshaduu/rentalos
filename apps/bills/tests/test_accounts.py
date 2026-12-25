@@ -13,6 +13,7 @@ from decimal import Decimal
 from io import StringIO
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils import timezone
 
@@ -627,7 +628,7 @@ def test_the_box_leads_away_once_nothing_waits(client, signed_in, till, cancelle
     assert "Nothing waits on booking" in words(client.get(ACCOUNTS).text)
     refused = client.post(box_address(cancelled), OPENED | {"choice": "keep", "amount": "1"})
     assert refused.status_code == 422
-    assert "Nothing waits on this booking any more." in words(refused.text)
+    assert "Nothing waits on it any more." in words(refused.text)
 
 
 # ---------------------------------------------------------------------------
@@ -825,6 +826,28 @@ def test_book_22_the_box_calls_a_cancelled_estimate_an_estimate(
         assert f"{till.customer.name}, {called} {one.number}" in box
         assert f"Left on a cancelled {called} ₹" in box
         assert f"a cancellation charge on this {called}." in box
+
+
+def test_book_22_what_is_said_about_its_money_calls_it_an_estimate_too(
+    client, signed_in, till, passed, cancelled
+):
+    signed_in()
+    till.cancel(passed)
+
+    for one, called in ((passed, "estimate"), (cancelled, "booking")):
+        name = f"{called} {one.number}"
+        (kept,), _now = till.keep(one, till.waits(one))
+        box = words(client.get(correct_address(kept), headers=IN_A_BOX).text)
+        nothing_waits = client.get(box_address(one))
+        no_payment = client.get(reverse("bills:add_payment", args=[one.pk, uuid.uuid7()]))
+        with pytest.raises(ValidationError) as refused:
+            till.correct(till.payments(one)[0], why="cheque_back")
+
+        assert f"{till.customer.name}, {name}" in box
+        assert notices(nothing_waits)[-1] == f"Nothing waits on {name} any more."
+        said = f"{name.capitalize()} is cancelled, so it takes no payment."
+        assert notices(no_payment)[-1] == said
+        assert f"Some of this money left {name} already." in refused.value.messages[0]
 
 
 def test_role_40_the_office_sees_that_money_of_a_passed_estimate_waits(client, signed_in, passed):
