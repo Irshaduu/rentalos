@@ -425,11 +425,11 @@ class Edit(NamedTuple):
 class ChangedMeanwhile(ValidationError):
     """Somebody else changed the same line, or the same box of a borrowed item, after this
     person's page opened (BOOK-16). Nothing was saved. `there` is the lines and borrowed items as
-    they are now."""
+    they are now, and `taken` is each of them with the boxes that both changed."""
 
     def __init__(self, taken):
-        """`taken` is each line or borrowed item, with the boxes that both changed."""
         super().__init__([_changed_meanwhile(one, boxes) for one, boxes in taken])
+        self.taken = taken
         self.there = [one for one, _boxes in taken]
 
 

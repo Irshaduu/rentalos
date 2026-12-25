@@ -111,6 +111,12 @@ class Form:
         return [words(one) for one in re.findall(r'class="field__error"[^>]*>(.*?)</p>', self.html)]
 
     @property
+    def problems(self):
+        """Why the form was refused as a whole, each red notice, also one with no words."""
+        notice = r'notice--danger" role="alert">.*?<p class="notice__text">(.*?)</p>'
+        return [words(one) for one in re.findall(notice, self.html)]
+
+    @property
     def notices(self):
         """What the last answer said on the page it went on to."""
         return notices(self.answer)
@@ -1568,12 +1574,52 @@ def test_book_16_a_borrowed_item_that_somebody_took_off_comes_back_with_the_next
 
     second.type(**{f"borrowed-{arch.pk}-{box}": value for box, value in typed.items()}).save()
     assert second.answer.status_code == 422
+    assert second.problems == [
+        "Arch: somebody else changed it meanwhile. It is 0 now.",
+        "What you typed there still stands, and your next save keeps it.",
+    ]
     second.save()
 
     assert second.answer.status_code == 302
     (saved,) = borrowed_of(*office.place, booking)
     assert {box: str(int(getattr(saved, box))) for box in typed} == typed
     assert (saved.pk, saved.name, saved.cost) == (arch.pk, "Arch", 500)
+
+
+def test_book_16_nothing_is_promised_about_a_box_that_can_change_no_more(edit, office, booking):
+    """The load left between the two saves, so the rent has no box any more (BOOK-15)."""
+    (arch,) = borrowed_of(*office.place, booking)
+    first, second = edit(booking), edit(booking)
+    first.type(**{f"borrowed-{arch.pk}-rent": "900"}).save()
+    move_to(booking, Status.OUT, NOW)
+
+    second.type(**{f"borrowed-{arch.pk}-rent": "800"}).save()
+
+    assert second.answer.status_code == 422
+    assert second.problems == [
+        "Arch: somebody else changed it meanwhile. Rent: ₹900 now.",
+        "Not kept, because it cannot change any more: Arch.",
+    ]
+    second.save()
+    assert second.answer.status_code == 302
+    assert borrowed_of(*office.place, booking)[0].rent == 900
+
+
+def test_book_16_nothing_is_promised_when_only_one_of_two_boxes_stands(edit, office, booking):
+    """The load left meanwhile: what the arch costs us can still change, and its rent cannot."""
+    (arch,) = borrowed_of(*office.place, booking)
+    first, second = edit(booking), edit(booking)
+    first.type(**{f"borrowed-{arch.pk}-rent": "900", f"borrowed-{arch.pk}-cost": "450"}).save()
+    move_to(booking, Status.OUT, NOW)
+
+    second.type(**{f"borrowed-{arch.pk}-rent": "800", f"borrowed-{arch.pk}-cost": "400"}).save()
+
+    assert second.answer.status_code == 422
+    assert len(second.problems) == 2
+    assert second.problems[1] == "Not kept, because it cannot change any more: Arch."
+    second.save()
+    (saved,) = borrowed_of(*office.place, booking)
+    assert (saved.rent, saved.cost) == (900, 400)
 
 
 def test_book_16_a_borrowed_item_that_somebody_took_off_stays_off_for_who_changed_the_note(
