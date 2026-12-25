@@ -46,6 +46,11 @@ export function typedAhead({ typed, typeOver }, key) {
     : { typed, typeOver };
 }
 
+// What Enter asks for in the boxes that add a customer or a venue in place, by the name of the box.
+export function savesOnEnter(name) {
+  return { new_customer: "save_customer", new_venue: "save_venue" }[name.split("-")[0]] ?? null;
+}
+
 if (typeof document !== "undefined") {
   const form = () => document.getElementById("estimate");
   const itemSearch = () => document.getElementById("item_q");
@@ -190,6 +195,20 @@ if (typeof document !== "undefined") {
   document.addEventListener("htmx:finally:request", ({ detail: { ctx } }) => {
     waiting.delete(wantedBy(ctx));
   });
+
+  // Enter in the boxes of a new customer or a new venue saves that one, as a person at a laptop
+  // expects. The first button of the form would only look again, and nothing would happen.
+  document.addEventListener("keydown", (event) => {
+    const button = event.key === "Enter" && !event.isComposing ? buttonOfPart(event.target) : null;
+    if (button) {
+      event.preventDefault();
+      button.click();
+    }
+  });
+  function buttonOfPart(box) {
+    const part = box.matches("input") && savesOnEnter(box.name);
+    return part ? form().querySelector(`button[value="${part}"]`) : null;
+  }
 
   // Whether the times stand open is kept, so they stay open when the event moves them.
   document.addEventListener(

@@ -156,8 +156,8 @@ in its rules (`docs/rules/`).
 - **New estimate:** one column in the order of a phone call: who, what and
   when and where, the items, and the total always in reach of a thumb. The
   times are one line that opens only to change them. What is not there yet, a
-  customer or a venue, is added in its place, so the call goes on. After an item
-  is added the keyboard is in its count, and Enter goes back to the search. A slow
+  customer or a venue, is added in its place, so the call goes on, and Enter
+  there saves it. After an item is added the keyboard is in its count, and Enter goes back to the search. A slow
   answer never takes the keyboard from somebody who types in the next box by then. A
   quick person can type the count, Enter and the next name before the line is there:
   nothing is lost, and no digit lands on another item. A short line says who holds
@@ -177,7 +177,7 @@ in its rules (`docs/rules/`).
   big, because dishes look alike. The usual line
   takes one tap, All 48 back; only a line that differs opens its two
   numbers. Save stays in reach of a thumb, and opens once every line is
-  counted.
+  counted. Until then the bar names the first line that is left, and leads to it.
 - **Missing and broken, borrowed items:** two cards on the booking's page, each
   row with the one thing to do about it: Came back, or Given back, and after the
   final bill Found. What was done stands under them, with its undo. The Godown

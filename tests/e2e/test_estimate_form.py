@@ -296,6 +296,31 @@ def test_a_refused_form_brings_its_first_wrong_box_into_view(owners_page, office
     expect(total(page)).to_contain_text("₹1,080")
 
 
+def test_enter_saves_a_customer_and_a_venue_that_are_added_in_place(owners_page, office, listening):
+    page = owners_page
+    page.goto(new_address())
+    listening(page.locator("#estimate"))
+    page.get_by_label("Find a customer").fill("Lotus Events")
+    page.get_by_role("button", name="Add a customer").click()
+    phone = page.get_by_label("Phone, if you want")
+    expect(phone).to_be_focused()
+    page.keyboard.type("9000000031")
+    page.keyboard.press("Enter")
+    expect(page.locator(".picked")).to_contain_text("Lotus Events")
+
+    page.get_by_label("Venue", exact=True).fill("Rose House")
+    page.get_by_role("button", name="Add a venue").click()
+    expect(page.get_by_label("Town")).to_be_focused()
+    # With no town it says what is missing, and with one it is picked.
+    page.keyboard.press("Enter")
+    expect(page.locator("#estimate-venue-more .field__error")).to_be_visible()
+    page.get_by_label("Town").fill("Hill Town")
+    page.get_by_label("Town").press("Enter")
+    expect(page.get_by_label("Venue", exact=True)).to_have_value("Rose House, Hill Town")
+    # The estimate itself is not saved by Enter.
+    assert not bookings_of(office).exists()
+
+
 def test_two_people_on_one_booking(owners_page, office, dish, event_day, listening):
     first = owners_page
     booking = office.booked({dish: 4}, first_day=event_day, now=None)
