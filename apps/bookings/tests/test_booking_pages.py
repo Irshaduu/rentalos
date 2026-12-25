@@ -773,7 +773,8 @@ def test_book_20_a_booking_is_cancelled_with_why_and_the_page_says_so(
     address = address_of(booking, "cancel")
     box = client.get(address, headers=IN_A_BOX).text
     # Only pieces of the stock are free again (BORROW-2).
-    assert "Its 4 pieces are free again at once." in words(box)
+    kept = "It is kept, but it cannot become a booking again. Copy makes a new estimate."
+    assert f"Its 4 pieces are free again at once. {kept}" in words(box)
 
     sent = boxes_of(box, "cancel") | {"why": "price", "note": "Too much for them"}
     response = client.post(address, sent, headers=IN_A_BOX)
@@ -790,6 +791,18 @@ def test_book_20_a_booking_is_cancelled_with_why_and_the_page_says_so(
     assert "Cancel this" not in said
     assert client.get(address).url == address_of(booking)
     assert notices(client.post(address, sent))[-1] == "It was cancelled already."
+
+
+def test_book_22_a_cancelled_estimate_is_still_called_an_estimate(client, signed_in, office, dish):
+    signed_in()
+    never, booked = office.make({dish: 4}), office.booked({dish: 4})
+    box = words(client.get(address_of(never, "cancel"), headers=IN_A_BOX).text)
+    assert "It is kept, but it cannot become a booking. Copy makes a new estimate." in box
+    for one in (never, booked):
+        office.cancel(one)
+
+    assert f"Estimate {never.number} Cancelled" in said_on(client, never)
+    assert f"Booking {booked.number} Cancelled" in said_on(client, booked)
 
 
 def test_book_20_a_cancel_needs_a_reason(client, signed_in, office, dish):

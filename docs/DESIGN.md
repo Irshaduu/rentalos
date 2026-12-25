@@ -151,9 +151,8 @@ in its rules (`docs/rules/`).
   and a letter where an item has its photo. A tap opens the customer's page,
   with Call and Edit. In their box, a phone number that somebody has already
   names them, with the way to them. Their page has their bookings in the same
-  cards, and last, as plain words, the way to put two together. Why it looks
-  like this:
-  `docs/design/customers.md`.
+  cards, each row named by its event, and last, as plain words, the way to put
+  two together. Why it looks like this: `docs/design/customers.md`.
 - **New estimate:** one column in the order of a phone call: who, what and
   when and where, the items, and the total always in reach of a thumb. The
   times are one line that opens only to change them. What is not there yet, a

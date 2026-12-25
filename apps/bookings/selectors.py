@@ -902,6 +902,8 @@ class BookingPage:
     #: None for a role that sees no money (ROLE-18).
     money: RentAndCost | None
     changes: list
+    #: Still an estimate, or cancelled before anybody booked it: the page calls it that.
+    was_never_booked: bool
 
     @property
     def pieces(self):
@@ -943,6 +945,9 @@ def booking_page(business, branch, key, *, now, with_money=False):
         blocked=_blocked(booking, look, now) if booking.status == Status.ESTIMATE else "",
         money=rent_and_cost([one.line for one in look.lines], borrowed) if with_money else None,
         changes=booking_changes(business, branch, booking, with_money=with_money),
+        was_never_booked=(
+            booking.status in (Status.ESTIMATE, Status.CANCELLED) and Status.BOOKED not in taken
+        ),
     )
 
 

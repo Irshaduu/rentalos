@@ -17,7 +17,7 @@
   </fieldset>
   {% endwith %}
   {% include "components/field.html" with field=form.note %}
-  <div class="notice">{% icon "info" %}<p class="notice__text">{% translate "It is kept with its number, and a new one takes the next number. The payments stay. Charged pieces are open again, and back in the stock." %}</p></div>
+  <div class="notice">{% icon "info" %}<p class="notice__text">{% translate "It is kept with its number, and a new one takes the next number. The payments stay. The charged pieces are missing or broken again, and count in the stock." %}</p></div>
   <button class="btn btn--danger btn--large btn--block" type="submit">{{ title }}</button>
 </form>
 {% endpartialdef %}{% endblock %}

@@ -8,7 +8,7 @@ tap. A role that sees no money gets none of it, also not in the words, so not wh
 either (ROLE-18).
 {% endcomment %}
 {% block title %}{{ booking.customer.name }}{% endblock %}
-{% block page_name %}{% if booking.status == "estimate" %}{% translate "Estimate" %}{% else %}{% translate "Booking" %}{% endif %} {{ booking.number }}{% endblock %}
+{% block page_name %}{% if shown.was_never_booked %}{% translate "Estimate" %}{% else %}{% translate "Booking" %}{% endif %} {{ booking.number }}{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'bookings/bookings.css' %}">{% endblock %}
 {% block page_js %}<script src="{% static 'js/share.js' %}" type="module"></script>
   <script src="{% static 'js/stepper.js' %}" type="module"></script>
@@ -34,7 +34,7 @@ either (ROLE-18).
 {% with day=booking|day_tag status=shown.status %}
 <div class="column">
   <header class="booking-head">
-    <p class="booking-head__line"><span class="cluster">{% if booking.status == "estimate" %}{% translate "Estimate" %}{% else %}{% translate "Booking" %}{% endif %} {{ booking.number }} <span class="badge{% if status.tone %} badge--{{ status.tone }}{% endif %}">{{ status.word }}</span></span>{% if booking.status == "estimate" or booking.status == "booked" or booking.status == "out" %}<span class="day-tag day-tag--{{ day.tone }}">{{ day.word }}</span>{% endif %}</p>
+    <p class="booking-head__line"><span class="cluster">{% if shown.was_never_booked %}{% translate "Estimate" %}{% else %}{% translate "Booking" %}{% endif %} {{ booking.number }} <span class="badge{% if status.tone %} badge--{{ status.tone }}{% endif %}">{{ status.word }}</span></span>{% if booking.status == "estimate" or booking.status == "booked" or booking.status == "out" %}<span class="day-tag day-tag--{{ day.tone }}">{{ day.word }}</span>{% endif %}</p>
     <h1>{{ booking.customer.name }}</h1>
     <p class="page-head__sub">{{ booking.event }}, {{ booking.first_day|date:"D j M Y" }}</p>
     <div class="cluster">{% if perms.customers.see_customers and booking.customer.phone %}<a class="btn" href="tel:{{ booking.customer.phone }}">{% icon "phone" %}{% translate "Call" %}</a>{% endif %}{% if may_edit %}<a class="btn" href="{% url 'bookings:edit' booking.pk %}">{% icon "pencil" %}{% translate "Edit" %}</a>{% endif %}{% if booking.status == "estimate" and perms.bookings.send_estimate %}<a class="btn" href="{% url 'bookings:estimate_paper' booking.pk %}">{% icon "share-2" %}{% translate "Send the estimate" %}</a>{% endif %}{% if perms.bookings.save_estimate %}<a class="btn" href="{% url 'bookings:new_estimate' copy_key %}?copy={{ booking.pk }}">{% icon "copy" %}{% translate "Copy" %}</a>{% endif %}</div>

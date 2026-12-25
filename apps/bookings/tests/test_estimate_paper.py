@@ -110,6 +110,17 @@ def test_paper_10_the_estimate_says_who_what_when_where_and_how_much(
     )
 
 
+def test_the_page_of_the_paper_leads_back_to_its_estimate(client, signed_in, office, dish):
+    signed_in()
+    booking = office.make({dish: 1})
+
+    html = client.get(page_of(booking)).text
+
+    back = reverse("bookings:booking", args=[booking.pk])
+    who = f"{office.customer.name}, estimate {booking.number}"
+    assert f'<a class="tap-link" href="{back}">{who}</a>' in html
+
+
 def test_paper_10_an_event_of_several_days_and_an_estimate_with_no_venue_yet(
     client, signed_in, office, dish
 ):

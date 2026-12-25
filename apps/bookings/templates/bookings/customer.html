@@ -21,7 +21,7 @@
   </div>
 </div>
 <div class="ledgers">
-  {% include "bookings/_ledger.html" %}
+  {% include "bookings/_ledger.html" with of_one_customer=True %}
   {% if not months %}<div class="state"><span class="state__sign">{% icon "clipboard-list" %}</span><h2 class="state__title">{% translate "No bookings yet" %}</h2><p class="state__text">{% translate "Every estimate and booking of this customer shows here." %}</p></div>{% endif %}
 </div>
 {% if perms.customers.save_customer %}{% url "bookings:put_together" customer.pk as together %}<div class="page-foot"><a class="btn btn--quiet" href="{{ together }}" hx-get="{{ together }}" hx-target="#box">{% translate "This customer was typed twice" %}</a></div>{% endif %}
