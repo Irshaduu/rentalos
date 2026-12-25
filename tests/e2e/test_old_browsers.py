@@ -117,3 +117,21 @@ def test_a_phone_that_does_not_know_our_newest_styles_is_light_and_its_box_fits(
     # Its top, with the way to close it, never stands above the screen.
     assert box.evaluate("(part) => part.scrollHeight > part.clientHeight")
     expect(box.get_by_role("link", name="Close")).to_be_in_viewport()
+
+
+@pytest.mark.parametrize(
+    "unknown", [{"@layer": "@older"}, {":has(a)": ":had(a)"}], ids=["no layers", "no :has()"]
+)
+def test_a_browser_that_is_too_old_says_so_in_place_of_the_page(page, transactional_db, unknown):
+    words = page.get_by_text("This browser is too old for RentalOS.")
+    page.goto(SIGN_IN)
+    page.wait_for_load_state()
+    expect(words).to_be_hidden()
+
+    reads_without(page, unknown)
+    page.reload()
+    expect(words).to_be_visible()
+    # Alone on the screen: nothing of the page can be seen or tapped.
+    for x, y in ((5, 5), (190, 330), (380, 600)):
+        at = "([x, y]) => document.elementFromPoint(x, y).closest('.too-old') !== null"
+        assert page.evaluate(at, [x, y])

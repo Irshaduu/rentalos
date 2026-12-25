@@ -28,6 +28,7 @@ It uses nothing from a request, so a state page still shows when the app
 itself fails. A page adds its own files in the css and js blocks, never
 inside the page (ADR-0010).
 {% endcomment %}
+{% include "components/too_old.html" %}
 <div class="kasavu" aria-hidden="true"></div>
 {% block body %}{% endblock %}
 {% block not_sent %}{% include "components/not_sent.html" %}{% endblock %}

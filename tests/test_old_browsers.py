@@ -12,6 +12,8 @@ STYLES = [
     *settings.BASE_DIR.glob("apps/*/static/*/*.css"),
 ]
 TOKENS = (settings.BASE_DIR / "static/css/tokens.css").read_text(encoding="utf-8")
+#: The oldest versions with everything the app needs. The same in every place that names them.
+OLDEST = {"iOS": "15.4", "Chrome": "106"}
 
 
 def tokens_in(block):
@@ -72,3 +74,15 @@ def test_what_an_answer_brings_is_never_hidden_by_not_has(path):
     asked = re.findall(r":not\(:has\((.+?)\)\)", style)
 
     assert [what for what in asked if ":checked" not in what and "aria-busy" not in what] == []
+
+
+@pytest.mark.parametrize("address", ["/sign-in/", "/no-such-page/"])
+def test_every_page_holds_the_words_for_a_browser_that_is_too_old(client, db, address):
+    """First on the page, and hidden: only the styles of a browser that is too old show them."""
+    body = client.get(address).content.decode().split("<body>")[1]
+    words = body.split("</div>")[0]
+
+    assert words.lstrip().startswith('<div class="too-old" hidden>')
+    assert "This browser is too old for RentalOS." in words
+    for browser, version in OLDEST.items():
+        assert f"{browser} {version} or newer" in words
