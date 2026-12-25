@@ -204,9 +204,13 @@ def note_visit(membership):
 
 def forget_notices(request):
     """Drops every notice that was not shown yet. The browser keeps them, so the next person at
-    the sign-in page would read them (SIGN-32)."""
-    # To read them is to empty them.
-    list(messages.get_messages(request))
+    the sign-in page would read them (SIGN-32). And what an earlier answer said when it never came,
+    on a weak signal, would read as if it were about the form that was sent again."""
+    storage = messages.get_messages(request)
+    # Reading them drops them for the next page.
+    list(storage)
+    # Django keeps what was read for the rest of this request, so this page would still show it.
+    storage._loaded_data = []
 
 
 def _lock_business(business):
