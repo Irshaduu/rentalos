@@ -291,13 +291,6 @@
     --ledger-columns: var(--ledger-lead) minmax(0, 1fr) var(--ledger-number) var(--ledger-number);
   }
 
-  /* A title with its info button */
-  .lab-title-row {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-  }
-
   /* The frame page: its page content only */
   .lab-frame-note {
     margin-top: 24px;

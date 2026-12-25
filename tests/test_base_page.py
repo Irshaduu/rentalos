@@ -198,3 +198,37 @@ def test_every_icon_a_template_or_the_lab_asks_for_is_in_the_sprite(settings):
 
     assert asked
     assert {name: page for name, page in asked.items() if name not in in_sprite} == {}
+
+
+def test_every_style_is_used_by_a_page(settings):
+    """A style that only the lab shows would go to every phone for nothing."""
+    base = settings.BASE_DIR
+    where = [
+        *base.glob("apps/**/*.*"),
+        *base.glob("templates/**/*.*"),
+        *base.glob("static/js/*.js"),
+    ]
+    pages = "\n".join(
+        one.read_text("utf-8")
+        for one in where
+        if one.suffix in (".html", ".js", ".py") and "tests" not in one.parts
+    )
+
+    def is_used(name):
+        # A template can put the end of a name together: badge--{{ status.tone }}.
+        block, _, end = name.rpartition("--")
+        put_together = end and re.search(rf"(?<![\w-]){re.escape(block)}--{{", pages)
+        # htmx puts its own names on a page.
+        return (
+            name.startswith("htmx-")
+            or put_together
+            or re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", pages)
+        )
+
+    unused = {}
+    for sheet in [*base.glob("static/css/*.css"), *base.glob("apps/*/static/**/*.css")]:
+        rules = re.sub(r"/\*.*?\*/", "", sheet.read_text("utf-8"), flags=re.S)
+        for name in set(re.findall(r"\.([a-zA-Z][\w-]*)", rules)):
+            if not is_used(name):
+                unused[name] = sheet.name
+    assert unused == {}
