@@ -103,9 +103,12 @@
     font-size: var(--text-14);
   }
 
-  /* Gold on white is too pale for a sign that matters (3 to 1), so the marks have a darker edge */
-  .steps__one:is(.steps__one--done, .steps__one--now, .steps__one--next) .steps__dot {
-    border-color: var(--color-brand-text);
+  /* Gold on white is too pale for a sign that matters (3 to 1), so the marks have a darker edge. In
+     Windows' high contrast they have the system's own colours (components.css). */
+  @media (forced-colors: none) {
+    .steps__one:is(.steps__one--done, .steps__one--now, .steps__one--next) .steps__dot {
+      border-color: var(--color-brand-text);
+    }
   }
 
   /* Its pieces: the rent and the amount in straight columns where there is room, and folded into two
