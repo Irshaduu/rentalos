@@ -490,6 +490,9 @@ with the version before it: add first, remove one release later.**
   buttons on one line, ids used twice. It finds a new page by itself, and
   opens the first box of each kind over it. A box that differs from the first
   one, and what shows only after a form is sent, get a line there.
+- **A test that a figure is nowhere on a page** takes the digits off first that stand
+  there by chance, with `without_random_digits()` (`apps/core/tests/page_reader.py`). A
+  record's random key holds any short figure one day.
 - **No test leans on another one,** or on a file or a port they share: CI runs
   them side by side (ADR-0029). A file goes in `tmp_path`.
 - **A failing test means the code regressed.** Fix the code, not the test.

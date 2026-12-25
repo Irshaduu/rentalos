@@ -22,15 +22,20 @@ from apps.bills.services import save_charges
 from apps.bills.tests.conftest import cash, cheque, upi
 from apps.bookings.selectors import waiting_load
 from apps.bookings.tests.conftest import NOW, at, on
-from apps.core.tests.page_reader import boxes_of, notices, words
+from apps.core.tests.page_reader import (
+    boxes_of,
+    main_of,
+    notices,
+    paper_in,
+    without_random_digits,
+    words,
+)
 from apps.godown.services import mark_out
 from apps.users.models import Role
 from apps.users.sessions import SessionStore
 from apps.users.tests.factories import MembershipFactory
 
 IN_A_BOX = {"HX-Request": "true"}
-#: A record's key in an address, whose digits are no amount.
-KEY = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 MONEY_WORKERS = {Role.OWNER, Role.ACCOUNTANT}
 #: ROLE-32 to ROLE-37, ROLE-40, ROLE-42 and ROLE-49.
 MONEY_WORK = {
@@ -127,7 +132,7 @@ def test_role_18_the_godown_manager_gets_no_word_about_a_payment(client, signed_
 
     html = client.get(page_of(booking)).text
 
-    main = KEY.sub("", html[html.index("<main") : html.index("</main>")])
+    main = without_random_digits(main_of(html))
     assert not re.search(r"4,?321|paid|payment|to pay|₹|&#8377;|money", main, re.I)
 
 
@@ -636,6 +641,6 @@ def test_paper_11_and_12_no_payment_is_on_a_paper_of_the_godown(client, signed_i
     papers.append(client.get(reverse("godown:delivery_list", args=[booking.pk])).text)
 
     for html in papers:
-        paper = html[html.index('<article class="paper"') : html.index("</article>")]
+        paper = without_random_digits(paper_in(html))
         assert str(booking.number) in paper
         assert not re.search(r"7,?177|Marked reference|\b(paid|payment|balance)\b", paper, re.I)

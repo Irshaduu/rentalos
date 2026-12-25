@@ -18,10 +18,10 @@ from apps.bills.forms import BillForm
 from apps.bills.models import Charge, RoundTo
 from apps.bills.selectors import saved_charges
 from apps.bills.tests.conftest import cash
-from apps.bills.tests.test_payment_pages import IN_A_BOX, KEY, notices
+from apps.bills.tests.test_payment_pages import IN_A_BOX, notices
 from apps.bookings.models import Status
 from apps.bookings.tests.conftest import NOW
-from apps.core.tests.page_reader import boxes_of, main_of, words
+from apps.core.tests.page_reader import boxes_of, main_of, without_random_digits, words
 from apps.users.models import Role
 from apps.users.roles import PERMISSIONS
 from apps.users.tests.factories import MembershipFactory
@@ -680,7 +680,7 @@ def test_role_18_and_29_the_godown_manager_reads_that_it_was_charged_and_no_amou
     till.pay(booking, cash(4321))
     till.bill(booking)
 
-    html = KEY.sub("", main_of(client.get(booking_page(booking)).text))
+    html = without_random_digits(main_of(client.get(booking_page(booking)).text))
 
     assert "2 Chafing dish Did not come back. Charged on the final bill Found" in words(html)
     assert not re.search(r"4,?321|6,?400|16,?400|balance|paid|to pay|₹|&#8377;", html, re.I)

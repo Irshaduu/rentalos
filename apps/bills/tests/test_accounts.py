@@ -24,7 +24,7 @@ from apps.bills.selectors import money_so_far, money_to_give_back
 from apps.bills.tests.conftest import Desk, cash, upi
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.businesses.tests.factories import BranchFactory
-from apps.core.tests.page_reader import boxes_of, notices, words
+from apps.core.tests.page_reader import boxes_of, notices, without_random_digits, words
 from apps.customers.tests.factories import CustomerFactory
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
@@ -214,7 +214,7 @@ def test_bill_24_a_day_of_another_year_says_its_year(client, signed_in, till, di
     html = client.get(ACCOUNTS).text
     assert f"15 Dec {who}" in card(html, "due-title")
     assert "Dated 10 Dec" in card(html, "paid-title")
-    assert "2026" not in card(html, "paid-title")
+    assert "2026" not in without_random_digits(card(html, "paid-title"))
 
     later = NOW + timedelta(days=60)
     till.pay(due, cash(100), day=11, now=later)

@@ -16,11 +16,13 @@ def main_of(html):
     return html[html.index("<main") : html.index("</main>")]
 
 
-def without_made_up_names(html):
-    """A page without the numbers that the factories give their names, like Sample Events 180. So a
-    test that looks for a figure never finds one of those."""
+def without_random_digits(html):
+    """A page without the digits that stand there by chance: in the keys of its records, and in the
+    names that the factories give, like Sample Events 180. So a test that looks for a figure which
+    must not be there never finds one of those."""
     names = "Sample Events|Sample Hall|Sample Rentals|Person|Category|Item"
-    return re.sub(rf"\b({names}) \d+", r"\1", html)
+    key = r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+    return re.sub(key, "", re.sub(rf"\b({names}) \d+", r"\1", html))
 
 
 def notices(response):

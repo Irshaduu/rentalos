@@ -17,6 +17,7 @@ from django.template import loader
 from apps.bookings.models import Status
 from apps.bookings.services import Edit, give_time_back
 from apps.bookings.tests.conftest import NOW, at, on
+from apps.core.tests.page_reader import without_random_digits
 from apps.core.tests.paper_reader import boxes, cells, foot, pages_of, rows, words_in
 from apps.customers.tests.factories import CustomerFactory
 from apps.godown.models import SheetPrint
@@ -259,7 +260,8 @@ def test_paper_11_and_12_no_amount_of_the_booking_is_on_either_paper(yard, vesse
     for text in [*seen, *papers]:
         assert "Dish" in text
         assert "Fountain" in text
-        assert not re.search(r"7,?177|\u20b9|&#8377;|\b(rent|cost|amount|price|pay)\b", text, re.I)
+        amount = r"7,?177|\u20b9|&#8377;|\b(rent|cost|amount|price|pay)\b"
+        assert not re.search(amount, without_random_digits(text), re.I)
 
 
 # ---------------------------------------------------------------------------
