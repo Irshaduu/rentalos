@@ -86,7 +86,7 @@
     .stock-row > .tile,
     .stock-row .ledger__fact,
     .stock-row__pieces,
-    .stock-row:not(:has(.ledger__flag)) .ledger__name {
+    .stock-row .ledger__name {
       grid-row: 1 / span 2;
       align-self: center;
     }
