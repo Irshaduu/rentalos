@@ -79,10 +79,12 @@ function boxLeftOn(line) {
   return { back, broken }[waitsFor(...answersOf(line))] ?? line.querySelector("input[type=radio]");
 }
 
-// The browser alone would put the box right under the top bar, with its item behind the bar.
+// The browser alone would put the box right under the top bar, with its item behind the bar. On a very
+// small phone the card is higher than the room between the bars. Then the box itself counts.
 function goTo(box) {
   box.focus({ preventScroll: true });
   box.closest(".count").scrollIntoView({ block: "center" });
+  box.scrollIntoView({ block: "nearest" });
 }
 
 if (typeof document !== "undefined") {

@@ -138,6 +138,23 @@ def _next_stop(page):
     return page.evaluate(WHERE_THE_KEYBOARD_IS)
 
 
+def test_what_has_the_keyboard_keeps_clear_of_the_action_bar(owners_page, out):
+    """The browser scrolls it so far up. The bar is highest on the narrowest phone."""
+    page = owners_page
+    for width, height in ((320, 640), (375, 812), (1280, 720)):
+        page.set_viewport_size({"width": width, "height": height})
+        for form in (
+            address("bookings:new_estimate", uuid.uuid7()),
+            address("godown:return_check", out),
+        ):
+            page.goto(form)
+            clear, bar = page.evaluate(
+                "() => [parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom),"
+                " innerHeight - document.querySelector('.actionbar').getBoundingClientRect().top]"
+            )
+            assert clear >= bar, (width, form)
+
+
 def looks(one):
     """The colours that say what is picked."""
     return one.evaluate(
