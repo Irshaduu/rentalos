@@ -70,8 +70,11 @@ def test_a_page_of_the_app_says_not_saved_when_a_send_did_not_go(client):
     assert re.search(r'data-silent-saving="Not saved: no internet', notice)
     assert re.search(r'data-broken-saving="Not saved: something went wrong on our side', notice)
     assert 'data-refused-saving="Not saved.' in notice
-    # The save may have gone through, so these two never say that it did not.
+    # The save may have gone through, so these two never say that it did not. The next step they
+    # give loses nothing: to load the page again would throw away what was typed.
     for problem in ("lost", "failed"):
         [said] = re.findall(rf'data-{problem}-saving="([^"]*)"', notice)
-        assert "to see if it was saved" in said
+        assert "it may be saved already. What you typed is still here." in said
+        assert "ap the same button again" in said
         assert "Not saved" not in said
+        assert "Load this page" not in said

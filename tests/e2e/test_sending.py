@@ -163,11 +163,11 @@ def test_a_save_that_was_kept_and_answered_with_an_error_is_not_called_not_saved
     page.route("**/users/new/**", save_and_fail)
     add.click()
     notice = box.locator("#not-sent")
-    expect(notice).to_contain_text("Load this page again to see if it was saved")
+    expect(notice).to_contain_text("it may be saved already")
     expect(notice).not_to_contain_text("Not saved")
     assert people_called("Suresh") == 1
 
-    # The same form again is safe.
+    # The same button again is safe, as the notice says.
     page.unroute("**/users/new/**")
     add.click()
     expect(page.get_by_text("Suresh is added.")).to_be_visible()
@@ -191,7 +191,7 @@ def test_an_answer_lost_on_its_way_says_so_and_the_next_tap_saves_no_second_pers
     add.click()
     # Nobody can say that it was not saved.
     expect(box.locator("#not-sent")).to_contain_text(
-        "The internet went away before the answer came."
+        "The internet went away before the answer came, so it may be saved already."
     )
     assert people_called("Suresh") == 1
 

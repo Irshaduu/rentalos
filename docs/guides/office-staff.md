@@ -60,7 +60,8 @@ bill** on it and share it, so the customer looks for the pieces before the final
 ## When something looks wrong
 
 - The screen says "Not saved": nothing you typed is lost. Wait for the signal and tap again.
-- The screen says that something went wrong: look first if it was saved, before you type it again.
+- The screen says that it may be saved already: tap the same button again after a minute. It is never
+  saved twice. When what you typed is gone, look first if it was saved, before you type it again.
 - A customer stands in the list twice: open the wrong one, tap **This customer was typed twice**,
   and pick the right one.
 - Never write a price in the note of a booking: the godown reads it.

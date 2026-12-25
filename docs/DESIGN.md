@@ -234,13 +234,15 @@ the office laptop, which runs Windows, and the Accountant's own.
 - With no internet, a save says "Not saved", and nothing is sent again later
   by itself. A form asks the server whether it answers before it sends, so
   what was typed stays on the page. If the signal goes after that, nobody can
-  say whether it was saved, so the page says to load it again and look. That
-  stays until the form is sent again or somebody closes it, also when the page
-  answers something else meanwhile.
-- When the server fails on a save, nobody can say either: it may have failed just
-  after the save. So neither the notice nor the error page says "Not saved" then.
-  Both say to look first. "Not saved" is only for what never reached the server, or
-  what it refused.
+  say whether it was saved. The same when the server fails on a save: it may have
+  failed just after it.
+- Then the notice says that it may be saved already, that what was typed is still
+  there, and to tap the same button again: the server never saves it twice. It never
+  says to load the page again, because that throws away what was typed. It stays until
+  the form is sent again or somebody closes it, also when the page answers something
+  else meanwhile.
+- The error page has nothing typed on it, so it says to look first if it was saved.
+  "Not saved" is only for what never reached the server, or what it refused.
 - The answer to a save never takes the place of a box opened since. A closed
   box stays closed, unless its form was refused.
 - A row that waits for its box goes pale, when the answer is slow.
