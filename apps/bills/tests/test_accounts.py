@@ -735,7 +735,7 @@ def test_role_40_the_office_sees_that_it_waits_and_has_no_door(client, signed_in
 def passed(till, dish):
     """An estimate for yesterday that nobody booked, with 1,200.50 on it."""
     estimate = till.make({dish: 2}, day=11, now=at(9, 9))
-    till.pay(estimate, cash("1200.50"))
+    till.pay(estimate, cash("1200.50"), day=11)
     return till.saved(estimate)
 
 
@@ -752,12 +752,18 @@ def test_bill_22_money_on_an_estimate_whose_date_has_passed_is_said_on_every_pag
     assert f"11 Dec {till.customer.name} Wedding . Date passed Date passed ₹1,200.50" in card(
         listed_there, "give-back-title"
     )
-    assert "Its date has passed and nobody booked it, so ₹1,200.50 waits." in card_words
+    # Nothing is to pay on it, as on a cancelled one.
+    assert "Paid 11 Dec, Cash , correct it ₹1,200.50 Paid on it ₹1,200.50" in card_words
+    assert "Its date has passed and nobody booked it, so this money waits." in card_words
+    assert card_words.endswith("Rent ₹500")
+    assert "To pay" not in card_words
     assert "Give back, keep or move" in card_words
     assert "Left on an estimate whose date has passed ₹1,200.50" in words(box)
     assert "Give it back Keep it Move it" in words(box)
     assert notices(kept) == ["₹1,200.50 is kept, as a cancellation charge."]
-    assert "waits" not in words(money_card(client, passed))
+    after = words(money_card(client, passed))
+    assert "Cancellation charge 12 Dec , correct it −₹1,200.50 Left on it ₹0" in after
+    assert "waits" not in after
     assert "give-back-title" not in client.get(ACCOUNTS).text
 
 
@@ -766,7 +772,7 @@ def test_role_40_the_office_sees_that_money_of_a_passed_estimate_waits(client, s
 
     html = money_card(client, passed)
 
-    assert ("so ₹1,200.50 waits. It waits in Accounts for the Owner or the Accountant.") in words(
+    assert ("so this money waits. It waits in Accounts for the Owner or the Accountant.") in words(
         html
     )
     assert "/money-to-give-back/" not in html

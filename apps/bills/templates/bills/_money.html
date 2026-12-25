@@ -2,16 +2,17 @@
 {% comment %}
 The money of a booking, in one card that adds up downwards: the rent and the extra charges, less each
 payment, and what is still to pay. Once its final bill is made: everything on the bill, its total, the
-payments and the balance. On a cancelled booking nothing is to pay, so what was paid adds up on its own,
-and what it came to before stands under it (BOOK-21). An estimate whose date has passed says how much waits. Who typed each payment, and the corrected ones, stand behind one tap. Last, on its own too,
-what was borrowed cost us (BORROW-6). `card` is a MoneyOfABooking, and `booking` the page's own.
+payments and the balance. On a cancelled booking, and on an estimate whose date has passed, nothing is to
+pay, so what was paid adds up on its own, and what it came to before stands under it (BOOK-21, BILL-22).
+Who typed each payment, and the corrected ones, stand behind one tap. Last, on its own too, what was
+borrowed cost us (BORROW-6). `card` is a MoneyOfABooking, and `booking` the page's own.
 {% endcomment %}
 {% partialdef what %}{{ payment.kind_before_its_day }} {{ payment.paid_on|date:"j M" }}{% if payment.way %}, {{ payment.get_way_display }}{% endif %}{% endpartialdef %}
 {% with so_far=card.so_far sums=card.so_far.sums %}
 <section class="card" aria-labelledby="money-title">
   <div class="card__head"><h2 class="card__title" id="money-title">{% translate "Money" %}</h2>{% if perms.bills.record_payment and card.takes_payment %}{% url "bills:add_payment" booking.pk card.new_key as pay_address %}<a class="btn" href="{{ pay_address }}" hx-get="{{ pay_address }}" hx-target="#box">{% icon "wallet" %}{% translate "Add payment" %}</a>{% endif %}</div>
-  {% if card.rows or not card.is_cancelled %}<dl class="sums">
-    {% if not card.is_cancelled %}
+  {% if card.rows or not card.came_to_nothing %}<dl class="sums">
+    {% if not card.came_to_nothing %}
       <div class="sums__one{% if card.is_rent_alone %} sums__one--total{% endif %}"><dt>{% translate "Rent" %}</dt><dd>&#8377;{{ sums.rent|floatformat:"-2g" }}</dd></div>
       {% if sums.charges %}<div class="sums__one"><dt>{% translate "Extra charges" %}</dt><dd>&#8377;{{ sums.charges|floatformat:"-2g" }}</dd></div>{% endif %}
       {% if sums.gone %}<div class="sums__one"><dt>{% translate "Missing and broken" %}</dt><dd>&#8377;{{ sums.gone|floatformat:"-2g" }}</dd></div>{% endif %}
@@ -26,11 +27,11 @@ what was borrowed cost us (BORROW-6). `card` is a MoneyOfABooking, and `booking`
       </div>
     {% endwith %}{% endfor %}
     {% if not card.is_rent_alone %}
-      <div class="sums__one sums__one--total">{% if card.is_cancelled %}<dt>{% if card.has_left %}{% translate "Left on it" %}{% else %}{% translate "Paid on it" %}{% endif %}</dt><dd>&#8377;{{ so_far.paid|floatformat:"-2g" }}</dd>{% elif so_far.above %}<dt>{% if card.bill %}{% translate "To give back" %}{% elif sums.charges %}{% translate "Paid above the rent and charges" %}{% else %}{% translate "Paid above the rent" %}{% endif %}</dt><dd>&#8377;{{ so_far.above|floatformat:"-2g" }}</dd>{% else %}<dt>{% if card.bill %}{% translate "Balance" %}{% else %}{% translate "To pay so far" %}{% endif %}</dt><dd>&#8377;{{ so_far.to_pay|floatformat:"-2g" }}</dd>{% endif %}</div>
+      <div class="sums__one sums__one--total">{% if card.came_to_nothing %}<dt>{% if card.has_left %}{% translate "Left on it" %}{% else %}{% translate "Paid on it" %}{% endif %}</dt><dd>&#8377;{{ so_far.paid|floatformat:"-2g" }}</dd>{% elif so_far.above %}<dt>{% if card.bill %}{% translate "To give back" %}{% elif sums.charges %}{% translate "Paid above the rent and charges" %}{% else %}{% translate "Paid above the rent" %}{% endif %}</dt><dd>&#8377;{{ so_far.above|floatformat:"-2g" }}</dd>{% else %}<dt>{% if card.bill %}{% translate "Balance" %}{% else %}{% translate "To pay so far" %}{% endif %}</dt><dd>&#8377;{{ so_far.to_pay|floatformat:"-2g" }}</dd>{% endif %}</div>
     {% endif %}
   </dl>{% endif %}
   {% if card.waits %}
-    {% if not card.is_cancelled %}<p class="field__hint sums__note">{% blocktranslate with amount=card.waits|floatformat:"-2g" %}Its date has passed and nobody booked it, so ₹{{ amount }} waits.{% endblocktranslate %}</p>{% endif %}
+    {% if booking.status == "estimate" %}<p class="field__hint sums__note">{% translate "Its date has passed and nobody booked it, so this money waits." %}</p>{% endif %}
     {% if perms.bills.give_money_back %}{% url "bills:money_to_give_back" booking.pk card.new_key as give_address %}<div class="button-row"><a class="btn btn--primary" href="{{ give_address }}" hx-get="{{ give_address }}" hx-target="#box">{% icon "undo-2" %}{% translate "Give back, keep or move" %}</a></div>
     {% else %}<p class="field__hint sums__note">{% translate "It waits in Accounts for the Owner or the Accountant." %}</p>{% endif %}
   {% endif %}
@@ -47,9 +48,9 @@ what was borrowed cost us (BORROW-6). `card` is a MoneyOfABooking, and `booking`
       </ol>
     </details>
   {% endif %}
-  {% if card.is_cancelled %}
+  {% if card.came_to_nothing %}
     <dl class="sums{% if card.every %} sums--apart{% endif %}">
-      <div class="sums__one"><dt>{% translate "Rent, before it was cancelled" %}</dt><dd>&#8377;{{ sums.rent|floatformat:"-2g" }}</dd></div>
+      <div class="sums__one"><dt>{% if booking.status == "estimate" %}{% translate "Rent" %}{% else %}{% translate "Rent, before it was cancelled" %}{% endif %}</dt><dd>&#8377;{{ sums.rent|floatformat:"-2g" }}</dd></div>
       {% if sums.charges %}<div class="sums__one"><dt>{% translate "Extra charges, before it was cancelled" %}</dt><dd>&#8377;{{ sums.charges|floatformat:"-2g" }}</dd></div>{% endif %}
     </dl>
   {% endif %}
