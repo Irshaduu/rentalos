@@ -126,7 +126,8 @@ Why nothing about money is ever changed in place: ADR-0024. Who may do what:
   the day it was typed. Money given back stands in it too, and its sums stand
   apart. What was kept or moved is not in it, because no money came or went. It
   can be saved as a file for a spreadsheet, and no cell of that file starts a
-  formula, whatever a name begins with.
+  formula, whatever a name holds. A reference of digits alone, like a cheque's
+  000123, has a `'` before it there, so the spreadsheet keeps each digit.
 
 ## Not built now
 

@@ -2,6 +2,7 @@
 BILL-25)."""
 
 import csv
+import re
 import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
@@ -164,11 +165,26 @@ def first_month(business, branch):
 
 #: What a spreadsheet reads as the start of a formula.
 STARTS_A_FORMULA = tuple("=+-@")
+#: What it reads as a number, a date or a time: digits with only such signs between them, and the E
+#: of a number like 12E5.
+READS_AS_A_NUMBER = re.compile(r"[\d\s.,:/()%$₹-]+(E[\d+-]+)?", re.IGNORECASE)
 
 
-def _cell(text):
-    """The text of a cell that never starts a formula in a spreadsheet, whatever a person typed:
-    not in a name like "=1+1", nor behind a space, nor with the wide signs of another keyboard."""
+def _typed(text):
+    """What a person typed, as a cell that stays as they typed it. A spreadsheet would show the
+    cheque 000123 as 123, and lose the last digits of a long reference. It leaves what begins with a
+    ' alone."""
+    plain = unicodedata.normalize("NFKC", text)
+    if READS_AS_A_NUMBER.fullmatch(plain):
+        return f"'{text}"
+    # One that splits a line at ";" or a tab begins a cell of its own behind each of them, in quotes
+    # or not.
+    return "".join(map(_no_formula, re.split(r"([;\t])", text)))
+
+
+def _no_formula(text):
+    """Never the start of a formula: not in a name like "=1+1", nor behind a space, nor with the
+    wide signs of another keyboard."""
     begins = unicodedata.normalize("NFKC", text).lstrip()
     return f"'{text}" if begins.startswith(STARTS_A_FORMULA) else text
 
@@ -194,16 +210,15 @@ def month_as_csv(business, branch, month):
             [
                 one.paid_on.isoformat(),
                 str(one.booking.number),
-                one.booking.customer.name,
-                one.booking.event,
+                _typed(one.booking.customer.name),
+                _typed(one.booking.event),
                 one.get_way_display(),
-                one.reference,
+                _typed(one.reference),
                 amount if is_received else "",
                 "" if is_received else amount,
             ]
         )
     written = StringIO()
-    # Every cell in quotes: where a spreadsheet splits at ";" too, no name begins a cell of its own.
-    csv.writer(written, quoting=csv.QUOTE_ALL).writerows([map(_cell, row) for row in rows])
+    csv.writer(written, quoting=csv.QUOTE_ALL).writerows(rows)
     # The mark at the start tells Excel that it is UTF-8, so a name in Malayalam stays one.
     return written.getvalue().encode("utf-8-sig")

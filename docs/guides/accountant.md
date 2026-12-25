@@ -56,7 +56,7 @@ purchase price is named at the top of **Stock**.
 ## For your own books
 
 **Accounts**, then **All payments**: one month, with how much came each way. **Save as a file** makes a file
-for Excel or Google Sheets.
+for Excel or Google Sheets. A reference of only digits has a `'` before it there, so no digit gets lost.
 
 Money from before the first day is not in the system. What a customer still owes for an event that was never
 booked here stays in the notebook and in Tally until it is paid. So a balance on a screen counts only what
