@@ -137,7 +137,7 @@ def test_godown_3_and_paper_11_one_paper_serves_the_whole_trip(yard, dish):
         "Back, expected Mon 14 Dec, 11:00 AM",
         "Setup Sun 13 Dec, 9:00 AM",
         "Site manager Made-up Manager",
-        "Loaded by Received by, site manager Returned and checked by",
+        "Loaded by Received by, site manager Back, and checked by",
         "Printed on 12 Dec 2026, 10:00 AM",
     ):
         assert fact in said, fact
@@ -218,7 +218,7 @@ def test_paper_4_a_long_sheet_breaks_well_and_keeps_its_places_to_sign(yard, ves
         assert rows(page)[0] == "head"
         assert rows(page)[-1] == "line"
         assert foot(page) == [f"Loading Sheet Booking {booking.number}", f"{number} / {len(pages)}"]
-    assert "Returned and checked by" in words(pages[-1])
+    assert "Back, and checked by" in words(pages[-1])
     assert "Printed on" in words(pages[-1])
 
 

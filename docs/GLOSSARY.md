@@ -64,7 +64,7 @@ the code (models, functions, files, addresses) and in the docs.
 | Changes | `BookingChange` | | What was changed on a saved booking: what it was, what it is, who and when |
 | Venue | `Venue` | hall, location | Where an event happens, with its map link. Typed once, picked after |
 | Loading time | `loading_at` | | When a booking's load is due to leave the godown. The booking holds its pieces from then |
-| Expected back | `back_at` | return date | When a booking's pieces are due back in the godown. The booking holds them until then, and until they are counted if they are late |
+| Back, expected | `back_at` | return date | When a booking's pieces are due back in the godown. The booking holds them until then, and until they are counted if they are late |
 | Trip | | | A booking's way from its loading time to its expected back time. Its pieces are looked at over the whole of it, from now on |
 | Hand-over | `HandOver` | | Pieces that come back from one booking and go out to another soon after. Worked out from the loading and back times; nobody types it |
 

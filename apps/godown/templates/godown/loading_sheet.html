@@ -34,6 +34,6 @@ line to write on. So is the loading time of a second trip, which has none (GODOW
       {% for one in sheet.load.borrowed %}<tr><td>{% blocktranslate with name=one.name lender=one.lender %}{{ name }}, from {{ lender }}{% endblocktranslate %}</td><td class="paper__number paper__pieces">{{ one.waiting|floatformat:"0g" }}</td>{% partial cells %}</tr>{% endfor %}
     </tbody>{% endif %}
   </table>
-  <div class="paper__signs"><p>{% translate "Loaded by" %}</p><p>{% translate "Received by, site manager" %}</p><p>{% translate "Returned and checked by" %}</p></div>
+  <div class="paper__signs"><p>{% translate "Loaded by" %}</p><p>{% translate "Received by, site manager" %}</p><p>{% translate "Back, and checked by" %}</p></div>
   <p class="paper__note">{% translate "Printed on" %} {{ printed_at }}</p>
 </article>
