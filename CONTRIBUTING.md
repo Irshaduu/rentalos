@@ -386,6 +386,14 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   is told to the developer at once, so it is only for what they must look at.
 - **An error report holds only what `config/errors.py` names.** Whoever adds to
   that list, or updates the library, reads `tests/test_errors.py` first.
+- **Every page works on the oldest devices named in `docs/DESIGN.md`** (Devices and their
+  users). Before you use a new part of CSS, HTML or JavaScript, look up its first version at
+  MDN. A newer one needs an answer for the older ones, at one place: a second value in
+  `@supports not` in `static/css/tokens.css`, or a few lines of JavaScript.
+  `tests/test_old_browsers.py` holds the ones we have.
+- **A place that an answer of the server fills is hidden first, and shown by `:has()`,** like
+  `.found-place` in `bookings.css`. Never the other way round: Safari before 18.2 does not look at
+  `:not(:has())` again when something came, so it stays out of sight. A test reads every style for it.
 - **Delete code; never comment it out.** Git remembers.
 - **No dead files, no experiments on `main`.**
 - **Every new dependency needs an ADR.**

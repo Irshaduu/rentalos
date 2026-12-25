@@ -37,3 +37,9 @@
 - `main` already asks for four checks by name. The fifth joins them when it
   has been steady, by the developer's own change of the ruleset.
 - A real iPhone is still tried on staging: an engine is not a phone.
+- **The tests run in today's engines only.** The old ones were tried once, on 2026-12-25, on
+  GitHub's machines with older releases of Playwright: Safari's engine 15.4 to 26.0, Chrome 106 to
+  128 and Firefox 128, one whole booking in each and pictures of every main page. That found what no
+  test in a new engine can see. `tests/e2e/test_old_browsers.py` keeps it, by taking away what an
+  old engine does not have. Try the old ones again after a big change of the styles, or an update of
+  htmx.

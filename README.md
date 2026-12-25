@@ -32,6 +32,11 @@ real phone or a real printer: Safari was tried with its engine on a computer, no
 an iPhone. The texts are ready for Malayalam, and none is translated.
 [The plan](docs/PLAN.md) has what is left.
 
+**It works on** an iPhone or iPad with iOS 15.4 or newer (from the iPhone 6s on), and in Chrome 106 or
+newer on an Android phone (from Android 6 on) and on a laptop (also Windows 7).
+[Where to see the version](docs/RUNBOOK.md#each-device-before-the-first-day), and
+[the other browsers](docs/DESIGN.md#devices-and-their-users).
+
 ## How it is built
 
 - **Python 3.14, Django 6.1 and PostgreSQL 18.** One application and one database.

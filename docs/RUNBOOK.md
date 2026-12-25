@@ -170,7 +170,8 @@ its file and in [the list](adr/README.md):
      stranger could keep all of them out. Leave it empty at both. Sign-in works with its
      other limits.
    - The script never says Good: leave it empty at both too.
-6. **The client's devices.** On their iPhone, over mobile data: sign in, share an estimate
+6. **The client's devices.** Look at the version of each one first
+   ([where](#each-device-before-the-first-day)). On their iPhone, over mobile data: sign in, share an estimate
    to WhatsApp, add a photo. Print a Loading Sheet on their printer. Look again after a
    week: still signed in ([ADR-0019](adr/0019-sign-in-with-codes.md)).
 7. **Speed.** On a phone, open Home, Bookings, Availability and a paper, a few times each.
@@ -262,6 +263,24 @@ switched off in the app: a person begins when the Owner gives them their code.
   item's purchase price in Stock, and what a borrowed piece costs on the booking.
 - **The client wants everything at once?** Then both days are one day. The other order does not
   work, because a final bill is made from a booking.
+
+### Each device, before the first day
+
+Look at every phone, tablet and laptop that somebody will work with. The version stands here:
+
+| Device | Where | It needs |
+|---|---|---|
+| iPhone, iPad | Settings, General, About: the line iOS Version | iOS 15.4 or newer |
+| Android phone, tablet | Chrome, the three dots, Settings, About Chrome | Chrome 106 or newer |
+| Laptop | Chrome, the three dots, Help, About Google Chrome | Chrome 106 or newer |
+
+- Too old: update it first. An iPhone in Settings, General, Software Update; Chrome in the Play Store,
+  or by itself on that page About.
+- There is no newer version for it: an iPhone 6 and older, or an Android phone older than Android 6.
+  That person needs another phone. The app says so itself, on a page of its own.
+- An old one that works, like an iPhone 8 or a laptop with Windows 7, is always light, never dark. It
+  gets no security updates any more, so tell the client: a newer one is better for the money pages.
+- Then open the app on it, sign in, and open one box.
 
 ### The first day
 
