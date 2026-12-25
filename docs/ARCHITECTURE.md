@@ -2,9 +2,8 @@
 
 How the code is organised. What is planned: `docs/PLAN.md`. Why: `docs/adr/`.
 
-The layers and the inside of every app are decided (ADR-0007). The list of
-apps is a plan: each app's place is checked again when it is built, and an
-open decision below gets its ADR first.
+The layers and the inside of every app are decided (ADR-0007). Of the list of
+apps, only `staff` is still a plan: its place is checked again when it is built.
 
 ---
 
@@ -418,8 +417,7 @@ bookings/
 
 The open decisions of the first plan each have their ADR now
 (`docs/adr/README.md`). Each is Proposed until its own Status line is true, which
-for some takes more than its code, like a try on the client's phones. It is checked
-once more when it is built.
+for some takes more than its code, like a try on the client's phones.
 
 | Question | Answer |
 |---|---|

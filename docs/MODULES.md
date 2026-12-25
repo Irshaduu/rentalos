@@ -2,7 +2,7 @@
 
 What the system does, part by part, and when each part is built.
 Order of work: `docs/PLAN.md`. Words: `docs/GLOSSARY.md`. Each part's rules:
-`docs/rules/<part>.md`, written when its building starts.
+`docs/rules/<part>.md`. The rules of Release 2 are written when its building starts.
 
 ---
 
@@ -27,9 +27,9 @@ piece that comes back broken or never comes back.
    borrowed item are handled simply, without extra parts.
 
 **When:**
-- **Release 1:** built in four stages (`docs/PLAN.md`). It goes live in two
-  steps: the office and the godown together, then the Accountant
-  (`docs/RUNBOOK.md`, The day it goes live)
+- **Release 1:** built (`docs/PLAN.md`). It goes live in two steps: the office
+  and the godown together, then the Accountant (`docs/RUNBOOK.md`, The day it
+  goes live)
 - **Release 2:** after Release 1 is stable
 - **Later:** ready in the structure, switched on when needed
 

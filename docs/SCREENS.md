@@ -5,13 +5,9 @@ role's menu comes from this list. Who may do what on a screen:
 `docs/rules/roles.md`. How screens look: `docs/DESIGN.md`. Words:
 `docs/GLOSSARY.md`.
 
-- A screen comes with its part, in the step named beside it
-  (`docs/PLAN.md`). A screen that is not built yet has no menu item and no
-  link.
+- The number beside a screen is the step that built it (`docs/PLAN.md`).
 - A box opens over the screen it comes from, so the person never loses
   their place.
-- Each part's loop checks its own screens again before it builds them
-  (`CONTRIBUTING.md`).
 
 ---
 

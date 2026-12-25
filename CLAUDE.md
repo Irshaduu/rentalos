@@ -11,8 +11,8 @@ and lands on Home. The menu has Home, Availability, Bookings, Accounts, Godown, 
 Overview, and the Owner also has Users and Business details. A booking runs from the first call to
 a balance of 0: the estimate, the booking, the Loading Sheet, Out, the return check, the Missing &
 Damage bill, the final bill and its payments. A guide for each role is in `docs/guides/`.
-Every part's rules, every screen's design and every open decision are written. The Django project exists (`manage.py`, `config/`) with
-code checks, tests and CI. The apps so far: `core` (the base model, the icon
+Every part's rules, every screen's design and every open decision are written. The Django project is
+`manage.py` and `config/`, with code checks, tests and CI. The apps: `core` (the base model, the icon
 tag, money and pieces, phone numbers, reading a photo, the paper tool, Indian formats, typed text, what a
 search finds, the answers to htmx, and the list of sources), `businesses` (the business, its branches and
 godowns, the base of every business record, the base of a row written once,

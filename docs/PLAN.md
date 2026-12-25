@@ -262,7 +262,7 @@ tests in the same pull request.
 - [x] Everything under the pages of Stock (`docs/rules/stock.md`): items,
       categories, every change to a count or a price kept, the list and its
       search, and what is available, worked out from what holds pieces
-      (ADR-0021). Nothing holds pieces until the bookings
+      (ADR-0021)
 - [x] The pages: the list, the item box, adding and changing an item, and
       changing the count
 - [x] A photo for each item (ADR-0022)
@@ -273,8 +273,7 @@ tests in the same pull request.
       `docs/rules/availability.md`): the records, making and changing an
       estimate, booking it, cancelling, the follow-ups, borrowed items and
       hand-overs. What is available is read from the bookings, and two saves
-      never take the same pieces (ADR-0013, ADR-0021). What waits for the godown
-      comes in step 5
+      never take the same pieces (ADR-0013, ADR-0021)
 - [x] The page Availability, with the calendar that Home shows too
       (`docs/rules/availability.md`)
 - [x] Customers with their list, page and box, and venues with their map link
@@ -289,8 +288,7 @@ tests in the same pull request.
 - [x] The estimate's paper, with its page to share, download or print it, and the
       day it was first sent (ADR-0023)
 - [x] Home, with its calendar, the event cards, the details box and the box of a
-      day (`docs/rules/bookings.md`, Home). Its marks on past days come in steps 5
-      and 6
+      day (`docs/rules/bookings.md`, Home)
 - [x] Bookings in the made-up business, around the day the command is run, and
       two journeys in a browser: from an estimate on a phone to Home, and two
       people who book the last pieces

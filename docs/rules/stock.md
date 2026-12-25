@@ -1,10 +1,8 @@
 # Rules: stock
 
 The rules of Stock (`docs/MODULES.md`): the items the business rents out, how
-many pieces it owns, and what each costs. Built in stage 1 (`docs/PLAN.md`);
-what needs bookings is finished in stage 2: STOCK-9 and STOCK-10 with real
-loads, STOCK-13 on saved lines (BOOK-7), and who has the pieces on the item
-box. What is free on a day:
+many pieces it owns, and what each costs. Built in stage 1, and
+what needs bookings in stage 2 (`docs/PLAN.md`). What is free on a day:
 `docs/rules/availability.md`. Who may do what: `docs/rules/roles.md`. Look:
 `docs/DESIGN.md`, Stock.
 
