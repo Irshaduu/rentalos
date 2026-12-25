@@ -917,6 +917,12 @@ def to_give_back(business, branch, **which):
     ]
 
 
+def left_to_give_back(business, branch, borrowed):
+    """How many pieces of this borrowed item its owner still waits for. None before the return
+    check: then nobody knows how many came back."""
+    return sum(one.pieces for one in to_give_back(business, branch, borrowed=borrowed))
+
+
 def times_given_back(business, branch, booking):
     """Each time that borrowed pieces of this booking were given back, the first one first."""
     times = _given_back(business, branch).filter(borrowed__booking=booking)

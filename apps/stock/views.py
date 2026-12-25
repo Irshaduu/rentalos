@@ -22,6 +22,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 from apps.core.days import day_named
 from apps.core.forms import point_at_the_problem, refuse
 from apps.core.htmx import asks_for_a_part, render_box, whole_page_to
+from apps.core.money import in_rupees
 from apps.core.pieces import PiecesFormField
 from apps.core.text import tidy
 from apps.stock import selectors, services
@@ -316,8 +317,7 @@ def _say_what_changed(request, changed, changes):
     elif "rent" in changes:
         messages.success(
             request,
-            _("Saved. New estimates use ₹%(rent)s a piece.")
-            % {"rent": floatformat(changed.rent, "-2g")},
+            _("Saved. New estimates use %(rent)s a piece.") % {"rent": in_rupees(changed.rent)},
         )
     else:
         messages.success(request, _("Saved. %(name)s is changed.") % {"name": changed.name})

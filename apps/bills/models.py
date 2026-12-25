@@ -16,7 +16,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.bookings.models import Booking, Status
 from apps.businesses.constraints import SameBranch, SameBusiness
 from apps.businesses.models import BranchModel, BranchQuerySet, WrittenOnce
-from apps.core.money import MoneyField
+from apps.core.money import MoneyField, in_rupees
 
 # ---------------------------------------------------------------------------
 # Rows about money that are never changed
@@ -232,7 +232,7 @@ class Payment(MarkedOnce):
         ]
 
     def __str__(self):
-        return f"{self.get_way_display() or self.get_kind_display()} ₹{self.shown_amount}"
+        return f"{self.get_way_display() or self.get_kind_display()} {in_rupees(self.amount)}"
 
     def clean(self):
         super().clean()

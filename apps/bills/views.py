@@ -3,7 +3,6 @@ service and the answer (docs/ARCHITECTURE.md)."""
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.template.defaultfilters import floatformat
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import get_text_list
@@ -24,6 +23,7 @@ from apps.bookings.models import Status
 from apps.bookings.selectors import find_booking
 from apps.core.forms import point_at_the_problem, refuse
 from apps.core.htmx import render_box, whole_page_to
+from apps.core.money import in_rupees
 from apps.core.text import tidy
 from apps.users.decorators import page
 
@@ -228,7 +228,7 @@ def _take(request, found, new_key, typed):
 
 def _taken(request, found, saved):
     (row,) = saved
-    amount = f"₹{row.shown_amount}"
+    amount = in_rupees(row.amount)
     if row.kind == Kind.KEPT:
         said = _("%(amount)s is kept, as a cancellation charge.") % {"amount": amount}
     elif row.kind == Kind.MOVED_OUT:
@@ -238,7 +238,7 @@ def _taken(request, found, saved):
         said = _("%(amount)s is given back, %(way)s.")
         said %= {"amount": amount, "way": row.get_way_display()}
     if waits := selectors.waits_on(request.business, request.branch, found, timezone.now()):
-        still = _("%(amount)s still waits.") % {"amount": f"₹{floatformat(waits, '-2g')}"}
+        still = _("%(amount)s still waits.") % {"amount": in_rupees(waits)}
         said = f"{said} {still}"
     messages.success(request, said)
     return _leave(request, found)

@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 from apps.bookings.models import What
+from apps.core.money import in_rupees
 from apps.core.phones import shown_phone
 
 register = template.Library()
@@ -102,5 +103,5 @@ def _in_words(change, value):
     if isinstance(value, date):
         return date_format(value, "D j M Y")
     if isinstance(value, Decimal):
-        return f"₹{floatformat(value, '-2g')}"
+        return in_rupees(value)
     return floatformat(value, "0g") if isinstance(value, int) else value

@@ -53,6 +53,7 @@ from apps.godown.selectors import (
     gone_now,
     gone_of,
     last_out,
+    left_to_give_back,
     lines_of_out,
     load_to_count,
     loading_sheet,
@@ -500,10 +501,10 @@ def give_back(business, branch, borrowed_key, key, by, *, pieces, now=None):
     """Marks pieces of a borrowed item as given back to their owner (BORROW-4), under the key the
     form was opened with. Answers with it, and whether this call saved it."""
     borrowed = find_borrowed(business, branch, borrowed_key)
-    booking = lock_booking(business, branch, borrowed.booking_id)
+    lock_booking(business, branch, borrowed.booking_id)
     if saved := saved_given_back(business, branch, borrowed, key):
         return saved, False
-    left = _left_to_give_back(business, branch, booking, borrowed)
+    left = left_to_give_back(business, branch, borrowed)
     if pieces > left:
         raise ValidationError({"pieces": _only_to_give_back(left)})
     now = now or timezone.now()
@@ -519,12 +520,6 @@ def give_back(business, branch, borrowed_key, key, by, *, pieces, now=None):
         ),
         parent="borrowed",
     )
-
-
-def _left_to_give_back(business, branch, booking, borrowed):
-    """Nothing before the return check: then nobody knows how many came back."""
-    found = to_give_back(business, branch, count__booking=booking, borrowed=borrowed)
-    return sum(one.pieces for one in found)
 
 
 def _only_to_give_back(left):

@@ -33,7 +33,7 @@ from apps.bills.models import (
 )
 from apps.bookings.models import Booking, Status
 from apps.bookings.selectors import RentAndCost, borrowed_of, lines_of, rent_and_cost
-from apps.core.money import HIGHEST_AMOUNT
+from apps.core.money import HIGHEST_AMOUNT, in_rupees
 from apps.core.text import named_file
 from apps.godown.selectors import Gone, gone_of
 from apps.stock.selectors import more_than_owned
@@ -232,7 +232,7 @@ class Draft:
         """The discount is never more than the sum before it (BILL-5)."""
         if self.sums.discount <= self.sums.before_discount:
             return ""
-        most = f"₹{floatformat(self.sums.before_discount, '-2g')}"
+        most = in_rupees(self.sums.before_discount)
         return _("The discount can be at most %(amount)s, all of the bill.") % {"amount": most}
 
     @property
