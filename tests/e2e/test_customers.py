@@ -69,7 +69,7 @@ def test_a_customer_typed_twice_is_put_together_with_the_right_one(
     twice = CustomerFactory(business=business, name="Perl Events", place="", phone="")
     BookingFactory(branch=owner.branch, customer=twice, event="Nikah")
     page.goto(reverse("bookings:customer", args=[twice.pk]))
-    expect(page.get_by_text("Nikah, Sample Town")).to_be_visible()
+    expect(page.get_by_role("link", name="Nikah Sample Town")).to_be_visible()
 
     page.get_by_role("link", name="This customer was typed twice").click()
     box = listening(page.get_by_role("dialog", name="Put together"))
@@ -95,6 +95,6 @@ def test_a_customer_typed_twice_is_put_together_with_the_right_one(
 
     expect(page.get_by_role("heading", name="Pearl Events")).to_be_visible()
     expect(page.get_by_text("Put together. Every booking of both is here now.")).to_be_visible()
-    expect(page.get_by_text("Nikah, Sample Town")).to_be_visible()
+    expect(page.get_by_role("link", name="Nikah Sample Town")).to_be_visible()
     twice.refresh_from_db()
     assert twice.right_one == pearl

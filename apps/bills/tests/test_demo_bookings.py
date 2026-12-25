@@ -192,7 +192,7 @@ def what_is_gone_waits_for_its_bill_or_for_a_price(filled):
     no_price = [gone for _one, gone in waits if gone.names_with_no_price]
     assert len(ready) == len(no_price) == 1
     assert damage_bill(*filled.place, ready[0], now=filled.now).gone.amount > 0
-    assert no_price[0].names_with_no_price == ["Rose water sprinkler, silver"]
+    assert no_price[0].names_with_no_price == ["Rose water sprinkler, silver, borrowed"]
     assert why_no_damage_bill(no_price[0])
     # The other one has all it takes for its final bill.
     assert not draft_of(*filled.place, ready[0]).in_the_way
