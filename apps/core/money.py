@@ -39,6 +39,11 @@ WORDS = {
 }
 
 
+def in_rupees(amount):
+    """An amount inside a sentence, like ₹1,200 or ₹499.50 (docs/DESIGN.md, Numbers and dates)."""
+    return f"₹{floatformat(amount, '-2g')}"
+
+
 def lowest_amount(*, allow_zero):
     """How low an amount may go, in words a person can act on."""
     if allow_zero:
@@ -148,8 +153,6 @@ class MoneyFormField(MustBeSent, forms.DecimalField):
 
     widget = text_box(**{"class": NUMBER_BOX, "inputmode": "decimal"})
     default_error_messages = {**WORDS, "required": TYPE_AN_AMOUNT}
-    #: Read by the template that draws any box, so a money box gets its rupee sign by itself.
-    is_money = True
 
     def __init__(self, *, allow_zero=False, zero_is_empty=False, **kwargs):
         self.zero_is_empty = zero_is_empty

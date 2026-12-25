@@ -14,7 +14,7 @@ from django.db.models import F, Sum
 from django.test.utils import isolate_apps
 
 from apps.core.models import BaseModel
-from apps.core.money import MoneyField, MoneyFormField
+from apps.core.money import MoneyField, MoneyFormField, in_rupees
 
 ABOVE_ZERO = "Type an amount above zero."
 NOT_NEGATIVE = "An amount cannot be negative."
@@ -652,3 +652,8 @@ def test_postgresql_alone_would_round_and_take_nan():
         cursor.execute("SELECT 2950.555::numeric(12, 2), 'NaN'::numeric > 0")
 
         assert cursor.fetchone() == (Decimal("2950.56"), True)
+
+
+def test_an_amount_in_a_sentence_has_its_sign_and_its_paise_when_there_are_any():
+    assert in_rupees(Decimal("1250000.00")) == "₹12,50,000"
+    assert in_rupees(Decimal("499.50")) == "₹499.50"

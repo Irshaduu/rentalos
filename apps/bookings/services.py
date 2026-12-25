@@ -42,6 +42,7 @@ from apps.bookings.selectors import (
 )
 from apps.bookings.times import whole_minute, with_moved_times
 from apps.businesses.services import save_once
+from apps.core.money import in_rupees
 from apps.core.text import tidy
 from apps.customers.services import lock_customers, mark_typed_twice
 from apps.stock.selectors import DAYS_AHEAD
@@ -454,7 +455,7 @@ def _holds_now(box, value):
     if value is None:
         return _("%(box)s: empty now.") % {"box": label}
     if box in ABOUT_MONEY:
-        value = f"₹{floatformat(value, '-2g')}"
+        value = in_rupees(value)
     return _("%(box)s: %(value)s now.") % {"box": label, "value": value}
 
 

@@ -14,7 +14,7 @@ from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
-from apps.core.searches import nearly_same
+from apps.core.searches import is_found, nearly_same
 from apps.core.text import tidy, words_of
 from apps.stock.availability import (
     ShortDay,
@@ -260,10 +260,8 @@ def _chips(categories, found, picked):
 
 
 def _is_found(item, words):
-    """Whether every typed word is in the item's name or its category, in any order
-    (STOCK-20)."""
-    names = f"{item.name}\n{item.category.name}".casefold()
-    return all(word in names for word in words)
+    """By the item's name and its category (STOCK-20)."""
+    return is_found(words, (item.name, item.category.name))
 
 
 def items_to_pick(business, search):

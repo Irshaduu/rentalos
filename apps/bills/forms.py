@@ -7,7 +7,6 @@ from typing import NamedTuple
 
 from django import forms
 from django.db import models
-from django.template.defaultfilters import floatformat
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -27,7 +26,7 @@ from apps.bills.models import (
 )
 from apps.bills.services import Part, part_of
 from apps.core.forms import ChangeForm, text_box
-from apps.core.money import TYPE_AN_AMOUNT, MoneyFormField
+from apps.core.money import TYPE_AN_AMOUNT, MoneyFormField, in_rupees
 from apps.core.text import tidy
 
 PICK_A_WAY = gettext_lazy("Pick how it was paid.")
@@ -309,8 +308,8 @@ def _in_the_list(takes):
         "day": date_format(takes.booking.first_day, "j M Y"),
     }
     if takes.balance is not None:
-        said = _("%(number)s, %(event)s, %(day)s, balance ₹%(balance)s")
-        words["balance"] = floatformat(takes.balance, "-2g")
+        said = _("%(number)s, %(event)s, %(day)s, balance %(balance)s")
+        words["balance"] = in_rupees(takes.balance)
     return said % words
 
 

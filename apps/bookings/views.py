@@ -29,6 +29,7 @@ from apps.bookings.times import next_usual_back
 from apps.core.days import month_named
 from apps.core.forms import point_at_the_problem, refuse
 from apps.core.htmx import asks_for_a_part, render_box, whole_page_to
+from apps.core.money import in_rupees
 from apps.core.pdf import pdf_answer, was_tapped
 from apps.core.text import tidy
 from apps.customers import selectors as customer_selectors
@@ -356,8 +357,8 @@ def _said_cancelled(paid):
     said = _("Cancelled. It is kept, with why.")
     if paid <= 0:
         return said
-    waits = _("₹%(paid)s was paid on it, and waits in Accounts for the Owner or the Accountant.")
-    return f"{said} {waits % {'paid': floatformat(paid, '-2g')}}"
+    waits = _("%(paid)s was paid on it, and waits in Accounts for the Owner or the Accountant.")
+    return f"{said} {waits % {'paid': in_rupees(paid)}}"
 
 
 @page("bookings.save_map_link")

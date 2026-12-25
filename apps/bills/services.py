@@ -13,7 +13,6 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.http import Http404
-from django.template.defaultfilters import floatformat
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
@@ -49,6 +48,7 @@ from apps.bills.selectors import (
 from apps.bookings.models import Status
 from apps.bookings.services import is_back_again, is_billed, lock_booking
 from apps.businesses.services import save_once
+from apps.core.money import in_rupees
 from apps.core.text import tidy
 from apps.godown.services import charge_gone, lock_gone, open_gone_again
 
@@ -152,7 +152,7 @@ def _refuse_above_the_balance(booking, parts, *, wrong=None, is_moved=False):
         raise ValidationError({"to": said % {"number": booking.number}})
     if is_moved:
         said = _("Booking %(number)s takes at most %(amount)s, its balance.")
-        amount = f"₹{floatformat(most, '-2g')}"
+        amount = in_rupees(most)
         raise ValidationError({"amount": said % {"number": booking.number, "amount": amount}})
     if not most:
         raise ValidationError(_("It is paid, so it takes no payment."))
@@ -161,7 +161,7 @@ def _refuse_above_the_balance(booking, parts, *, wrong=None, is_moved=False):
         said = _("Without this payment the balance is %(amount)s, so it cannot be more.")
     elif wrong:
         said = _("More was paid than the final bill already, so it can be at most %(amount)s.")
-    raise ValidationError({"amount": said % {"amount": f"₹{floatformat(most, '-2g')}"}})
+    raise ValidationError({"amount": said % {"amount": in_rupees(most)}})
 
 
 def _refuse_below_what_was_taken(booking, wrong, parts=()):
@@ -171,11 +171,11 @@ def _refuse_below_what_was_taken(booking, wrong, parts=()):
     if paid - wrong.amount + sum(part.amount for part in parts) >= 0:
         return
     rows = [
-        _("%(what)s %(day)s, ₹%(amount)s")
+        _("%(what)s %(day)s, %(amount)s")
         % {
             "what": one.kind_before_its_day,
             "day": date_format(one.paid_on, "j M"),
-            "amount": one.shown_amount,
+            "amount": in_rupees(one.amount),
         }
         for one in taken_from(booking.business, booking.branch, booking)
     ]
@@ -318,7 +318,7 @@ def _refuse_above_what_waits(booking, amount, now):
     if not waits:
         raise ValidationError(_("Nothing waits on this booking any more."))
     said = _("Only %(amount)s waits, so it cannot be more.")
-    raise ValidationError({"amount": said % {"amount": f"₹{floatformat(waits, '-2g')}"}})
+    raise ValidationError({"amount": said % {"amount": in_rupees(waits)}})
 
 
 @transaction.atomic
@@ -397,7 +397,7 @@ class TotalChanged(ValidationError):
             "Something changed meanwhile, so no bill was made. The total is %(total)s now. Look at "
             "it once more."
         )
-        super().__init__(said % {"total": f"₹{floatformat(draft.sums.total, '-2g')}"})
+        super().__init__(said % {"total": in_rupees(draft.sums.total)})
 
 
 @transaction.atomic

@@ -20,6 +20,7 @@ from apps.bookings.services import LoadChanged
 from apps.bookings.views import to_the_booking, warn_left_short
 from apps.core.forms import point_at_the_problem, refuse
 from apps.core.htmx import asks_for_a_part, render_box
+from apps.core.money import in_rupees
 from apps.core.pdf import pdf_answer
 from apps.core.text import named_file
 from apps.godown import selectors, services
@@ -614,10 +615,7 @@ def give_back(request, key, new_key):
     before = selectors.saved_given_back(*place, borrowed, new_key)
     if before is not None:
         return _given_back_before(request, booking, before)
-    left = sum(
-        one.pieces
-        for one in selectors.to_give_back(*place, count__booking=booking, borrowed=borrowed)
-    )
+    left = selectors.left_to_give_back(*place, borrowed)
     if request.method == "GET" and not left:
         return to_the_booking(request, booking)
     form = GiveBackForm(
@@ -697,7 +695,7 @@ def borrowed_price(request, key):
             refuse(form, refused)
         else:
             said = _("Saved. One %(item)s costs %(price)s.")
-            shown = f"₹{floatformat(price, '-2g')}"
+            shown = in_rupees(price)
             messages.success(request, said % {"item": borrowed.name, "price": shown})
             return to_the_booking(request, booking)
     point_at_the_problem(form)
