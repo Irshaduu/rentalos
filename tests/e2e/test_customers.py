@@ -1,6 +1,8 @@
 """The customers in a real browser (docs/rules/bookings.md, Customers): one is found as a person
 types, added in a box, and led to by a phone number that is typed again."""
 
+import uuid
+
 from django.urls import reverse
 from playwright.sync_api import expect
 
@@ -58,6 +60,25 @@ def test_a_customer_is_found_added_and_never_added_twice(owners_page, business, 
     expect(page.get_by_text("Saved. Sample Caterers is changed.")).to_be_visible()
     expect(page.get_by_text("90000 00002")).to_be_visible()
     expect(page.get_by_role("link", name="Call")).to_have_attribute("href", "tel:+919000000002")
+
+
+def test_the_two_kinds_of_customer_stand_on_one_line_on_the_narrowest_phone(owners_page):
+    page = owners_page
+    page.set_viewport_size({"width": 320, "height": 800})
+    for address, opener in (
+        (reverse("bookings:customers"), page.get_by_role("link", name="Add customer")),
+        (
+            reverse("bookings:new_estimate", args=[uuid.uuid7()]),
+            page.get_by_role("button", name="Add a customer"),
+        ),
+    ):
+        page.goto(address)
+        opener.click()
+        kinds = page.locator(".choices__one", has=page.locator("[name$=kind]"))
+        expect(kinds).to_have_count(2)
+        expect(kinds.first).to_be_visible()
+        tops = kinds.evaluate_all("all => all.map((one) => one.getBoundingClientRect().top)")
+        assert tops[0] == tops[1], address
 
 
 def test_a_customer_typed_twice_is_put_together_with_the_right_one(

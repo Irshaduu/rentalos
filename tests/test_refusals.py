@@ -276,3 +276,22 @@ def test_a_form_that_cannot_be_read_gets_a_page_of_ours(address, kind, body):
     code = 404 if address == "/nowhere/" else 400
     assert response.status_code == code
     assert f"Code {code}" in response.text
+
+
+@pytest.mark.parametrize(("kind", "body"), ODD_FORMS.values(), ids=ODD_FORMS)
+def test_a_server_error_has_our_page_also_beside_a_form_that_cannot_be_read(
+    monkeypatch, kind, body
+):
+    """Django's own view for it reads the form again, and then the answer is about the form."""
+
+    def breaks(self, request):
+        raise RuntimeError
+
+    monkeypatch.setattr(SendLimitMiddleware, "__call__", breaks)
+    visitor = a_stranger()
+    visitor.raise_request_exception = False
+
+    response = visitor.generic("POST", "/sign-in/", body.encode(), content_type=kind)
+
+    assert response.status_code == 500
+    assert "Code 500" in response.text
