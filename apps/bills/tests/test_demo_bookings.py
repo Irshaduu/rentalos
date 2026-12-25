@@ -217,7 +217,14 @@ def each_kind_of_money_work_waits(filled):
     assert sorted(paid_on_each(*filled.place, cancelled).values()) == [0, 0, 4000]
     assert {one.kind for one in filled.rows(Payment)} == set(PaymentKind)
     accounts = accounts_page(*filled.place, now=filled.now)
-    assert len(accounts.to_give_back) == len(accounts.to_make) == len(accounts.due) == 2
+    # Each reason why money waits: paid too much, an estimate nobody booked, and a cancelled one.
+    assert {one.why for one in accounts.to_give_back} == {
+        "Paid too much",
+        "Date passed",
+        "Cancelled",
+    }
+    assert len(accounts.to_give_back) == 3
+    assert len(accounts.to_make) == len(accounts.due) == 2
     assert accounts.payments.days
 
 
