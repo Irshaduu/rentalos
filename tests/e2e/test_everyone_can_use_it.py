@@ -146,25 +146,42 @@ def looks(one):
     )
 
 
-@pytest.mark.parametrize("look", ["light", "dark"])
-def test_in_high_contrast_what_is_picked_can_be_seen(owners_page, out, dish, look):
-    page = owners_page
-    page.set_viewport_size(PHONE)
-    page.emulate_media(forced_colors="active", color_scheme=look, reduced_motion="reduce")
-    # The system's own colours for what is picked, and for what is not.
-    page.goto(reverse("bookings:bookings"))
-    picked, plain = (
-        page.evaluate(
-            "([words, behind]) => { const one = document.createElement('p');"
-            " one.style.cssText ="
-            " `forced-color-adjust: none; color: ${words}; background: ${behind}`;"
-            " document.body.append(one); const { color, backgroundColor } = getComputedStyle(one);"
-            " one.remove(); return `${color} on ${backgroundColor}`; }",
-            colours,
-        )
-        for colours in (["HighlightText", "Highlight"], ["CanvasText", "Canvas"])
+def fill(one, part=None):
+    """The background of an element, or of its ::before or ::after."""
+    return one.evaluate("(one, part) => getComputedStyle(one, part).backgroundColor", part)
+
+
+def edge(one):
+    return one.evaluate("one => getComputedStyle(one).borderTopColor")
+
+
+def system_colour(page, name):
+    """What the high contrast of this browser gives for Highlight, Canvas and the others."""
+    return page.evaluate(
+        "(name) => { const one = document.createElement('p');"
+        " one.style.cssText = `forced-color-adjust: none; color: ${name}`;"
+        " document.body.append(one); const { color } = getComputedStyle(one);"
+        " one.remove(); return color; }",
+        name,
     )
-    assert picked != plain
+
+
+@pytest.fixture(params=["light", "dark"])
+def high_contrast(request, owners_page):
+    owners_page.set_viewport_size(PHONE)
+    owners_page.emulate_media(
+        forced_colors="active", color_scheme=request.param, reduced_motion="reduce"
+    )
+    return owners_page
+
+
+def test_in_high_contrast_what_is_picked_can_be_seen(high_contrast, out, dish):
+    page = high_contrast
+    page.goto(reverse("bookings:bookings"))
+    # The system's own colours for what is picked, and for what is not.
+    highlight = system_colour(page, "Highlight")
+    picked = f"{system_colour(page, 'HighlightText')} on {highlight}"
+    assert picked != f"{system_colour(page, 'CanvasText')} on {system_colour(page, 'Canvas')}"
 
     def only(one, *others):
         assert looks(one) == picked
@@ -204,6 +221,54 @@ def test_in_high_contrast_what_is_picked_can_be_seen(owners_page, out, dish, loo
         "days => days.filter((day) => parseFloat(getComputedStyle(day).borderTopWidth) > 0).length"
     )
     assert edges == 1
+
+    # The category of an item.
+    page.goto(address("stock:edit_item", dish))
+    cards = page.locator(".choice-card")
+    only(cards.filter(has=page.locator("input:checked")), cards.last)
+
+    # The day of an item's box has a line around it, and no other day.
+    page.goto(address("stock:item", dish))
+    lines = page.locator(".days__one").evaluate_all(
+        "days => days.map((day) => getComputedStyle(day))"
+        ".filter((day) => day.outlineStyle === 'solid').map((day) => day.outlineColor)"
+    )
+    assert lines == [highlight]
+
+    # The open page has its mark: in the tabs, under More, and in a laptop's menu.
+    page.goto(reverse("stock:stock"))
+    toggle = page.locator(".more__toggle")
+    toggle.click()
+    assert fill(toggle, "::before") == highlight
+    assert fill(page.locator('.more .menu__link[aria-current="page"]'), "::after") == highlight
+    page.goto(reverse("home:home"))
+    assert fill(page.locator('.tabbar__tab[aria-current="page"]'), "::before") == highlight
+    page.set_viewport_size({"width": 1280, "height": 800})
+    assert fill(page.locator('.nav__link[aria-current="page"]'), "::after") == highlight
+
+
+def test_in_high_contrast_what_is_done_or_now_can_be_seen(high_contrast, till, out, trip, dish):
+    page = high_contrast
+    # A second load that is out, with its event today: the first one's is tomorrow.
+    till.leaves(today := trip({dish: 5}, -1, 0), now=today.loading_at)
+    page.goto(reverse("home:home"))
+    highlight, words, behind = (
+        system_colour(page, name) for name in ("Highlight", "CanvasText", "Canvas")
+    )
+    fills = {"done": words, "now": highlight, "next": behind}
+
+    def marks_of(step, dot, states):
+        """Each state has its fill and the edge of Highlight. A later step has neither."""
+        for state in states:
+            mark = page.locator(f"{step}--{state} {dot}").first
+            assert (fill(mark), edge(mark)) == (fills[state], highlight), (step, state)
+        later = page.locator(f"{step}:not([class*='--']) {dot}").first
+        assert edge(later) != highlight, step
+
+    # The trip on Home's cards, then the steps of a booking.
+    marks_of(".trip__stop", ".trip__dot", ("done", "now", "next"))
+    page.goto(address("bookings:booking", out))
+    marks_of(".steps__one", ".steps__dot", ("done", "now", "next"))
 
 
 def test_with_more_space_between_the_letters_nothing_is_cut_off(
