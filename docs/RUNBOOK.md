@@ -173,8 +173,11 @@ its file and in [the list](adr/README.md):
 6. **The client's devices.** On their iPhone, over mobile data: sign in, share an estimate
    to WhatsApp, add a photo. Print a Loading Sheet on their printer. Look again after a
    week: still signed in ([ADR-0019](adr/0019-sign-in-with-codes.md)).
-7. **Memory.** After a few papers and photos, the page Metrics stays under about 400 MB of
-   the 512. If not, take the next plan before go-live.
+7. **Speed.** On a phone, open Home, Bookings, Availability and a paper, a few times each.
+   When most of them take more than about a second, take a bigger plan for the
+   **database** first, not for the site: that is what helped when it was tried
+   ([ADR-0026](adr/0026-hosting-on-render-from-a-dockerfile.md)). Memory cannot be proved here: one that
+   grows with each paper shows only after weeks. So it is looked at [each month](#each-month).
 8. **A way back.** Do [Back to the version before](#back-to-the-version-before) once, and
    [Bring the database back](#bring-the-database-back) once, both on staging: at
    `rentalos-staging` and `rentalos-staging-db`, from the host's own days. Of
@@ -639,9 +642,14 @@ Half an hour, on a quiet day. Write down what you saw.
 2. **The cost:** the bill of the host, and how full the database's disk and the bucket are.
    How many emails went out.
 3. **Sentry and the monitor:** anything that came more than once.
-4. **The Owner looks at Users:** is everybody there still working here?
-5. **A fallback key** older than 30 days goes away. [`DJANGO_ADMIN`](#people-and-sign-in) is not on.
-6. **The updates,** as a normal pull request. Each takes an exact version that has been out
+4. **The memory of `rentalos`,** on its page Metrics, over all the days since it last
+   started: it goes up and down, and stays under about 400 MB of the 512. When it only
+   climbs, something keeps memory. Deploys, Manual Deploy, Restart service on a quiet evening
+   helps for a while. Open an issue: a bigger plan only puts it off.
+5. **Are pages slow?** Take a bigger plan for the database first, not for the site.
+6. **The Owner looks at Users:** is everybody there still working here?
+7. **A fallback key** older than 30 days goes away. [`DJANGO_ADMIN`](#people-and-sign-in) is not on.
+8. **The updates,** as a normal pull request. Each takes an exact version that has been out
    for at least a week:
    - the packages, uv, Node and the Python in `.python-version`;
    - the digests of uv and rclone in the two Dockerfiles, with their versions;
