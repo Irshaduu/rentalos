@@ -444,14 +444,9 @@ class LeftMeanwhile(ValidationError):
 
 
 def _changed_meanwhile(one, boxes):
-    is_line = isinstance(one, BookingLine)
-    said = _("%(item)s: somebody else changed it meanwhile.")
-    words = [said % {"item": one.item.name if is_line else one.name}]
-    words += [_holds_now(box, getattr(one, box)) for box in boxes]
-    if is_line or one.pieces:
-        # Of a borrowed item that was taken off, only its count brings it back.
-        words.append(_("What you typed still stands here, and your next save keeps it."))
-    return " ".join(words)
+    name = one.item.name if isinstance(one, BookingLine) else one.name
+    said = _("%(item)s: somebody else changed it meanwhile.") % {"item": name}
+    return " ".join([said, *(_holds_now(box, getattr(one, box)) for box in boxes)])
 
 
 def _holds_now(box, value):

@@ -1496,12 +1496,18 @@ def test_book_16_when_both_changed_one_line_the_page_says_what_it_holds_now(
     edit, office, dish, booking
 ):
     first, second = edit(booking), edit(booking)
-    first.type(**{f"line-{dish.pk}-pieces": "6"}).save()
+    first.type(**{f"line-{dish.pk}-pieces": "6"}, site_manager="Suresh").save()
 
     second.type(**{f"line-{dish.pk}-pieces": "2"}, note="One gate").save()
 
     assert second.answer.status_code == 422
-    assert "Dish: somebody else changed it meanwhile. It is 6 now." in second.said
+    # Whose number stands in the box, and that the rest is of the other person.
+    assert (
+        "Dish: somebody else changed it meanwhile. It is 6 now. "
+        "What you typed there still stands, and your next save keeps it. "
+        "What else they changed shows here now."
+    ) in second.said
+    assert second.boxes["site_manager"] == "Suresh"
     # What this person typed stays, and nothing was saved.
     assert (second.pieces(dish), second.boxes["note"]) == ("2", "One gate")
     assert (office.lines(booking), office.saved(booking).note) == ({"Dish": 6}, "Two gates")
@@ -1545,6 +1551,8 @@ def test_book_16_a_borrowed_item_that_somebody_took_off_is_said(edit, office, bo
     second.type(**{f"borrowed-{arch.pk}-rent": "800"}).save()
 
     assert "Arch: somebody else changed it meanwhile. It is 0 now." in second.said
+    # Its next save leaves it off, so nothing is promised about the rent.
+    assert "still stands" not in second.said
     assert second.boxes[f"borrowed-{arch.pk}-rent"] == "800"
 
 

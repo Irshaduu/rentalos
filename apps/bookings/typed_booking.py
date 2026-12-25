@@ -884,12 +884,23 @@ class TypedBooking:
             names = "; ".join(dict.fromkeys(self.not_kept))
             said = _("Not kept, because it cannot change any more: %(names)s.")
             self.form.add_error(None, said % {"names": names})
-        if changed_meanwhile:
+        if isinstance(refusal, services.ChangedMeanwhile):
+            # The boxes that both changed are named just above, with what the other one typed.
+            self.form.add_error(None, self._whose_stands_now(refusal.there, changed_meanwhile))
+        elif changed_meanwhile:
             said = _("Somebody else changed this meanwhile. What they changed shows here now.")
-            if isinstance(refusal, services.ChangedMeanwhile):
-                # The boxes that both changed are named just above, and hold what was typed here.
-                said = _("The rest of what they changed shows here now.")
             self.form.add_error(None, said)
+
+    def _whose_stands_now(self, there, has_more):
+        """Says whose number a box holds now, when two people changed it (BOOK-16). `has_more` says
+        that the other one changed something else too."""
+        said = []
+        # A borrowed item that was taken off comes back only with its count.
+        if any(isinstance(one, BookingLine) or one.pieces for one in there):
+            said.append(_("What you typed there still stands, and your next save keeps it."))
+        if has_more:
+            said.append(_("What else they changed shows here now."))
+        return " ".join(said)
 
     def _catch_up(self, refusal):
         """Puts what somebody else saved meanwhile into the boxes that this person did not touch,
