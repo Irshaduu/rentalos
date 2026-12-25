@@ -24,6 +24,7 @@ from apps.godown import selectors as godown
 from apps.godown.models import GoneStep
 from apps.godown.selectors import all_gone, gone_of
 from apps.godown.services import set_borrowed_price
+from apps.godown.tests.factories import GoneStepFactory
 from apps.users.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -284,6 +285,17 @@ def test_godown_21_a_key_used_on_another_row_is_not_found(till, booking, dish):
 
     with pytest.raises(Http404):
         till.found(other, dish.name, 1, key=key)
+
+
+def test_godown_21_a_key_of_another_business_or_no_key_of_ours_is_not_found(till, booking, dish):
+    till.bill(booking)
+    owned = till.owned([dish])
+
+    for wrong in (GoneStepFactory().send_key, uuid.uuid4()):
+        with pytest.raises(Http404):
+            till.found(booking, dish.name, 1, key=wrong)
+
+    assert till.owned([dish]) == owned
 
 
 def test_godown_21_a_wrong_tap_is_undone_and_the_piece_leaves_the_stock_again(till, booking, dish):
