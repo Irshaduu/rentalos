@@ -97,13 +97,14 @@ def test_avail_16_two_people_book_the_last_pieces_and_one_is_refused_in_clear_wo
     second.get_by_role("button", name="Book now").click()
 
     refused = second.get_by_role("alert")
-    held_by = f"Held by {office.customer.name} (booking 1001)."
+    held_by = f"You own 10. Held by {office.customer.name} (booking 1001: 8 booked)."
     expect(refused).to_contain_text(
         ["Not saved: some pieces are short.", f"Chafing dish: 5 short. {held_by}"]
     )
     # And beside the item itself.
     beside = second.locator("[id^=look-]")
     expect(beside).to_contain_text("Only 2 are free for this trip.")
+    expect(beside).to_contain_text("booking 1001, opens in a new tab: 8 booked")
     made = Booking.objects.for_business(office.business).for_branch(office.branch)
     assert [(one.number, one.status) for one in made] == [(1001, Status.BOOKED)]
 

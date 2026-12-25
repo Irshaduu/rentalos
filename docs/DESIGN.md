@@ -145,8 +145,8 @@ in its rules (`docs/rules/`).
   what was changed, behind one tap. The money adds up downwards, from the rent to what is
   still to pay, and a tap on a payment corrects it (`docs/design/payments.md`).
   Cancel stands last, as plain red words. When pieces
-  are short, Make it a booking is closed, and the red box above names each item
-  and who holds it.
+  are short, Make it a booking is closed, and the red box above names each item,
+  how many are owned, and who has how many of them.
 - **Customers:** one card in Stock's shape, by name, with the place under it
   and a letter where an item has its photo. A tap opens the customer's page,
   with Call and Edit. In their box, a phone number that somebody has already

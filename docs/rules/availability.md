@@ -51,8 +51,9 @@ ADR-0021. Look: `docs/DESIGN.md`, Availability.
   out when its trip is checked. A trip is checked from now on, never over
   time that has passed.
 - **AVAIL-13** Making a booking is refused when any item is short over its
-  trip. The page names each item, how many are short, and which bookings
-  hold them. There is no "book anyway". When a late load holds them, it is
+  trip. The page names each item, how many are short, how many are owned, and
+  which bookings have them, each with how many pieces are Out, booked, missing
+  or broken. There is no "book anyway". When a late load holds them, it is
   named first, with a way to give it a new expected back time (AVAIL-15)
   and check again.
 - **AVAIL-14** A saved booking is checked again only when it asks for more:
