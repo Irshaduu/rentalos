@@ -78,7 +78,8 @@ def test_the_two_kinds_of_customer_stand_on_one_line_on_the_narrowest_phone(owne
         expect(kinds).to_have_count(2)
         expect(kinds.first).to_be_visible()
         tops = kinds.evaluate_all("all => all.map((one) => one.getBoundingClientRect().top)")
-        assert tops[0] == tops[1], address
+        # The box may still slide in: the first is measured a moment before the second.
+        assert abs(tops[0] - tops[1]) < 1, address
 
 
 def test_a_customer_typed_twice_is_put_together_with_the_right_one(
