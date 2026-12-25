@@ -192,6 +192,35 @@ def test_with_no_script_a_load_goes_out_with_its_counts_and_is_undone(plain_page
 COMES_TO_THE_FRONT = "document.dispatchEvent(new Event('visibilitychange'))"
 
 
+def test_a_tap_in_the_morning_is_never_lost_to_the_page_that_loads_itself_again(
+    godown_page, yard, trip_of
+):
+    """On a weak signal the event's box is still on its way when the server says that it answers."""
+    page = godown_page
+    page.clock.install(time=timezone.localtime().replace(hour=12, minute=0))
+    trip_of("Pearl Events", {yard.item(20, name="Chafing dish"): 8})
+    page.goto(reverse("home:home"))
+    page.wait_for_load_state()
+    page.clock.fast_forward("20:00:00")
+    asked, tapped = [], []
+    page.route("**/health/", lambda route: asked.append(route))
+    page.route("**/events/**", lambda route: tapped.append(route))
+    with page.expect_request("**/health/"):
+        page.evaluate(COMES_TO_THE_FRONT)
+    with page.expect_request("**/events/**"):
+        page.locator("#main .event a[hx-get]").first.click()
+
+    page.evaluate("window.isTheOldPage = true")
+    with page.expect_response("**/health/"):
+        asked.pop().continue_()
+    # It would load itself again now.
+    page.wait_for_timeout(500)
+    tapped.pop().continue_()
+
+    expect(page.get_by_role("dialog", name="Pearl Events")).to_be_visible()
+    assert page.evaluate("window.isTheOldPage")
+
+
 @pytest.mark.parametrize("address", ["godown:godown", "home:home"])
 def test_a_page_left_open_over_the_night_is_loaded_again_in_the_morning(
     godown_page, yard, trip_of, address
