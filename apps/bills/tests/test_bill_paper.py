@@ -2,6 +2,7 @@
 What every paper shares: tests/test_papers.py. It is Saturday 12 December 2026, 10 in the morning.
 """
 
+import re
 import uuid
 from decimal import Decimal
 
@@ -9,15 +10,16 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.bills.models import Kind, RoundTo
+from apps.bills.models import Kind, RoundTo, Way
 from apps.bills.selectors import bill_paper, find_bill
+from apps.bills.services import Part
 from apps.bills.tests.conftest import cash, upi
 from apps.bills.tests.factories import PaymentFactory
 from apps.bills.tests.test_payment_pages import words
 from apps.bookings.services import put_together
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.factories import VenueFactory
-from apps.core.tests.paper_reader import cells, foot, pages_of, words_in
+from apps.core.tests.paper_reader import boxes, cells, foot, pages_of, words_in
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.services import edit_item
 from apps.users.models import Role
@@ -133,6 +135,24 @@ def test_paper_1_and_5_the_file_prints_the_same_with_two_decimals(till, booking)
     ]
     number = f"Final bill 26-27/0001, booking {booking.number}, 12 Dec 2026"
     assert foot(page) == [number, "1 / 1"]
+
+
+def test_paper_2_no_date_of_the_bill_breaks_in_two(till, booking, dish):
+    """Also in the narrow column of the payments, beside the words that say what they were."""
+    called_off = till.booked({dish: 1})
+    till.pay(called_off, upi(700))
+    till.cancel(called_off)
+    till.move(called_off, booking, 700)
+    till.pay(booking, Part(Way.BANK_TRANSFER, Decimal(900)))
+    bill, _now = till.bill(booking)
+
+    (page,) = printed(till, bill)
+
+    lines = [words_in(box) for box in boxes(page, "LineBox")]
+    # The day of the bill, at its top and at the foot, and of two payments.
+    for day, times in ((r"\b12 Dec 2026", 4), (r"\b2 Dec 2026", 1), ("Sun 20 Dec 2026", 1)):
+        assert sum(bool(re.search(day, line)) for line in lines) == times, lines
+    assert any("Moved from booking" in line for line in lines)
 
 
 def test_paper_7_the_file_says_what_it_is_its_number_and_whose_it_is(client, till, booking):
