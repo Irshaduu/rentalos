@@ -10,12 +10,15 @@ wsgi_app = "config.wsgi"
 # Where the host's proxy asks. Render names the port in PORT, and says 10000 when it does not.
 bind = f"0.0.0.0:{os.environ.get('PORT', '10000')}"
 
-# One process, for the 512 MB of the smallest plan. Its threads answer several people at once, and
-# it makes one PDF at a time (ADR-0023). Its memory holds the sign-in tries of each internet address
-# (SIGN-21): two processes would allow twice as many.
+# One process, for the 512 MB of the smallest plan. Its memory holds the sign-in tries of each
+# internet address (SIGN-21): two processes would allow twice as many.
 workers = 1
 worker_class = "gthread"
-threads = 4
+# Many threads, because most of them only wait: for the database, or for a slow phone to send its
+# form. A waiting one costs little, and with only a few, a few slow senders would stop the site for
+# everybody. What needs much memory is done one at a time however many there are: a PDF (ADR-0023)
+# and reading a photo (ADR-0022).
+threads = 16
 
 # The proxy keeps its connections open and uses them again. Closed after gunicorn's own 2 seconds,
 # one could end just as the proxy sends the next request on it.

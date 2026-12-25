@@ -12,6 +12,7 @@ environment. Everything it makes is made up.
 import json
 import re
 import shlex
+import socket
 import subprocess
 import time
 import zlib
@@ -115,6 +116,35 @@ def fonts_in(pdf):
     return {name.decode().split("+")[-1] for name in found}
 
 
+def ask_beside_slow_senders():
+    """A few forms that stop in the middle hold a thread of the app each. The others get their
+    answer all the same, and a form that ends there counts for nothing (config/refusals.py)."""
+    form = f"csrfmiddlewaretoken={'a' * 32}&who=ZZZZ-ZZZZ".encode()
+    senders = []
+    for _number in range(8):
+        sender = HTTPConnection("127.0.0.1", 10000, timeout=60)
+        sender.putrequest("POST", "/sign-in/", skip_host=True)
+        for name, value in {
+            "Host": HOST,
+            "X-Forwarded-Proto": "https",
+            "Origin": f"https://{HOST}",
+            "Cookie": f"csrftoken={'a' * 32}",
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Content-Length": str(len(form) + 1),
+        }.items():
+            sender.putheader(name, value)
+        sender.endheaders(form)
+        senders.append(sender)
+    began = time.monotonic()
+    expect(Visitor("http").ask("GET", "/health/"), 200)
+    hold(time.monotonic() - began < 5, "slow senders keep nobody else waiting")
+    for sender in senders:
+        sender.sock.shutdown(socket.SHUT_WR)
+        expect(sender.getresponse(), 403)
+        sender.close()
+    print("  a form that was cut on its way is not taken")
+
+
 def ask_as_a_visitor():
     page = expect(Visitor().ask("GET", f"/sign-in/?q={SEARCHED}"), 200)
     hold(page.headers["Strict-Transport-Security"], "a page tells the browser to keep to https")
@@ -128,6 +158,7 @@ def ask_as_a_visitor():
     # More than one send may hold (config/refusals.py). The visitor still gets an answer.
     expect(Visitor().ask("POST", "/sign-in/", {"who": "x" * 20_000_000}), 413)
     print("  a send that is too big is refused")
+    ask_beside_slow_senders()
 
     files = set(re.findall(r'"(/static/[^"#]+)', page.body.decode()))
     hold(files, "the page has its files")
