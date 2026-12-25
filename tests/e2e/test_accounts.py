@@ -200,6 +200,30 @@ def test_with_no_script_money_is_given_back_and_accounts_opens_again(
     assert till.waits(cancelled) == 0
 
 
+def test_on_a_small_phone_the_rent_leaves_the_room_to_the_name(accountants_page, till, now):
+    """The word Rent stands above its amount there. Beside it, a name like Crescent Event Management
+    broke inside a word. How wide a word is depends on the font of the device, so this looks at
+    Rent."""
+    page = accountants_page
+    leaves = now - 4 * DAY
+    booking = till.trip({till.item(50): 42}, leaves, leaves + DAY, now=leaves - DAY)
+    till.leaves(booking, now=leaves)
+    till.counted(booking, now=leaves + DAY)
+    page.goto(reverse("bills:accounts"))
+    money = page.get_by_role("region", name="Final bills to make").locator(".ledger__money")
+
+    for width, is_above in ((320, True), (375, False)):
+        page.set_viewport_size({"width": width, "height": 640})
+        word, amount = money.evaluate(
+            """(money) => [money.firstChild, money.lastChild].map((one) => {
+              const part = document.createRange();
+              part.selectNodeContents(one);
+              return part.getBoundingClientRect().toJSON();
+            })"""
+        )
+        assert (word["bottom"] <= amount["top"] + 1) == is_above, width
+
+
 def test_a_bill_of_another_year_never_runs_into_its_rent_on_a_small_phone(
     accountants_page, till, pearl, now
 ):

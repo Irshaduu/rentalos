@@ -24,17 +24,15 @@
     text-align: right;
   }
 
-  /* A very big amount on a narrow phone never lies over the name: its word goes above it, and a long
-     fact takes two lines */
+  /* On a narrow phone the word stands above its amount, so the name keeps its room */
+  @container ledger (max-width: 340px) {
+    .ledger--money .ledger__money .ledger__word {
+      display: block;
+    }
+  }
+
+  /* A long fact takes two lines, and never lies under the amount */
   @container ledger (max-width: 679px) {
-    .ledger--money .ledger__row {
-      grid-template-columns: auto minmax(0, 1fr) fit-content(50%);
-    }
-
-    .ledger--money .ledger__money {
-      white-space: normal;
-    }
-
     .ledger--money .ledger__under .nowrap {
       display: inline-block;
       white-space: normal;
