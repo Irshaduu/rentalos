@@ -23,6 +23,7 @@ from apps.bookings.models import Status
 from apps.bookings.tests.conftest import NOW
 from apps.core.tests.page_reader import boxes_of
 from apps.users.models import Role
+from apps.users.roles import PERMISSIONS
 from apps.users.tests.factories import MembershipFactory
 
 pytestmark = pytest.mark.django_db
@@ -327,6 +328,36 @@ def test_bill_7_and_8_the_answer_yes_makes_what_was_shown(
     # The same tap sent twice gets the same answer.
     assert notices(client.post(address, sent))[-1] == "Final bill 26-27/0001 is made."
     assert len(till.bills(booking)) == 1
+
+
+def test_role_33_a_discount_and_a_round_off_count_only_from_who_may_give_them(
+    client, signed_in, till, booking, monkeypatch
+):
+    """The server asks, whatever a page sends. Today both roles that open the page may."""
+    signed_in()
+    typed = {"discount": "7", "round_to": "down"}
+    monkeypatch.setitem(PERMISSIONS, "bills.give_discount", {Role.OWNER})
+
+    assert not typed.keys() & typed_on(client, booking).keys()
+    question = asked(client, booking, transport="1503", **typed).text
+    address = re.search(r'action="([^"]+/make/)"', question)[1]
+    client.post(address, boxes_of(question, "make-bill") | typed)
+
+    bill = till.the_bill(booking)
+    assert (bill.discount, bill.round_off, till.total(bill)) == (0, 0, 17903)
+
+
+def test_role_34_only_who_may_make_the_bill_is_asked_and_makes_it(
+    client, signed_in, till, booking, monkeypatch
+):
+    signed_in()
+    sent = boxes_of(asked(client, booking).text, "make-bill")
+    monkeypatch.setitem(PERMISSIONS, "bills.make_final_bill", {Role.OWNER})
+
+    assert 'value="make"' not in client.get(bill_page(booking)).text
+    assert asked(client, booking).status_code == 403
+    assert client.post(make_address(booking), sent).status_code == 403
+    assert till.bills(booking) == []
 
 
 def test_bill_8_when_something_moved_the_question_comes_back_with_the_new_total(
