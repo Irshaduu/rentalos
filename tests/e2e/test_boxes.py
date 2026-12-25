@@ -153,3 +153,31 @@ def test_with_no_javascript_the_same_work_is_done_on_plain_pages(plain_page):
     expect(page.locator("#code")).to_have_text(re.compile(r"^[A-Z]{4}-[A-Z]{4}$"))
     goes_on(page.get_by_role("link", name="Close"))
     expect(page.get_by_role("heading", name="Users")).to_be_visible()
+
+
+def test_the_keyboard_stays_in_a_box_when_another_one_takes_its_place(owners_page, dish):
+    """It goes to the title of the new box, so a screen reader reads out that the box changed."""
+    page = owners_page
+    page.goto(reverse("stock:stock"))
+
+    def in_the_box(title):
+        expect(page.get_by_role("dialog").get_by_role("heading", name=title)).to_be_focused()
+
+    def follow(words):
+        page.get_by_role("dialog").get_by_role("link", name=words).press("Enter")
+
+    page.get_by_role("link", name=dish.name).press("Enter")
+    # A box that opens over its page has the keyboard on its first button, as always.
+    expect(page.get_by_role("dialog").get_by_role("link", name="Close")).to_be_focused()
+    follow("Change the count")
+    in_the_box("Change the count")
+    follow("Back")
+    in_the_box(dish.name)
+    follow("Edit the item")
+    in_the_box("Edit the item")
+    # Saved: the first box again.
+    page.get_by_role("dialog").get_by_label("Name").fill("Copper dish")
+    page.keyboard.press("Enter")
+    in_the_box("Copper dish")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog")).to_be_hidden()

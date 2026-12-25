@@ -163,6 +163,18 @@
     outline-offset: 2px;
   }
 
+  /* As every picked choice in Windows' high contrast (components.css). [value], so that it wins over the
+     red one above. */
+  @media (forced-colors: active) {
+    .count__ways label:has(input[value]:checked) {
+      border-color: Highlight;
+      outline-color: CanvasText;
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+  }
+
   /* The two numbers show only when the line differs, with no script */
   .count__numbers {
     display: none;

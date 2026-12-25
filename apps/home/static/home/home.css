@@ -613,4 +613,29 @@
       display: contents;
     }
   }
+
+  /* Windows' high contrast takes the backgrounds and the shadows away: the ring of the picked day
+     becomes an edge, and the marks of a trip keep what is done and what is now. */
+  @media (forced-colors: active) {
+    .calendar__day--ring {
+      border: 2px solid Highlight;
+    }
+
+    .trip__stop:is(.trip__stop--done, .trip__stop--now, .trip__stop--next) .trip__dot {
+      border-color: Highlight;
+      forced-color-adjust: none;
+    }
+
+    .trip__stop--done .trip__dot {
+      background: CanvasText;
+    }
+
+    .trip__stop--now .trip__dot {
+      background: Highlight;
+    }
+
+    .trip__stop--next .trip__dot {
+      background: Canvas;
+    }
+  }
 }

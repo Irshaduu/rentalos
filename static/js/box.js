@@ -28,6 +28,19 @@ export function placeOf(target, page) {
   return typeof target === "string" ? page.querySelector(target) : target;
 }
 
+// When another box takes the place of the one that had the keyboard, like Edit the item, the keyboard
+// falls back to the page and a screen reader hears nothing. So it goes to the title of the new one,
+// which is then read out. A part with autofocus has it already.
+function keepTheKeyboard(box) {
+  const { activeElement } = document;
+  if (activeElement && activeElement !== document.body && activeElement !== box) {
+    return;
+  }
+  const title = box.querySelector("#box-title");
+  title?.setAttribute("tabindex", "-1");
+  title?.focus({ preventScroll: true });
+}
+
 // Brings the part that asks for the eye, like the first wrong box of a refused form, to the middle.
 // The browser alone would put it right under the page's top bar, with its label behind the bar.
 function showWhatAsks(place) {
@@ -82,6 +95,8 @@ if (typeof document !== "undefined") {
         return;
       }
       box.showModal();
+    } else {
+      keepTheKeyboard(box);
     }
     // From its top, unless one part of it asks for the eye.
     box.scrollTop = 0;

@@ -523,4 +523,27 @@
       top: calc(var(--kasavu-height) + var(--space-2));
     }
   }
+
+  /* A very low window, like a laptop's at 400% zoom: the action bar stands at the end of its form.
+     Pinned between the two other bars, it would leave no room for the box somebody types in. */
+  @media (max-height: 300px) {
+    .actionbar {
+      position: static;
+    }
+
+    html:has(.actionbar) {
+      scroll-padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom) + var(--space-2));
+    }
+  }
+
+  /* High contrast takes every background away, and the gold mark of the open page with it. */
+  @media (forced-colors: active) {
+    .tabbar__tab[aria-current="page"]::before,
+    .more:has([aria-current="page"]) > .more__toggle::before,
+    .menu__link[aria-current="page"]::after,
+    .nav__link[aria-current="page"]::after {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+  }
 }
