@@ -10,6 +10,7 @@ import {
   hasGoneOn,
   isEmpty,
   isTheTyped,
+  savesOnEnter,
   typedAhead,
 } from "../../apps/bookings/static/bookings/estimate_form.js";
 
@@ -53,6 +54,14 @@ test("an answer takes the keyboard only from a person who did not go on", () => 
   assert.equal(hasGoneOn(search, null, null), true);
   // Two items tapped quickly: the answer about the first one gave the keyboard to its count.
   assert.equal(hasGoneOn(pieces, search, pieces), false);
+});
+
+test("Enter saves only the customer or the venue that is added in place", () => {
+  assert.equal(savesOnEnter("new_customer-phone"), "save_customer");
+  assert.equal(savesOnEnter("new_venue-town"), "save_venue");
+  for (const box of ["customer_q", "venue_q", "item_q", "event", "line-1-pieces", ""]) {
+    assert.equal(savesOnEnter(box), null, box);
+  }
 });
 
 test("a count typed before its box is there keeps every digit", () => {

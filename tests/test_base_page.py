@@ -9,6 +9,7 @@ from django.contrib.staticfiles import finders
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
 from django.http import HttpResponse
 from django.template import engines
+from django.template.loader import render_to_string
 from django.test import Client
 from django.urls import path
 from django.views.decorators.http import require_POST
@@ -244,3 +245,10 @@ def test_every_style_is_used_by_a_page(settings):
             if not is_used(name):
                 unused[name] = sheet.name
     assert unused == {}
+
+
+def test_what_loses_typed_words_is_red_on_the_card_that_asks_first():
+    card = render_to_string("components/leave_card.html")
+
+    buttons = re.findall(r'<button class="([^"]+)"[^>]*>([^<]+)</button>', card)
+    assert buttons == [("btn", "Stay here"), ("btn btn--danger", "Leave")]

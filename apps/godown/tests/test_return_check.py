@@ -701,6 +701,22 @@ def test_borrow_4_pieces_are_given_back_in_parts_with_who_and_when(yard, out):
     yard.assert_everything_agrees()
 
 
+def test_borrow_4_each_borrowed_item_of_a_booking_waits_for_its_own_pieces_only(yard, dish):
+    arch = {**FOUNTAIN, "name": "Arch", "pieces": 5}
+    booking = went_out(yard, {dish: 1}, borrowed={uuid.uuid7(): FOUNTAIN, uuid.uuid7(): arch})
+    yard.counted(booking)
+    assert yard.owed(booking) == {"Fountain": 3, "Arch": 5}
+
+    for name, left in (("Fountain", 3), ("Arch", 5)):
+        with pytest.raises(ValidationError) as refused:
+            yard.give_back(booking, name, left + 1)
+        assert refusal(refused) == f"Only {left} left to give back."
+    yard.give_back(booking, "Fountain", 3)
+
+    assert yard.owed(booking) == {"Arch": 5}
+    yard.assert_everything_agrees()
+
+
 def test_borrow_4_missing_and_broken_ones_are_not_waited_for_until_they_come_back(yard, out):
     yard.counted(out, {"Fountain": (2, 1)})
     assert yard.owed(out) == {"Fountain": 1}
