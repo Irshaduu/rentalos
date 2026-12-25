@@ -14,6 +14,7 @@ The first release. Nothing is live yet.
 - Home shows the month and every coming event, with what is late or short in red.
 - It works on a phone, a tablet and a laptop, light and dark. With no internet, what you typed
   stays on the screen.
+- It also works with the keyboard alone, at a big zoom and in Windows' high contrast.
 
 **For the office**
 - Estimates with what is available for that very trip, sent as a file on WhatsApp.
