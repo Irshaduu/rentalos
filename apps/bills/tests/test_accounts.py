@@ -368,6 +368,36 @@ def test_bill_25_no_cell_starts_a_formula_where_a_spreadsheet_splits_at_another_
     assert split[1:3] == [f"'{sign}1+1", f"'{sign}2"]
 
 
+@pytest.mark.parametrize("before", ['"', '""', '"""', '" ', ' "', "＂"])
+@pytest.mark.parametrize("sign", ["=", "＝"])
+def test_bill_25_a_quotation_mark_hides_no_formula_where_a_spreadsheet_splits_at_another_sign(
+    till, dish, sign, before
+):
+    """The file writes the mark twice. A spreadsheet that splits there reads the two as an empty
+    pair, and then the sign."""
+    name = f"x;{before}{sign}1+1\t{before}{sign}2"
+    who = CustomerFactory(business=till.business, name=name)
+    till.pay(till.booked({dish: 40}, customer=who), cash(5))
+
+    written = month_as_csv(*till.place, on(1))
+
+    _head, row = cells(written)
+    assert row[2] == f"x;'{before}{sign}1+1\t'{before}{sign}2"
+    for split_at in (";", "\t"):
+        _head, split = cells(written, split_at)
+        assert split[1].startswith("'")
+
+
+def test_bill_25_a_tab_between_digits_hides_no_formula(till, dish):
+    """Digits with only signs between them are held as one, and a tab would cut them in two."""
+    who = CustomerFactory(business=till.business, name="1\t-2")
+    till.pay(till.booked({dish: 40}, customer=who), cash(5))
+
+    _head, split = cells(month_as_csv(*till.place, on(1)), "\t")
+
+    assert split[1].startswith("'-2")
+
+
 @pytest.mark.parametrize(
     "reference",
     [

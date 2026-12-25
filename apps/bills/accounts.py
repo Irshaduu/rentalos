@@ -163,11 +163,12 @@ def first_month(business, branch):
     return first and first.replace(day=1)
 
 
-#: What a spreadsheet reads as the start of a formula.
-STARTS_A_FORMULA = tuple("=+-@")
+#: What a spreadsheet reads as the start of a formula. It may look past a space, and past the
+#: quotation marks of a cell that it splits at another sign than the comma.
+STARTS_A_FORMULA = re.compile(r'["\s]*[=+@-]')
 #: What it reads as a number, a date or a time: digits with only such signs between them, and the E
 #: of a number like 12E5.
-READS_AS_A_NUMBER = re.compile(r"[\d\s.,:/()%$₹-]+(E[\d+-]+)?", re.IGNORECASE)
+READS_AS_A_NUMBER = re.compile(r"[\d .,:/()%$₹-]+(E[\d+-]+)?", re.IGNORECASE)
 
 
 def _typed(text):
@@ -183,10 +184,10 @@ def _typed(text):
 
 
 def _no_formula(text):
-    """Never the start of a formula: not in a name like "=1+1", nor behind a space, nor with the
-    wide signs of another keyboard."""
-    begins = unicodedata.normalize("NFKC", text).lstrip()
-    return f"'{text}" if begins.startswith(STARTS_A_FORMULA) else text
+    """Never the start of a formula: not in a name like "=1+1", nor behind a space or a quotation
+    mark, nor with the wide signs of another keyboard."""
+    plain = unicodedata.normalize("NFKC", text)
+    return f"'{text}" if STARTS_A_FORMULA.match(plain) else text
 
 
 def month_as_csv(business, branch, month):
