@@ -1358,17 +1358,24 @@
     font-weight: var(--weight-semibold);
   }
 
+  /* An amount too long to stand beside its name goes under it, still at the right */
+  .sums__one--total {
+    flex-wrap: wrap;
+  }
+
   .sums__one--total:not(:first-child) {
     padding-top: var(--space-3);
     border-top: 1px solid var(--color-border-strong);
   }
 
   .sums__one--total dt {
+    flex: 1 1 min-content;
     color: var(--color-text);
     font-weight: var(--weight-heading);
   }
 
   .sums__one--total dd {
+    margin-left: auto;
     font-family: var(--font-display);
     font-size: var(--text-30);
     font-weight: var(--weight-bold);
