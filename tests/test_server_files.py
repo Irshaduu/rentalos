@@ -116,6 +116,31 @@ def test_the_runbook_says_where_each_typed_value_comes_from():
     assert {name for name in typed if f"`{name}`" not in runbook} == set()
 
 
+def test_the_runbook_makes_a_new_database_with_the_names_of_the_file():
+    """What the host makes up for an empty box can never be changed, and the file says another one
+    at the next Manual sync."""
+    runbook = (ROOT / "docs/RUNBOOK.md").read_text(encoding="utf-8")
+    [made] = re.findall(r"New, Postgres\. (.+?)\*\*It costs", runbook, re.DOTALL)
+    database = in_file("render.yaml", r"^    databaseName: (\w+)$")
+    user = in_file("render.yaml", r"^    user: (\w+)$")
+
+    assert f"Database `{database}`, User `{user}`" in made
+
+
+def test_the_runbook_explains_what_the_nightly_copy_says():
+    """An email of the host is all that a person has then. What the tools say is held where the
+    copy is tried (tests/image/try_backup.py)."""
+    runbook = (ROOT / "docs/RUNBOOK.md").read_text(encoding="utf-8")
+    [told] = re.findall(r"^## The nightly copy failed$(.+?)^## ", runbook, re.M | re.S)
+    script = (ROOT / "deploy/backup/backup.sh").read_text(encoding="utf-8")
+    tried = (ROOT / "tests/image/try_backup.py").read_text(encoding="utf-8")
+
+    for words in ("No copy was made.", "Kept "):
+        assert words in script and words in told
+    for words in ("password authentication failed", "Forbidden", "recipient"):
+        assert f'"{words}")' in tried and f"`{words}`" in told
+
+
 @pytest.mark.django_db
 def test_the_lines_the_runbook_types_in_the_shell_work(capsys, settings):
     """They name our own code, and on a bad day somebody pastes them as they are."""

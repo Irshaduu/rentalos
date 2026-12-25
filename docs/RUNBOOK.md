@@ -10,6 +10,7 @@ What the developer does on a server, step by step. Why it is built this way:
 | The site is down, or shows errors | [The system is down](#the-system-is-down) |
 | It broke just after a release | [Back to the version before](#back-to-the-version-before) |
 | Data is lost or spoiled | [Bring the database back](#bring-the-database-back) |
+| The host's email says that `rentalos-backup` failed | [The nightly copy failed](#the-nightly-copy-failed) |
 | An Owner cannot sign in, a phone is lost, a person leaves | [People and sign-in](#people-and-sign-in) |
 | A password or a key got out | [A secret got out](#a-secret-got-out) |
 
@@ -79,6 +80,11 @@ password and its second step, or the client pays for a
 [larger workspace](https://render.com/docs/team-members). Without a way in for you, you
 cannot help at night.
 
+The host's emails probably go to the address of that account, so to the client: its
+[page about them](https://render.com/docs/notifications) does not say. So make a rule in the
+client's mailbox now, that sends each email from Render on to you too.
+[The real server](#the-real-server), step 5, tries it.
+
 ### Before the servers
 
 1. Buy the domain. **A purchase is not taken back.**
@@ -106,21 +112,25 @@ cannot help at night.
 
 ### The servers
 
-1. At Render: New, Blueprint, Connect this repo, branch `main`
+1. The host's account is the client's, and this repo is yours. So connect your own GitHub to
+   it first: Account Settings, Account Security, Add credential, GitHub
+   ([its page](https://render.com/docs/github)). Sign in to GitHub yourself, and under
+   Repository access allow this repo only.
+2. At Render: New, Blueprint, Connect this repo, branch `main`
    ([its page](https://render.com/docs/infrastructure-as-code)). It asks for every value of
    the table and the two lists above, for each service by itself. For `ALLOWED_HOSTS` type
    the name you expect: `rentalos.onrender.com`, `rentalos-staging.onrender.com`. No
    `https://`.
-2. **Deploy Blueprint makes everything in `render.yaml` at once, and it costs money from
+3. **Deploy Blueprint makes everything in `render.yaml` at once, and it costs money from
    now on.** The real server then waits, empty, until staging has passed.
-3. **At once, on the Blueprint's Settings page: Auto Sync to No.** Otherwise a merge can
+4. **At once, on the Blueprint's Settings page: Auto Sync to No.** Otherwise a merge can
    change the real server (the first lines of `render.yaml`).
-4. Open each service. It worked when Deploys says Live and `/health/` answers
+5. Open each service. It worked when Deploys says Live and `/health/` answers
    `{"status": "ok"}`. When it did not:
    - The name at the top of the service is another one than you typed: put `ALLOWED_HOSTS`
      right on its Environment page, then Save and deploy.
    - Otherwise read Logs. A missing setting says its own name.
-5. In the workspace: Integrations, Notifications, Email, Only failure notifications. The
+6. In the workspace: Integrations, Notifications, Email, Only failure notifications. The
    nightly copy tells of a failure only this way.
 
 ### Prove it on staging
@@ -132,7 +142,7 @@ Each row is done once, on staging, before the real server is used.
    Domains, Add Custom Domain, type the record it shows at the domain's DNS, Verify. In the
    other order the host takes the site for down.
 2. **Made-up data.** In the shell: `uv run python manage.py demo --staging`. It prints a
-   sign-in code for each role. **Never at the real server.** The shell does not open:
+   sign-in code for each role. The real server refuses it. The shell does not open:
    [its page](https://render.com/docs/ssh) says what an image needs. Put that right in the
    `Dockerfile` before you go on, because many steps here need the shell.
 3. **A code by email.** In the shell, with your own email:
@@ -174,20 +184,24 @@ Each row is done once, on staging, before the real server is used.
 4. The nightly copy: `rentalos-backup`, Runs, Trigger Run. It worked when its log says
    `Kept rentalos-...` and the file is in the bucket. Then
    [bring that copy back](#on-your-own-machine) once.
-5. The monitor: an HTTP check of `https://app.example.com/health/` every 5 minutes, that
+5. **Let the copy fail once, on purpose,** or nobody knows whom the host tells. At
+   `rentalos-backup`, Environment, type `none` as `BACKUP_RECIPIENT`, Save and deploy, then
+   Trigger Run. The email must reach your own mailbox. Then type the public key in again (it
+   stands in the key file too), Save and deploy, Trigger Run, and see `Kept` again.
+6. The monitor: an HTTP check of `https://app.example.com/health/` every 5 minutes, that
    tells your phone. Try it: `rentalos`, Settings, Maintenance Mode on for some minutes.
-6. The first business. In the shell, with the Owner's own email:
+7. The first business. In the shell, with the Owner's own email:
 
    ```
    uv run python manage.py set_up_business "My Rentals" "Anjali" anjali@example.com
    ```
 
    It says that the business is ready. It is never deleted, so look at each letter first.
-7. The Owner signs in with that email. They fill Business details, with the logo, and add
+8. The Owner signs in with that email. They fill Business details, with the logo, and add
    each person on Users. When a person is ready with their phone in hand, the Owner makes
    their code: it lasts 10 minutes. Give each one the guide of their role, from
    [docs/guides](guides/).
-8. The stock list. Make the file and try it on your own machine, as in
+9. The stock list. Make the file and try it on your own machine, as in
    [Load a stock list](../README.md#load-a-stock-list). To bring it to the server, type
    this in the shell, with the lines of the file in the middle:
 
@@ -218,8 +232,9 @@ Pick a quiet day when **no load is out** (BOOK-23 in
 3. What customers still owe from earlier events is not typed in. It stays in the notebook and in
    Tally until it is paid, and the Accountant knows it: a balance in the system begins today
    ([point 27](MODULES.md#points-to-settle-with-the-default-we-use)).
-4. A load is out after all: make its booking with today as its last day. The godown marks
-   it Out at once.
+4. A load is out after all: make its booking with the real days of its event, and the godown
+   marks it Out at once. A day that has passed cannot be typed: take today, and write the
+   real day beside the name of the event, because the final bill prints that name.
 5. The page says that a booking is short: the notebook promised too much. Better today than
    on the day of the event. The client decides: other pieces, or borrowed ones.
 6. Read the next 8 days on the Godown page against the notebook, line by line. Then the
@@ -305,9 +320,11 @@ Neither one touches the database that is there: both fill a new one.
 1. Maintenance Mode on, as above. The host's account is gone: first make
    [the servers](#the-servers) again in a new one, with the old `DJANGO_SECRET_KEY`, so
    everybody stays signed in. Then give it [its name](#the-real-server) at the domain's DNS.
-2. At the host: New, Postgres. Name `rentalos-db-2`, region Singapore, version 18, the plan
-   of `render.yaml`. **It costs money.** The database that the Blueprint made does not do:
-   it has tables already, and the script fills only an empty one.
+2. At the host: New, Postgres. Name `rentalos-db-2`, Database `rentalos`, User `rentalos`,
+   region Singapore, version 18, the plan and the storage of `render.yaml`. **Leave none
+   empty:** the host makes up its own Database and User then, they can never be changed, and
+   `render.yaml` says something else. **It costs money.** The database that the Blueprint
+   made does not do: it has tables already, and the script fills only an empty one.
 3. On its page Info, Networking: only your own internet address. A new one is open to
    everybody.
 4. Take the copy from the bucket, and bring it back as
@@ -321,10 +338,12 @@ Neither one touches the database that is there: both fill a new one.
 
 1. From the new database's page Info, take the Internal values. Type them at `rentalos`,
    Environment: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`. Save and deploy.
-   Its deploy brings the tables up to date by itself.
+   Its deploy brings the tables up to date by itself. It fails, and its log says
+   `OperationalError`: one of the five values is wrong. The version before keeps running.
 2. The same five at `rentalos-cleanup`. At `rentalos-backup` they are called `PGHOST`,
    `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`. Save and deploy at both, before 02:00:
-   otherwise the next copy is of the old database.
+   otherwise the next copy is of the old database. Then Runs, Trigger Run at both, so a wrong
+   value shows now and not at night.
 3. **A phone that was signed out after that moment is signed in again,** and Users does not
    show it. Ask the Owner: was a phone lost or a person turned off since then? Yes, or
    nobody is sure: sign everybody out, in the shell, before anybody can come in.
@@ -391,6 +410,28 @@ uv run python manage.py shell --verbosity 0 --command "from apps.bookings.models
 
 **It is the real business on your laptop.** The same day, delete the copy and type
 `dropdb rentalos_restored`.
+
+## The nightly copy failed
+
+People work on and notice nothing, and the host still has its own last 3 days. But every
+night without a copy is one that cannot be brought back later. Mend it the same day.
+
+1. `rentalos-backup`, Runs, the log of the last run. Its last lines say why:
+
+   | It says | It means |
+   |---|---|
+   | `Set ...`, and `No copy was made.` | That value is empty on the page Environment |
+   | `password authentication failed`, or no connection to a server | One of the five values of `PG...`. After a restore or a new password they change here too: [Point the app at another database](#point-the-app-at-another-database), step 2 |
+   | `recipient` | `BACKUP_RECIPIENT` is not the public key, which begins with `age1` |
+   | `Forbidden`, or another word of `rclone` | The bucket: its name, its address, or a token that ended. Or that company is down today |
+
+2. Put the value right on the page Environment, then Save and deploy.
+3. Trigger Run. It worked when the log says `Kept rentalos-...` and the file is in the bucket.
+4. It says the same again, and every value is right: look at the pages of the host and of the
+   bucket's company, and press Trigger Run again later that day.
+
+`rentalos-cleanup` can fail too. Its log says why, and nothing is lost: it only takes ended
+sessions away.
 
 ## The system is down
 
