@@ -411,7 +411,7 @@ BOOKINGS = (
         gone={"Rose water sprinkler, silver": (1, 0)},
         then=(Paid(-10, {Way.CASH: 4000}),),
     ),
-    # An estimate that came to nothing: its day passed.
+    # An estimate that came to nothing: its day passed, and what was paid on it waits (BILL-22).
     MadeUp(
         customer="Royal Feast Caterers",
         event="Engagement",
@@ -420,7 +420,10 @@ BOOKINGS = (
         pieces=LUNCH,
         made=-16,
         sent=True,
-        then=(Call(-14, "The family still talks about it.", next_in=6),),
+        then=(
+            Call(-14, "The family still talks about it.", next_in=6),
+            Paid(-12, {Way.UPI: 2000}),
+        ),
     ),
     # Out now.
     MadeUp(
