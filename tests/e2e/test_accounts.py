@@ -198,3 +198,25 @@ def test_with_no_script_money_is_given_back_and_accounts_opens_again(
     expect(page.get_by_text("₹5,000 is given back, UPI.")).to_be_visible()
     expect(page.get_by_role("heading", name="Accounts", exact=True)).to_be_visible()
     assert till.waits(cancelled) == 0
+
+
+def test_a_bill_of_another_year_never_runs_into_its_rent_on_a_small_phone(
+    accountants_page, till, pearl, now
+):
+    """Both days say their year then, so the words are longer than on any other row."""
+    page = accountants_page
+    dish = till.item(500, rent=Decimal("250.00"))
+    leaves = now - 400 * DAY
+    booking = till.trip({dish: 88}, leaves, leaves + DAY, now=leaves - DAY, customer=pearl)
+    till.leaves(booking, now=leaves)
+    till.counted(booking, now=leaves + DAY)
+    page.set_viewport_size({"width": 320, "height": 640})
+    page.goto(reverse("bills:accounts"))
+
+    row = page.get_by_role("region", name="Final bills to make").locator(".ledger__row")
+    year = str(timezone.localdate(leaves + DAY).year)
+    assert row.inner_text().count(year) == 2
+    ends = row.locator(".ledger__main *:visible").evaluate_all(
+        "parts => Math.max(...parts.map(part => part.getBoundingClientRect().right))"
+    )
+    assert ends <= row.locator(".ledger__money").bounding_box()["x"]
