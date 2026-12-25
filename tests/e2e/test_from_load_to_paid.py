@@ -79,7 +79,7 @@ def test_a_booking_goes_out_comes_back_with_one_missing_and_is_paid_to_a_balance
     godown.context.set_offline(True)
     dishes.get_by_role("radio", name="Not all, or broken", exact=True).check()
     dishes.get_by_role("textbox", name="Came back, Chafing dish").fill("19")
-    dishes.get_by_role("textbox", name="Broken, Chafing dish").fill("0")
+    dishes.get_by_role("textbox", name="Of those, broken, Chafing dish").fill("0")
     godown.get_by_role("button", name="Save the count").click()
     expect(godown.locator("#not-sent")).to_be_visible()
     assert till.saved(booking).status == Status.OUT

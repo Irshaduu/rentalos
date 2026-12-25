@@ -112,7 +112,7 @@ class CountForm(forms.Form):
             self.fields[self._box("way", part)] = way
             for number, label in (
                 ("back", _("Came back, %(item)s")),
-                ("broken", _("Broken, %(item)s")),
+                ("broken", _("Of those, broken, %(item)s")),
             ):
                 box = PiecesFormField(allow_zero=True, required=False, label=label % item)
                 self.fields[self._box(number, part)] = _takes_zero(box)

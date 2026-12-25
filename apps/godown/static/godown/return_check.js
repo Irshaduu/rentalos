@@ -23,6 +23,12 @@ function look(line) {
   const result = line.querySelector("[data-missing]");
   result.hidden = !missing;
   result.querySelector("b").textContent = missing.toLocaleString("en-IN");
+  // A screen reader hears it from a part of its own, which was there before it had words.
+  const said = line.querySelector("[data-missing-said]");
+  const words = missing ? result.textContent : "";
+  if (said.textContent !== words) {
+    said.textContent = words;
+  }
   return isCounted(way, back, broken);
 }
 

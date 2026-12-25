@@ -80,7 +80,8 @@ def tap(line, words):
 
 
 def back_and_broken(line, name):
-    return [line.get_by_role("textbox", name=f"{word}, {name}") for word in ("Came back", "Broken")]
+    words = ("Came back", "Of those, broken")
+    return [line.get_by_role("textbox", name=f"{word}, {name}") for word in words]
 
 
 def count_all(page):
@@ -117,9 +118,12 @@ def test_the_godown_counts_a_load_and_what_was_missing_comes_back(
     # Nothing is filled in, and one tap less than 1 is the answer 0.
     expect(came_back).to_have_value("")
     came_back.fill("6")
-    expect(dishes.get_by_text("2missing")).to_be_visible()
+    expect(dishes.locator("[data-missing]")).to_be_visible()
+    # Also for who cannot see it: said from a part that was there before.
+    expect(dishes.get_by_role("status")).to_have_text("2 missing")
     expect(save).to_be_disabled()
-    dishes.get_by_role("group", name="Broken").get_by_role("button", name="One less").click()
+    how_many_broken = dishes.get_by_role("group", name="Of those, broken")
+    how_many_broken.get_by_role("button", name="One less").click()
     expect(broken).to_have_value("0")
     expect(page.get_by_text("3 of 3 lines counted")).to_be_visible()
     sent = send_twice(page, save)

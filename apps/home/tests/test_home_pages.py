@@ -314,14 +314,14 @@ def test_home_3_the_words_of_a_day_for_each_role(client, signed_in, office, dish
         html = client.get("/").text
         return words(re.search(rf'day=2026-12-{day}".*?</a>', html, re.S)[0].split(">", 1)[1])
 
-    assert said(Role.OFFICE_STAFF, 20) == "20 Dec, 1 event 1"
-    assert said(Role.OFFICE_STAFF, 18) == "18 Dec, 0 events"
-    assert said(Role.GODOWN_MANAGER, 18) == "18 Dec, 1 load going out or coming back 1"
-    assert said(Role.GODOWN_MANAGER, 11) == "11 Dec"
+    assert said(Role.OFFICE_STAFF, 20) == "Sun 20 Dec, 1 event 1"
+    assert said(Role.OFFICE_STAFF, 18) == "Fri 18 Dec, 0 events"
+    assert said(Role.GODOWN_MANAGER, 18) == "Fri 18 Dec, 1 load going out or coming back 1"
+    assert said(Role.GODOWN_MANAGER, 11) == "Fri 11 Dec"
 
 
 #: What the roles that see money hear about a day whose event is Back.
-TO_MAKE = "11 Dec, 1 event, a final bill is still to make 1"
+TO_MAKE = "Fri 11 Dec, 1 event, a final bill is still to make 1"
 
 
 @pytest.mark.parametrize(
@@ -329,17 +329,17 @@ TO_MAKE = "11 Dec, 1 event, a final bill is still to make 1"
     [
         (
             Role.OWNER,
-            "9 Dec, 0 events, a load is not marked Out",
-            "10 Dec, 1 event, a load is not back yet, a load is not marked Out 1",
+            "Wed 9 Dec, 0 events, a load is not marked Out",
+            "Thu 10 Dec, 1 event, a load is not back yet, a load is not marked Out 1",
             TO_MAKE,
         ),
-        (Role.ACCOUNTANT, "9 Dec, 0 events", "10 Dec, 1 event 1", TO_MAKE),
-        (Role.OFFICE_STAFF, "9 Dec, 0 events", "10 Dec, 1 event 1", TO_MAKE),
+        (Role.ACCOUNTANT, "Wed 9 Dec, 0 events", "Thu 10 Dec, 1 event 1", TO_MAKE),
+        (Role.OFFICE_STAFF, "Wed 9 Dec, 0 events", "Thu 10 Dec, 1 event 1", TO_MAKE),
         (
             Role.GODOWN_MANAGER,
-            "9 Dec, 1 load not marked Out 1",
-            "10 Dec, 1 load not back yet, 2 loads not marked Out 3",
-            "11 Dec",
+            "Wed 9 Dec, 1 load not marked Out 1",
+            "Thu 10 Dec, 1 load not back yet, 2 loads not marked Out 3",
+            "Fri 11 Dec",
         ),
     ],
 )

@@ -11,12 +11,11 @@ from decimal import Decimal
 
 import pytest
 from django.conf import settings
-from django.contrib.messages import get_messages
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 
-from apps.core.tests.page_reader import boxes_of
+from apps.core.tests.page_reader import boxes_of, notices
 from apps.stock.holds import HoldKind
 from apps.stock.models import Category, CountChange, Item, NameChange, Price, PriceChange, Why
 from apps.stock.selectors import pieces_owned
@@ -66,10 +65,6 @@ def dish(branch, categories):
 
 def address(name, item, *more):
     return reverse(f"stock:{name}", args=[item.pk, *more])
-
-
-def notices(response):
-    return [str(message) for message in get_messages(response.wsgi_request)]
 
 
 def words(html):
@@ -332,7 +327,8 @@ def test_the_box_opens_on_the_day_it_is_asked_for(client, signed_in, dish):
 
     assert "Today, " not in html
     picked = html.split("days__one--picked")[1]
-    assert re.match(rf'"><span>{day.day}<', picked)
+    # Its weekday is only for a screen reader: the row of weekdays is for the eye.
+    assert picked.startswith(f'"><span><span class="sr-only">{day:%a} </span>{day.day}<')
 
 
 def test_the_day_of_the_box_stays_through_the_boxes_that_open_from_it(client, signed_in, dish):

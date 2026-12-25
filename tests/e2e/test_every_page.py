@@ -1108,7 +1108,7 @@ def test_the_return_check_in_every_state(page, sign_in, owner, business, measure
         line = page.locator(".count").nth(1 if part == long else 2)
         line.get_by_role("radio", name="Not all, or broken").check()
         line.get_by_role("textbox").first.fill(back)
-    expect(page.get_by_text("1,100")).to_be_visible()
+    expect(page.locator("[data-missing]", has_text="1,100")).to_be_visible()
     measured("a count that is half done")
     page.locator(".count").nth(1).get_by_role("textbox").first.fill("2300")
     for box in page.locator(".count").nth(2).get_by_role("textbox").all():

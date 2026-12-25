@@ -10,7 +10,6 @@ from decimal import Decimal
 from html import unescape
 
 import pytest
-from django.contrib.messages import get_messages
 from django.urls import reverse
 from django.utils import timezone
 
@@ -22,7 +21,7 @@ from apps.bookings.selectors import booking_changes
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import VenueFactory, move_to
-from apps.core.tests.page_reader import boxes_of, without_made_up_names
+from apps.core.tests.page_reader import boxes_of, notices, without_made_up_names
 from apps.customers.tests.factories import CustomerFactory
 from apps.users.models import Role
 
@@ -68,10 +67,6 @@ def main_of(client, booking):
 
 def said_on(client, booking):
     return words(main_of(client, booking))
-
-
-def notices(response):
-    return [str(message) for message in get_messages(response.wsgi_request)]
 
 
 # ---------------------------------------------------------------------------
@@ -289,7 +284,7 @@ def test_the_page_shows_the_event_the_pieces_and_the_money(client, signed_in, of
         "Contact at the venue Sample Uncle, 90000 00001",
         "Note Bring the long table",
         "4 in 1 item",
-        "Dish ₹180 a piece ₹180 4 ₹720",
+        "Dish ₹180 a piece Rent ₹180 Pieces 4 Amount ₹720 Pieces 4 Amount ₹720",
         "Money Rent ₹720",
     ):
         assert line in said

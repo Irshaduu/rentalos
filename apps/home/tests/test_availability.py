@@ -65,9 +65,15 @@ def row_of(html, item):
     return words(re.search(rf'<li id="item-{item.pk}">(.*?)</li>', html, re.S).group(1))
 
 
+#: Only for a screen reader: bookings go by the weekday.
+WEEKDAY = r'<span class="sr-only">\w+ </span>'
+
+
 def day_of(html, day):
     """The start tag of a day on the calendar, and its words."""
-    found = re.search(rf"<(?:a|span)[^>]*calendar__day[^>]*><span>{day}<.*?</(?:a|span)>", html)
+    found = re.search(
+        rf"<(?:a|span)[^>]*calendar__day[^>]*><span>{WEEKDAY}{day}<.*?</(?:a|span)>", html
+    )
     tag = found.group().split("><span>")[0]
     return tag, words(html[found.start() :].split("</span></span>")[0])
 
@@ -271,16 +277,17 @@ def test_avail_11_a_past_day_is_plain_and_a_later_one_is_picked_with_a_tap(clien
     past, said = day_of(html, 11)
     assert past.startswith("<span")
     assert "href" not in past
-    assert said == "11 Dec, 0 events"
+    assert said == "Fri 11 Dec, 0 events"
     today, said = day_of(html, 12)
     assert 'aria-current="date"' in today
     assert "calendar__day--ring" in today
-    assert said == "12 Dec, today, 0 events"
+    assert said == "Sat 12 Dec, today, 0 events"
     tomorrow, said = day_of(html, 13)
-    assert said == "13 Dec, 1 event"
+    assert said == "Sun 13 Dec, 1 event"
     assert "calendar__day--1" in tomorrow
     html = client.get(address_in(tomorrow)).text
-    assert 'aria-current="date"' in day_of(html, 13)[0]
+    # "date" says today, and this one is only the day that was picked.
+    assert 'aria-current="true"' in day_of(html, 13)[0]
     assert "calendar__day--ring" not in day_of(html, 12)[0]
     assert ">Sun 13 Dec</h2>" in html
 
@@ -340,9 +347,9 @@ def test_home_7_the_calendar_counts_the_same_events_for_every_role(client, offic
     html = client.get(PAGE).text
 
     assert [day_of(html, day)[1] for day in (19, 20, 21)] == [
-        "19 Dec, 0 events",
-        "20 Dec, 1 event",
-        "21 Dec, 0 events",
+        "Sat 19 Dec, 0 events",
+        "Sun 20 Dec, 1 event",
+        "Mon 21 Dec, 0 events",
     ]
 
 
