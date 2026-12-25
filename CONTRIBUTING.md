@@ -208,7 +208,8 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   `PhoneFormField` and shown with `|phone`** (`apps/core/phones.py`). A test
   reads every column for the check.
 - **Every amount, count and date on a screen takes a style from
-  `docs/DESIGN.md`** (Numbers and dates). No formatting code of our own.
+  `docs/DESIGN.md`** (Numbers and dates). No formatting code of our own. An
+  amount inside a sentence that Python writes is `in_rupees()` (`apps/core/money.py`).
 - **Dates use `timezone.localdate()`;** ruff stops `date.today()` and
   `datetime.now()`.
 - **A service that changes stock, the pieces a booking holds, or money runs
@@ -280,6 +281,12 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   checks it.
 - **A colour is written only in `static/css/tokens.css`.** Every other file
   uses its token (ADR-0010). pre-commit checks it.
+- **What is picked, done or now never shows by a background or a shadow alone.**
+  Windows' high contrast takes both away, so it gets its lines in a
+  `@media (forced-colors: active)` block of the same stylesheet, with the system's
+  `Highlight` colours. `tests/e2e/test_everyone_can_use_it.py` looks at the usual ones.
+- **A style that no page uses goes,** with its example in the lab: every phone would
+  load it. A test finds it (`tests/test_base_page.py`).
 - **A size in px or rem is written only in `static/css/tokens.css`**
   (ADR-0010), except 1px and 2px lines and media query widths. pre-commit
   checks it outside `design/lab/`.
@@ -300,7 +307,8 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   `templates/app.html`). What was saved is said with Django's messages: a box
   shows them itself. A form that is not the end of its box stands in a part
   marked `data-notice-place`, so the notice of a send that did not go shows
-  there. An address that only saves sends a GET to a page that shows something.
+  there. An address that only saves sends a GET to a page that shows something. When a
+  box takes the place of another, `static/js/box.js` puts the keyboard on its title.
 - **A form that asks a question before it saves** is sent to its own page, and the
   answer opens the box over it with the header `HX-Retarget`, as the final bill
   does (`apps/bills/bill_views.py`). A wrong box then comes back in the form, and
@@ -457,7 +465,7 @@ with the version before it: add first, remove one release later.**
   model needs one, for the leak test; a record with a branch builds its
   factory on `BranchRecordFactory` (`apps/businesses/tests/factories.py`).
 - **Browser tests** (`tests/e2e/`, ADR-0025) run on their own, and only for
-  what a browser shows: a box, a second tap, no internet. Each stage adds the
+  what a browser shows: a box, a second tap, no internet. A new part adds the
   flows it builds. A rule is still tested at its service. Before a test types
   in a box that asks the server meanwhile, it waits with `listening()`
   (`tests/e2e/conftest.py`). They run on the real day, so none of them names a month,

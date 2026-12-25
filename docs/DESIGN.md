@@ -140,9 +140,9 @@ in its rules (`docs/rules/`).
   stand after the others, in a card of their own month. Why it looks like this:
   `docs/design/bookings.md`.
 - **A booking:** one column. Who and when; a problem; the steps from
-  Estimate to Paid, in the gold marks of the trip, with this role's next step
-  at its place; the event; its hand-overs; the pieces; the money; what was
-  changed, behind one tap. The money adds up downwards, from the rent to what is
+  Estimate to Paid, in the gold marks of the trip with a darker edge, with this
+  role's next step at its place; the event; its hand-overs; the pieces; the money;
+  what was changed, behind one tap. The money adds up downwards, from the rent to what is
   still to pay, and a tap on a payment corrects it (`docs/design/payments.md`).
   Cancel stands last, as plain red words. When pieces
   are short, Make it a booking is closed, and the red box above names each item
@@ -230,7 +230,7 @@ the office laptop, which runs Windows, and the Accountant's own.
 - A save shows that it is working, and the button stays locked until the
   answer comes.
 - A double tap or a slow network never saves the same thing twice. The server
-  is the guard (step 1); the button only shows it is busy.
+  is the guard; the button only shows it is busy.
 - With no internet, a save says "Not saved", and nothing is sent again later
   by itself. A form asks the server whether it answers before it sends, so
   what was typed stays on the page. If the signal goes after that, nobody can
@@ -314,15 +314,13 @@ sign is written in the template, before the number.
 
 ## Help notes
 
-A help note is a short line that explains how the system works. Once a
-person knows the screen, it only gets in the way, so:
+A short line that explains how the system works helps once. After that it only
+gets in the way, so it goes into a guide (`docs/guides/`) and not on a screen. What
+does stand on a screen, in one or two short sentences:
 
-- **Behind the info button:** a note the person does not need to fill the
-  form right or to make a decision. A tap shows it under its title; another
-  tap hides it.
-- **Always on the screen:** a warning before an action, a rule for what to
-  type, an error, and a fact (a count, or how a figure is worked out).
-- **How a note is written:** one or two short sentences in everyday words.
+- a warning before an action, and a rule for what to type;
+- an error;
+- a fact, like a count, or how a figure is worked out.
 
 ## Accessibility
 
@@ -339,9 +337,18 @@ The target is WCAG 2.2, level AA.
 - Labels: every field has a visible label. A screen reader hears a label on
   every box.
 - Focus: a box that gets the keyboard focus is never hidden under a pinned
-  header.
+  bar, also in a window at 400% zoom. In a window that low the action bar is not
+  pinned: it stands at the end of its form.
+- A box that takes the place of another has the keyboard on its title, so a screen
+  reader reads out that it changed.
+- The names of columns are for the eye. A figure in a column has its word for a
+  screen reader, and a day of a calendar its weekday.
+- Windows' high contrast takes every background and shadow away. What is picked, and
+  what is done or now, has the system's own colours there.
+- More space between lines, words and letters (WCAG 1.4.12) cuts nothing off.
 - Reflow: no sideways page scroll at 320 pixels wide. A wide table scrolls
   inside its own box.
 - Checked: every built page at 320, 375, 768, 900 and 1280 pixels wide, light
   and dark, by a test (`tests/e2e/test_every_page.py`), and by hand with the
-  keyboard. A lab page is measured by hand.
+  keyboard. The long forms at 400% zoom, high contrast and more space have tests of
+  their own (`tests/e2e/test_everyone_can_use_it.py`). A lab page is measured by hand.

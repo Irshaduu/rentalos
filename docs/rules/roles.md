@@ -1,14 +1,12 @@
 # Rules: roles
 
 The rules of Users and roles (`docs/MODULES.md`): who may do what. Built in
-step 1 (`docs/PLAN.md`), with the roles ADR, which is built from this file.
+step 1 (`docs/PLAN.md`). Why: ADR-0020.
 Which screens each role opens: `docs/SCREENS.md`. Words:
 `docs/GLOSSARY.md`.
 
 - Each rule has an ID. A test names the ID of the rule it protects.
 - An ID never changes. A new rule takes the next free number.
-- Step 1 checks these rules again before it builds them, and each part's
-  loop checks its own rows in "Who may do what".
 
 ## The roles
 
