@@ -68,8 +68,8 @@ Why nothing about money is ever changed in place: ADR-0024. Who may do what:
 - **BILL-15** A payment made in two ways at once is saved as one row for each
   way, in one save, so the cash and the bank money each add up alone. Each way
   has a reference of its own.
-- **BILL-16** Its day is never in the future. A page left open past midnight
-  asks again.
+- **BILL-16** Its day is never in the future, nor before the year 2000, which
+  is only a year typed short. A page left open past midnight asks again.
 - **BILL-17** The balance is the final bill, less what was received, plus
   what was given back. It is worked out from the rows each time.
 - **BILL-18** After the bill is made, a payment above the balance is refused,

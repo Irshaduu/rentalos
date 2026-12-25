@@ -549,13 +549,14 @@ def test_godown_5_a_sheet_that_changed_and_changed_back_takes_a_new_copy(yard, d
     assert [sheet.is_print_of_now(one) for one in (first, second, third)] == [False, False, True]
 
 
-def test_godown_5_a_later_tap_on_an_open_page_is_a_print_of_its_own(yard, booking):
-    key, later = uuid.uuid7(), NOW + timedelta(hours=3)
+@pytest.mark.parametrize("after", [MINUTE, timedelta(hours=3)])
+def test_godown_5_a_later_tap_on_an_open_page_is_a_print_of_its_own(yard, booking, after):
+    key, later = uuid.uuid7(), NOW + after
     first = prints(yard, booking, key=key)
 
     second = prints(yard, booking, later, key=key)
     # A double tap on that same page makes one print too.
-    again = prints(yard, booking, later + MINUTE / 4, key=key)
+    again = prints(yard, booking, later + MINUTE - timedelta(seconds=1), key=key)
 
     assert first != second == again
     assert (second.copy, second.made_at) == (1, later)

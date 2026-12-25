@@ -256,6 +256,20 @@ def test_godown_21_never_more_than_were_charged_and_a_broken_one_is_never_found(
     assert till.charged(booking) == {(dish.name, "broken"): 1}
 
 
+def test_godown_21_a_missing_piece_that_came_back_broken_is_never_found(till, booking, dish):
+    """It stands on the row of the missing ones, so only its kind says that it is here already."""
+    till.came_back(booking, dish.name, broken=1)
+    till.bill(booking)
+    assert till.charged(booking) == {(dish.name, "missing"): 2, (dish.name, "broken"): 2}
+    owned = till.owned([dish])
+
+    with pytest.raises(ValidationError) as refused:
+        till.found(booking, dish.name, 3)
+
+    assert refused.value.message_dict == {"pieces": ["Only 2 charged and not found yet."]}
+    assert till.owned([dish]) == owned
+
+
 def test_godown_21_only_after_the_final_bill(till, booking, dish):
     row = till.missing_row(booking, dish.name)
 

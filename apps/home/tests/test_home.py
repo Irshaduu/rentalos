@@ -547,6 +547,18 @@ def test_home_4_a_bill_to_make_and_a_balance_mark_the_day_of_the_event(till):
     assert money_signs(till) == {}
 
 
+def test_home_4_an_event_of_several_days_is_marked_on_its_first_one(till):
+    dish = till.item(10, rent=250)
+    days = {"first_day": on(7), "last_day": on(9)}
+    booking = till.make({dish: 4}, booked=True, now=at(1, 9), **days)
+    till.leaves(booking, now=at(6, 9))
+    till.counted(booking, now=at(10, 9))
+    assert money_signs(till) == {7: ("indian-rupee", True, False)}
+
+    till.bill(booking)
+    assert money_signs(till) == {7: ("indian-rupee", False, True)}
+
+
 def test_home_4_a_role_that_sees_no_money_and_availability_get_a_plain_day(till):
     counted_on(till, 9)
 

@@ -24,7 +24,6 @@ from apps.bookings.selectors import borrowed_of
 from apps.bookings.tests.conftest import NOW, Office, at, on
 from apps.bookings.tests.factories import VenueFactory, move_to
 from apps.bookings.tests.test_booking_pages import words
-from apps.bookings.typed_booking import MOST_BORROWED, MOST_ITEMS
 from apps.businesses.tests.factories import BranchFactory
 from apps.core.tests.at_once import at_once
 from apps.core.tests.page_reader import boxes_of
@@ -1662,8 +1661,10 @@ def test_book_16_one_person_alone_is_never_told_of_somebody_else(edit, office, d
 
 def test_book_25_the_longest_load_is_never_too_long_to_send(client, edit, office, settings):
     """Django refuses a form of more than 1,000 boxes, and everything typed would be lost."""
+    # The numbers of the rule, so other ones in the code are seen.
+    most_items, most_borrowed = 300, 30
     category = ItemFactory(business=office.business).category
-    items = [office.item(5, name=f"Plate {n}", category=category) for n in range(MOST_ITEMS)]
+    items = [office.item(5, name=f"Plate {n}", category=category) for n in range(most_items)]
     one_more = office.item(5, name="Vase", category=category)
     borrowed = {
         uuid.uuid7(): {
@@ -1673,7 +1674,7 @@ def test_book_25_the_longest_load_is_never_too_long_to_send(client, edit, office
             "rent": Decimal(10),
             "cost": None,
         }
-        for n in range(MOST_BORROWED)
+        for n in range(most_borrowed)
     }
     booking = office.make(dict.fromkeys(items, 1), borrowed=borrowed)
 
@@ -1689,7 +1690,7 @@ def test_book_25_the_longest_load_is_never_too_long_to_send(client, edit, office
     form = edit(booking).type(**{f"line-{item.pk}-pieces": "2" for item in items}).save()
     assert form.answer.status_code == 302
     lines = office.look(booking).lines
-    assert sum(one.line.pieces for one in lines) == 2 * MOST_ITEMS
+    assert sum(one.line.pieces for one in lines) == 2 * most_items
 
 
 def test_book_25_a_page_that_never_asked_the_button_is_refused_too(filled, office, monkeypatch):
