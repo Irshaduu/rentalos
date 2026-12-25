@@ -210,6 +210,16 @@ def test_over_2_money_to_give_back_says_how_much_and_opens_its_booking(client, t
         assert "/money-to-give-back/" in client.get(address).text
 
 
+def test_book_22_a_cancelled_estimate_with_money_on_it_is_still_called_an_estimate(client, till):
+    estimate = till.make({till.item(5): 1}, day=20, customer=named(till, "Beena"))
+    till.pay(estimate, cash(700))
+    till.cancel(estimate)
+
+    ((_address, said),) = rows_of(client)
+
+    assert said.startswith(f"Beena Estimate {estimate.number}, cancelled, and ₹700 still waits.")
+
+
 def test_over_2_an_item_with_no_price_opens_in_its_box_over_the_page(client, till):
     item = till.item(5, name="Fountain", purchase_price=None)
     address = reverse("stock:item", args=[item.pk])

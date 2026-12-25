@@ -20,7 +20,7 @@ from apps.bills.forms import (
 )
 from apps.bills.models import Kind
 from apps.bookings.models import Status
-from apps.bookings.selectors import find_booking
+from apps.bookings.selectors import find_booking, never_booked
 from apps.core.forms import point_at_the_problem, refuse
 from apps.core.htmx import render_box, whole_page_to
 from apps.core.money import in_rupees
@@ -196,6 +196,7 @@ def money_to_give_back(request, key, new_key):
         "waits": waits,
         "takes": takes,
         "may_keep": selectors.can_be_kept(found),
+        "was_never_booked": found.pk in never_booked(*place, [found]),
         "today": form.today,
     }
     return _box(request, "bills/money_to_give_back_box.html", context)

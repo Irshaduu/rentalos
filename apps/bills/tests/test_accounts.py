@@ -224,6 +224,8 @@ def test_bill_24_a_day_of_another_year_says_its_year(client, signed_in, till, di
     assert f"15 Dec 2026 {who} Wedding" in card(html, "due-title")
     to_make = card(html, "make-title")
     assert f"13 Dec 2026 {who} Wedding" in to_make
+    # Once under the name, for a phone, and once in its column, for a wide screen.
+    assert len(re.findall(r"\b\w{3} \d+ Dec 2026", to_make)) == 2
     assert re.search(r"Back \w{3} \d+ Dec 2026", to_make)
     assert "Dated 11 Dec 2026" in card(html, "paid-title")
 
@@ -810,6 +812,19 @@ def test_bill_22_add_payment_offers_the_rest_only_until_the_date_of_an_estimate_
 
     assert ("₹400" in words(box)) == is_offered
     assert ("data-fill" in box) == is_offered
+
+
+def test_book_22_the_box_calls_a_cancelled_estimate_an_estimate(
+    client, signed_in, till, passed, cancelled
+):
+    signed_in()
+    till.cancel(passed)
+
+    for one, called in ((passed, "estimate"), (cancelled, "booking")):
+        box = words(client.get(box_address(one), headers=IN_A_BOX).text)
+        assert f"{till.customer.name}, {called} {one.number}" in box
+        assert f"Left on a cancelled {called} ₹" in box
+        assert f"a cancellation charge on this {called}." in box
 
 
 def test_role_40_the_office_sees_that_money_of_a_passed_estimate_waits(client, signed_in, passed):

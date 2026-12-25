@@ -32,7 +32,13 @@ from apps.bills.models import (
     RoundTo,
 )
 from apps.bookings.models import Booking, Status
-from apps.bookings.selectors import RentAndCost, borrowed_of, lines_of, rent_and_cost
+from apps.bookings.selectors import (
+    RentAndCost,
+    borrowed_of,
+    lines_of,
+    never_booked,
+    rent_and_cost,
+)
 from apps.core.money import HIGHEST_AMOUNT, in_rupees
 from apps.core.text import named_file
 from apps.godown.selectors import Gone, gone_of
@@ -548,6 +554,8 @@ class WaitingMoney:
 
     booking: Booking
     amount: Decimal
+    #: An estimate, also a cancelled one: the page calls it that (BOOK-22).
+    was_never_booked: bool = False
 
     @property
     def why(self):
@@ -590,9 +598,12 @@ def money_to_give_back(business, branch, now, balances=None):
         if came_to_nothing(one, now)
     ]
     paid = paid_on_each(business, branch, ended)
+    estimates = never_booked(business, branch, ended)
     # The last payment of one can be corrected between the two reads. Then nothing waits on it.
     left = [
-        WaitingMoney(one, amount) for one in ended if (amount := paid.get(one.pk, Decimal(0))) > 0
+        WaitingMoney(one, amount, one.pk in estimates)
+        for one in ended
+        if (amount := paid.get(one.pk, Decimal(0))) > 0
     ]
     return sorted([*above, *left], key=lambda one: (one.booking.first_day, one.booking.number))
 
