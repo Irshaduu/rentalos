@@ -173,7 +173,8 @@ in its rules (`docs/rules/`).
   place. Why it looks like this: `docs/design/godown.md`.
 - **Mark Out:** one big button when everything loaded. The lines are behind one
   tap, and once they are open their own button is the only one.
-- **Return check:** one card for each line of the sheet. The usual line
+- **Return check:** one card for each line of the sheet, with the item's photo
+  big, because dishes look alike. The usual line
   takes one tap, All 48 back; only a line that differs opens its two
   numbers. Save stays in reach of a thumb, and opens once every line is
   counted.
