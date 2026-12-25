@@ -540,7 +540,7 @@ def test_book_8_each_item_says_how_many_are_free_over_this_trip(new, office, dis
     assert "Dish 3 available, ₹180 a piece" in form.said
     form.press(f"item:{dish.pk}").type(**{f"line-{dish.pk}-pieces": "4"}).press("look")
     assert "Dish 3 available, ₹720" in form.said
-    assert "1 short. Only 3 are free for this trip. Held by" in form.said
+    assert "1 short. Only 3 are free for this trip. You own 10. Held by" in form.said
     assert "1 item short" in form.said
 
     # As soon as the times change.
@@ -568,7 +568,7 @@ def test_book_8_what_the_page_shows_free_is_what_the_save_takes(filled, office, 
     form.save("book")
     assert form.answer.status_code == 422
     assert "Not saved: some pieces are short." in form.said
-    assert "Dish: 1 short. Held by" in form.said
+    assert "Dish: 1 short. You own 10. Held by" in form.said
 
     form.type(**{f"line-{dish.pk}-pieces": "4"}).save("book")
     assert form.answer.status_code == 302
@@ -589,10 +589,11 @@ def test_avail_13_who_holds_the_pieces_is_named_a_late_load_first(filled, office
     form = filled(4)
     form.press("look")
 
-    late_one = f"{late.customer.name}, booking {late.number}, 2 days late"
-    other = f"{booked.customer.name}, booking {booked.number}"
-    assert f"3 short. Only 1 is free for this trip. Held by {late_one} , opens" in form.said
-    assert form.said.index(late_one) < form.said.index(other)
+    beside = ", opens in a new tab"
+    late_one = f"{late.customer.name}, booking {late.number} {beside} : 6 Out, 2 days late"
+    other = f"{booked.customer.name}, booking {booked.number} {beside} : 3 booked"
+    said = f"3 short. Only 1 is free for this trip. You own 10. Held by {late_one} {other}"
+    assert said in form.said
     # It opens beside the form, so nothing typed is lost.
     assert f'href="{reverse("bookings:booking", args=[late.pk])}" target="_blank"' in form.html
 
