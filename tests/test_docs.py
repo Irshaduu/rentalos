@@ -57,11 +57,35 @@ def part_of_the_runbook(title):
 
 
 def test_the_runbook_says_when_each_role_begins():
-    """The people begin in two steps (docs/PLAN.md, Decided), and nobody is forgotten."""
+    """The office never begins without the godown: a load that nobody marks Out or counts back keeps
+    its pieces (docs/PLAN.md, Decided). And nobody is forgotten."""
     steps = re.findall(r"^\| \d \| (.+?) \|", part_of_the_runbook("The day it goes live"), re.M)
 
-    assert len(steps) == 2
-    assert [role for role in Role if str(role.label) not in " ".join(steps)] == []
+    assert [{role for role in Role if str(role.label) in step} for step in steps] == [
+        {Role.OWNER, Role.OFFICE_STAFF, Role.GODOWN_MANAGER},
+        {Role.ACCOUNTANT},
+    ]
+
+
+def test_godown_22_the_prices_are_typed_before_the_office_sends_a_bill():
+    """The office sends the Missing & Damage bill from its first day, and may not type a price."""
+    begins = part_of_the_runbook("The day it goes live").split("### The first day")[0]
+    [waits] = [line for line in begins.split("\n- ") if "Missing & Damage bill" in line]
+    first_day = part_of_the_runbook("The first day").split("\n")
+    [typed] = [line for line in first_day if "purchase price" in line]
+
+    assert "the Owner does" in " ".join(waits.split())
+    assert re.match(r"\d\. The Owner ", typed)
+
+
+def test_the_accountant_reads_the_same_first_day_in_the_guide_and_in_the_runbook():
+    """A payment that is left out makes a balance too high, and the customer is asked again."""
+    guide = " ".join((ROOT / "docs/guides/accountant.md").read_text(encoding="utf-8").split())
+    day = " ".join(part_of_the_runbook("The Accountant's first day").split())
+
+    assert "../RUNBOOK.md#the-accountants-first-day" in guide
+    for text in (guide, day):
+        assert re.search(r"each one[^.]* on its booking,? with its real day", text)
 
 
 def test_a_decision_that_is_not_accepted_yet_has_its_proof_in_the_runbook():
@@ -73,9 +97,12 @@ def test_a_decision_that_is_not_accepted_yet_has_its_proof_in_the_runbook():
         assert f"**Status:** {status}" in text, file
         if status == "Proposed":
             waiting.add(f"adr/{file}")
-    proofs = part_of_the_runbook("Prove it on staging")
+    # Only the lines of that list: some steps under it link to a decision too.
+    proofs = re.findall(
+        r"^- \[ADR-\d+\]\((.+?)\)", part_of_the_runbook("Prove it on staging"), re.MULTILINE
+    )
 
-    assert {file for file in waiting if f"]({file})" not in proofs} == set()
+    assert sorted(proofs) == sorted(waiting)
 
 
 def test_the_code_the_readme_names_is_in_its_file():
