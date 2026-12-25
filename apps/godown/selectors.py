@@ -674,6 +674,11 @@ class GoneOfALine:
         return self.row.name
 
     @property
+    def full_name(self):
+        """With the word that tells a borrowed one from an item of ours."""
+        return _("%(name)s, borrowed") % {"name": self.name} if self.row.borrowed else self.name
+
+    @property
     def amount(self):
         return None if self.price is None else self.pieces * self.price
 
@@ -707,8 +712,9 @@ class Gone:
     @property
     def names_with_no_price(self):
         """No bill can be made before each of these has its price (GODOWN-22, BILL-9). For a role
-        that sees money: for another one no price was read."""
-        return list(dict.fromkeys(one.name for one in self.rows if one.price is None))
+        that sees money: for another one no price was read. A borrowed one says so, because it often
+        has the name of an item of ours that has its price."""
+        return list(dict.fromkeys(one.full_name for one in self.rows if one.price is None))
 
     @property
     def taken(self):

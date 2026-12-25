@@ -342,7 +342,7 @@ def test_godown_23_a_borrowed_piece_has_the_price_a_person_typed(yard, out):
     gone = gone_of(*yard.place, out, with_prices=True)
     # Not its rent, and not what it cost us to borrow.
     assert [(one.pieces, one.price) for one in gone.rows] == [(2, None), (1, None)]
-    assert gone.names_with_no_price == ["Fountain"]
+    assert gone.names_with_no_price == ["Fountain, borrowed"]
 
     for price, is_new in (("9000", True), ("9000", False), ("8500.50", True)):
         found = set_borrowed_price(
