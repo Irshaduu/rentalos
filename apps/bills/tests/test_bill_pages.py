@@ -18,10 +18,10 @@ from apps.bills.forms import BillForm
 from apps.bills.models import Charge, RoundTo
 from apps.bills.selectors import saved_charges
 from apps.bills.tests.conftest import cash
-from apps.bills.tests.test_payment_pages import IN_A_BOX, KEY, notices, words
+from apps.bills.tests.test_payment_pages import IN_A_BOX, KEY, notices
 from apps.bookings.models import Status
 from apps.bookings.tests.conftest import NOW
-from apps.core.tests.page_reader import boxes_of
+from apps.core.tests.page_reader import boxes_of, main_of, words
 from apps.users.models import Role
 from apps.users.roles import PERMISSIONS
 from apps.users.tests.factories import MembershipFactory
@@ -64,10 +64,6 @@ def booking_page(booking):
 
 def make_address(booking, key=None):
     return reverse("bills:make_final_bill", args=[booking.pk, key or uuid.uuid7()])
-
-
-def main_of(html):
-    return html[html.index("<main") : html.index("</main>")]
 
 
 def typed_on(client, booking, **typed):

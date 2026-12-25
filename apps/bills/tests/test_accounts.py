@@ -10,7 +10,6 @@ import re
 import uuid
 from datetime import timedelta
 from decimal import Decimal
-from html import unescape
 from io import StringIO
 
 import pytest
@@ -24,7 +23,7 @@ from apps.bills.selectors import money_so_far, money_to_give_back
 from apps.bills.tests.conftest import Desk, cash, upi
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.businesses.tests.factories import BranchFactory
-from apps.core.tests.page_reader import boxes_of, notices
+from apps.core.tests.page_reader import boxes_of, notices, words
 from apps.customers.tests.factories import CustomerFactory
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
@@ -74,10 +73,6 @@ def billed(till, dish, day, *paid):
     for amount in paid:
         till.pay(booking, upi(amount))
     return till.saved(booking)
-
-
-def words(html):
-    return unescape(" ".join(re.sub(r"<[^>]+>", " ", html).split()))
 
 
 def card(html, title):

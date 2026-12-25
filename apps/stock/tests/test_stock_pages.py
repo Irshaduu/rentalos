@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 
-from apps.core.tests.page_reader import boxes_of, notices
+from apps.core.tests.page_reader import boxes_of, notices, words
 from apps.stock.holds import HoldKind
 from apps.stock.models import Category, CountChange, Item, NameChange, Price, PriceChange, Why
 from apps.stock.selectors import pieces_owned
@@ -67,11 +67,6 @@ def address(name, item, *more):
     return reverse(f"stock:{name}", args=[item.pk, *more])
 
 
-def words(html):
-    """The page's words as a person reads them, with no tags."""
-    return " ".join(re.sub(r"<[^>]+>", " ", html).split())
-
-
 # ---------------------------------------------------------------------------
 # The list
 
@@ -82,7 +77,7 @@ def test_stock_15_and_role_12_the_owner_and_the_accountant_see_what_was_paid(
 ):
     signed_in(role)
 
-    assert "Bought for &#8377;5,14,720 in all." in words(client.get(LIST).text)
+    assert "Bought for ₹5,14,720 in all." in words(client.get(LIST).text)
     for page in [LIST, address("item", dish)]:
         assert "3,217" in client.get(page).text
 
@@ -389,8 +384,8 @@ def test_stock_14_every_price_change_shows_with_who_and_what_it_was(
 
     assert said.index("Purchase price") < said.index("Rent")
     assert f"Rent {user.first_name}, {date_format(timezone.localdate())} " in said
-    assert "&#8377;200.50 was &#8377;180" in said
-    assert "Not set was &#8377;3,217" in said
+    assert "₹200.50 was ₹180" in said
+    assert "Not set was ₹3,217" in said
 
 
 def test_stock_24_a_name_that_was_used_again_at_a_lower_rent_says_who_did_it(
@@ -575,7 +570,7 @@ def test_a_wrong_box_says_what_to_type(signed_in, adds, business):
 
     refused = adds(name=" ", category="", pieces="1,00", rent="2,95")
 
-    said = words(refused.text).replace("&#x27;", "'")
+    said = words(refused.text)
     assert "Type the item's name." in said
     assert "Pick a category." in said
     assert "Type the pieces as a whole number, like 48, with no commas." in said

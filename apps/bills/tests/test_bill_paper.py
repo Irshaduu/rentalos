@@ -15,11 +15,10 @@ from apps.bills.selectors import bill_paper, find_bill
 from apps.bills.services import Part
 from apps.bills.tests.conftest import cash, upi
 from apps.bills.tests.factories import PaymentFactory
-from apps.bills.tests.test_payment_pages import words
 from apps.bookings.services import put_together
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.factories import VenueFactory
-from apps.core.tests.page_reader import paper_in
+from apps.core.tests.page_reader import paper_in, words
 from apps.core.tests.paper_reader import boxes, cells, foot, pages_of, words_in
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.services import edit_item

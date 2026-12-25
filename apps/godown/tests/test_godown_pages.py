@@ -7,7 +7,6 @@ each role gets on them. It is Saturday 12 December 2026, 10 in the morning.
 import re
 import uuid
 from decimal import Decimal
-from html import unescape
 
 import pytest
 from django.urls import reverse
@@ -17,7 +16,7 @@ from apps.bookings.models import Status
 from apps.bookings.services import Edit, PiecesShort
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.factories import move_to
-from apps.core.tests.page_reader import boxes_of, notices, without_made_up_names
+from apps.core.tests.page_reader import boxes_of, main_of, notices, without_made_up_names, words
 from apps.godown.permissions import PERMISSIONS
 from apps.users.models import Role
 
@@ -47,16 +46,6 @@ def dish(yard):
 @pytest.fixture
 def booking(yard, dish):
     return yard.trip({dish: 8}, at(12, 14), at(14, 11), borrowed={uuid.uuid7(): FOUNTAIN})
-
-
-def words(html):
-    """The page's words as a person reads them, with no tags."""
-    return unescape(" ".join(re.sub(r"<[^>]+>", " ", html).split()))
-
-
-def main_of(client, address):
-    html = client.get(address).text
-    return html[html.index("<main") : html.index("</main>")]
 
 
 def page_of(booking):
@@ -102,7 +91,7 @@ def test_role_26_to_31_and_48_each_permission_has_its_roles():
 def doors_on(client, booking):
     """Every address of a load that the booking's page leads to."""
     pattern = r"/(mark-out|undo|time-back)/"
-    return set(re.findall(pattern, main_of(client, page_of(booking))))
+    return set(re.findall(pattern, main_of(client.get(page_of(booking)).text)))
 
 
 @pytest.mark.parametrize(
@@ -128,11 +117,11 @@ def test_role_8_and_role_45_a_booking_shows_each_role_only_its_own_step(
 
 def test_role_18_the_godown_manager_gets_no_word_about_money(client, signed_in, yard, booking):
     signed_in()
-    seen = [main_of(client, reverse("godown:godown"))]
+    seen = [main_of(client.get(reverse("godown:godown")).text)]
     seen.append(client.get(box_of(booking), headers=IN_A_BOX).text)
     out, _now = yard.leaves(booking, {"Dish": 7})
     seen.append(client.get(undo_of(out), headers=IN_A_BOX).text)
-    seen.append(main_of(client, page_of(booking)))
+    seen.append(main_of(client.get(page_of(booking)).text))
 
     for html in seen:
         assert not re.search(r"₹|&#8377;|\b(rent|money|amount|cost|paid|balance)\b", html, re.I)
@@ -152,7 +141,7 @@ def test_godown_1_and_2_the_timetable_says_late_first_then_each_day(
     yard.change(late, now=at(9), pieces={dish.pk: Edit(2, 3)})
     not_marked = yard.trip({dish: 1}, at(11, 9), at(13, 9), now=at(11, 8))
 
-    html = main_of(client, reverse("godown:godown"))
+    html = main_of(client.get(reverse("godown:godown")).text)
     said = words(html)
 
     who, town = yard.customer.name, yard.venue.town
@@ -172,7 +161,7 @@ def test_godown_1_and_2_the_timetable_says_late_first_then_each_day(
 def test_the_timetable_with_nothing_on_it(client, signed_in):
     signed_in()
 
-    said = words(main_of(client, reverse("godown:godown")))
+    said = words(main_of(client.get(reverse("godown:godown")).text))
 
     # A load that left this morning is gone from today, so nothing is said about all of today.
     assert "Sat 12 Dec, today Nothing more goes out or comes back. Sun 13 Dec" in said
@@ -362,7 +351,7 @@ def test_godown_11_a_second_trip_is_a_step_of_its_own(client, signed_in, yard, d
     yard.leaves(booking)
     yard.change(booking, pieces={dish.pk: Edit(8, 10)})
 
-    said = words(main_of(client, page_of(booking)))
+    said = words(main_of(client.get(page_of(booking)).text))
     box = words(client.get(box_of(booking), headers=IN_A_BOX).text)
     answer = send(client, booking)
 
@@ -380,11 +369,11 @@ def test_godown_11_every_role_reads_that_a_second_trip_still_waits(
     """The page says Out and shows all the pieces, as if all of them had left."""
     signed_in(role)
     yard.leaves(booking)
-    assert "second trip" not in main_of(client, page_of(booking))
+    assert "second trip" not in main_of(client.get(page_of(booking)).text)
 
     yard.change(booking, pieces={dish.pk: Edit(8, 10)})
 
-    html = main_of(client, page_of(booking))
+    html = main_of(client.get(page_of(booking)).text)
     assert "2 pieces wait for a second trip. 2 Dish" in words(html)
     assert "Mark" not in words(html)
     assert "mark-out" not in html
@@ -402,7 +391,7 @@ def test_avail_13_a_late_booking_whose_second_trip_waits_gets_a_new_time_back(
     with pytest.raises(PiecesShort):
         yard.book(waits)
 
-    html = main_of(client, page_of(waits))
+    html = main_of(client.get(page_of(waits)).text)
 
     assert (
         f"Waits for 4 pieces, 2 days late Held for a second trip of {yard.customer.name}, "

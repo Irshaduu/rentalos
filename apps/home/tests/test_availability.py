@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from apps.bookings.tests.conftest import NOW, at
 from apps.core.sources import Sources
+from apps.core.tests.page_reader import words
 from apps.home.permissions import PERMISSIONS
 from apps.stock import holds
 from apps.stock.holds import Hold, HoldKind
@@ -53,11 +54,6 @@ def dish(office, categories):
 @pytest.fixture
 def counter(office, categories):
     return office.item(10, name="Buffet counter", category=categories["Counters"])
-
-
-def words(html):
-    """The page's words as a person reads them, with no tags."""
-    return " ".join(unescape(re.sub(r"<[^>]+>", " ", html)).split())
 
 
 def row_of(html, item):
