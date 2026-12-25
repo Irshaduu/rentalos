@@ -27,8 +27,9 @@ piece that comes back broken or never comes back.
    borrowed item are handled simply, without extra parts.
 
 **When:**
-- **Release 1:** built now, in four stages (`docs/PLAN.md`); then its parts
-  go live one by one, the most painful first
+- **Release 1:** built in four stages (`docs/PLAN.md`). It goes live in two
+  steps: the office and the godown together, then the Accountant
+  (`docs/RUNBOOK.md`, The day it goes live)
 - **Release 2:** after Release 1 is stable
 - **Later:** ready in the structure, switched on when needed
 

@@ -21,8 +21,8 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` to do
 - A rental system for one business: stock, what is available on every date,
   estimates and bookings, the godown's loading and return, final bills and
   payments (`docs/MODULES.md`, Release 1).
-- Live for the client's busy season, December and January, one part at a
-  time, the most painful first.
+- Live for the client's busy season, December and January, in two steps: the
+  office and the godown first, then the Accountant.
 - Ready for more godowns, branches and businesses later, without rebuilding.
 - Built in small, reviewed, tested steps.
 
@@ -33,9 +33,13 @@ Marks: `[x]` done, `[~]` in progress, `[ ]` to do
   features wait until a second business wants the system.
 - **Release 1 now, Release 2 (staff and salary) after Release 1 is stable.**
   Release 1 is already ready for Release 2 (`docs/MODULES.md`).
-- **Parts go live one by one after stage 4,** the most painful first. No
-  stage waits for a server; each ends with a running app. The client's
-  notebook runs alongside for the first weeks.
+- **After stage 4 everything is deployed at once, and the people begin in two
+  steps** (decided 2026-12-25). First the office and the godown, on one day,
+  because always knowing what is free is the client's first rule, and it needs
+  both: a load that nobody marks Out or counts back keeps its pieces. Then the
+  Accountant, with payments and bills. Nothing is switched off in the app: a
+  person begins with their sign-in code. The client's notebook runs alongside
+  for the first weeks. Each step: `docs/RUNBOOK.md`, The day it goes live.
 - **The whole map first, in low detail:** every screen
   (`docs/SCREENS.md`), the booking's journey (`docs/MODULES.md`), who may
   do what (`docs/rules/roles.md`) and the data map
@@ -66,7 +70,7 @@ From the developer's earlier projects:
 | What went wrong before | Rule now |
 |---|---|
 | Building began with no plan, part list or screen design | Plan, part list and the main screens designed before code |
-| Everything was built before anything went live | Each stage ends with a running app, checked by use, and parts go live one by one |
+| Everything was built before anything went live | Each stage ends with a running app, checked by use, and the people begin in two steps |
 | Work began before a written agreement | The agreement before go-live |
 | Changes merged with no review step | Every change reviewed before merge |
 | Tests run by hand, sometimes only part of them | CI runs every check on every pull request |
@@ -135,13 +139,13 @@ first uses it.
       The printer is point 22 in
       `docs/MODULES.md`
 
-### Alongside: running it, from the first part live
+### Alongside: running it, from the first day
 
 - [ ] Releases at a quiet time agreed with the client, never during loading
       or an event
 - [x] An incident plan: what to do when the system is down, and who to
       tell; the client's notebook is the fallback (`docs/RUNBOOK.md`)
-- [ ] Short training for each role, when its first part goes live
+- [ ] Short training for each role, before its first day (`docs/guides/`)
 - [ ] Monthly: a test restore, a cost check, and dependency updates
       (`docs/RUNBOOK.md`, Each month)
 - [ ] Client feedback becomes issues
@@ -235,7 +239,9 @@ tests in the same pull request.
       (`CONTRIBUTING.md`, Migrations)
 - [x] `manage.py check --deploy` clean in the tests, and the admin off on the
       server (ADR-0026)
-- [ ] A security review against the OWASP Top 10
+- [x] A security review against the OWASP Top 10, twice
+- [ ] What of it only staging can show: slow senders, and the header with a
+      visitor's address (`docs/RUNBOOK.md`, Prove it on staging)
 - [x] A clean-up of ended sessions, each night (ADR-0019)
 - [x] A limit on sign-in tries for each internet address, read safely behind
       the host's proxy (SIGN-21). A setting turns it on, once it is proved on
@@ -247,6 +253,7 @@ tests in the same pull request.
 - [ ] The go-live position, before the client relies on availability: the
       stock owned, and every booking already promised for a future date, on a
       day when nothing is out (BOOK-23)
+- [ ] The Accountant's first day: the payments and the final bills since then
 - [x] `CHANGELOG.md`, in plain words, with what the first release brings
 - [ ] The first release tag, with its number and its day in `CHANGELOG.md`
 
