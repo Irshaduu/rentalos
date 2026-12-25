@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from django.conf import settings
 
+from apps.users.models import Role
 from apps.users.selectors import CODE_TIME
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,6 +47,35 @@ def test_every_link_of_a_doc_leads_somewhere(path):
         to = (path.parent / file) if file else path
         assert to.exists(), link
         assert not step or step in steps_of(to), link
+
+
+def part_of_the_runbook(title):
+    """What stands under this heading, up to the next one of its size."""
+    runbook = (ROOT / "docs/RUNBOOK.md").read_text(encoding="utf-8")
+    [size] = re.findall(rf"^(#+) {re.escape(title)}$", runbook, re.MULTILINE)
+    return re.search(rf"^#+ {re.escape(title)}$(.+?)^{size} ", runbook, re.M | re.S)[1]
+
+
+def test_the_runbook_says_when_each_role_begins():
+    """The people begin in two steps (docs/PLAN.md, Decided), and nobody is forgotten."""
+    steps = re.findall(r"^\| \d \| (.+?) \|", part_of_the_runbook("The day it goes live"), re.M)
+
+    assert len(steps) == 2
+    assert [role for role in Role if str(role.label) not in " ".join(steps)] == []
+
+
+def test_a_decision_that_is_not_accepted_yet_has_its_proof_in_the_runbook():
+    """Or it stays Proposed for good. The list of the decisions says the same as each file."""
+    waiting = set()
+    listed = (ROOT / "docs/adr/README.md").read_text(encoding="utf-8")
+    for file, status in re.findall(r"^\| \[\d+\]\((.+?)\) .* \| (.+?) \|$", listed, re.MULTILINE):
+        text = (ROOT / "docs/adr" / file).read_text(encoding="utf-8")
+        assert f"**Status:** {status}" in text, file
+        if status == "Proposed":
+            waiting.add(f"adr/{file}")
+    proofs = part_of_the_runbook("Prove it on staging")
+
+    assert {file for file in waiting if f"]({file})" not in proofs} == set()
 
 
 def test_the_code_the_readme_names_is_in_its_file():

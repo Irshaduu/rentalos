@@ -137,6 +137,15 @@ client's mailbox now, that sends each email from Render on to you too.
 
 Each row is done once, on staging, before the real server is used.
 
+Four decisions stay Proposed until then. When its proof is there, set each one to Accepted, in
+its file and in [the list](adr/README.md):
+
+- [ADR-0019](adr/0019-sign-in-with-codes.md), signing in: step 6.
+- [ADR-0023](adr/0023-papers-made-by-the-server.md), the papers: step 6, the share and the print.
+- [ADR-0026](adr/0026-hosting-on-render-from-a-dockerfile.md), the host: the client said yes to it
+  and to its cost, and staging runs.
+- [ADR-0027](adr/0027-error-tracking-without-customer-data.md), the errors: step 4.
+
 1. **The name.** Give staging a name of the domain too, like `staging.example.com`. Add it
    to `ALLOWED_HOSTS` first, with a comma, Save and deploy. Only then: Settings, Custom
    Domains, Add Custom Domain, type the record it shows at the domain's DNS, Verify. In the
@@ -209,7 +218,8 @@ Each row is done once, on staging, before the real server is used.
 8. The Owner signs in with that email. They fill Business details, with the logo, and add
    each person on Users. When a person is ready with their phone in hand, the Owner makes
    their code: it lasts 10 minutes. Give each one the guide of their role, from
-   [docs/guides](guides/).
+   [docs/guides](guides/). The Accountant gets a code on
+   [their own first day](#the-accountants-first-day).
 9. The stock list. Make the file and try it on your own machine, as in
    [Load a stock list](../README.md#load-a-stock-list). To bring it to the server, type
    this in the shell, with the lines of the file in the middle:
@@ -230,14 +240,33 @@ year after a month (31536000). A browser cannot be told to forget it.
 
 ## The day it goes live
 
+Everything is on the server from the start, and the people begin in two steps. No part is
+switched off in the app: a person begins when the Owner gives them their code.
+
+| Step | Who begins | With | When |
+|---|---|---|---|
+| 1 | The Owner, Office Staff and the Godown Manager, all on one day | Stock, bookings, Availability, and every load out and back | [The first day](#the-first-day) |
+| 2 | The Accountant | Payments, final bills and Accounts | [Their own first day](#the-accountants-first-day), agreed with the client: when the notebook and the system said the same for a whole week |
+
+- **The office never begins without the godown.** A load that nobody marks Out, or that nobody
+  counts when it is back, keeps its pieces, and soon Availability is wrong.
+- **Until step 2, money goes as before:** payments in the notebook, bills and Tally as today. No
+  payment is typed, or half of the money would stand in each place. The Overview and Home show
+  bills to make meanwhile. That is right: they wait for the Accountant.
+- **The client wants everything at once?** Then both days are one day. The other order does not
+  work, because a final bill is made from a booking.
+
+### The first day
+
 Pick a quiet day when **no load is out** (BOOK-23 in
 [the rules of bookings](rules/bookings.md)). Everyone has tried staging before.
 
 1. Count the most used items in the godown, and put wrong counts right in Stock. Stock keeps all
    the pieces owned, so a load that is still out counts too: add its pieces to what you
    counted. Its booking (step 4) says that they are out.
-2. Type every booking already promised, the nearest first, with Book now. Money already
-   paid goes in with its real day. A rent that was promised lower than the list: keep it in
+2. Type every booking already promised, the nearest first, with Book now. An item that is not in
+   Stock yet: add it there first, with its count and its rent. Money already paid waits in the
+   notebook for the Accountant's first day. A rent that was promised lower than the list: keep it in
    the client's notebook with the booking's number, and take it off as a discount on the final
    bill. Never write it in the note of the booking, because the godown reads that (BOOK-19).
 3. What customers still owe from earlier events is not typed in. It stays in the notebook and in
@@ -254,6 +283,21 @@ Pick a quiet day when **no load is out** (BOOK-23 in
 
 **The notebook runs beside it for the first weeks.** Each evening somebody compares the two
 for the next days. A difference is told to the developer the same day.
+
+### The Accountant's first day
+
+1. The Owner makes their code. In Stock, type the purchase prices that are named at the top as
+   missing: without one, a missing piece cannot be charged.
+2. **The payments first:** each one from the notebook, on its booking, with its real day. Also the
+   advances of events that are still to come. After a final bill is made, no payment above its
+   balance is taken.
+3. A booking that was cancelled meanwhile takes no payment. Its advance stays in the notebook until
+   it is given back.
+4. **Then the final bills:** Accounts, Final bills to make, the oldest event first. A customer has a
+   bill on paper already: type the same extra charges, discount and round-off, compare the total, and
+   do not send it again. Write its new number beside the old one in the notebook.
+5. Read Balance due in Accounts against the notebook, customer by customer. From now on each payment
+   is typed on the day it comes.
 
 ## A release
 
