@@ -896,29 +896,53 @@ def test_bill_26_a_move_is_corrected_from_either_booking(client, signed_in, till
     assert (till.waits(cancelled), till.paid(other)) == (5000, 0)
 
 
+@pytest.fixture
+def above(till, dish):
+    """A final bill of 1,000 with 1,500 paid."""
+    booking = till.back({dish: 4}, day=14)
+    till.pay(booking, cash(1500))
+    till.bill(booking)
+    return till.saved(booking)
+
+
+def says_that_it_waits(client, row):
+    """Whether the box says that the money waits again, or that it counts as paid again."""
+    html = client.get(correct_address(row), headers=IN_A_BOX).text
+    said = {
+        one: f"It counts no more, and the money {how} again." in words(html)
+        for one, how in ((True, "waits"), (False, "counts as paid"))
+    }
+    assert sum(said.values()) == 1
+    return said[True]
+
+
+def test_bill_26_the_box_says_that_money_waits_again_also_when_none_was_left(
+    client, signed_in, till, passed, above, cancelled
+):
+    """All of it was given back or kept, so nothing waits while the box is open."""
+    signed_in()
+    waited = {one: till.waits(one) for one in (passed, above, cancelled)}
+    taken = {one: till.money_back(one, cash(waited[one]))[0][0] for one in (passed, above)}
+    taken[cancelled] = till.keep(cancelled, waited[cancelled])[0][0]
+    assert [till.waits(one) for one in taken] == [0, 0, 0]
+
+    for booking, row in taken.items():
+        assert says_that_it_waits(client, row)
+        client.post(correct_address(row), {"why": "decided", "note": ""})
+        assert till.waits(booking) == waited[booking] > 0
+
+
 def test_bill_26_the_box_says_that_money_waits_again_only_where_it_will(
-    client, signed_in, till, dish, passed
+    client, signed_in, till, passed, above
 ):
     signed_in()
-    above = till.back({dish: 4}, day=14)
-    till.pay(above, cash(1500))
-    till.bill(above)
     given = [till.money_back(one, cash(100))[0][0] for one in (passed, above)]
 
-    def says_that_it_waits(row):
-        html = client.get(correct_address(row), headers=IN_A_BOX).text
-        said = {
-            one: f"It counts no more, and the money {how} again." in words(html)
-            for one, how in ((True, "waits"), (False, "counts as paid"))
-        }
-        assert sum(said.values()) == 1
-        return said[True]
-
-    before = [says_that_it_waits(row) for row in given]
+    before = [says_that_it_waits(client, row) for row in given]
     # The estimate gets a later day, and the bill is cancelled: nothing waits on either any more.
     till.change(passed, changes={"first_day": on(20), "last_day": on(20)})
     till.cancel_bill(till.the_bill(above))
-    after = [says_that_it_waits(row) for row in given]
+    after = [says_that_it_waits(client, row) for row in given]
 
     assert (before, after) == ([True, True], [False, False])
     for row, booking, paid in zip(given, (passed, above), ("1200.50", 1500), strict=True):

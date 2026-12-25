@@ -120,7 +120,7 @@ class WhyCorrected(models.TextChoices):
 TAKEN_OFF = (WhyCorrected.CHEQUE_BACK, WhyCorrected.OTHER_BOOKING, WhyCorrected.TYPED_TWICE)
 
 #: What can be wrong with each kind of money. Money that was given back, kept or moved has no right
-#: row beside the wrong one: it waits again, and is given back, kept or moved once more (BILL-26).
+#: row beside the wrong one: it is on its booking again, and mostly waits there (BILL-26).
 WHY_WRONG = {
     Kind.RECEIVED: tuple(why for why in WhyCorrected if why != WhyCorrected.DECIDED),
     Kind.GIVEN_BACK: tuple(WhyCorrected),
