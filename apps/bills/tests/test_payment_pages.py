@@ -9,7 +9,6 @@ import re
 import uuid
 from datetime import UTC
 from decimal import Decimal
-from html import unescape
 
 import pytest
 from django.db import OperationalError
@@ -23,7 +22,7 @@ from apps.bills.services import save_charges
 from apps.bills.tests.conftest import cash, cheque, upi
 from apps.bookings.selectors import waiting_load
 from apps.bookings.tests.conftest import NOW, at, on
-from apps.core.tests.page_reader import boxes_of, notices
+from apps.core.tests.page_reader import boxes_of, notices, words
 from apps.godown.services import mark_out
 from apps.users.models import Role
 from apps.users.sessions import SessionStore
@@ -77,10 +76,6 @@ def pay_address(booking, key=None):
 
 def correct_address(payment, key=None):
     return reverse("bills:correct_payment", args=[payment.pk, key or uuid.uuid7()])
-
-
-def words(html):
-    return unescape(" ".join(re.sub(r"<[^>]+>", " ", html).split()))
 
 
 def money_card(client, booking):

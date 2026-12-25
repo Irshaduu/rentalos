@@ -9,7 +9,6 @@ left on Friday, and is due back on Monday.
 import re
 import uuid
 from decimal import Decimal
-from html import unescape
 
 import pytest
 from django.urls import reverse
@@ -19,7 +18,7 @@ from apps.bookings.models import Status
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.factories import move_to
-from apps.core.tests.page_reader import boxes_of, notices, without_made_up_names
+from apps.core.tests.page_reader import boxes_of, main_of, notices, without_made_up_names, words
 from apps.godown.models import GivenBack, GoneStep, ReturnCheck
 from apps.godown.selectors import price_of_borrowed
 from apps.users.models import Role
@@ -58,19 +57,9 @@ def out(yard, dish):
     return booking
 
 
-def words(html):
-    """The page's words as a person reads them, with no tags."""
-    return unescape(" ".join(re.sub(r"<[^>]+>", " ", html).split()))
-
-
-def main_of(client, address):
-    html = client.get(address).text
-    return html[html.index("<main") : html.index("</main>")]
-
-
 def card_of(client, booking, title):
     """The words of one card of the booking's page, or nothing."""
-    html = main_of(client, page_of(booking))
+    html = main_of(client.get(page_of(booking)).text)
     cards = re.findall(
         rf'<section class="card" aria-labelledby="{title}">.*?</section>', html, re.S
     )
@@ -123,7 +112,7 @@ def send(client, booking, boxes, headers=IN_A_BOX):
 def doors_on(client, booking):
     """Every address of the godown that the booking's page leads to, but for a load's own."""
     pattern = r"/(return-check|came-back|give-back|price)/"
-    return set(re.findall(pattern, main_of(client, page_of(booking))))
+    return set(re.findall(pattern, main_of(client.get(page_of(booking)).text)))
 
 
 GODOWN_DOORS = {"return-check", "came-back", "give-back"}
@@ -153,7 +142,7 @@ def test_role_8_and_role_28_to_30_and_48_a_booking_shows_each_role_only_its_own_
 
 def test_role_18_the_godown_manager_gets_no_word_about_money(client, signed_in, yard, out):
     signed_in()
-    seen = [main_of(client, count_page_of(out))]
+    seen = [main_of(client.get(count_page_of(out)).text)]
     yard.counted(out, {"Dish": (6, 1), "Fountain": (2, 0)})
     row = yard.missing_row(out, "Dish")
     came_back = reverse("godown:came_back", args=[row.pk, uuid.uuid7()])
@@ -161,8 +150,8 @@ def test_role_18_the_godown_manager_gets_no_word_about_money(client, signed_in, 
     fountain = yard.borrowed(out, "Fountain")
     give_back = reverse("godown:give_back", args=[fountain.pk, uuid.uuid7()])
     seen.append(client.get(give_back, headers=IN_A_BOX).text)
-    seen.append(main_of(client, page_of(out)))
-    seen.append(main_of(client, reverse("godown:godown")))
+    seen.append(main_of(client.get(page_of(out)).text))
+    seen.append(main_of(client.get(reverse("godown:godown")).text))
 
     for html in seen:
         assert not re.search(r"₹|&#8377;|\b(rent|money|amount|cost|price|paid)\b", html, re.I)
@@ -192,7 +181,7 @@ def test_role_18_the_office_sees_what_each_one_costs(client, signed_in, yard, ou
 def test_godown_12_the_page_has_every_line_and_nothing_is_filled_in(client, signed_in, out):
     signed_in()
 
-    html = main_of(client, count_page_of(out))
+    html = main_of(client.get(count_page_of(out)).text)
 
     said = words(html)
     assert f"Return check {out.customer.name}, booking {out.number}" in said
@@ -217,7 +206,7 @@ def test_godown_15_the_usual_count_is_one_tap_a_line(client, signed_in, yard, ou
     assert yard.last_check(out).made_by == user
     assert yard.saved(out).status == Status.BACK
     assert card_of(client, out, "gone-title") == ""
-    said = words(main_of(client, page_of(out)))
+    said = words(main_of(client.get(page_of(out)).text))
     assert "Borrowed items to give back 3 Fountain To Another event group Given back" in said
 
 
@@ -423,13 +412,13 @@ def test_godown_17_count_again_says_who_counted_and_starts_empty(client, signed_
     yard.counted(out, {"Dish": (6, 0)}, now=at(12, 9))
     who = yard.person.shown_name()
 
-    html = main_of(client, count_page_of(out))
+    html = main_of(client.get(count_page_of(out)).text)
     assert f"{who} counted it on Sat 12 Dec, 9:00 AM. What you save now takes" in words(html)
     assert "checked" not in html
     answer = send(client, out, typed(yard, out))
 
     assert notices(answer) == ["Counted. Everything came back."]
-    said = words(main_of(client, page_of(out)))
+    said = words(main_of(client.get(page_of(out)).text))
     assert "Back , now Sat 12 Dec, 9:00 AM," in said
     assert "Counted again Sat 12 Dec, 10:00 AM," in said
 
@@ -483,10 +472,10 @@ def test_avail_19_a_late_load_can_be_counted_from_the_booking_that_waits_for_it(
     waits = yard.trip({dish: 10}, at(14, 9), at(16, 9), booked=False)
 
     signed_in()
-    assert f'href="{count_page_of(late)}"' in main_of(client, page_of(waits))
-    assert "If they came back, count them now." in main_of(client, page_of(waits))
+    assert f'href="{count_page_of(late)}"' in main_of(client.get(page_of(waits)).text)
+    assert "If they came back, count them now." in main_of(client.get(page_of(waits)).text)
     signed_in(Role.OFFICE_STAFF)
-    html = main_of(client, page_of(waits))
+    html = main_of(client.get(page_of(waits)).text)
     assert count_page_of(late) not in html
     assert "The godown counts them when they come back." in html
 
@@ -628,7 +617,7 @@ def test_a_link_beside_a_piece_says_which_item_it_marks(client, signed_in, yard,
     yard.came_back(out, "Dish", whole=1)
     yard.give_back(out, "Fountain", 1)
 
-    html = main_of(client, page_of(out))
+    html = main_of(client.get(page_of(out)).text)
 
     links = [words(link) for link in re.findall(r"<a [^>]*hx-target.*?</a>", html, re.S)]
     links = [link.replace(" ,", ",") for link in links]
@@ -714,12 +703,12 @@ def test_borrow_4_the_godown_lists_what_is_gone_and_what_is_to_give_back(
     client, signed_in, yard, out
 ):
     signed_in()
-    before = words(main_of(client, reverse("godown:godown")))
+    before = words(main_of(client.get(reverse("godown:godown")).text))
     assert "Missing and broken" not in before
     assert "Borrowed items to give back" not in before
     yard.counted(out, {"Dish": (6, 1), "Fountain": (2, 0)})
 
-    html = main_of(client, reverse("godown:godown"))
+    html = main_of(client.get(reverse("godown:godown")).text)
 
     said = words(html)
     who = f"{out.customer.name}, booking {out.number}"
@@ -730,4 +719,4 @@ def test_borrow_4_the_godown_lists_what_is_gone_and_what_is_to_give_back(
     )
     assert html.count(f'href="{page_of(out)}"') == 4
     yard.give_back(out, "Fountain", 2)
-    assert "to give back" not in words(main_of(client, reverse("godown:godown")))
+    assert "to give back" not in words(main_of(client.get(reverse("godown:godown")).text))

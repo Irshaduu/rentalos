@@ -4,7 +4,6 @@ does with real ones is tested here. It is Saturday 12 December 2026, 10 in the m
 
 import re
 import uuid
-from html import unescape
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -14,6 +13,7 @@ from django.utils import timezone
 
 from apps.bookings.models import BookingLine
 from apps.bookings.tests.conftest import NOW, at, on
+from apps.core.tests.page_reader import words
 from apps.stock.models import Why
 from apps.stock.selectors import look_at_count
 from apps.stock.services import LeavesShort, change_count
@@ -72,7 +72,7 @@ def holders(client, office, dish):
         return [
             (
                 address,
-                " ".join(unescape(re.sub(r"<[^>]+>", " ", row)).split()),
+                words(row),
                 "badge--danger" in row,
             )
             for address, row in rows

@@ -21,7 +21,7 @@ from apps.bookings.selectors import booking_changes
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import VenueFactory, move_to
-from apps.core.tests.page_reader import boxes_of, notices, without_made_up_names
+from apps.core.tests.page_reader import boxes_of, main_of, notices, without_made_up_names, words
 from apps.customers.tests.factories import CustomerFactory
 from apps.users.models import Role
 
@@ -54,19 +54,8 @@ def address_of(booking, page="booking", *more):
     return reverse(f"bookings:{page}", args=[booking.pk, *more])
 
 
-def words(html):
-    """The page's words as a person reads them, with no tags."""
-    return unescape(" ".join(re.sub(r"<[^>]+>", " ", html).split()))
-
-
-def main_of(client, booking):
-    """The booking's page, without the frame around it."""
-    html = client.get(address_of(booking)).text
-    return html[html.index("<main") : html.index("</main>")]
-
-
 def said_on(client, booking):
-    return words(main_of(client, booking))
+    return words(main_of(client.get(address_of(booking)).text))
 
 
 # ---------------------------------------------------------------------------
@@ -121,7 +110,7 @@ def test_role_8_a_booking_shows_each_role_only_its_own_doors(client, signed_in, 
     office.venue.save()
     booking = office.make({dish: 1})
 
-    inside = main_of(client, booking)
+    inside = main_of(client.get(address_of(booking)).text)
 
     found = set(re.findall(rf"/bookings/{booking.pk}/([a-z-]+)/", inside))
     found |= {"customer"} if "/customers/" in inside else set()
@@ -359,7 +348,7 @@ def test_role_18_the_godown_manager_gets_no_word_about_money(client, signed_in, 
 
     for status in statuses:
         move_to(booking, status, NOW)
-        html = main_of(client, booking)
+        html = main_of(client.get(address_of(booking)).text)
         said = words(html)
 
         assert "6 in 2 items" in said
@@ -489,7 +478,10 @@ def test_avail_18_a_hand_over_is_plain_and_leads_to_the_other_booking(
     first = office.trip({dish: 8}, at(14, 9), at(16, 11))
     second = office.trip({dish: 6}, at(16, 14), at(18, 11))
 
-    giving, taking = main_of(client, first), main_of(client, second)
+    giving, taking = (
+        main_of(client.get(address_of(first)).text),
+        main_of(client.get(address_of(second)).text),
+    )
 
     who = office.customer.name
     assert f"Then pieces go to {who} Booking 1002, loading Wed 16 Dec, 2:00 PM 4 Dish" in words(

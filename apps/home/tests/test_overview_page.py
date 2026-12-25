@@ -5,7 +5,6 @@ morning."""
 import re
 import uuid
 from decimal import Decimal
-from html import unescape
 
 import pytest
 from django.urls import reverse
@@ -16,6 +15,7 @@ from apps.bills.tests.conftest import Till, cash
 from apps.bills.tests.factories import PaymentFactory
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at, on
+from apps.core.tests.page_reader import words
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.views import STOCK_CHANGED
 from apps.users.menu import SECTIONS
@@ -46,11 +46,6 @@ def till(client):
 @pytest.fixture
 def dish(till):
     return till.item(100, name="Dish", rent=Decimal("250.00"), purchase_price=Decimal("900.00"))
-
-
-def words(html):
-    """The words as a person reads them, with no tags."""
-    return " ".join(unescape(re.sub(r"<[^>]+>", " ", html)).split())
 
 
 def part(html, title):

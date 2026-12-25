@@ -23,10 +23,9 @@ from apps.bookings.models import Booking, Status, Venue
 from apps.bookings.selectors import borrowed_of
 from apps.bookings.tests.conftest import NOW, Office, at, on
 from apps.bookings.tests.factories import VenueFactory, move_to
-from apps.bookings.tests.test_booking_pages import words
 from apps.businesses.tests.factories import BranchFactory
 from apps.core.tests.at_once import at_once
-from apps.core.tests.page_reader import boxes_of, notices
+from apps.core.tests.page_reader import boxes_of, notices, words
 from apps.customers.models import Customer
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.selectors import categories_of

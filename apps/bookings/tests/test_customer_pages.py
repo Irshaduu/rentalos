@@ -14,7 +14,7 @@ from django.urls import reverse
 from apps.bookings.services import put_together
 from apps.bookings.tests.factories import BookingFactory
 from apps.businesses.tests.factories import BusinessFactory
-from apps.core.tests.page_reader import boxes_of, notices
+from apps.core.tests.page_reader import boxes_of, notices, words
 from apps.customers.models import Customer, Kind
 from apps.customers.tests.factories import CustomerFactory
 from apps.users.models import Role
@@ -56,11 +56,6 @@ def edit_of(customer):
 
 def customers_of(business):
     return Customer.objects.for_business(business)
-
-
-def words(html):
-    """The page's words as a person reads them, with no tags."""
-    return " ".join(re.sub(r"<[^>]+>", " ", html).split())
 
 
 # ---------------------------------------------------------------------------
@@ -216,7 +211,7 @@ def test_a_wrong_box_says_what_to_type(signed_in, adds, business):
 
     refused = adds(name=" ", phone="90000", kind="")
 
-    said = words(refused.text).replace("&#x27;", "'")
+    said = words(refused.text)
     assert "Type the customer's name." in said
     assert "Type one whole number, like 90000 00001." in said
     assert "Pick who books." in said

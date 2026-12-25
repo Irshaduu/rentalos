@@ -7,7 +7,6 @@ these tests left on Friday.
 import re
 import uuid
 from decimal import Decimal
-from html import unescape
 
 import pytest
 from django.template.loader import render_to_string
@@ -17,7 +16,7 @@ from django.utils import timezone
 from apps.bookings.models import Status
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import move_to
-from apps.core.tests.page_reader import paper_in
+from apps.core.tests.page_reader import paper_in, words
 from apps.core.tests.paper_reader import cells, foot, pages_of, rows, words_in
 from apps.customers.tests.factories import CustomerFactory
 from apps.godown.selectors import damage_bill, gone_of
@@ -92,11 +91,6 @@ def page_of(booking):
 
 def file_of(booking, tap=""):
     return reverse("godown:damage_file", args=[booking.pk]) + tap
-
-
-def words(html):
-    """The words as a person reads them, with no tags."""
-    return unescape(" ".join(re.sub(r"<[^>]+>", " ", html).split()))
 
 
 def bill_of(yard, booking):

@@ -20,7 +20,7 @@ from apps.bookings.models import Status
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.factories import move_to
-from apps.core.tests.page_reader import paper_in, without_made_up_names
+from apps.core.tests.page_reader import main_of, paper_in, without_made_up_names, words
 from apps.godown.models import SheetPrint
 from apps.godown.selectors import old_sheets
 from apps.godown.services import print_sheet
@@ -29,9 +29,7 @@ from apps.godown.tests.test_godown_pages import (
     GODOWN_WORK,
     IN_A_BOX,
     box_of,
-    main_of,
     page_of,
-    words,
 )
 from apps.users.models import Role
 from apps.users.tests.factories import BusinessDetailsFactory
@@ -101,7 +99,7 @@ def test_godown_5_a_look_at_the_sheet_is_no_print_and_a_tap_is_one(
     # PAPER-7: what it is, its number and whose it is.
     name = f'filename="Pearl Events Loading Sheet {booking.number}.pdf"'
     assert file["Content-Disposition"] == f"inline; {name}"
-    said = words(main_of(client, sheet_of(booking)))
+    said = words(main_of(client.get(sheet_of(booking)).text))
     assert f"{user.shown_name()} printed it on Sat 12 Dec, 10:00 AM. Nothing on it changed" in said
 
 
@@ -255,9 +253,9 @@ def test_godown_5_the_booking_the_timetable_and_mark_out_say_it(
     quiet = [client.get(page).text for page in (page_of(booking), godown, box_of(booking))]
     an_old_sheet(yard, dish, booking)
 
-    page = words(main_of(client, page_of(booking)))
+    page = words(main_of(client.get(page_of(booking)).text))
     box = client.get(box_of(booking), headers=IN_A_BOX).text
-    timetable = main_of(client, godown)
+    timetable = main_of(client.get(godown).text)
 
     for text in quiet:
         assert NOT_RIGHT not in text
@@ -285,7 +283,7 @@ def test_godown_5_who_changed_the_booking_reads_it_too(client, signed_in, yard, 
     an_old_sheet(yard, dish, booking)
     signed_in(Role.OFFICE_STAFF)
 
-    html = main_of(client, page_of(booking))
+    html = main_of(client.get(page_of(booking)).text)
 
     assert "The godown prints it again, as Copy 2." in words(html)
     assert sheet_of(booking) not in html
@@ -298,7 +296,7 @@ def test_role_26_each_paper_has_its_door_on_the_booking(
     signed_in(role)
 
     def doors():
-        html = main_of(client, page_of(booking))
+        html = main_of(client.get(page_of(booking)).text)
         return [door for door in (sheet_of(booking), list_of(booking)) if f'href="{door}"' in html]
 
     may = role in GODOWN_WORK
@@ -315,9 +313,9 @@ def test_role_26_each_paper_has_its_door_on_the_booking(
 
 def test_role_18_the_pages_of_the_papers_have_no_word_about_money(client, signed_in, yard, booking):
     signed_in()
-    seen = [main_of(client, sheet_of(booking))]
+    seen = [main_of(client.get(sheet_of(booking)).text)]
     yard.leaves(booking)
-    seen.append(main_of(client, list_of(booking)))
+    seen.append(main_of(client.get(list_of(booking)).text))
 
     for html in seen:
         assert "Fountain" in html

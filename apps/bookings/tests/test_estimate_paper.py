@@ -4,10 +4,8 @@ buttons of its page, in a browser: tests/e2e/test_papers.py. It is Saturday 12 D
 the morning.
 """
 
-import re
 import uuid
 from decimal import Decimal
-from html import unescape
 
 import pytest
 from django.template.loader import render_to_string
@@ -19,7 +17,7 @@ from apps.bookings.models import Status
 from apps.bookings.selectors import booking_page, estimate_paper
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at, on
-from apps.core.tests.page_reader import paper_in
+from apps.core.tests.page_reader import paper_in, words
 from apps.core.tests.paper_reader import cells, foot, pages_of, rows, words_in
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.services import edit_item
@@ -61,11 +59,6 @@ def page_of(booking):
 
 def file_of(booking, tap=""):
     return reverse("bookings:estimate_file", args=[booking.pk]) + tap
-
-
-def words(html):
-    """The words as a person reads them, with no tags."""
-    return unescape(" ".join(re.sub(r"<[^>]+>", " ", html).split()))
 
 
 def shown_of(office, booking):

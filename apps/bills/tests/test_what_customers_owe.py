@@ -5,7 +5,6 @@ It is Saturday 12 December 2026, 10 in the morning.
 """
 
 import re
-from html import unescape
 
 import pytest
 from django.urls import reverse
@@ -15,6 +14,7 @@ from apps.bills.tests.conftest import cash
 from apps.bookings.selectors import bookings_of_customer, owed_by_customers
 from apps.bookings.tests.conftest import NOW
 from apps.businesses.tests.factories import BranchFactory
+from apps.core.tests.page_reader import words
 from apps.customers.tests.factories import CustomerFactory
 from apps.users.models import Role
 from apps.users.tests.factories import MembershipFactory
@@ -25,10 +25,6 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture(autouse=True)
 def that_morning(monkeypatch):
     monkeypatch.setattr(timezone, "now", lambda: NOW)
-
-
-def words(html):
-    return unescape(" ".join(re.sub(r"<[^>]+>", " ", html).split()))
 
 
 @pytest.fixture

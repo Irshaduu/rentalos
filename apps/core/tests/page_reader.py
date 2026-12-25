@@ -6,6 +6,16 @@ from html import unescape
 from django.contrib.messages import get_messages
 
 
+def words(html):
+    """The words as a person reads them, with no tags."""
+    return unescape(" ".join(re.sub(r"<[^>]+>", " ", html).split()))
+
+
+def main_of(html):
+    """A page without the frame around it."""
+    return html[html.index("<main") : html.index("</main>")]
+
+
 def without_made_up_names(html):
     """A page without the numbers that the factories give their names, like Sample Events 180. So a
     test that looks for a figure never finds one of those."""

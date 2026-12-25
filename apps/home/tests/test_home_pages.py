@@ -5,7 +5,6 @@ what htmx gets, and what each role gets. It is Saturday 12 December 2026, 10 in 
 import re
 import uuid
 from decimal import Decimal
-from html import unescape
 
 import pytest
 from django.urls import reverse
@@ -16,6 +15,8 @@ from apps.bookings.models import Status
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import VenueFactory, move_to
+from apps.core.tests.page_reader import main_of
+from apps.core.tests.page_reader import words as page_words
 from apps.customers.tests.factories import CustomerFactory
 from apps.godown.services import print_sheet
 from apps.home.permissions import PERMISSIONS
@@ -54,16 +55,12 @@ def dish(office):
 
 def words(html):
     """The page's words as a person reads them, with no tags."""
-    return " ".join(unescape(re.sub(r"<[^>]+>", " ", html)).split()).replace(" ,", ",")
+    return page_words(html).replace(" ,", ",")
 
 
 def seen(html):
     """The same, without what only a screen reader hears."""
     return words(re.sub(r'<span class="sr-only">[^<]*</span>', "", html))
-
-
-def main_of(html):
-    return html[html.index("<main") : html.index("</main>")]
 
 
 def html_of_card(html, booking):
