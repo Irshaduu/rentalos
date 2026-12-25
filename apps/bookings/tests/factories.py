@@ -21,7 +21,14 @@ from apps.bookings.models import (
     What,
 )
 from apps.bookings.selectors import lines_of, waiting_load
-from apps.bookings.services import LoadedPart, lines_leave, lines_never_left, lock_booking
+from apps.bookings.services import (
+    LoadedPart,
+    comes_back,
+    is_billed,
+    lines_leave,
+    lines_never_left,
+    lock_booking,
+)
 from apps.bookings.times import usual_times
 from apps.businesses.tests.factories import BranchRecordFactory, BusinessFactory
 from apps.customers.tests.factories import CustomerFactory
@@ -136,10 +143,9 @@ class BookingChangeFactory(OfABookingFactory):
 
 
 def move_to(booking, status, now):
-    """Moves a saved booking to a status whose service is in an app above, or not built yet. Out,
-    everything on it leaves at this moment, and Booked again undoes that: both through the service
-    of this app that Mark Out and its undo use (apps/godown/services.py). For Back and Billed it
-    writes the rows that their service will write."""
+    """Moves a saved booking to this status at this moment, through the services that the apps
+    above use: Out, everything on it leaves, and Booked again undoes that. Only an estimate that no
+    service would book, because its pieces are short, gets its rows written here."""
     place = (booking.business, booking.branch)
     if status == Status.OUT:
         with transaction.atomic():
@@ -151,6 +157,9 @@ def move_to(booking, status, now):
         with transaction.atomic():
             parts = [LoadedPart(line, line.pieces_out, line.pieces_out) for line in lines]
             lines_never_left(lock_booking(*place, booking.pk), UserFactory(), parts, now=now)
+    elif status in (Status.BACK, Status.BILLED):
+        moves = comes_back if status == Status.BACK else is_billed
+        moves(booking, UserFactory(), now=now)
     else:
         booking.status = status
         booking.save(update_fields=["status"])
