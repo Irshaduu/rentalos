@@ -37,7 +37,9 @@ def test_every_colour_has_its_light_one_for_a_browser_that_does_not_know_light_d
 
     assert light
     assert fallback_for("color: light-dark(red, red)") == light
-    assert "color-scheme: light;" in TOKENS.split("@supports not (color")[1].split("--color")[0]
+    # The shade behind an open box takes no token from the page there, so the list names it too.
+    opening = TOKENS.split("@supports not (color: light-dark(red, red)) {")[1].split("--color")[0]
+    assert opening.split() == [":root,", "::backdrop", "{", "color-scheme:", "light;"]
 
 
 def test_every_height_of_the_screen_has_one_for_a_browser_that_does_not_know_dvh():
