@@ -12,6 +12,7 @@ import pytest
 
 from apps.bills.tests.conftest import Till, cash
 from apps.bookings.models import Status
+from apps.bookings.selectors import booking_page
 from apps.bookings.services import Edit, give_time_back
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import BookingFactory, move_to
@@ -183,12 +184,28 @@ def test_an_event_six_days_away_or_more_is_far(office, tray, day, is_far):
     assert card_of(office, booking).is_far == is_far
 
 
-def test_the_pieces_of_a_card_are_those_of_the_stock(office, dish, tray):
+def test_home_1_a_card_counts_the_borrowed_pieces_too(office, dish, tray, coming):
+    """The same number as on the booking's page and on the Loading Sheet."""
     fountain = {"name": "Fountain", "lender": "Lotus", "pieces": 2, "rent": 100}
-
     booking = office.booked({dish: 4, tray: 30}, borrowed={uuid.uuid7(): fountain})
+    plain = office.booked({tray: 5}, day=21)
 
-    assert card_of(office, booking).pieces == 34
+    assert card_of(office, booking).pieces == 36
+    assert booking_page(*office.place, booking.pk, now=NOW).pieces == 36
+    cards = [card for day in coming().days for card in day.cards]
+    assert {card.booking.pk: card.pieces for card in cards} == {booking.pk: 36, plain.pk: 5}
+
+
+def test_home_8_a_load_is_not_marked_out_from_the_day_after_it_was_due(office, dish):
+    """As GODOWN-2 says it, and only until somebody marks it Out."""
+    booking = office.trip({dish: 1}, at(12, 9), at(13, 11), now=at(11, 9))
+
+    assert not event_card(*office.place, booking, now=at(12, 23)).is_not_marked_out
+    assert event_card(*office.place, booking, now=at(13, 0)).is_not_marked_out
+    left = move_to(booking, Status.OUT, at(13, 7))
+    # Late again a day after its time back, and it did leave.
+    for now in (at(13, 8), at(14, 8)):
+        assert not event_card(*office.place, left, now=now).is_not_marked_out
 
 
 def test_avail_18_a_card_says_what_it_waits_for_and_where_its_pieces_go(office, dish):

@@ -177,7 +177,7 @@ def test_avail_18_the_lines_of_a_hand_over(client, signed_in, office, dish):
 
     assert card_of(html, first).endswith("Then 4 pieces go to Lotus Events, loading Mon, 9:00 AM")
     assert card_of(html, second).endswith(
-        "Waits for 4 pieces from Pearl Events, back Tomorrow, 11:00 AM"
+        "Waits for 4 pieces from Pearl Events, back tomorrow, 11:00 AM"
     )
     assert "hands__one--bad" not in html
 
@@ -203,7 +203,7 @@ def test_avail_18_pieces_that_go_to_a_second_trip_name_no_loading_time(client, s
     planned = office.trip({pan: 2}, at(12, 14), at(14, 11), booked=False)
     move_to(planned, Status.BOOKED, NOW)
     assert card_of(client.get("/").text, giving).endswith(
-        "Then 4 pieces go to 2 events, loading Today, 2:00 PM"
+        "Then 4 pieces go to 2 events, loading today, 2:00 PM"
     )
 
 
@@ -218,7 +218,7 @@ def test_avail_19_a_load_that_was_due_this_morning_is_plain_and_said_as_due(
     html = client.get("/").text
 
     assert "Waits for 1 piece from" in card_of(html, waits)
-    assert "due back Today, 9:00 AM" in card_of(html, waits)
+    assert "due back today, 9:00 AM" in card_of(html, waits)
     assert "hands__one--bad" not in html
 
 
@@ -578,7 +578,7 @@ def test_the_box_shows_the_card_opened_up(client, signed_in, office):
         f"Place {office.venue} Map Share "
         "When Loading Today, Sat 12 Dec, 2:00 PM Setup at the place from 4:00 PM "
         "Event Tomorrow, Sun 13 Dec Back, expected Mon 14 Dec, 11:00 AM "
-        "Load Pieces 48 in 2 items Borrowed items 2 Site manager Sample Manager "
+        "Load Pieces 50 in 3 items Of those, borrowed 2 Site manager Sample Manager "
         "Service staff needed 6 Show the items Hide the items "
         "Serving Vessels Dish 8 Cloths Cloth 40 "
         "Borrowed items Fountain From Lotus. Not our stock, goes back to them. 2 "
@@ -586,6 +586,25 @@ def test_the_box_shows_the_card_opened_up(client, signed_in, office):
     )
     assert f'href="{MAP}"' in part.text
     assert f'href="{reverse("bookings:booking", args=[booking.pk])}"' in part.text
+
+
+@pytest.mark.parametrize("role", Role)
+def test_home_8_a_load_that_nobody_marked_out_says_so_in_red_to_every_role(
+    client, signed_in, office, dish, role
+):
+    signed_in(role)
+    late = office.trip({dish: 2}, at(11, 9), at(13, 11), now=at(10, 9))
+    # Due this morning: it can leave any moment.
+    due = office.trip({dish: 2}, at(12, 8), at(14, 11), now=at(10, 9))
+    red = '<b class="{} is-none">Not marked Out</b>'
+
+    html = client.get("/").text
+
+    assert "Loading Yesterday 9:00 AM Not marked Out Event" in card_of(html, late)
+    assert red.format("trip__late") in html_of_card(html, late)
+    assert "Not marked Out" not in card_of(html, due)
+    assert red.format("steps__detail") in event_box(client, late).text
+    assert "Not marked Out" not in event_box(client, due).text
 
 
 def test_the_setup_says_its_day_when_the_load_leaves_on_another(client, signed_in, office, dish):

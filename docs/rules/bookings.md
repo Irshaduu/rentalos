@@ -229,7 +229,8 @@ What a booking may take from the stock:
 
 - **HOME-1** Home shows the same to every role: the month calendar, then
   every event that is Booked or Out and whose last day is today or later, by
-  its first day. One that has already begun stands under today. No money.
+  its first day. One that has already begun stands under today. No money. The
+  pieces of an event count the borrowed ones too, as on the booking's page.
 - **HOME-2** The events come in parts of 2 weeks. A button says how many
   more there are, and loads the next part. A part with no event in it is passed
   over.
@@ -262,3 +263,6 @@ What a booking may take from the stock:
   role, starts at this month and goes on to the last day that can be picked
   (AVAIL-11), and a past day is plain, with no link. There the ring is on the
   picked day, which is today until another one is picked.
+- **HOME-8** A load that nobody marked Out says so in red on its card and in its
+  details box, at the loading, to every role, from the day after it was due
+  (GODOWN-2). On the day itself it is plain: it can leave any moment.

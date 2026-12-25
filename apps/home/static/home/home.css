@@ -345,7 +345,8 @@
   }
 
   /* The trip of the pieces on one line: loading, event, back. Done is gold, now is gold with a ring,
-     next is a gold ring, like the steps of a box. */
+     next is a gold ring, like the steps of a box. Gold on white is too pale for a sign that matters (3 to 1),
+     so each has a darker edge. */
   .trip {
     position: relative;
     display: grid;
@@ -404,12 +405,12 @@
   }
 
   .trip__stop--next .trip__dot {
-    border-color: var(--color-gold);
+    border-color: var(--color-brand-text);
   }
 
   .trip__stop--done .trip__dot,
   .trip__stop--now .trip__dot {
-    border-color: var(--color-gold);
+    border-color: var(--color-brand-text);
     background: var(--color-gold);
   }
 
@@ -431,6 +432,11 @@
     color: var(--color-text-muted);
     font-size: var(--text-14);
     font-variant-numeric: tabular-nums;
+  }
+
+  .trip__late {
+    font-size: var(--text-13);
+    font-weight: var(--weight-heading);
   }
 
   .event__foot {
