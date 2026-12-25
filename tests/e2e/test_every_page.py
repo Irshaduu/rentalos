@@ -44,6 +44,7 @@ from apps.customers.tests.factories import CustomerFactory
 from apps.godown.services import print_sheet
 from apps.godown.tests.conftest import Yard
 from apps.stock.models import Why
+from apps.stock.services import edit_item
 from apps.stock.tests.factories import CountChangeFactory, ItemPhotoFactory, item_with
 from apps.users.models import Role
 from apps.users.tests.factories import BusinessDetailsFactory, MembershipFactory
@@ -383,8 +384,8 @@ def test_a_booking_in_every_state(page, sign_in, owner, business, measured, monk
         booked=False,
         event=long,
         note=long * 4,
-        contact_name=long,
         for_godown=long * 2,
+        contact_name=long,
         contact_phone="+919000000001",
         borrowed={
             uuid.uuid7(): {"name": long, "lender": long, "pieces": 1200, "rent": Decimal(99999)}
@@ -468,6 +469,20 @@ def test_a_booking_in_every_state(page, sign_in, owner, business, measured, monk
     page.goto(reverse("stock:item", args=[dish.pk]))
     expect(page.get_by_text("Not marked Out")).to_be_visible()
     measured("an item with a late load")
+    edit_item(business, plate.pk, owner.user, changes={"name": "Plate"})
+    page.goto(reverse("stock:item", args=[plate.pk]))
+    expect(page.get_by_text("Waits for 12,000, due back earlier today.")).to_be_visible()
+    expect(page.get_by_text(f"{long}s", exact=True)).to_be_visible()
+    measured("an item that waits for pieces of today, with a long old name")
+
+    # On Home, a load that should have left yesterday.
+    late = trip({tray: 1}, -1, 1, made=-3)
+    page.goto(reverse("home:home"))
+    expect(page.locator(f"#event-{late.pk}").get_by_text("Not marked Out")).to_be_visible()
+    measured("Home with a load that nobody marked Out")
+    page.goto(reverse("home:event", args=[late.pk]))
+    expect(page.get_by_text("Not marked Out")).to_be_visible()
+    measured("the box of a load that nobody marked Out")
 
     twice = CustomerFactory(business=business, name=long)
     for _ in range(8):

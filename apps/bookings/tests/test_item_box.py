@@ -11,8 +11,9 @@ from django.db.models import F
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.bookings.models import BookingLine
+from apps.bookings.models import BookingLine, Status
 from apps.bookings.tests.conftest import NOW, at, on
+from apps.bookings.tests.factories import move_to
 from apps.core.tests.page_reader import words
 from apps.stock.models import Why
 from apps.stock.selectors import look_at_count
@@ -148,6 +149,33 @@ def test_avail_4_a_load_due_back_earlier_today_is_no_problem_yet(office, dish, h
     assert row.endswith("Thu 10 Dec to Sat 12 Dec 40 Out")
     assert not red
     assert holders(13) == []
+
+
+def test_avail_19_what_a_load_due_back_earlier_today_brings_is_said_in_plain_words(
+    client, signed_in, office, dish
+):
+    """As Availability says it. In red only what is short without that load."""
+    signed_in()
+
+    def where_the_pieces_are():
+        html = client.get(reverse("stock:item", args=[dish.pk])).text
+        start = html.index('id="where-title"')
+        part = html[start : html.index("</section>", start)]
+        return words(part), "notice--danger" in part
+
+    office.trip({dish: 68}, at(12, 14), at(13, 11), now=at(9, 9))
+    office.out({dish: 40}, at(10, 9), at(12, 9))
+    said, is_red = where_the_pieces_are()
+    assert "Available 0 none left" in said
+    assert said.endswith("Waits for 8, due back earlier today.")
+    assert not is_red
+
+    taken = office.trip({dish: 35}, at(12, 15), at(13, 11), booked=False)
+    move_to(taken, Status.BOOKED, NOW)
+    said, is_red = where_the_pieces_are()
+    assert "3 short. Bookings hold more pieces than you own on this day." in said
+    assert said.endswith("Waits for 40, due back earlier today.")
+    assert is_red
 
 
 def test_avail_3_an_estimate_and_a_cancelled_booking_have_no_pieces(office, dish, holders):

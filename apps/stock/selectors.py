@@ -27,7 +27,16 @@ from apps.stock.availability import (
     standing_on,
 )
 from apps.stock.holds import HoldKind, holds_of
-from apps.stock.models import Category, CountChange, Item, ItemPhoto, Price, PriceChange, Why
+from apps.stock.models import (
+    Category,
+    CountChange,
+    Item,
+    ItemPhoto,
+    NameChange,
+    Price,
+    PriceChange,
+    Why,
+)
 
 #: How many days the item box shows: whole weeks, from a Monday.
 DAYS_SHOWN = 21
@@ -71,14 +80,12 @@ class Row:
     broken: int
 
 
-@dataclass(frozen=True)
-class DayRow:
-    """An item with where its pieces are on a day."""
+@dataclass(frozen=True, kw_only=True)
+class OnADay:
+    """How an item stands on a day, at its busiest moment."""
 
     item: Item
     standing: Standing
-    missing: int
-    broken: int
     #: The pieces that are short, but for those of a load due back earlier today (AVAIL-19).
     short: int
 
@@ -86,6 +93,14 @@ class DayRow:
     def due_today(self):
         """The other short pieces: they come any moment, with a load that is not counted yet."""
         return self.standing.short - self.short
+
+
+@dataclass(frozen=True, kw_only=True)
+class DayRow(OnADay):
+    """An item on a list, with where its pieces are on a day."""
+
+    missing: int
+    broken: int
 
 
 @dataclass(frozen=True)
@@ -132,6 +147,8 @@ class StockList(FoundItems):
     bought_for: Decimal | None
     #: The items with no purchase price yet (STOCK-16). Empty without prices.
     no_price: list
+    #: Whether we own pieces of those. They are in no sum, so the stock was bought for more.
+    bought_for_more: bool
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -162,10 +179,12 @@ def stock_list(business, branch, *, search="", category="", with_prices=False):
         )
         for item in items
     ]
+    no_price = [item for item in items if item.purchase_price is None] if with_prices else []
     return StockList(
         piece_count=sum(owned.values()),
         bought_for=_bought_for(items, owned) if with_prices else None,
-        no_price=[item for item in items if item.purchase_price is None] if with_prices else [],
+        no_price=no_price,
+        bought_for_more=any(owned[item.pk] for item in no_price),
         **_found(business, rows, search, category),
     )
 
@@ -179,10 +198,15 @@ def stock_on_day(business, branch, *, now, day=None, search="", category=""):
     rows = []
     for item in items:
         standing = standing_on(owned[item.pk], holds[item.pk], day, now)
-        missing = _held(standing.held_by, HoldKind.MISSING)
-        broken = _held(standing.held_by, HoldKind.BROKEN)
-        short = short_but_for_today(owned[item.pk], holds[item.pk], day, now)
-        rows.append(DayRow(item, standing, missing, broken, short))
+        rows.append(
+            DayRow(
+                item=item,
+                standing=standing,
+                short=short_but_for_today(owned[item.pk], holds[item.pk], day, now),
+                missing=_held(standing.held_by, HoldKind.MISSING),
+                broken=_held(standing.held_by, HoldKind.BROKEN),
+            )
+        )
     return StockOnDay(
         day=day,
         short=[row for row in rows if row.short],
@@ -312,18 +336,17 @@ class CountRow:
     after: int
 
 
-@dataclass(frozen=True)
-class ItemBox:
+@dataclass(frozen=True, kw_only=True)
+class ItemBox(OnADay):
     """An item on one day: where its pieces are, who has them, and its changes."""
 
-    item: Item
     day: date
-    standing: Standing
     #: What holds pieces at the day's busiest moment, in HELD_ORDER.
     held_by: list
     days: list
     count_changes: list
     price_changes: list
+    name_changes: list
 
 
 def find_item(business, key, *, with_prices=False):
@@ -369,10 +392,12 @@ def item_box(business, branch, key, *, now, day=None, with_prices=False):
         item=item,
         day=day,
         standing=standing,
+        short=short_but_for_today(owned, holds, day, now),
         held_by=sorted(standing.held_by, key=lambda h: (HELD_ORDER.index(h.kind), h.starts)),
         days=days_from(owned, holds, monday, DAYS_SHOWN, now),
         count_changes=count_changes(business, branch, item),
         price_changes=price_changes(business, item, with_prices=with_prices),
+        name_changes=name_changes(business, item),
     )
 
 
@@ -424,6 +449,12 @@ def price_changes(business, item, *, with_prices=False):
     changes = PriceChange.objects.for_business(business).filter(item=item)
     if not with_prices:
         changes = changes.filter(price=Price.RENT)
+    return list(changes.select_related("made_by").order_by("-made_at", "-pk"))
+
+
+def name_changes(business, item):
+    """Every new name of the item, newest first, so each older name can be found (STOCK-24)."""
+    changes = NameChange.objects.for_business(business).filter(item=item)
     return list(changes.select_related("made_by").order_by("-made_at", "-pk"))
 
 

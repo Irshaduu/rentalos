@@ -39,5 +39,5 @@ The first release. Nothing is live yet.
 **For the Owner**
 - The Overview: what needs you today, the month in money, and the items that earn most.
 - Users, and the business's name, address and logo on every paper.
-- Stock with photos, and every change of a count or a price with who made it. A first list can be
-  loaded from a spreadsheet.
+- Stock with photos, and every change of a count, a price or a name with who made it. A first list can
+  be loaded from a spreadsheet.

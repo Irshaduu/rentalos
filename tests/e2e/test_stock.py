@@ -35,6 +35,13 @@ window.makeOnePhoto = () => waiting.shift()();
 """
 MAKE_ONE_PHOTO = "window.makeOnePhoto()"
 
+#: Looks at the top and at the foot of a part of the page.
+NOTHING_COVERS_IT = """part => {
+  const { left, width, top, bottom } = part.getBoundingClientRect();
+  return [top + 2, bottom - 2].every((y) =>
+    part.contains(document.elementFromPoint(left + width / 2, y)));
+}"""
+
 
 @pytest.fixture
 def vessels(owner):
@@ -251,6 +258,29 @@ def test_the_first_items_are_added_one_after_another(owners_page, vessels):
     expect(box).to_be_visible()
     expect(name).to_have_value("")
     add("Water jug")
+
+
+def test_stock_1_a_phone_shows_saved_and_the_new_row_together_in_a_long_list(
+    owners_page, owner, vessels
+):
+    page = owners_page
+    page.set_viewport_size({"width": 375, "height": 667})
+    for n in range(1, 31):
+        item_with(20, owner.branch, name=f"Tray {n:02}", category=vessels)
+    page.goto(STOCK)
+    page.get_by_role("link", name="Add item").click()
+    box = page.get_by_role("dialog", name="Add an item")
+    fill_item(box, "Tray of brass")
+    box.get_by_role("button", name="Save item").click()
+
+    said = page.get_by_text("Saved. Tray of brass is in the stock list.")
+    row = page.get_by_role("link", name="Tray of brass")
+    for shown in (said, row):
+        # Safari's engine leaves half a pixel of the row to the edge of its card.
+        expect(shown).to_be_in_viewport(ratio=0.95)
+        # Nor does the bar at the top, or the one at the foot, cover any of it.
+        assert shown.evaluate(NOTHING_COVERS_IT)
+    assert scrolled(page) > 0
 
 
 def test_stock_17_a_new_items_photo_shows_at_once_and_is_sent_small(
