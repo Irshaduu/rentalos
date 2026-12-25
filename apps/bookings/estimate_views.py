@@ -25,7 +25,6 @@ from apps.bookings.typed_booking import NEW_CUSTOMER, USUAL_EVENTS, TypedBooking
 from apps.bookings.views import (
     EDIT_BOOKING,
     SAVE_ESTIMATE,
-    drop_unread_notices,
     it_is_booked,
     may_edit,
     to_the_booking,
@@ -36,6 +35,7 @@ from apps.core.htmx import asks_for_a_part
 from apps.customers.selectors import customers_of
 from apps.stock.selectors import DAYS_AHEAD
 from apps.users.decorators import page
+from apps.users.services import forget_notices
 
 FORM_PAGE = "bookings/estimate_form.html"
 MAKE_BOOKING = "bookings.make_booking"
@@ -130,7 +130,7 @@ def _made_before(request, typed, saved, booked):
     a second tab with the same address, or an old page brought back by Back. That form comes back
     with everything typed in it, and its next save makes a new one."""
     is_the_same = typed.is_saved_as(saved)
-    drop_unread_notices(request)
+    forget_notices(request)
     if not is_the_same:
         typed.begin_a_new_one(saved)
         address = reverse("bookings:new_estimate", args=[uuid.uuid7()])
