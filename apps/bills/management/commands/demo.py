@@ -153,11 +153,15 @@ class Command(BaseCommand):
 
     @sensitive_variables()
     def handle(self, *args, staging, **options):
-        if not settings.DEBUG and not staging:
+        # The word of the person is not enough: the shells of the two servers look alike, and what
+        # is filled in beside a real business is never deleted.
+        if not settings.DEBUG and settings.SENTRY_ENVIRONMENT != "staging":
             raise CommandError(
-                "DEBUG is off here, so this may be the server of a real business. Nothing was "
-                "changed. On staging, add --staging."
+                "This server does not say that it is staging (SENTRY_ENVIRONMENT), so it may be "
+                "the server of a real business. Nothing was changed."
             )
+        if not settings.DEBUG and not staging:
+            raise CommandError("Nothing was changed. This is staging: add --staging.")
         business = Business.objects.filter(pk=DEMO).first()
         if business is None:
             try:

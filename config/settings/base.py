@@ -101,6 +101,9 @@ LOGIN_URL = "/sign-in/"
 # has no limit for each internet address (SIGN-21, config/settings/production.py).
 CLIENT_IP_HEADER = ""
 
+# What a server says it is, staging or production (config/settings/production.py).
+SENTRY_ENVIRONMENT = ""
+
 # Our models get a UUID7 key from apps/core/models.py (ADR-0008). This is
 # only for the tables Django makes itself, like its many-to-many link tables.
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

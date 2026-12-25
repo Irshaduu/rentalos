@@ -87,6 +87,22 @@ def test_a_server_does_not_start_without_what_it_needs(server, name):
             reload(import_module("config.settings.base"))
 
 
+def test_a_server_says_which_one_it_is_with_no_place_for_errors_too(server):
+    """The command demo asks for it, and SENTRY_DSN can still be empty on the first day."""
+    assert server(SENTRY_ENVIRONMENT="staging", SENTRY_DSN="").SENTRY_ENVIRONMENT == "staging"
+    assert server(SENTRY_ENVIRONMENT="", SENTRY_DSN="").SENTRY_ENVIRONMENT == ""
+
+
+def test_a_wrong_value_of_the_database_ends_with_the_word_the_runbook_explains():
+    """The log never says more (config/logs.py), and this is met in the middle of a restore."""
+    done = command_on_a_server("migrate", "--noinput")
+
+    assert done.returncode == 1
+    assert done.stderr.splitlines()[-1].startswith("django.db.utils.OperationalError")
+    runbook = (ROOT / "docs/RUNBOOK.md").read_text(encoding="utf-8")
+    assert "`OperationalError`: one of the five values is wrong" in runbook
+
+
 def test_a_server_answers_only_to_its_own_names(server):
     assert server().ALLOWED_HOSTS == ["rentals.example", "rentalos.onrender.example"]
 
