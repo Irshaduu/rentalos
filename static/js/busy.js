@@ -108,15 +108,16 @@ export async function askServer(ask, limit = ANSWER_LIMIT) {
 }
 
 // What went wrong with an ask that htmx sent; null when nothing did. A form was on its way when
-// its answer got lost, so nobody can say that it was not saved: "lost". An ask that only reads,
-// like a link that opens a box, is "silent". A refused form (422) comes back with its own words, and
+// its answer got lost, so nobody can say that it was not saved: "lost". The same when the server
+// failed on it, because it may have failed after the save: "failed". An ask that only reads, like a
+// link that opens a box, is "silent" or "broken". A refused form (422) comes back with its own words, and
 // one with a file that is too big for the server (413, config/refusals.py) has none.
 export function problemOf(status, saving) {
   if (status === undefined) {
     return saving ? "lost" : "silent";
   }
   if (status >= 500) {
-    return "broken";
+    return saving ? "failed" : "broken";
   }
   if (saving && status === 413) {
     return "big";

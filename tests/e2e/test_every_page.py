@@ -241,6 +241,11 @@ def test_what_a_page_shows_only_after_a_form_is_sent(
     expect(page.locator("#not-sent")).to_be_visible()
     page.context.set_offline(False)
     measured("not sent, in a box")
+    page.route("**/users/new/**", lambda route: route.fulfill(status=500))
+    send("Add a user")
+    expect(page.locator("#not-sent")).to_contain_text("see if it was saved")
+    page.unroute("**/users/new/**")
+    measured("an error after a send, in a box")
 
     def open_person():
         page.goto(reverse("users:users"))

@@ -12,6 +12,7 @@ from decimal import Decimal
 from html import unescape
 
 import pytest
+from django.db import OperationalError
 from django.urls import reverse
 from django.utils import timezone
 
@@ -25,6 +26,7 @@ from apps.bookings.tests.conftest import NOW, at, on
 from apps.core.tests.page_reader import boxes_of, notices
 from apps.godown.services import mark_out
 from apps.users.models import Role
+from apps.users.sessions import SessionStore
 from apps.users.tests.factories import MembershipFactory
 
 IN_A_BOX = {"HX-Request": "true"}
@@ -401,6 +403,31 @@ def test_bill_20_the_same_tap_sent_twice_gets_the_same_answer_also_after_midnigh
 
     assert notices(again)[-1] == "Saved. Cash ₹5,000 and UPI ₹3,000."
     assert desk.paid(booking) == 8000
+
+
+def test_an_error_after_the_save_never_says_that_nothing_was_saved(
+    client, signed_in, desk, booking, monkeypatch
+):
+    """The payment is kept before the answer is written. When the database goes away in that moment,
+    a person who reads "Nothing was saved" types it a second time (docs/DESIGN.md, Weak signal)."""
+    signed_in()
+    client.raise_request_exception = False
+    address = pay_address(booking)
+
+    def gone(session, must_create=False):
+        raise OperationalError("the connection is closed")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(SessionStore, "save", gone)
+        failed = client.post(address, TYPED)
+
+    assert failed.status_code == 500
+    assert desk.paid(booking) == 5000
+    assert "If you were saving something, look first if it was saved." in words(failed.text)
+    assert "Nothing was saved" not in failed.text
+    # The same form again is safe.
+    client.post(address, TYPED)
+    assert desk.paid(booking) == 5000
 
 
 def test_an_old_form_brought_back_by_back_says_that_it_saved_nothing(

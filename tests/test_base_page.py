@@ -165,13 +165,15 @@ def test_a_request_that_cannot_be_read_shows_our_page(client):
     assert "This request could not be read" in response.content.decode()
 
 
-def test_a_server_failure_shows_our_page_and_says_nothing_was_saved():
+def test_a_server_failure_shows_our_page_and_never_says_what_nobody_can_know():
     client = Client(raise_request_exception=False)
 
     response = client.get("/broken/")
 
     assert response.status_code == 500
-    assert "Nothing was saved." in response.content.decode()
+    # It may have failed after a save (docs/DESIGN.md, Weak signal).
+    assert "look first if it was saved" in response.text
+    assert "Nothing was saved" not in response.text
 
 
 def test_the_icon_tag_writes_one_icon_from_the_sprite_for_the_eye_only():

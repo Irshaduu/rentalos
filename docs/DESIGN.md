@@ -237,6 +237,10 @@ the office laptop, which runs Windows, and the Accountant's own.
   say whether it was saved, so the page says to load it again and look. That
   stays until the form is sent again or somebody closes it, also when the page
   answers something else meanwhile.
+- When the server fails on a save, nobody can say either: it may have failed just
+  after the save. So neither the notice nor the error page says "Not saved" then.
+  Both say to look first. "Not saved" is only for what never reached the server, or
+  what it refused.
 - The answer to a save never takes the place of a box opened since. A closed
   box stays closed, unless its form was refused.
 - A row that waits for its box goes pale, when the answer is slow.
@@ -270,7 +274,7 @@ it. A screen is not done until it handles every state that can happen on it.
 | No search results | That nothing matched the search, with a way to clear it. |
 | Form errors | Each error next to its field, in plain words. What was typed stays. |
 | Success | A short confirmation. |
-| Server error | That something went wrong and nothing was saved, with a way to try again. |
+| Server error | That something went wrong, to try again in a minute, and to look first if a save was kept. It never says that nothing was saved (Weak signal). |
 | Not found | That the page or record does not exist. |
 | Permission denied | That this role cannot open the page. None of its data is shown. |
 | Form open too long | That nothing was saved, and to load the page again. A form sent from a page opened before someone signed in again, often on a shared laptop. |

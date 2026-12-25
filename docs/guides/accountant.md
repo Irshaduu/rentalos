@@ -75,5 +75,6 @@ and in Tally until it is paid. So a balance on a screen counts only what was boo
 - A wrong bill: open it and tap **Cancel this bill**. Then make it again. It gets the next number.
 - Who typed it, and when: **Show who typed them**, under the money of a booking.
 - The screen says "Not saved": nothing you typed is lost. Wait for the signal and tap again.
+- The screen says that something went wrong: look first if it was saved, before you type it again.
 - The system does not open: write each payment in the notebook, from whom, how much and how, and tell
   the Owner. Type it in later with its real day.

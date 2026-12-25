@@ -59,5 +59,6 @@ and a line for the foot. Every paper made from then on has them. An old bill kee
   **Show who typed them**.
 - A count of the stock looks wrong: open the item. Every change is there, with who and why.
 - The screen says "Not saved": nothing you typed is lost. Wait for the signal and tap again.
+- The screen says that something went wrong: look first if it was saved, before you type it again.
 - The system does not open: call the developer, and tell everybody to go on with the notebook. Write what
   leaves, what comes back, each new promise and each payment, with the time.
