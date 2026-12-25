@@ -213,6 +213,7 @@ def test_stock_22_every_wrong_row_is_named_at_once_and_nothing_is_saved(load, re
         ",Premium,6,400,7500",
         "Tea urn,Serving Vessels,8,300,5,500",
         LAMP,
+        f"{'Urn ' * 25}ab,Premium,1,300,500",
     )
 
     assert why == [
@@ -227,6 +228,7 @@ def test_stock_22_every_wrong_row_is_named_at_once_and_nothing_is_saved(load, re
         "Row 9, Name: The stock has this item already. Take the row out.",
         "Row 10, Name: Type the item's name.",
         "Row 11: A cell is filled in a column with no name. Empty it.",
+        "Row 13, Name: Make the name shorter: at most 100 letters. It has 102.",
     ]
 
 
