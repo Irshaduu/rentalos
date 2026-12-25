@@ -214,7 +214,17 @@ def test_every_style_is_used_by_a_page(settings):
         if one.suffix in (".html", ".js", ".py") and "tests" not in one.parts
     )
 
+    # The names that stand in a class, without the template's own words between them.
+    classes = re.findall(
+        r"""(?:class=|"class": |classList\.\w+\(|className = )"((?:{%.*?%}|{{.*?}}|[^"])*)\"""",
+        pages,
+    )
+    in_a_class = set(re.sub(r"{%.*?%}|{{.*?}}", " ", " ".join(classes)).split())
+
     def is_used(name):
+        # A plain word, like info, also stands where it is no style: an icon, a message.
+        if re.fullmatch(r"[a-zA-Z0-9]+", name):
+            return name in in_a_class
         # A template can put the end of a name together: badge--{{ status.tone }}.
         block, _, end = name.rpartition("--")
         put_together = end and re.search(rf"(?<![\w-]){re.escape(block)}--{{", pages)
@@ -227,7 +237,7 @@ def test_every_style_is_used_by_a_page(settings):
 
     unused = {}
     for sheet in [*base.glob("static/css/*.css"), *base.glob("apps/*/static/**/*.css")]:
-        rules = re.sub(r"/\*.*?\*/", "", sheet.read_text("utf-8"), flags=re.S)
+        rules = re.sub(r"/\*.*?\*/|url\(.*?\)", "", sheet.read_text("utf-8"), flags=re.S)
         for name in set(re.findall(r"\.([a-zA-Z][\w-]*)", rules)):
             if not is_used(name):
                 unused[name] = sheet.name
