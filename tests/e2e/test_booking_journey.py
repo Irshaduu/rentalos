@@ -104,7 +104,7 @@ def test_avail_16_two_people_book_the_last_pieces_and_one_is_refused_in_clear_wo
     # And beside the item itself.
     beside = second.locator("[id^=look-]")
     expect(beside).to_contain_text("Only 2 are free for this trip.")
-    expect(beside).to_contain_text("booking 1001, opens in a new tab: 8 booked")
+    expect(beside).to_contain_text("booking 1001 8 booked, opens in a new tab")
     made = Booking.objects.for_business(office.business).for_branch(office.branch)
     assert [(one.number, one.status) for one in made] == [(1001, Status.BOOKED)]
 
