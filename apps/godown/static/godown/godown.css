@@ -209,4 +209,17 @@
   .count-tally {
     display: block;
   }
+
+  /* The line that is left. A long name is cut, so the bar stays low on a phone. */
+  .count-left {
+    max-width: 100%;
+    gap: var(--space-1);
+    font-size: var(--text-13);
+    white-space: nowrap;
+  }
+
+  .count-left b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }

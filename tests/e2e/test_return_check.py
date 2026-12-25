@@ -177,6 +177,35 @@ def test_dishes_that_look_alike_are_told_apart_by_a_big_photo(godown_page, load)
         assert (photo["width"], photo["height"]) == (72, 72), name
 
 
+def test_godown_13_the_page_names_the_line_that_is_left_and_leads_to_it(small_phone, load):
+    """9 of 10 came back, none is broken, and the second box stays empty: the line looks counted."""
+    page = small_phone
+    open_count(page, load)
+    dishes = line_of(page, "Chafing dish")
+    asks = dishes.get_by_text("How many of those are broken? Type 0 if none is.")
+    left = page.get_by_role("link", name="Still to count:")
+    expect(left).to_have_text("Still to count: Chafing dish")
+    tap(dishes, "Not all, or broken")
+    came_back, broken = back_and_broken(dishes, "Chafing dish")
+    expect(asks).to_be_hidden()
+    came_back.fill("7")
+    expect(asks).to_be_visible()
+    tap(line_of(page, "Tray"), "All 40 back")
+    tap(line_of(page, "Fountain"), "All 3 back")
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    expect(broken).not_to_be_in_viewport()
+
+    left.click()
+
+    expect(broken).to_be_in_viewport()
+    expect(broken).to_be_focused()
+    page.keyboard.type("0")
+    expect(asks).to_be_hidden()
+    expect(left).to_be_hidden()
+    page.get_by_role("button", name="Save the count").click()
+    expect(page.get_by_text("Counted: 1 missing.")).to_be_visible()
+
+
 def test_godown_14_nothing_counted_is_lost_when_the_signal_goes_or_the_page_closes(
     godown_page, yard, load
 ):

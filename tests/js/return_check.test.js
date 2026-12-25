@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isCounted, missingOf } from "../../apps/godown/static/godown/return_check.js";
+import { isCounted, missingOf, waitsFor } from "../../apps/godown/static/godown/return_check.js";
 
 test("a line that is all back is counted with one tap", () => {
   assert.equal(isCounted("all", "", ""), true);
@@ -19,6 +19,15 @@ test("a line that differs is counted when both its numbers are typed, a 0 too", 
 
 test("a number that cannot be right counts too, so the server says why", () => {
   assert.equal(isCounted("differs", "6.5", "99"), true);
+});
+
+test("GODOWN-13: a line that is left says which box it waits for", () => {
+  assert.equal(waitsFor("", "", ""), "way");
+  assert.equal(waitsFor("differs", "", "1"), "back");
+  // It shows 1 missing by now, and looks counted.
+  assert.equal(waitsFor("differs", "9", " "), "broken");
+  assert.equal(waitsFor("differs", "9", "0"), "");
+  assert.equal(waitsFor("all", "", ""), "");
 });
 
 test("what did not come back is missing", () => {
