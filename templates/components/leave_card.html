@@ -1,11 +1,11 @@
 {% load i18n icons %}
 {% comment %}
 Asked before a page is left with something typed and not saved (static/js/leaving.js). Stay here
-stands first, so it has the keyboard.
+stands first, so it has the keyboard, and Leave is red, because what was typed is lost with it.
 {% endcomment %}
 <dialog class="confirm" id="leave-card" aria-labelledby="leave-card-title" aria-describedby="leave-card-text">
   <div class="confirm__sign">{% icon "triangle-alert" %}</div>
   <h2 class="confirm__title" id="leave-card-title">{% translate "Not saved yet" %}</h2>
   <p class="confirm__text" id="leave-card-text">{% translate "If you leave this page, what you typed is lost." %}</p>
-  <div class="confirm__actions"><button class="btn" type="button" data-box-close>{% translate "Stay here" %}</button><button class="btn btn--primary" type="button" data-leave>{% translate "Leave" %}</button></div>
+  <div class="confirm__actions"><button class="btn" type="button" data-box-close>{% translate "Stay here" %}</button><button class="btn btn--danger" type="button" data-leave>{% translate "Leave" %}</button></div>
 </dialog>

@@ -83,7 +83,9 @@ Out, the return check, the missing and broken pieces. Built in stage 3
   because people then save without counting. A piece that is broken is among
   those that came back.
 - **GODOWN-13** A line never comes back with more pieces than went out. The
-  count is saved only when every line is counted.
+  count is saved only when every line is counted. While one is not, the page
+  names the first one that is left and leads to it, and a line whose broken
+  pieces are not typed yet says so.
 - **GODOWN-14** The counts stay on the device while they are typed, so a
   lost signal or a closed page loses nothing. They leave it when the save
   went through, and not when the person was signed out meanwhile. When what
