@@ -323,9 +323,11 @@ for the next days. A difference is told to the developer the same day.
 3. A booking that was cancelled meanwhile takes no payment. Its advance stays in the notebook, given
    back or kept. Was it used for the customer's next booking? Then type it as a payment on that one,
    with its real day, or the system asks for that money again.
-4. **Then the final bills:** Accounts, Final bills to make, the oldest event first. A customer has a
-   bill on paper already: type the same extra charges, discount and round-off, compare the total, and
-   do not send it again. Write its new number beside the old one in the notebook.
+4. **Then the final bills:** Accounts, Final bills to make, the oldest event first. Look in the
+   notebook for a rent that was promised lower than the list: what it is lower, for all its pieces, is
+   the discount. A customer has a bill on paper already: type the same extra charges, discount and
+   round-off, compare the total, and do not send it again. Write its new number beside the old one in
+   the notebook.
 5. Read Balance due in Accounts against the notebook, customer by customer. From now on each payment
    is typed on the day it comes.
 
