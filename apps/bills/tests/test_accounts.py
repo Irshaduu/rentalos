@@ -8,6 +8,7 @@ The rules of that money are tested at its services (test_money_to_give_back.py).
 import csv
 import re
 import uuid
+from datetime import timedelta
 from decimal import Decimal
 from html import unescape
 from io import StringIO
@@ -205,6 +206,23 @@ def test_role_49_and_bill_24_the_page_says_it_in_words(client, signed_in, till, 
     # In the order to do it.
     titles = re.findall(r'<h2 class="ledger__title" id="([\w-]+)"', html)
     assert titles == ["give-back-title", "make-title", "due-title", "paid-title"]
+
+
+def test_bill_24_a_day_of_another_year_says_its_year(client, signed_in, till, dish, monkeypatch):
+    """The oldest ones stand first, and would read like days of this year."""
+    signed_in()
+    billed(till, dish, 15)
+    till.back({dish: 1}, day=13)
+    who = till.customer.name
+    assert f"15 Dec {who}" in card(client.get(ACCOUNTS).text, "due-title")
+
+    monkeypatch.setattr(timezone, "now", lambda: NOW + timedelta(days=60))
+    html = client.get(ACCOUNTS).text
+
+    assert f"15 Dec 2026 {who} Wedding" in card(html, "due-title")
+    to_make = card(html, "make-title")
+    assert f"13 Dec 2026 {who} Wedding" in to_make
+    assert re.search(r"Back \w{3} \d+ Dec 2026", to_make)
 
 
 def test_bill_24_with_no_work_the_page_says_so(client, signed_in):

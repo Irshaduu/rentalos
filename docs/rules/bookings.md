@@ -214,7 +214,8 @@ What a booking may take from the stock:
   longer short.
 - **BORROW-6** Its cost to us is on no paper and on no bill. It shows only on
   the booking's page, to a role that sees money (ROLE-18), with what is left:
-  the rent and the charges, less the cost of what was borrowed.
+  the rent and the charges, less the cost of what was borrowed. When no cost is
+  known, it says Not known yet, and never 0.
 
 ## Home
 

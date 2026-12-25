@@ -329,6 +329,18 @@ def test_borrow_6_the_cost_and_what_is_left_stand_at_the_end_of_the_money(
     ) in said
 
 
+def test_borrow_6_a_cost_that_nobody_knows_is_never_0(client, signed_in, office, dish):
+    signed_in()
+    stand = {**BORROWED, "cost": None}
+
+    said = said_on(client, office.make({dish: 1}, borrowed={uuid.uuid7(): stand}))
+
+    assert "Cost of what is borrowed Not known yet" in said
+    # Nothing is worked out from it, and it is said once.
+    assert "less this cost" not in said
+    assert "not in the cost" not in said
+
+
 def test_borrow_6_a_cost_above_the_rent_shows_as_less_than_nothing(client, signed_in, office, dish):
     signed_in()
     dear = {**BORROWED, "cost": Decimal("4000.00")}

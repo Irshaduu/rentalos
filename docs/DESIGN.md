@@ -184,7 +184,7 @@ in its rules (`docs/rules/`).
   page lists them last, for every booking. The Missing & Damage bill is sent from
   the first card's head (`docs/design/damage-bill.md`).
 - **Accounts:** the money work that waits, in the order to do it, under one
-  fact: how much there is to collect. Money saved from there leads back there. All
+  fact: how much there is to collect. A day of another year says its year. Money saved from there leads back there. All
   payments is its last card for one month. The box for money that waits shows only
   what the picked choice asks for. Why it looks like this:
   `docs/design/accounts.md`.
