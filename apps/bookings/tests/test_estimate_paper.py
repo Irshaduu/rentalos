@@ -17,7 +17,7 @@ from apps.bookings.models import Status
 from apps.bookings.selectors import booking_page, estimate_paper
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at, on
-from apps.core.tests.page_reader import paper_in, words
+from apps.core.tests.page_reader import paper_in, without_random_digits, words
 from apps.core.tests.paper_reader import cells, foot, pages_of, rows, words_in
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.services import edit_item
@@ -194,7 +194,8 @@ def test_borrow_6_the_customer_never_reads_what_is_borrowed_whose_it_is_or_its_c
     (page,) = printed(office, booking)
 
     # The whole page, not only its paper: a phone is turned to the customer too.
-    for said in (client.get(page_of(booking)).text, words_in(page._page_box)):
+    html = without_random_digits(client.get(page_of(booking)).text)
+    for said in (html, words_in(page._page_box)):
         assert "Fountain" in said
         for word in ("Lotus", "orrowed", "1,499", "1499", "2,998", "2998"):
             assert word not in said

@@ -21,16 +21,13 @@ from apps.bookings.selectors import booking_changes
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import VenueFactory, move_to
-from apps.core.tests.page_reader import boxes_of, main_of, notices, without_made_up_names, words
+from apps.core.tests.page_reader import boxes_of, main_of, notices, without_random_digits, words
 from apps.customers.tests.factories import CustomerFactory
 from apps.users.models import Role
 
 LIST = "/bookings/"
 IN_A_BOX = {"HX-Request": "true"}
 MAP = "https://maps.app.goo.gl/sample"
-
-#: A record's key in an address.
-KEY = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 EVERYONE = {Role.OWNER, Role.ACCOUNTANT, Role.OFFICE_STAFF, Role.GODOWN_MANAGER}
 SEE_MONEY = {Role.OWNER, Role.ACCOUNTANT, Role.OFFICE_STAFF}
@@ -353,11 +350,10 @@ def test_role_18_the_godown_manager_gets_no_word_about_money(client, signed_in, 
 
         assert "6 in 2 items" in said
         assert "Dish 4" in said
-        # Neither a word nor a figure, also not in the parts that nobody sees. The digits of a
-        # record's key are no figure.
+        # Neither a word nor a figure, also not in the parts that nobody sees.
         assert not re.search(
             r"₹|&#8377;|rent|money|amount|cost|paid|final bill|to make|balance|180|2,?500|1,?500",
-            KEY.sub("", without_made_up_names(html)),
+            without_random_digits(html),
             re.I,
         )
 

@@ -18,7 +18,7 @@ from apps.bills.tests.factories import PaymentFactory
 from apps.bookings.services import put_together
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.factories import VenueFactory
-from apps.core.tests.page_reader import paper_in, words
+from apps.core.tests.page_reader import paper_in, without_random_digits, words
 from apps.core.tests.paper_reader import boxes, cells, foot, pages_of, words_in
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.services import edit_item
@@ -107,8 +107,9 @@ def test_borrow_6_the_paper_never_says_whose_it_is_or_what_it_cost_us(client, ti
     signed_in(client, till)
     till.bill(booking)
 
-    paper = paper_in(client.get(reverse("bills:final_bill", args=[booking.pk])).text)
+    html = client.get(reverse("bills:final_bill", args=[booking.pk])).text
 
+    paper = without_random_digits(paper_in(html))
     for secret in ("Lotus", "orrowed", "611", "1,222"):
         assert secret not in paper
 

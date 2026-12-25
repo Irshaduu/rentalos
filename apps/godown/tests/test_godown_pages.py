@@ -16,7 +16,7 @@ from apps.bookings.models import Status
 from apps.bookings.services import Edit, PiecesShort
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.factories import move_to
-from apps.core.tests.page_reader import boxes_of, main_of, notices, without_made_up_names, words
+from apps.core.tests.page_reader import boxes_of, main_of, notices, without_random_digits, words
 from apps.godown.permissions import PERMISSIONS
 from apps.users.models import Role
 
@@ -125,7 +125,7 @@ def test_role_18_the_godown_manager_gets_no_word_about_money(client, signed_in, 
 
     for html in seen:
         assert not re.search(r"₹|&#8377;|\b(rent|money|amount|cost|paid|balance)\b", html, re.I)
-        assert not re.search(r"\b(180|2,?500)\b", words(without_made_up_names(html)))
+        assert not re.search(r"\b(180|2,?500)\b", words(without_random_digits(html)))
 
 
 # ---------------------------------------------------------------------------

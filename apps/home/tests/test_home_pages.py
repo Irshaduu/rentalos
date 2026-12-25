@@ -15,7 +15,7 @@ from apps.bookings.models import Status
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import VenueFactory, move_to
-from apps.core.tests.page_reader import main_of
+from apps.core.tests.page_reader import main_of, without_random_digits
 from apps.core.tests.page_reader import words as page_words
 from apps.customers.tests.factories import CustomerFactory
 from apps.godown.services import print_sheet
@@ -27,7 +27,6 @@ from apps.users.tests.factories import MembershipFactory
 
 AN_ASK = {"HX-Request": "true"}
 MAP = "https://maps.app.goo.gl/sample"
-KEY = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 pytestmark = pytest.mark.django_db
 
@@ -864,8 +863,7 @@ def test_home_1_no_role_finds_money_on_home_or_in_the_box_of_an_event(
     pages += [event_box(client, one).text for one in (booking, due, left)]
 
     for html in pages:
-        # The digits of a record's key are no figure.
-        inside = KEY.sub("", main_of(html) if "<main" in html else html)
+        inside = without_random_digits(main_of(html) if "<main" in html else html)
         assert not re.search(
             r"₹|&#8377;|\brent|money|amount|\bcost|\bpaid|balance|98,?765|87,?654|76,?543|65,?432",
             inside,
