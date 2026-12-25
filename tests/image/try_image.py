@@ -151,6 +151,7 @@ def sign_in(codes):
 def main():
     on_render = services()
     web, cleanup = on_render["rentalos"], on_render["rentalos-cleanup"]
+    staging = on_render["rentalos-staging"]
 
     print("The database is made ready")
     run(*docker_run(web, "--rm", command=web["preDeployCommand"]))
@@ -158,7 +159,11 @@ def main():
     told = run(*docker_run(web, "--rm", command=asked)).split()
     hold(told[0].endswith(":/bin/bash") and told[1] == "app-700", "the host can open its shell")
     # As the runbook says it, for a person at the server: with "uv run".
-    codes = run(*docker_run(web, "--rm", command="uv run python manage.py demo --staging"))
+    demo = "uv run python manage.py demo --staging"
+    refused = subprocess.run(docker_run(web, "--rm", command=demo), capture_output=True, text=True)
+    said = refused.returncode and "does not say that it is staging" in refused.stderr
+    hold(said, "the real server refuses the made-up business")
+    codes = run(*docker_run(staging, "--rm", command=demo))
     by_phone = f"uv run python manage.py sign_in_code {OWNER}"
     told = run(*docker_run(web, "--rm", command=by_phone))
     hold(told.startswith("Code "), "an Owner whom no email reaches gets a code by phone")

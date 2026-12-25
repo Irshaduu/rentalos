@@ -100,9 +100,10 @@ LOGGING = {
 }
 
 # Where errors are told (ADR-0027), and under which name, so that nobody takes staging for the real
-# one. With no address nothing starts, and nothing is sent.
+# one. With no address nothing starts, and nothing is sent. The name is read without one too: the
+# command demo fills only a server that says it is staging.
 SENTRY_DSN = env("SENTRY_DSN", default="")
-SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT") if SENTRY_DSN else ""
+SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT", default=None if SENTRY_DSN else "")
 
 # A command that fails, like migrate before a release, does not go through the log above. This comes
 # after every setting, so one that is missing still says its name.

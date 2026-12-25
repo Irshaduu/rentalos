@@ -136,9 +136,9 @@ else works, and the tests of the papers fail:
    by side, open a private window for the second.
 
 A code works once, for 10 minutes ([ADR-0019](docs/adr/0019-sign-in-with-codes.md)).
-Run `demo` again for new ones: it changes nothing else. It refuses to run where
-DEBUG is off, so it never fills a real business's server; on staging, add
-`--staging`.
+Run `demo` again for new ones: it changes nothing else. On a server it runs only
+where `SENTRY_ENVIRONMENT` says staging, and with `--staging`, so it never fills a
+real business's server.
 
 The made-up bookings stand around the day `demo` was first run, so after a few
 days many loads are late. To begin again on your own machine,

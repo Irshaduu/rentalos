@@ -75,6 +75,7 @@ services:
       - key: DEFAULT_FROM_EMAIL
         sync: false
       # Where errors are told, and which server says it (ADR-0027). Both servers may use one address.
+      # The command demo reads the name too: it fills only a server that says staging.
       - key: SENTRY_DSN
         sync: false
       - key: SENTRY_ENVIRONMENT
@@ -110,8 +111,8 @@ services:
         fromDatabase: { name: rentalos-db, property: password }
 
   # One more copy of the real database, outside the host (ADR-0026), every night at 02:00 in India.
-  # The host sends a notice when it fails: turn those emails on. Its image and its script are in
-  # deploy/backup. The private key of BACKUP_RECIPIENT never comes here.
+  # The host sends a notice when it fails: docs/RUNBOOK.md says to whom, and what to do then. Its
+  # image and its script are in deploy/backup. The private key of BACKUP_RECIPIENT never comes here.
   - type: cron
     name: rentalos-backup
     runtime: docker

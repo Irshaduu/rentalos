@@ -133,10 +133,25 @@ def test_the_codes_follow_the_people_as_they_are_now(without_bookings):
     }
 
 
-def test_a_server_with_debug_off_is_refused_and_staging_says_what_it_is(settings, without_bookings):
+@pytest.mark.parametrize("environment", ["production", ""])
+def test_the_real_server_is_refused_whatever_a_person_types(settings, environment):
+    """The shells of the two servers look alike, and nothing in a real business is ever deleted.
+    One that does not say what it is counts as the real one."""
     settings.DEBUG = False
+    settings.SENTRY_ENVIRONMENT = environment
 
-    with pytest.raises(CommandError, match="may be the server of a real business"):
+    for typed in ((), ("--staging",)):
+        with pytest.raises(CommandError, match="may be the server of a real business"):
+            demo(*typed)
+
+    assert not Business.objects.exists()
+
+
+def test_staging_is_filled_when_the_person_says_so_too(settings, without_bookings):
+    settings.DEBUG = False
+    settings.SENTRY_ENVIRONMENT = "staging"
+
+    with pytest.raises(CommandError, match="add --staging"):
         demo()
     assert not Business.objects.exists()
 
