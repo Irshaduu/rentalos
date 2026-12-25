@@ -248,7 +248,7 @@ def test_over_2_the_rest_of_a_long_kind_waits_behind_one_tap(client, till, dish)
 # The month
 
 
-def test_over_3_the_three_figures_each_with_its_name(client, till, dish):
+def test_over_3_and_over_7_the_three_figures_each_with_its_name(client, till, dish):
     booking = till.back({dish: 100}, day=5, now=at(1))
     till.bill(booking, discount="500")
     till.pay(booking, cash("1500.75"))
@@ -259,8 +259,8 @@ def test_over_3_the_three_figures_each_with_its_name(client, till, dish):
 
     assert words(re.search(r'<div class="stats">.*?</section>', html, re.S)[0]) == (
         "Rent booked ₹47,500 events of December "
-        "Received ₹1,501 payments of December "
-        "To collect ₹22,999 on bills made, today"
+        "Received ₹1,500.75 payments of December "
+        "To collect ₹22,999.25 on bills made, today"
     )
     assert words(part(html, "month-title")).startswith("December 2026 November January Rent")
 

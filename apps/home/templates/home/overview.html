@@ -49,10 +49,10 @@ With no script each arrow opens the page at its month.
     </div>
     <div class="stats">
       {% with name=month.first|date:"F" %}
-        <div class="stat"><span class="stat__label">{% translate "Rent booked" %}</span><span class="stat__value">&#8377;{{ month.rent|floatformat:"0g" }}</span><span class="stat__note">{% blocktranslate %}events of {{ name }}{% endblocktranslate %}</span></div>
-        <div class="stat"><span class="stat__label">{% translate "Received" %}</span><span class="stat__value">{% if month.received < 0 %}&minus;{% endif %}&#8377;{{ month.received|floatformat:"0g"|cut:"-" }}</span><span class="stat__note">{% blocktranslate %}payments of {{ name }}{% endblocktranslate %}</span></div>
+        <div class="stat"><span class="stat__label">{% translate "Rent booked" %}</span><span class="stat__value">&#8377;{{ month.rent|floatformat:"-2g" }}</span><span class="stat__note">{% blocktranslate %}events of {{ name }}{% endblocktranslate %}</span></div>
+        <div class="stat"><span class="stat__label">{% translate "Received" %}</span><span class="stat__value">{% if month.received < 0 %}&minus;{% endif %}&#8377;{{ month.received|floatformat:"-2g"|cut:"-" }}</span><span class="stat__note">{% blocktranslate %}payments of {{ name }}{% endblocktranslate %}</span></div>
       {% endwith %}
-      <div class="stat"><span class="stat__label">{% translate "To collect" %}</span><span class="stat__value">&#8377;{{ shown.to_collect|floatformat:"0g" }}</span><span class="stat__note">{% translate "on bills made, today" %}</span></div>
+      <div class="stat"><span class="stat__label">{% translate "To collect" %}</span><span class="stat__value">&#8377;{{ shown.to_collect|floatformat:"-2g" }}</span><span class="stat__note">{% translate "on bills made, today" %}</span></div>
     </div>
   </section>
 
@@ -68,7 +68,7 @@ With no script each arrow opens the page at its month.
 
   <section class="card" aria-labelledby="months-title">
     <div class="card__head"><h2 class="card__title" id="months-title">{% translate "Rent, month by month" %}</h2></div>
-    <ul class="months" role="list">{% for one in shown.months %}<li class="months__one"><span>{{ one.first|date:"M Y" }}</span><svg class="months__bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ one.width }}" height="1"></rect></svg><b class="num">&#8377;{{ one.rent|floatformat:"0g" }}</b></li>{% endfor %}</ul>
+    <ul class="months" role="list">{% for one in shown.months %}<li class="months__one"><span>{{ one.first|date:"M Y" }}</span><svg class="months__bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ one.width }}" height="1"></rect></svg><b class="num">&#8377;{{ one.rent|floatformat:"-2g" }}</b></li>{% endfor %}</ul>
   </section>
 {% endwith %}{% endpartialdef %}</div>
 {% endblock %}

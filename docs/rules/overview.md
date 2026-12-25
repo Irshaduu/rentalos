@@ -32,4 +32,4 @@ page. Built in stage 4 (`docs/PLAN.md`). Look: `docs/DESIGN.md`, Overview.
   no item. Money that was paid on a booking cancelled later did come in, so it
   counts in what was received.
 - **OVER-7** Every figure is worked out from its records when the page opens,
-  and is the same figure the other pages show.
+  and is the same figure the other pages show, with its paise when there are any.

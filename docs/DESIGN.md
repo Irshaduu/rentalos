@@ -286,8 +286,8 @@ sign is written in the template, before the number.
 
 | Number | Looks like | In a template | Where |
 |---|---|---|---|
-| Whole rupees | 45,23,678 | `floatformat:"0g"` | A headline or a total, read at a glance |
-| Paise when there are any | 1,200 or 499.50 | `floatformat:"-2g"` | A list row, so it can be matched to its payment |
+| Whole rupees | 45,23,678 | `floatformat:"0g"` | What the stock was bought for, which no other page shows |
+| Paise when there are any | 1,200 or 499.50 | `floatformat:"-2g"` | Every other amount on a screen, in a row or as a total, so two pages never show two numbers for one sum |
 | Paise always | 17,800.00 | `floatformat:"2g"` | A printed estimate or bill, in a column a customer adds up by eye |
 | Pieces | 1,000 | `floatformat:"0g"` | Every count |
 
