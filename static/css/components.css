@@ -913,9 +913,11 @@
   /* The notice of a send that did not go (templates/components/not_sent.html),
      which ships hidden. On a page it stands at the top of the screen, because
      the tapped button may be far down. It is a popover, so the browser puts it
-     above everything. */
+     above everything. An older one, like iOS 16, knows no popover: there its
+     own layer does. */
   .notice--over {
     position: fixed;
+    z-index: 50;
     inset: calc(var(--safe-top) + var(--kasavu-height) + var(--space-2)) 0 auto;
     width: calc(100% - 2 * var(--space-4));
     max-width: var(--state-width);

@@ -2,8 +2,11 @@
 engines here are today's, so each test takes away what an older one does not have. The real old
 ones were tried by hand, over a whole booking (ADR-0025)."""
 
+from datetime import timedelta
+
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 from PIL import ExifTags, Image
 from playwright.sync_api import expect
 from test_papers import SHARE_MENU, ready
@@ -117,6 +120,30 @@ def test_a_phone_that_does_not_know_our_newest_styles_is_light_and_its_box_fits(
     # Its top, with the way to close it, never stands above the screen.
     assert box.evaluate("(part) => part.scrollHeight > part.clientHeight")
     expect(box.get_by_role("link", name="Close")).to_be_in_viewport()
+
+
+def test_a_tap_on_the_notice_lands_on_it_where_the_browser_has_no_popover(
+    owners_page, office, dish
+):
+    """An iPhone 8 stays at iOS 16. A tap on Close opened the event whose card stood under it."""
+    page = owners_page
+    page.set_viewport_size({"width": 375, "height": 600})
+    page.add_init_script("delete HTMLElement.prototype.showPopover;")
+    for days in range(1, 6):
+        first_day = timezone.localdate() + timedelta(days=days)
+        office.booked({dish: 1}, first_day=first_day, now=timezone.now())
+    page.goto(reverse("home:home"))
+    cards = page.locator(".event")
+    # The card in the middle stands under the notice.
+    cards.nth(2).evaluate("(card) => window.scrollBy(0, card.getBoundingClientRect().top - 40)")
+    page.context.set_offline(True)
+    card = cards.nth(2).bounding_box()
+    page.mouse.click(card["x"] + card["width"] / 2, card["y"] + card["height"] - 20)
+
+    notice = page.locator("#not-sent")
+    expect(notice).to_be_visible()
+    notice.get_by_role("button", name="Close").click(timeout=3000)
+    expect(notice).to_be_hidden()
 
 
 @pytest.mark.parametrize(
