@@ -1,7 +1,8 @@
 {% load i18n icons %}
 {% comment %}
 The godown's next step on a booking's page, at the step where the booking is (HOME-5, GODOWN-9 to 12).
-`card` is a GodownStep. Each role gets only its own doors (ROLE-8).
+`card` is a GodownStep. Each role gets only its own doors (ROLE-8). What waits for a second trip is said to
+every role, or the page reads as if all of it has left (GODOWN-11).
 {% endcomment %}
 {% if card.step.doing == "mark_out" and perms.godown.mark_out %}
   {% url "godown:mark_out" booking.pk as out_address %}
@@ -13,6 +14,8 @@ The godown's next step on a booking's page, at the step where the booking is (HO
     {% endif %}
     <div class="button-row">{% if perms.godown.print_papers %}<a class="btn" href="{% url 'godown:loading_sheet' booking.pk %}">{% icon "printer" %}{% translate "Loading Sheet" %}</a>{% endif %}<a class="btn btn--primary" href="{{ out_address }}" hx-get="{{ out_address }}" hx-target="#box">{% icon "truck" %}{% translate "Mark Out" %}</a></div>
   </div>
+{% elif card.second_trip %}
+  <div class="next-step">{% include "godown/_second_trip.html" with step=card.step load=card.second_trip %}</div>
 {% elif card.step.doing == "return_check" and perms.godown.check_return %}
   <div class="next-step">
     <p>{% translate "Count everything when it comes back." %}</p>

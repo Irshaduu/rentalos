@@ -42,16 +42,20 @@ def sheet_card(booking, user, now):
 
 
 def step_card(booking, user, now):
-    """The template shows each role only its own doors. A person with none of them gets no card."""
+    """The template shows each role only its own doors. A person with none of them gets no card, but
+    for a second trip that waits: that is said to everybody, or the booking reads as if all of it
+    has left (GODOWN-11)."""
     if booking.status == Status.BACK:
         return _count_again(booking, user)
     is_out = booking.status == Status.OUT
     may_do_it = user.has_perm("godown.mark_out") or user.has_perm("godown.check_return")
     may_act = may_do_it or (is_out and user.has_perm("bookings.give_time_back"))
-    if booking.status not in HOLDING or not may_act:
+    if booking.status not in HOLDING or not (may_act or is_out):
         return []
     place = (booking.business, booking.branch)
     step = next_steps(*place, [booking], now)[booking.pk]
+    if not (may_act or step.is_second):
+        return []
     shown = GodownStep(
         step=step,
         second_trip=waiting_load(*place, booking) if step.is_second else None,
