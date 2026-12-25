@@ -10,9 +10,8 @@ the day they were typed. A day of another year says its year: the oldest stand f
 {% block page_css %}<link rel="stylesheet" href="{% static 'bills/bills.css' %}">{% endblock %}
 
 {% block content %}
-{% partialdef event_day %}<span class="ledger__day"><b>{{ booking.first_day|date:"j" }}</b><span>{{ booking.first_day|date:"M" }}</span>{% if booking.first_day|date:"Y" != this_year %}<span>{{ booking.first_day|date:"Y" }}</span>{% endif %}</span>{% endpartialdef %}
-{% partialdef back_day %}{{ one.back_on|date:"D j M" }}{% if one.back_on|date:"Y" != this_year %} {{ one.back_on|date:"Y" }}{% endif %}{% endpartialdef %}
-{% now "Y" as this_year %}
+{% partialdef event_day %}<span class="ledger__day"><b>{{ booking.first_day|date:"j" }}</b><span>{{ booking.first_day|date:"M" }}</span>{% if booking.first_day.year != today.year %}<span>{{ booking.first_day|date:"Y" }}</span>{% endif %}</span>{% endpartialdef %}
+{% partialdef back_day %}{{ one.back_on|date:"D j M" }}{% if one.back_on|date:"Y" != today|date:"Y" %} {{ one.back_on|date:"Y" }}{% endif %}{% endpartialdef %}
 <div class="page-head">
   <div class="page-head__titles"><h1>{% translate "Accounts" %}</h1><p class="page-head__sub">{% if shown.due %}{% blocktranslate count n=shown.due|length with amount=shown.to_collect|floatformat:"-2g" %}<span class="num">&#8377;{{ amount }}</span> to collect, from {{ n }} booking.{% plural %}<span class="num">&#8377;{{ amount }}</span> to collect, from {{ n }} bookings.{% endblocktranslate %}{% else %}{% translate "Nothing to collect." %}{% endif %}</p></div>
   <div class="page-head__actions"><a class="btn" href="{% url 'bills:payments' %}">{% icon "wallet" %}{% translate "All payments" %}</a></div>
