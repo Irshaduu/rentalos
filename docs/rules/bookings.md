@@ -182,8 +182,9 @@ What a booking may take from the stock:
   then never says that something is to pay: its rent and its extra charges stand
   as what they were before it was cancelled.
 - **BOOK-22** A cancelled one is never booked again. A copy makes a new one
-  (BOOK-10). One that was never booked is still called an estimate, on its page
-  and where money on it waits (BILL-22).
+  (BOOK-10). One that was never booked is still called an estimate, on its page,
+  in what is said about its money, and where that money waits (BILL-22). A list
+  of payments, and a row of money that names another one, say booking for both.
 
 ## The first day
 

@@ -7,7 +7,7 @@ right one is typed here, because the money waits again, or counts as paid on its
 {% block title %}{% translate "Correct it" %}{% endblock %}
 {% block page_name %}{% translate "Correct it" %}{% endblock %}
 {% block box %}{% partialdef box inline %}
-{% translate "Correct it" as title %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}
+{% translate "Correct it" as title %}{% if was_never_booked %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, estimate {{ number }}{% endblocktranslate %}{% else %}{% blocktranslate asvar under with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% endif %}
 {% include "components/box_head.html" %}
 <form class="stack" id="correct-taken" method="post" action="{{ address }}" hx-post="{{ address }}" hx-target="#box">
   {% csrf_token %}

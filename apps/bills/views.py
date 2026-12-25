@@ -44,6 +44,8 @@ def add_payment(request, key, new_key):
     if request.method == "GET" and found.status == Status.CANCELLED:
         # Cancelled meanwhile.
         said = _("Booking %(number)s is cancelled, so it takes no payment.")
+        if _was_never_booked(request, found):
+            said = _("Estimate %(number)s is cancelled, so it takes no payment.")
         messages.info(request, said % {"number": found.number})
         return _leave(request, found)
     today = timezone.localdate()
@@ -178,8 +180,10 @@ def money_to_give_back(request, key, new_key):
     waits = selectors.waits_on(*place, found, now)
     if request.method == "GET" and not waits:
         # Somebody else did it meanwhile. Accounts, where this can lead back to, would not say so.
-        said = _("Nothing waits on booking %(number)s any more.") % {"number": found.number}
-        messages.info(request, said)
+        said = _("Nothing waits on booking %(number)s any more.")
+        if _was_never_booked(request, found):
+            said = _("Nothing waits on estimate %(number)s any more.")
+        messages.info(request, said % {"number": found.number})
         return _leave(request, found)
     takes = selectors.bookings_that_take_money(*place, found, now)
     form = _waiting_form(request, found, waits, takes, opened_on=day_opened(request.POST))
@@ -196,7 +200,7 @@ def money_to_give_back(request, key, new_key):
         "waits": waits,
         "takes": takes,
         "may_keep": selectors.can_be_kept(found),
-        "was_never_booked": found.pk in never_booked(*place, [found]),
+        "was_never_booked": _was_never_booked(request, found),
         "today": form.today,
     }
     return _box(request, "bills/money_to_give_back_box.html", context)
@@ -281,6 +285,7 @@ def correct_taken(request, key, new_key):
         "form": form,
         "payment": selectors.with_the_other_booking(*place, wrong),
         "booking": found,
+        "was_never_booked": _was_never_booked(request, found),
         "waits_again": selectors.waits_on(*place, found, timezone.now(), back=wrong.amount),
     }
     return _box(request, "bills/correct_taken_box.html", context)
@@ -300,6 +305,11 @@ def _taken_corrected_before(request, wrong, new_key, form):
     said = _("Nothing was saved. %(why)s") % {"why": services.corrected_already(wrong)}
     messages.warning(request, said)
     return _leave(request, wrong.booking)
+
+
+def _was_never_booked(request, found):
+    """Whether a box and a notice call it an estimate, as its own page does (BOOK-22)."""
+    return found.pk in never_booked(request.business, request.branch, [found])
 
 
 def _in_words(payments):
