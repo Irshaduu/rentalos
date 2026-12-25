@@ -103,6 +103,16 @@ def test_a_wrong_value_of_the_database_ends_with_the_word_the_runbook_explains()
     assert "`OperationalError`: one of the five values is wrong" in runbook
 
 
+def test_the_site_comes_back_by_itself_when_its_database_was_restarted(server):
+    """A connection is kept for the next page, because a new one takes time, and it is tried before
+    it is used. Without that, every kept one gives an error page after a restart of the database.
+    The image is tried for it too (tests/image/try_image.py)."""
+    database = server().DATABASES["default"]
+
+    assert database["CONN_HEALTH_CHECKS"] is True
+    assert 0 < database["CONN_MAX_AGE"] <= 600
+
+
 def test_a_server_answers_only_to_its_own_names(server):
     assert server().ALLOWED_HOSTS == ["rentals.example", "rentalos.onrender.example"]
 

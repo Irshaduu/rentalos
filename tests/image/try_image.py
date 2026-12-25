@@ -16,6 +16,7 @@ import socket
 import subprocess
 import time
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
 from pathlib import Path
 from urllib.parse import quote, urlencode
@@ -26,6 +27,9 @@ WEB = "rentalos-web"
 HOST = "rentalos.example"
 #: The memory of the plan in render.yaml, 0.5c-512mb.
 MEMORY = "512m"
+#: How much more memory of its own the site may hold after 100 more papers, in MB. It was at most 5
+#: when this was measured, and 45 while each paper kept some of it.
+MAY_GROW = 15
 #: Asked for on a page, to see that no log keeps it.
 SEARCHED = "9000000001"
 #: What a stranger tries to write into the log as a line of its own.
@@ -179,6 +183,46 @@ def sign_in(codes):
     return visitor
 
 
+def own_memory():
+    """The memory of the site itself, in MB, without the files that the system can let go."""
+    told = run("docker", "exec", WEB, "cat", "/sys/fs/cgroup/memory.stat")
+    return int(re.search(r"^anon (\d+)$", told, re.MULTILINE)[1]) / 1_000_000
+
+
+def make_papers(visitor, paper, how_many):
+    """From four phones at a time, so several threads of the app make them."""
+    with ThreadPoolExecutor(4) as phones:
+        for answer in phones.map(lambda _: visitor.ask("GET", paper), range(how_many)):
+            expect(answer, 200)
+
+
+def make_many_papers(visitor, paper):
+    """A paper gives its memory back. A site that keeps a little of each one looks healthy for
+    weeks, and then the host stops it in the middle of work (ADR-0023)."""
+    # The first ones fill what the site keeps for all of them, like the fonts.
+    make_papers(visitor, paper, 50)
+    before = own_memory()
+    make_papers(visitor, paper, 100)
+    after = own_memory()
+    print(f"  the site's own memory: {before:.0f} MB, and {after:.0f} after 100 more papers")
+    hold(after - before < MAY_GROW, "a paper gives its memory back")
+
+
+def cut_the_database(web, visitor):
+    """Every connection of the site to its database ends, as when the host restarts the database.
+    The next pages open all the same."""
+    ends = (
+        "from django.db import connection\n"
+        "connection.cursor().execute('SELECT pg_terminate_backend(pid) FROM pg_stat_activity"
+        " WHERE usename = current_user AND pid <> pg_backend_pid()')"
+    )
+    command = f"python manage.py shell --verbosity 0 --command {shlex.quote(ends)}"
+    run(*docker_run(web, "--rm", command=command))
+    for _ in range(20):
+        expect(visitor.ask("GET", "/bookings/"), 200)
+    print("  the site comes back by itself when its database was restarted")
+
+
 def main():
     on_render = services()
     web, cleanup = on_render["rentalos"], on_render["rentalos-cleanup"]
@@ -220,7 +264,11 @@ def main():
         any("Noto" in name and "Malayalam" in name for name in fonts),
         "and a font with Malayalam letters for the customer's name",
     )
+
+    print("Many papers are made")
+    make_many_papers(visitor, paper.strip())
     print(run("docker", "stats", "--no-stream", "--format", "  memory now: {{.MemUsage}}", WEB))
+    cut_the_database(web, visitor)
 
     print("The nightly clean-up")
     run(*docker_run(cleanup, "--rm", command=cleanup["dockerCommand"]))
