@@ -190,6 +190,11 @@ def test_with_no_script_a_load_goes_out_with_its_counts_and_is_undone(plain_page
 
 
 COMES_TO_THE_FRONT = "document.dispatchEvent(new Event('visibilitychange'))"
+TAPS_WHILE_IT_LOADS = """
+addEventListener("beforeunload", () => {
+  setTimeout(() => document.querySelector("#main .event a[hx-get]").click(), 300);
+});
+"""
 
 
 def test_a_tap_in_the_morning_is_never_lost_to_the_page_that_loads_itself_again(
@@ -216,6 +221,24 @@ def test_a_tap_in_the_morning_is_never_lost_to_the_page_that_loads_itself_again(
     # It would load itself again now.
     page.wait_for_timeout(500)
     tapped.pop().continue_()
+
+    expect(page.get_by_role("dialog", name="Pearl Events")).to_be_visible()
+    assert page.evaluate("window.isTheOldPage")
+
+
+def test_a_tap_while_the_new_page_is_still_on_its_way_stops_it(godown_page, yard, trip_of):
+    """The old page stands there until the new one comes, and its box would go with it."""
+    page = godown_page
+    page.clock.install(time=timezone.localtime().replace(hour=12, minute=0))
+    trip_of("Pearl Events", {yard.item(20, name="Chafing dish"): 8})
+    page.goto(reverse("home:home"))
+    page.wait_for_load_state()
+    page.evaluate("window.isTheOldPage = true")
+    page.clock.fast_forward("20:00:00")
+    # The new page never comes. The page taps by itself, because Playwright would wait for it.
+    page.route(page.url, lambda route: None)
+    page.evaluate(TAPS_WHILE_IT_LOADS)
+    page.evaluate(COMES_TO_THE_FRONT)
 
     expect(page.get_by_role("dialog", name="Pearl Events")).to_be_visible()
     assert page.evaluate("window.isTheOldPage")
