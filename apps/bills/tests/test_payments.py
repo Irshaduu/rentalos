@@ -4,7 +4,7 @@ It is Saturday 12 December 2026, 10 in the morning. The booking of these tests h
 """
 
 import uuid
-from datetime import UTC
+from datetime import UTC, date
 from decimal import Decimal
 
 import pytest
@@ -14,7 +14,7 @@ from django.http import Http404
 
 from apps.bills.models import Kind, Payment, Way
 from apps.bills.selectors import money_so_far, paid_on_each
-from apps.bills.services import Part
+from apps.bills.services import Part, add_payment
 from apps.bills.tests.conftest import Desk, cash, cheque, upi
 from apps.bills.tests.factories import PaymentFactory
 from apps.bookings.models import Status
@@ -104,6 +104,18 @@ def test_bill_16_a_year_typed_short_is_refused(desk, booking):
         desk.pay(booking, cash(100), day=-730000)
 
     assert "Check the year" in str(refused.value)
+
+
+def test_bill_16_the_year_2000_is_the_first_one(desk, booking):
+    def pay_on(day):
+        asked = (*desk.place, booking.pk, uuid.uuid7(), desk.person)
+        return add_payment(*asked, parts=[cash(5)], paid_on=day, now=NOW)
+
+    with pytest.raises(ValidationError, match="Check the year"):
+        pay_on(date(1999, 12, 31))
+    pay_on(date(2000, 1, 1))
+
+    assert desk.paid(booking) == 5
 
 
 # What was paid so far
