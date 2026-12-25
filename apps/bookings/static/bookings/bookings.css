@@ -150,7 +150,7 @@
   }
 
   .sums__note,
-  .sums__note + .button-row {
+  .sums__note + :is(.button-row, .fold) {
     margin-top: var(--space-3);
   }
 
