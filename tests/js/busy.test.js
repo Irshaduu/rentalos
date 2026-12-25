@@ -21,6 +21,7 @@ import {
   isAskOf,
   problemOf,
   release,
+  requestSubmit,
   saves,
   wordsFor,
 } from "../../static/js/busy.js";
@@ -267,4 +268,22 @@ test("an ask from inside a form that was not saved is told from its next save", 
   assert.equal(isAskOf(form, {}), false);
   // The notice is not about a save.
   assert.equal(isAskOf(null, ask), false);
+});
+
+// An iPhone that stays at iOS 15 has no requestSubmit() of its own.
+test("a form is sent as with a tap on its button, or on one that nobody sees", () => {
+  const taps = [];
+  const buttonOf = (name) => ({ name, click: () => taps.push(name), remove: () => taps.push("gone") });
+  const own = buttonOf("own");
+  const form = {
+    ownerDocument: { createElement: () => own },
+    append: (button) => taps.push(`${button.name} is there`),
+  };
+
+  requestSubmit.call(form, buttonOf("save"));
+  assert.deepEqual(taps, ["save"]);
+
+  requestSubmit.call(form);
+  assert.deepEqual(taps, ["save", "own is there", "own", "gone"]);
+  assert.equal(own.hidden, true);
 });
