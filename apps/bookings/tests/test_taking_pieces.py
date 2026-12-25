@@ -105,8 +105,9 @@ def test_avail_13_a_refusal_names_each_item_how_many_are_short_and_who_holds_the
     refused = refused_booking(office, office.make({dish: 5, tray: 5, bowl: 10}))
 
     assert refused.messages == [
-        "Dish: 5 short. Held by Pearl (booking 1001), Lotus (booking 1002).",
-        "Tray: 4 short. Held by Pearl (booking 1001).",
+        "Dish: 5 short. You own 10. Held by Pearl (booking 1001: 6 booked), "
+        "Lotus (booking 1002: 4 booked).",
+        "Tray: 4 short. You own 10. Held by Pearl (booking 1001: 9 booked).",
     ]
     assert [(one.line.item, one.look.short) for one in refused.short] == [(dish, 5), (tray, 4)]
     assert [hold.number for hold in refused.short[0].look.held_by] == [1001, 1002]

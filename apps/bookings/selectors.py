@@ -11,10 +11,12 @@ from datetime import date, datetime
 from decimal import Decimal
 from itertools import groupby
 from typing import NamedTuple
+from uuid import UUID
 
 from django.db.models import Count, F, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
+from django.template.defaultfilters import floatformat
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -36,7 +38,7 @@ from apps.bookings.models import (
 from apps.core.searches import asked_words, is_found
 from apps.core.text import named_file, one_spelling, tidy, words_of
 from apps.stock.availability import TripLook, look_at_trip
-from apps.stock.holds import Hold, holds_of
+from apps.stock.holds import Hold, HoldKind, holds_of
 from apps.stock.models import Item
 from apps.stock.selectors import items_by_key, pieces_owned
 from apps.users.models import BusinessDetails
@@ -204,11 +206,51 @@ class LineLook:
         return self.look.short - sum(load.pieces for load in self.look.due_today)
 
 
+@dataclass(frozen=True)
+class Holder:
+    """A booking that has pieces of a short item, and how many, as the item's box says it."""
+
+    booking: UUID
+    number: int
+    customer: str
+    days_late: int
+    #: Like "3 Out, 2 booked": what waits for a second trip is not Out yet, and one that came back
+    #: with a broken piece holds only that one.
+    has: str
+
+
+#: What a booking has, in this order.
+HELD_WORDS = {
+    HoldKind.OUT: gettext_lazy("%(n)s Out"),
+    HoldKind.BOOKED: gettext_lazy("%(n)s booked"),
+    HoldKind.MISSING: gettext_lazy("%(n)s missing"),
+    HoldKind.BROKEN: gettext_lazy("%(n)s broken"),
+}
+
+
 def _each_booking_once(holds):
-    first_of = {}
+    of_booking = defaultdict(list)
     for hold in holds:
-        first_of.setdefault(hold.booking, hold)
-    return list(first_of.values())
+        of_booking[hold.booking].append(hold)
+    return [
+        Holder(of_it[0].booking, of_it[0].number, of_it[0].customer, _late(of_it), _has(of_it))
+        for of_it in of_booking.values()
+    ]
+
+
+def _late(holds):
+    return max(hold.days_late for hold in holds)
+
+
+def _has(holds):
+    pieces = Counter()
+    for hold in holds:
+        pieces[hold.kind] += hold.pieces
+    return ", ".join(
+        word % {"n": floatformat(pieces[kind], "0g")}
+        for kind, word in HELD_WORDS.items()
+        if pieces[kind]
+    )
 
 
 @dataclass(frozen=True)

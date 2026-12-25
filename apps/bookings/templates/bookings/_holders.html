@@ -1,0 +1,9 @@
+{% load i18n %}
+{% comment %}
+Who has the pieces of a short item (AVAIL-13): how many are owned, then each booking with how many it has,
+as the item's box says it. `holders` are Holders. With `beside` each link opens in a new tab, because a
+half typed form stands on the page.
+{% endcomment %}
+<span>{% blocktranslate with n=owned|floatformat:"0g" %}You own {{ n }}.{% endblocktranslate %}{% if holders %} {% translate "Held by" %}{% endif %}</span>
+{% for one in holders %}<span><a class="tap-link" href="{% url 'bookings:booking' one.booking %}"{% if beside %} target="_blank" rel="noopener"{% endif %}>{% blocktranslate with who=one.customer number=one.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}{% if beside %}<span class="sr-only">{% translate ", opens in a new tab" %}</span>{% endif %}</a>: {{ one.has }}{% if one.days_late %}, {% blocktranslate count days=one.days_late %}{{ days }} day late{% plural %}{{ days }} days late{% endblocktranslate %}{% endif %}</span>
+{% endfor %}

@@ -13,7 +13,8 @@ decisions: `docs/DESIGN.md`, The screens.
 - **What is free is said at each item, over this booking's own trip.** The server
   counts it in the same way as when the booking is saved, so the page never
   promises what the save refuses.
-- **A short item says so in its place, with who holds the pieces and the way out.**
+- **A short item says so in its place, with who has how many of the pieces and the way
+  out.** A booking whose piece is only broken says that, so nobody opens it in a call.
   Borrow makes a borrowed line with just the missing pieces. Look again asks once
   more, for when the pieces came free meanwhile. The holders open in a new tab, so the
   form stays.

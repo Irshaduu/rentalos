@@ -546,8 +546,9 @@ def test_avail_13_the_refusal_names_each_item_how_many_are_short_and_who_holds_t
     said = words(response.text)
     assert "4 pieces short Not enough, even if everything comes back:" in said
     first = f"{office.customer.name}, booking {holders[0].number}"
-    assert f"3 Dish Held by {first} Lotus, booking {holders[1].number}" in said
-    assert "1 Tray You own 10." in said
+    lotus = f"Lotus, booking {holders[1].number} : 3 booked"
+    assert f"3 Dish You own 10. Held by {first} : 4 booked {lotus}" in said
+    assert "1 Tray You own 10. Borrow pieces" in said
     assert "Borrow pieces, or lower the estimate." in said
     for holder in holders:
         assert f'<a class="tap-link" href="{address_of(holder)}"' in response.text
@@ -581,7 +582,8 @@ def test_avail_13_the_one_that_keeps_the_pieces_is_on_the_page(client, signed_in
 
     said = words(client.post(address_of(estimate, "book"), follow=True).text)
 
-    assert f"3 Dish Held by Lotus, booking {keeps_them.number} Borrow pieces" in said
+    lotus = f"Lotus, booking {keeps_them.number} : 7 booked"
+    assert f"3 Dish You own 10. Held by {lotus} Borrow pieces" in said
 
 
 def test_book_12_another_refusal_says_why(client, signed_in, office, dish):

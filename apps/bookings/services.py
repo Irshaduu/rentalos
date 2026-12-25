@@ -127,14 +127,15 @@ class PiecesShort(ValidationError):
 def _words_of(one):
     said = {"item": one.line.item.name, "pieces": floatformat(one.look.short, "0g")}
     holders = [
-        _("%(customer)s (booking %(number)s)") % {"customer": hold.customer, "number": hold.number}
-        for hold in one.holders
+        _("%(customer)s (booking %(number)s: %(has)s)")
+        % {"customer": holder.customer, "number": holder.number, "has": holder.has}
+        for holder in one.holders
     ]
+    said["owned"] = floatformat(one.look.standing.owned, "0g")
     if not holders:
-        said["owned"] = floatformat(one.look.standing.owned, "0g")
         return _("%(item)s: %(pieces)s short. You own %(owned)s.") % said
     said["holders"] = ", ".join(holders)
-    return _("%(item)s: %(pieces)s short. Held by %(holders)s.") % said
+    return _("%(item)s: %(pieces)s short. You own %(owned)s. Held by %(holders)s.") % said
 
 
 def _refuse_if_short(booking, now, *, only=None):

@@ -121,10 +121,10 @@ class TripLook:
 
 
 def _late_first(holds):
-    """Each hold once."""
+    """Each hold once. Missing and broken pieces come last: no other booking can give them up."""
     return sorted(
         dict.fromkeys(holds),
-        key=lambda hold: (not hold.is_past_its_day, hold.back_at, hold.number),
+        key=lambda hold: (not hold.is_past_its_day, hold.is_gone, hold.back_at, hold.number),
     )
 
 

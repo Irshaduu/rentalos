@@ -2,8 +2,8 @@
 {% comment %}
 A problem first, in red, with its pieces and the way out: pieces that are short even when everything
 comes back, and late loads this booking waits for (AVAIL-19). `look` is a BookingLook. With `holders`
-each short item also says which bookings hold it, a late one first, and the late load of a booking that
-is Out can get a new time back from here (AVAIL-13), also when its pieces wait for a second trip. The
+each short item also says how many are owned and which bookings hold them, a late one first, and the
+late load of a booking that is Out can get a new time back from here (AVAIL-13), also when its pieces wait for a second trip. The
 godown can count a late load from here too, because it often is back and nobody counted it.
 {% endcomment %}
 {% if look.short_anyway %}
@@ -12,7 +12,7 @@ godown can count a late load from here too, because it often is back and nobody 
       <p><b>{% blocktranslate count n=look.pieces_short_anyway with shown=look.pieces_short_anyway|floatformat:"0g" %}{{ shown }} piece short{% plural %}{{ shown }} pieces short{% endblocktranslate %}</b></p>
       <p>{% translate "Not enough, even if everything comes back:" %}</p>
       <ul class="piece-list" role="list">
-        {% for one in look.short_anyway %}<li><b>{{ one.look.short_anyway|floatformat:"0g" }}</b><span>{{ one.line.item.name }}{% if holders %}<span class="problem__holders">{% if one.holders_anyway %}{% translate "Held by" %} {% for hold in one.holders_anyway %}<a class="tap-link" href="{% url 'bookings:booking' hold.booking %}">{% blocktranslate with who=hold.customer number=hold.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}</a>{% endfor %}{% else %}{% blocktranslate with n=one.look.standing.owned|floatformat:"0g" %}You own {{ n }}.{% endblocktranslate %}{% endif %}</span>{% endif %}</span></li>{% endfor %}
+        {% for one in look.short_anyway %}<li><b>{{ one.look.short_anyway|floatformat:"0g" }}</b><span>{{ one.line.item.name }}{% if holders %}<span class="problem__holders">{% include "bookings/_holders.html" with owned=one.look.standing.owned holders=one.holders_anyway %}</span>{% endif %}</span></li>{% endfor %}
       </ul>
       <p>{% if booking.status == "estimate" %}{% translate "Borrow pieces, or lower the estimate." %}{% else %}{% translate "Borrow pieces, or lower the booking." %}{% endif %}</p>
     </div>

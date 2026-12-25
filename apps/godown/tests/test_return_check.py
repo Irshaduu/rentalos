@@ -15,7 +15,7 @@ from django.db import IntegrityError, transaction
 from django.http import Http404
 
 from apps.bookings.models import Status, StatusChange
-from apps.bookings.selectors import left_short, short_beside
+from apps.bookings.selectors import left_short, look_at_bookings, short_beside
 from apps.bookings.services import Edit, LoadChanged, PiecesShort
 from apps.bookings.tests.conftest import NOW, at, on
 from apps.bookings.tests.factories import move_to
@@ -814,6 +814,27 @@ def test_any_mix_of_stories_leaves_the_stock_the_holds_and_the_open_rows_as_one_
 
     assert done == {"count", "come_back", "undo", "give", "take_back"}
     assert refused > 5
+
+
+def test_avail_13_each_holder_says_what_it_has_and_a_broken_piece_comes_last(yard, dish):
+    """An event that is over holds only its broken piece. During a call nobody has to open it."""
+    over = yard.trip({dish: 8}, at(5, 9), at(7, 9), now=at(4))
+    yard.leaves(over, now=at(5, 9))
+    yard.counted(over, {"Dish": (8, 1)}, now=at(7, 10))
+    two_loads = yard.trip({dish: 4}, at(12, 9), at(21, 11), now=at(11))
+    yard.leaves(two_loads, now=at(12, 9))
+    yard.change(two_loads, pieces={dish.pk: Edit(4, 6)})
+    estimate = yard.make({dish: 14}, first_day=on(15))
+
+    look = look_at_bookings(*yard.place, [estimate], NOW)[estimate.pk]
+
+    (one,) = look.short_anyway
+    assert (one.look.short_anyway, one.look.standing.owned) == (1, 20)
+    for holders in (one.holders, one.holders_anyway):
+        assert [(holder.number, holder.has) for holder in holders] == [
+            (two_loads.number, "4 Out, 2 booked"),
+            (over.number, "1 broken"),
+        ]
 
 
 def test_why_no_count_says_nothing_when_it_can_be_counted(yard, out):
