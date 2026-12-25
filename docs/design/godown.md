@@ -34,4 +34,6 @@ decisions: `docs/DESIGN.md`, The screens.
   without counting.
 - **What is counted stays on the phone** until it is saved, so a lost signal or a closed
   page costs nothing.
-- **Save opens once every line is counted,** and the bar says how many are.
+- **Save opens once every line is counted.** The bar says how many are, and names the
+  first one that is left: a tap leads to it, because on a long sheet nobody finds the
+  one box that is still empty.
