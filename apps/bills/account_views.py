@@ -24,9 +24,11 @@ SEE_ACCOUNTS = "bills.see_accounts"
 @require_safe
 def accounts(request):
     """The money work that waits, in the order to do it (BILL-24)."""
-    shown = reads.accounts_page(request.business, request.branch, now=timezone.now())
+    now = timezone.now()
+    shown = reads.accounts_page(request.business, request.branch, now=now)
     context = {
         "shown": shown,
+        "today": timezone.localdate(now),
         # Each box gets a key of its own, and leads back to this page.
         "to_give_back": [(one, uuid.uuid7()) for one in shown.to_give_back],
         "from_accounts": FROM_ACCOUNTS,

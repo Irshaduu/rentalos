@@ -217,6 +217,7 @@ def test_bill_24_a_day_of_another_year_says_its_year(client, signed_in, till, di
     assert f"15 Dec {who}" in card(client.get(ACCOUNTS).text, "due-title")
 
     monkeypatch.setattr(timezone, "now", lambda: NOW + timedelta(days=60))
+    signed_in()
     html = client.get(ACCOUNTS).text
 
     assert f"15 Dec 2026 {who} Wedding" in card(html, "due-title")
