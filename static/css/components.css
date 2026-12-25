@@ -1909,7 +1909,7 @@
 
   /* Big number: the most important number on a screen is the biggest
      thing on it (docs/DESIGN.md). A number never wraps: it shrinks with
-     its tile, down to 24 pixels, so a tile never pushes the page sideways.
+     its tile, down to 20 pixels, so a tile never pushes the page sideways.
      A tile lives only inside .stats: it takes its width from the grid,
      never from its number. */
   .stats {
@@ -1937,7 +1937,7 @@
 
   .stat__value {
     font-family: var(--font-display);
-    font-size: clamp(var(--text-24), 15cqi, var(--text-40));
+    font-size: clamp(var(--text-20), 12cqi, var(--text-40));
     font-weight: var(--weight-bold);
     line-height: 1;
     letter-spacing: var(--tracking-tight);

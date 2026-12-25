@@ -818,7 +818,8 @@ def test_the_money_of_a_booking_in_every_state(page, sign_in, owner, business, m
 def test_accounts_in_every_state(page, sign_in, owner, business, measured):
     """What Accounts and its boxes show only in some states: long names and big sums in each card,
     money that went back, a late payment, what each choice asks for, what is refused, a booking that
-    was paid too much, and a cancelled one whose money is all gone."""
+    was paid too much, an estimate whose date has passed, and a cancelled booking whose money is all
+    gone."""
     till = Till(branch=owner.branch)
     long = "Internationaleventmanagementcompany" * 2
     customer = CustomerFactory(business=business, name=long)
@@ -846,6 +847,16 @@ def test_accounts_in_every_state(page, sign_in, owner, business, measured):
     for one in (due, too_much):
         till.bill(one, now=now)
     till.pay(due, upi(7), now=now, day=2)
+    passed = till.trip(
+        {dear: 1},
+        now - timedelta(days=4),
+        now - timedelta(days=3),
+        booked=False,
+        now=now - timedelta(days=5),
+        customer=customer,
+        event=long,
+    )
+    till.pay(passed, cash("12345678.50"), now=now, day=1)
     sign_in(page.context, owner.user)
 
     def open_the_box(booking):
@@ -857,7 +868,7 @@ def test_accounts_in_every_state(page, sign_in, owner, business, measured):
 
     page.goto(reverse("bills:accounts"))
     expect(page.get_by_role("region", name="Money to give back").get_by_role("link")).to_have_count(
-        2
+        3
     )
     measured("Accounts with long names and big sums")
     page.goto(f"{reverse('bills:payments')}?month=2026-12")
@@ -883,6 +894,12 @@ def test_accounts_in_every_state(page, sign_in, owner, business, measured):
     open_the_box(too_much)
     expect(box.get_by_text("Paid above the final bill")).to_be_visible()
     measured("money above a final bill")
+    open_the_box(passed)
+    expect(box.get_by_text("Left on an estimate whose date has passed")).to_be_visible()
+    measured("money on an estimate whose date has passed")
+    page.goto(reverse("bookings:booking", args=[passed.pk]))
+    expect(page.get_by_text("Its date has passed and nobody booked it")).to_be_visible()
+    measured("an estimate whose date has passed, with money on it")
 
     for address in ("bookings:booking", "bills:final_bill"):
         page.goto(reverse(address, args=[too_much.pk]))
@@ -1047,6 +1064,16 @@ def test_the_overview_in_every_state(page, sign_in, owner, business, measured):
     expect(page.locator(".needs-more[open]")).to_have_count(6)
     expect(page.get_by_text("−₹8,76,")).to_be_visible()
     measured("the Overview with much to say")
+    # A figure that leaves its tile never makes the page scroll, so nothing above would see it.
+    for width in WIDTHS:
+        set_width(page, width)
+        for figure in page.locator(".stat__value").all():
+            tile = figure.locator("xpath=..").bounding_box()
+            words = figure.evaluate(
+                "one => { const all = document.createRange(); all.selectNodeContents(one);"
+                " return all.getBoundingClientRect().right }"
+            )
+            assert words < tile["x"] + tile["width"], (width, figure.inner_text())
     page.goto(f"{address}?month={today + timedelta(days=62):%Y-%m}")
     expect(page.get_by_role("link", name="This month")).to_be_visible()
     measured("the Overview at another month")
