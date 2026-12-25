@@ -88,7 +88,9 @@ def new_estimate(request, key):
 def _as_sent(request, **more):
     """The form as it was sent, and what its button asks for. A customer is added in place only by
     who may add one (ROLE-19)."""
-    typed = TypedBooking(request.business, request.branch, request.POST.dict(), **more)
+    # With no script a browser ends a line with two characters, where a saved text has one.
+    boxes = {name: value.replace("\r\n", "\n") for name, value in request.POST.items()}
+    typed = TypedBooking(request.business, request.branch, boxes, **more)
     asked = request.POST.get("do", SAVE)
     adds_customer = typed.new_customer is not None or asked == NEW_CUSTOMER
     if adds_customer and not request.user.has_perm(SAVE_CUSTOMER):

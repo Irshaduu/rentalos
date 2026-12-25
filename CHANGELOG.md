@@ -23,6 +23,7 @@ The first release. Nothing is live yet.
 - One tap makes an estimate a booking. Pieces that are not free cannot be booked.
 - A list of customers to call back, customers with everything they booked, and venues with their map.
 - Items borrowed from another company stand on the booking and on every paper that needs them.
+- What the godown must know has a box of its own on a booking, and is printed on the Loading Sheet.
 
 **For the godown**
 - A timetable of what goes out and what comes back, by the clock.

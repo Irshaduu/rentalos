@@ -58,6 +58,7 @@ the code (models, functions, files, addresses) and in the docs.
 | Booked | | confirmed | A booking that holds its pieces and has not gone Out yet |
 | Cancelled | | deleted, lost | An estimate or a booking called off before it went Out. Kept, with its reason; its pieces are free again |
 | Event details | | | On a booking: event date, venue, setup date and time, loading time, expected back, site manager, service staff needed |
+| For the godown | `Booking.for_godown` | | What the godown must know about a booking, like a long table to bring. Printed on its Loading Sheet. The booking's note is on no paper |
 | Put together | `put_together` | merge | What the office does with a customer who was typed twice: all the bookings go to the right one, and the wrong one leaves every list |
 | Booking line | `BookingLine` | | The pieces of one item on an estimate or a booking, at the rent of the day it was added. Not shown on screen: a page says the item |
 | Status | `Status` | | Where a booking is: Estimate, Booked, Out, Back, Billed or Cancelled. Each change is a row (`StatusChange`), with who and when |

@@ -11,6 +11,8 @@ printed again: `docs/rules/godown.md` (GODOWN-5). The other decisions:
   in. What is not known yet, like the driver, is a line.
 - **The pieces are the biggest thing on a row,** because they are counted three
   times: while loading, at the venue, and on the way back.
+- **What the godown must know stands over the items,** in the office's own words, like
+  a long table to bring. The booking's note is not here: it is on no paper.
 - **An older paper is dangerous,** so the sheet says when it was printed, and Copy 2
   stands at its top and at the foot of every page.
 - **Nothing is red here.** A sheet that changed is work to do, not a fault, so the

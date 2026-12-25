@@ -121,7 +121,7 @@
   }
 
   /* The lines of an address stay as they were typed */
-  .paper__address {
+  .paper__lines {
     white-space: pre-line;
   }
 
@@ -253,6 +253,10 @@
 
   .paper__facts .paper__wide {
     grid-column: span 2;
+  }
+
+  .paper__facts .paper__full {
+    grid-column: span 4;
   }
 
   .paper .paper__write td {

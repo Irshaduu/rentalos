@@ -479,7 +479,7 @@ BOOKINGS = (
         made=-18,
         booked=-14,
         sent=True,
-        details={"site_manager": "Vinod", "note": "Loads at the side gate."},
+        details={"site_manager": "Vinod", "for_godown": "Load at the side gate."},
     ),
     MadeUp(
         # Today. More pieces were asked for in the evening, so a second trip waits (GODOWN-11).
@@ -574,7 +574,8 @@ BOOKINGS = (
             "service_staff": 12,
             "contact_name": "Manoj",
             "contact_phone": "+919000000022",
-            "note": "The lift is small. Bring the counters in by the stage door.",
+            "note": "They want the hall empty by 10 PM.",
+            "for_godown": "The lift is small. Bring the counters in by the stage door.",
         },
         then=(
             Charged(-13, {Charge.TRANSPORT: 3000, Charge.SETUP: 2000}),
@@ -598,7 +599,11 @@ BOOKINGS = (
             Printed(-3),
             Change(
                 -2,
-                details={"event": "Company dinner and awards", "service_staff": 8},
+                details={
+                    "event": "Company dinner and awards",
+                    "service_staff": 8,
+                    "for_godown": "Bring the long table for the awards.",
+                },
                 pieces={"Chafing dish, steel, 8 litre": 18, "Soup warmer, 10 litre": 0},
             ),
         ),

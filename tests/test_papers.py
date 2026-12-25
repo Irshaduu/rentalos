@@ -71,6 +71,13 @@ PAPERS = [
 ]
 
 
+def test_book_19_what_is_for_the_godown_is_on_no_paper_but_the_loading_sheet():
+    """The others go to the customer."""
+    says_it = {one.name for one in PAPERS if "for_godown" in one.read_text(encoding="utf-8")}
+
+    assert says_it == {"loading_sheet.html"}
+
+
 @pytest.mark.parametrize("template", PAPERS, ids=lambda template: template.name)
 def test_paper_1_a_paper_uses_only_the_styles_that_its_file_has_too(template):
     """The file loads paper.css and not the components of the screens. A class of theirs would

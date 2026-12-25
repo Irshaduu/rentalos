@@ -177,6 +177,10 @@ class Booking(BranchModel):
     contact_name = models.CharField(_("contact at the venue"), max_length=100, blank=True)
     contact_phone = PhoneField(_("phone of the contact"), blank=True)
     note = models.CharField(_("note"), max_length=500, blank=True)
+    # Printed on the Loading Sheet, which is all that the site manager has (PAPER-11).
+    for_godown = models.CharField(
+        _("for the godown"), max_length=200, blank=True, default="", db_default=""
+    )
     # The day the estimate went to the customer (BOOK-11).
     sent_on = models.DateField(_("sent on"), null=True, blank=True)
 
@@ -488,6 +492,7 @@ class What(models.TextChoices):
     CONTACT_NAME = "contact_name", _("Contact at the venue")
     CONTACT_PHONE = "contact_phone", _("Phone of the contact")
     NOTE = "note", _("Note")
+    FOR_GODOWN = "for_godown", _("For the godown")
     # Of a line, or of a borrowed item.
     PIECES = "pieces", _("Pieces")
     RENT = "rent", _("Rent")

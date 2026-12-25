@@ -45,6 +45,9 @@ An estimate holds no pieces. Only a booking does.
 ## Something changes
 
 - Another date, more pieces, a site manager: **Edit** on its page.
+- The godown must know something, like "Bring the long table": before the load leaves, write it in
+  the box **For the godown** under the note. It is printed on the Loading Sheet, and the note is
+  not.
 - The same again for another day: **Copy**. It takes the rents of today.
 - They call it off: **Cancel this estimate** or **Cancel this booking**, and pick why. If money was
   paid, tell the Accountant.
@@ -64,6 +67,6 @@ bill** on it and share it, so the customer looks for the pieces before the final
   saved twice. When what you typed is gone, look first if it was saved, before you type it again.
 - A customer stands in the list twice: open the wrong one, tap **This customer was typed twice**,
   and pick the right one.
-- Never write a price in the note of a booking: the godown reads it.
+- Never write a price in the note of a booking or for the godown: the godown reads both.
 - The system does not open: write the promise in the notebook with name, phone number, date and
   pieces, say "I will confirm", and tell the Owner.

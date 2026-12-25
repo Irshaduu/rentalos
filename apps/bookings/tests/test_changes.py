@@ -66,7 +66,8 @@ def test_book_15_an_estimate_and_a_booking_can_be_changed_in_everything(office, 
         "service_staff": 8,
         "contact_name": "Sample Uncle",
         "contact_phone": "+919000000001",
-        "note": "Bring the long table",
+        "note": "They pay after the event",
+        "for_godown": "Bring the long table",
     }
 
     changed, any_change = office.change(
@@ -89,7 +90,8 @@ ONCE_OUT = {
     "service_staff": 12,
     "contact_name": "Sample Uncle",
     "contact_phone": "+919000000003",
-    "note": "Bring the long table",
+    "note": "They pay after the event",
+    "for_godown": "Bring the long table",
     "back_at": at(22, 9),
 }
 

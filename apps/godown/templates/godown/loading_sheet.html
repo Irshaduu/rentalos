@@ -2,7 +2,8 @@
 {% comment %}
 The Loading Sheet: one paper for the whole trip (GODOWN-3), ticked while loading, checked at the venue,
 and counted against on the way back. The site manager has only this paper, so what is not known yet is a
-line to write on. So is the loading time of a second trip, which has none (GODOWN-11). No money (PAPER-11). `sheet` is a LoadingSheet.
+line to write on. So is the loading time of a second trip, which has none (GODOWN-11). What the office
+wrote for the godown stands before the items. No money (PAPER-11). `sheet` is a LoadingSheet.
 {% endcomment %}
 {% partialdef cells %}<td class="paper__tick"><span class="paper__box"></span></td><td class="paper__tick"><span class="paper__box"></span></td><td class="paper__count"></td><td class="paper__count"></td><td class="paper__notes"></td>{% endpartialdef %}
 <article class="paper" aria-label="{% translate 'Loading Sheet, as printed' %}">
@@ -22,6 +23,7 @@ line to write on. So is the loading time of a second trip, which has none (GODOW
     <div><dt>{% translate "Site manager" %}</dt><dd>{% if booking.site_manager %}{{ booking.site_manager }}{% else %}<span class="paper__line"></span>{% endif %}</dd></div>
     <div class="paper__wide"><dt>{% translate "Vehicle number" %}</dt><dd><span class="paper__line"></span></dd></div>
     <div class="paper__wide"><dt>{% translate "Driver" %}</dt><dd><span class="paper__line"></span></dd></div>
+    {% if booking.for_godown %}<div class="paper__full"><dt>{% translate "For the godown" %}</dt><dd class="paper__lines">{{ booking.for_godown }}</dd></div>{% endif %}
   </dl>
   <table class="paper__write">
     <thead><tr><th scope="col">{% translate "Item" %}</th><th scope="col" class="paper__number">{% translate "Sent" %}</th><th scope="col" class="paper__tick">{% translate "Loaded" %}</th><th scope="col" class="paper__tick">{% translate "Site check" %}</th><th scope="col" class="paper__count">{% translate "Came back" %}</th><th scope="col" class="paper__count">{% translate "Broken" %}</th><th scope="col" class="paper__notes">{% translate "Notes" %}</th></tr></thead>

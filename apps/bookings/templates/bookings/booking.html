@@ -80,6 +80,7 @@ either (ROLE-18).
         <div><dt>{% translate "Customer" %}</dt><dd>{% if perms.customers.see_customers %}<a class="tap-link" href="{% url 'bookings:customer' booking.customer.pk %}">{{ booking.customer.name_and_place }}</a>{% else %}{{ booking.customer.name_and_place }}{% endif %}</dd></div>
       </dl>
       {% if booking.note %}<dl class="pairs"><div><dt>{% translate "Note" %}</dt><dd>{{ booking.note }}</dd></div></dl>{% endif %}
+      {% if booking.for_godown %}<dl class="pairs"><div><dt>{% translate "For the godown" %}</dt><dd>{{ booking.for_godown|linebreaksbr }}</dd></div></dl>{% endif %}
     </div>
   </section>
 
@@ -127,7 +128,7 @@ either (ROLE-18).
         <ol class="saves" role="list">
           {% for save in saves %}
             <li class="save"><p class="save__who">{{ save.list.0.made_by.shown_name }}, {{ save.grouper }}</p>
-              <dl class="save__what">{% for change in save.list %}<div><dt>{% if change.item %}{{ change.item.name }}, {% elif change.borrowed %}{% blocktranslate with name=change.borrowed.name %}{{ name }}, borrowed{% endblocktranslate %}, {% endif %}{{ change.get_what_display }}</dt><dd>{{ change|after }} <span class="save__before">{% translate "was" %} {{ change|before }}</span></dd></div>{% endfor %}</dl>
+              <dl class="save__what">{% for change in save.list %}<div><dt>{% if change.item %}{{ change.item.name }}, {% elif change.borrowed %}{% blocktranslate with name=change.borrowed.name %}{{ name }}, borrowed{% endblocktranslate %}, {% endif %}{{ change.get_what_display }}</dt><dd>{{ change|after|linebreaksbr }} <span class="save__before">{% translate "was" %} {{ change|before|linebreaksbr }}</span></dd></div>{% endfor %}</dl>
             </li>
           {% endfor %}
         </ol>

@@ -9,7 +9,7 @@ in apps/users/selectors.py.
   <div class="paper__who">
     {% if details.logo %}<img class="paper__logo" src="{% url 'users:logo' details.pk %}" alt="">{% endif %}
     <p class="paper__business">{{ details.name }}</p>
-    {% if details.address %}<p class="paper__address">{{ details.address }}</p>{% endif %}
+    {% if details.address %}<p class="paper__lines">{{ details.address }}</p>{% endif %}
     {% if details.phone or details.second_phone %}<p>{% if details.phone %}<span class="paper__whole">{{ details.phone|phone }}</span>{% endif %}{% if details.phone and details.second_phone %}, {% endif %}{% if details.second_phone %}<span class="paper__whole">{{ details.second_phone|phone }}</span>{% endif %}</p>{% endif %}
   </div>
   <div class="paper__what"><h2 class="paper__name">{{ what }}</h2><p class="paper__which">{{ which }}</p></div>

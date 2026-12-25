@@ -45,9 +45,10 @@ How they are made: ADR-0023. Look: `docs/DESIGN.md`, Printing.
   any more: its address leads to the booking's page.
 - **PAPER-11** The Loading Sheet: the booking's number, the customer, the
   event, the venue with its contact, the loading, setup and back times, the
-  site manager, blank lines for the vehicle and the driver, and each item
-  with the pieces sent and boxes for Loaded, Site check, Came back, Broken
-  and Notes. Three places to sign, and when it was printed. A contact or a
+  site manager, blank lines for the vehicle and the driver, what the office wrote
+  for the godown (BOOK-19), when there is something, and each item with the pieces
+  sent and boxes for Loaded, Site check, Came back, Broken and Notes. Three
+  places to sign, and when it was printed. A contact or a
   site manager that is not known yet is a blank line too, and so is the
   loading time of a second trip, which has none (GODOWN-11). No money.
 - **PAPER-12** The delivery list: the items, borrowed ones too, and the

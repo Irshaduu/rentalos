@@ -145,10 +145,10 @@ What a booking may take from the stock:
 
 - **BOOK-15** An estimate, and a booking that is Booked, can be changed in
   everything. Once it is Out, only the event's name, the site manager, the
-  service staff, the contact, the note and the time back can change, and
-  pieces can be added for a second trip (GODOWN-11). Of a borrowed item that
-  left, only its cost to us can. Once it is Back, its pieces and its time back
-  never change. Once it is Billed, nothing does, except its customer,
+  service staff, the contact, the note, what is for the godown and the time back
+  can change, and pieces can be added for a second trip (GODOWN-11). Of a
+  borrowed item that left, only its cost to us can. Once it is Back, its pieces
+  and its time back never change. Once it is Billed, nothing does, except its customer,
   with that customer's home, when two are put together (CUST-8), and two
   things about a borrowed item that are on no bill: that it was given back
   (BORROW-4), and its cost to us.
@@ -171,6 +171,10 @@ What a booking may take from the stock:
   staff are needed, a contact at the venue with a phone number, and a note.
   None is needed to save. The note shows to every role that opens the booking,
   the godown too, so no price is written in it, and the form says so (ROLE-18).
+  What the godown must know, like a long table to bring, has a box of its own, For
+  the godown. What is typed on several lines stays so. It is printed on the Loading
+  Sheet (PAPER-11), and the form says so, or that the load has left: then only the
+  sheet of a second trip prints it. The note is on no paper.
 
 ## Cancelling
 

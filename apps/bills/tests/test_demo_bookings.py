@@ -176,7 +176,7 @@ def the_bookings_are_of_every_kind(filled):
     assert {bool(one.site_manager) for one in booked} == {True, False}
     assert {one.cost is None for one in filled.rows(BorrowedItem)} == {True, False}
     changed = filled.rows(BookingChange).filter(booking__in=booked)
-    assert {row.what for row in changed} == {"event", "service_staff", "pieces"}
+    assert {row.what for row in changed} == {"event", "service_staff", "for_godown", "pieces"}
     # A copy has the customer and the pieces of an earlier one (BOOK-10).
     earlier = [to_copy(*filled.place, one.pk) for one in bookings if one.status == Status.BILLED]
     assert [to_copy(*filled.place, one.pk) in earlier for one in estimates].count(True) == 1

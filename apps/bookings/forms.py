@@ -20,7 +20,7 @@ from apps.bookings.models import (
     WhyCancelled,
 )
 from apps.bookings.selectors import venues_for
-from apps.core.forms import ChangeForm, tall_box, text_box
+from apps.core.forms import ChangeForm, LinesField, tall_box, text_box
 from apps.core.money import MoneyFormField
 from apps.core.phones import PhoneFormField
 from apps.core.pieces import PiecesFormField
@@ -246,6 +246,15 @@ class BookingForm(ChangeForm):
         widget=tall_box(),
         help_text=_("The godown reads it too, so write no price here."),
     )
+    for_godown = LinesField(
+        label=_("For the godown, if anything"),
+        max_length=_length_of(Booking, "for_godown"),
+        required=False,
+        widget=tall_box(rows=2),
+        help_text=_(
+            "It is printed on the Loading Sheet, like: Bring the long table. Write no price here."
+        ),
+    )
 
     def __init__(self, *args, business, customer=None, today, is_new, may_change, **kwargs):
         """`customer` is the one that is picked now: their homes are among the venues
@@ -260,6 +269,11 @@ class BookingForm(ChangeForm):
                 self.fields[name].widget.attrs["min"] = today.isoformat()
         for name in self.fields.keys() - may_change:
             del self.fields[name]
+        if "for_godown" in self.fields and "loading_at" not in may_change:
+            self.fields["for_godown"].help_text = _(
+                "The load has left. Only the sheet of a second trip still prints this. "
+                "Write no price here."
+            )
 
     def clean_service_staff(self):
         return self.cleaned_data["service_staff"] or 0

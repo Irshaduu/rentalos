@@ -110,6 +110,7 @@ def test_role_22_one_that_is_out_is_changed_by_who_changes_bookings(client, edit
                 "contact_name",
                 "contact_phone",
                 "note",
+                "for_godown",
                 "item_q",
                 "line pieces",
                 "borrowed cost",
@@ -125,6 +126,7 @@ def test_role_22_one_that_is_out_is_changed_by_who_changes_bookings(client, edit
                 "contact_name",
                 "contact_phone",
                 "note",
+                "for_godown",
                 "borrowed cost",
             },
             "It is Back, so its customer, days, venue, times and pieces stay as they are.",
@@ -155,6 +157,19 @@ def test_book_15_the_form_has_only_the_boxes_that_can_change(
     assert "Loading Sat 12 Dec, 8:00 AM" in form.said
     assert ("Back, expected Mon 14 Dec, 11:00 AM" in form.said) == (status != Status.OUT)
     assert "Fountain From Another group 2 pieces, ₹2,500 a piece" in form.said
+
+
+@pytest.mark.parametrize("status", [Status.BOOKED, Status.OUT, Status.BACK])
+def test_book_19_the_form_says_which_sheet_still_prints_what_is_for_the_godown(
+    edit, office, dish, status
+):
+    booking = move_to(office.booked({dish: 1}, for_godown="Bring the long table"), status, NOW)
+    in_time = "It is printed on the Loading Sheet"
+    too_late = "The load has left. Only the sheet of a second trip still prints this."
+
+    said = edit(booking).said
+
+    assert (in_time in said, too_late in said) == (status == Status.BOOKED, status != Status.BOOKED)
 
 
 @pytest.mark.parametrize("status", [Status.OUT, Status.BACK, Status.BILLED])
