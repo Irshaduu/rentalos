@@ -19,7 +19,11 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
+# The C library keeps a store of memory for almost each thread, and the app has many
+# (gunicorn.conf.py). With two stores in all, papers and big photos at one moment need about 100 MB
+# less of the plan's 512 (ADR-0026).
 ENV PATH="/app/.venv/bin:$PATH" \
+    MALLOC_ARENA_MAX=2 \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \

@@ -113,6 +113,12 @@ def test_the_image_takes_only_the_files_that_are_named():
     }
 
 
+def test_the_image_keeps_few_stores_of_memory():
+    """Without it, papers and big photos at one moment come to the edge of the plan's memory.
+    Measured with the image in CI (ADR-0026)."""
+    assert in_file("Dockerfile", r"^(?:ENV)? +MALLOC_ARENA_MAX=(\d+) ") == "2"
+
+
 def test_no_secret_is_named_in_the_image():
     assert re.findall(r"^\s*ARG\b", (ROOT / "Dockerfile").read_text(encoding="utf-8"), re.M) == []
 
