@@ -169,7 +169,8 @@ in its rules (`docs/rules/`).
   `docs/design/estimate.md`.
 - **Godown:** a timetable. What is late first, then each day once, its loads
   by the clock. A tap opens the booking, with the godown's next step at its
-  place. Why it looks like this: `docs/design/godown.md`.
+  place. A page that was left open over the night, this one or Home, loads itself
+  again when it comes back to the front. Why it looks like this: `docs/design/godown.md`.
 - **Mark Out:** one big button when everything loaded. The lines are behind one
   tap, and once they are open their own button is the only one.
 - **Return check:** one card for each line of the sheet, with the item's photo

@@ -9,6 +9,7 @@ at its place. No money.
 {% block title %}{% translate "Godown" %}{% endblock %}
 {% block page_name %}{% translate "Godown" %}{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'godown/godown.css' %}">{% endblock %}
+{% block page_js %}<script src="{% static 'js/new_day.js' %}" type="module"></script>{% endblock %}
 
 {% block content %}
 <div class="page-head"><div class="page-head__titles"><h1>{% translate "Godown" %}</h1>
@@ -20,7 +21,7 @@ at its place. No money.
   {% endif %}
   {% for day in timetable.days %}
     <section class="godown-day" aria-labelledby="day-{{ day.date|date:'Y-m-d' }}"><h2 class="day-heading" id="day-{{ day.date|date:'Y-m-d' }}">{{ day.date|date:"D j M" }}{% if forloop.first %}, {% translate "today" %}{% elif forloop.counter == 2 %}, {% translate "tomorrow" %}{% endif %}</h2>
-      <div class="card ledger ledger--moves">{% if day.moves %}<ul class="ledger__rows" role="list">{% for move in day.moves %}{% include "godown/_move.html" %}{% endfor %}</ul>{% else %}<p class="ledger__none">{% translate "Nothing goes out or comes back." %}</p>{% endif %}</div></section>
+      <div class="card ledger ledger--moves">{% if day.moves %}<ul class="ledger__rows" role="list">{% for move in day.moves %}{% include "godown/_move.html" %}{% endfor %}</ul>{% else %}<p class="ledger__none">{% if forloop.first %}{% translate "Nothing more goes out or comes back." %}{% else %}{% translate "Nothing goes out or comes back." %}{% endif %}</p>{% endif %}</div></section>
   {% endfor %}
   {% if gone %}
     <section class="card ledger ledger--gone" aria-labelledby="gone-title"><div class="ledger__head"><span class="tile tile--small">{% icon "triangle-alert" %}</span><div class="ledger__titles"><h2 class="ledger__title" id="gone-title">{% translate "Missing and broken" %}</h2></div><span class="ledger__column" aria-hidden="true">{% translate "Pieces" %}</span></div>

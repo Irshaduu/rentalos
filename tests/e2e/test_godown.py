@@ -187,3 +187,36 @@ def test_with_no_script_a_load_goes_out_with_its_counts_and_is_undone(plain_page
     page.get_by_role("button", name="Undo Out").click()
     expect(page.get_by_text("It is Booked again.")).to_be_visible()
     assert yard.parts(booking) == {"Chafing dish": (8, 0)}
+
+
+COMES_TO_THE_FRONT = "document.dispatchEvent(new Event('visibilitychange'))"
+
+
+@pytest.mark.parametrize("address", ["godown:godown", "home:home"])
+def test_a_page_left_open_over_the_night_is_loaded_again_in_the_morning(
+    godown_page, yard, trip_of, address
+):
+    """It would call yesterday today. With no signal it stays as it is, and a box is left alone."""
+    page = godown_page
+    page.clock.install(time=timezone.localtime().replace(hour=12, minute=0))
+    trip_of("Pearl Events", {yard.item(20, name="Chafing dish"): 8})
+    page.goto(reverse(address))
+    page.evaluate("window.isTheOldPage = true")
+
+    # Looked at again on the same day.
+    page.evaluate(COMES_TO_THE_FRONT)
+    page.clock.fast_forward("20:00:00")
+    page.context.set_offline(True)
+    page.evaluate(COMES_TO_THE_FRONT)
+    page.evaluate("document.getElementById('box').showModal()")
+    page.context.set_offline(False)
+    page.evaluate(COMES_TO_THE_FRONT)
+    page.wait_for_load_state("networkidle")
+    assert page.evaluate("window.isTheOldPage")
+
+    page.evaluate("document.getElementById('box').close()")
+    with page.expect_navigation():
+        page.evaluate(COMES_TO_THE_FRONT)
+
+    assert not page.evaluate("window.isTheOldPage")
+    expect(page.locator("#main").get_by_text("Pearl Events").first).to_be_visible()
