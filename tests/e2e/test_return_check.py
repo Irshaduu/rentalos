@@ -206,6 +206,34 @@ def test_godown_13_the_page_names_the_line_that_is_left_and_leads_to_it(small_ph
     expect(page.get_by_text("Counted: 1 missing.")).to_be_visible()
 
 
+@pytest.mark.parametrize(
+    ("height", "is_named"), [(812, True), (460, False)], ids=["a phone", "a very small one"]
+)
+def test_godown_13_the_box_that_is_left_stands_between_the_bars(
+    godown_page, load, height, is_named
+):
+    """The browser's own jump would put it behind a bar, or its item. Where the whole card has no
+    room, the box itself counts."""
+    page = godown_page
+    page.set_viewport_size({"width": 375 if is_named else 320, "height": height})
+    open_count(page, load)
+    dishes = line_of(page, "Chafing dish")
+    tap(dishes, "Not all, or broken")
+    came_back, broken = back_and_broken(dishes, "Chafing dish")
+    came_back.fill("7")
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+
+    page.get_by_role("link", name="Next:").click()
+
+    expect(broken).to_be_focused()
+    bars = [page.locator(bar).bounding_box() for bar in (".topbar", ".actionbar")]
+    seen = [broken, dishes.locator(".count__name")] if is_named else [broken]
+    for part in seen:
+        place = part.bounding_box()
+        assert place["y"] >= bars[0]["y"] + bars[0]["height"]
+        assert place["y"] + place["height"] <= bars[1]["y"]
+
+
 def test_godown_14_nothing_counted_is_lost_when_the_signal_goes_or_the_page_closes(
     godown_page, yard, load
 ):

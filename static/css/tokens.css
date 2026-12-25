@@ -204,9 +204,10 @@
     --page-gutter-wide: 32px;
     --page-head-min-width: 280px;
     --actionbar-grow-min: 160px;
-    /* Room the focus keeps above the action bar. Measured: 105 pixels on a
-       320-pixel phone, where its words take two lines; 69 on a laptop. */
-    --actionbar-clear: 120px;
+    /* Room the focus keeps above the action bar. Measured: 152 pixels for the
+       return check on a phone narrower than 375, where its words take three
+       lines; 129 for an estimate on a phone; at most 94 on a laptop. */
+    --actionbar-clear: 160px;
 
     /* One thing on its page (an event, a booking, a form) sits in one column,
        as wide as Home's cards. */
