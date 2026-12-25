@@ -307,8 +307,8 @@ def test_bill_25_the_month_says_what_came_in_less_what_went_back(
     assert "−₹1,200.50" in card(html, "paid-title")
 
 
-def cells(written):
-    return list(csv.reader(StringIO(written.decode("utf-8-sig"))))
+def cells(written, split_at=","):
+    return list(csv.reader(StringIO(written.decode("utf-8-sig")), delimiter=split_at))
 
 
 def test_bill_25_the_file_has_the_month_with_what_came_and_what_went_back(
@@ -348,11 +348,60 @@ def test_bill_25_no_cell_of_the_file_starts_a_formula(till, dish, sign):
 
     _head, row = cells(written)
     assert [row[2], row[3], row[5]] == [f"'{name}", f"'{sign.strip()}1+1", f"'{sign.strip()}2"]
-    # Every cell stands in quotes, so a ";" inside a name never begins another one.
-    assert all(
-        re.fullmatch(r'("([^"]|"")*",){7}"([^"]|"")*"', line)
-        for line in written.decode("utf-8-sig").splitlines()
-    )
+
+
+@pytest.mark.parametrize("split_at", [";", "\t"])
+@pytest.mark.parametrize("sign", ["=", "+", "-", "@", " =", "＝", "＋"])
+def test_bill_25_no_cell_starts_a_formula_where_a_spreadsheet_splits_at_another_sign(
+    till, dish, sign, split_at
+):
+    """Excel does so where the comma stands in a decimal. The quotes do not hold it back there."""
+    name = f"x{split_at}{sign}1+1{split_at}{sign}2{split_at}y"
+    who = CustomerFactory(business=till.business, name=name)
+    till.pay(till.booked({dish: 40}, customer=who), cash(5))
+
+    written = month_as_csv(*till.place, on(1))
+
+    _head, row = cells(written)
+    assert row[2] == f"x{split_at}'{sign}1+1{split_at}'{sign}2{split_at}y"
+    _head, split = cells(written, split_at)
+    assert split[1:3] == [f"'{sign}1+1", f"'{sign}2"]
+
+
+@pytest.mark.parametrize(
+    "reference",
+    [
+        "000123",
+        "402512345678",
+        "4025123456789012",
+        "4025 1234",
+        "12/5",
+        "10-12-2026",
+        "12E45",
+        "1.50",
+    ],
+)
+def test_bill_25_a_reference_of_digits_stays_as_it_was_typed(till, dish, reference):
+    """A spreadsheet reads it as a number or a date: 000123 is then 123, and the last digits of a
+    long one are gone."""
+    till.pay(till.booked({dish: 40}), cash(5, reference))
+
+    _head, row = cells(month_as_csv(*till.place, on(1)))
+
+    assert row[5] == f"'{reference}"
+    # The day, the booking's number and the amount are read as what they are.
+    assert not any(row[one].startswith("'") for one in (0, 1, 6))
+
+
+@pytest.mark.parametrize(
+    "reference", ["UTR 402512345678", "Slip, 4", "HDFC0001234", "4 Dec, by Anu"]
+)
+def test_bill_25_a_reference_with_words_stays_as_it_is(till, dish, reference):
+    till.pay(till.booked({dish: 40}), cash(5, reference))
+
+    _head, row = cells(month_as_csv(*till.place, on(1)))
+
+    assert row[5] == reference
 
 
 # ---------------------------------------------------------------------------
