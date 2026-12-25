@@ -101,7 +101,8 @@ def test_a_second_trip_from_the_office_to_the_truck(page_of, yard, dish, left, l
     expect(office.locator("#estimate-total")).to_contain_text("₹3,700")
     office.get_by_role("button", name="Save the changes").click()
     expect(office.get_by_text(SAVED)).to_be_visible()
-    expect(office.get_by_text("5 pieces wait for a second trip.")).to_be_visible()
+    # The answer, and what every role reads on the page while they wait.
+    expect(office.get_by_text("5 pieces wait for a second trip.")).to_have_count(2)
 
     # The trays are taken off before it leaves.
     office.wait_for_load_state()
@@ -118,7 +119,7 @@ def test_a_second_trip_from_the_office_to_the_truck(page_of, yard, dish, left, l
     everything = box.get_by_role("button", name="Yes, everything loaded")
     expect(everything).to_be_visible()
     office.get_by_role("button", name="Save the changes").click()
-    expect(office.get_by_text("2 pieces wait for a second trip.")).to_be_visible()
+    expect(office.get_by_text("2 pieces wait for a second trip.")).to_have_count(2)
     everything.click()
     expect(box.get_by_text("The booking was changed meanwhile")).to_be_visible()
     everything.click()
@@ -163,7 +164,7 @@ def test_a_load_that_leaves_while_its_booking_is_changed(page_of, yard, dish, li
     expect(form.get_by_text("1 short.")).to_be_hidden()
     page.get_by_role("button", name="Save the changes").click()
 
-    expect(page.get_by_text("3 pieces wait for a second trip.")).to_be_visible()
+    expect(page.get_by_text("3 pieces wait for a second trip.")).to_have_count(2)
     assert yard.parts(booking) == {"Chafing dish": (7, 4)}
     assert yard.saved(booking).site_manager == "Ravi"
 
@@ -184,7 +185,7 @@ def test_another_borrowed_item_while_the_cost_of_the_first_is_not_known(
     page.get_by_label("Cost to us for one, if known").first.fill("1500")
     page.get_by_role("button", name="Save the changes").click()
 
-    expect(page.get_by_text("1 piece waits for a second trip.")).to_be_visible()
+    expect(page.get_by_text("1 piece waits for a second trip.")).to_have_count(2)
     assert yard.parts(left) == {"Chafing dish": (4, 4), "Fountain": (1, 1), "Arch": (1, 0)}
 
 
@@ -201,7 +202,7 @@ def test_with_no_script_a_booking_that_is_out_gets_more_pieces_and_a_new_time_ba
 
     pieces_of(page, "Chafing dish").fill("6")
     page.get_by_role("button", name="Save the changes").click()
-    # The answer, and for the Owner the next step under it.
+    # The answer, and what waits under it.
     expect(page.get_by_text("2 pieces wait for a second trip.")).to_have_count(2)
     back = timezone.localtime(yard.saved(left).back_at)
     assert (back.date(), back.hour) == (timezone.localdate() + 4 * DAY, 9)

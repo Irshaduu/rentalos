@@ -71,7 +71,8 @@ Out, the return check, the missing and broken pieces. Built in stage 3
   and its own Mark Out. The office adds them with Edit on the booking, which
   says how many are available for a second trip, from now until its time back,
   counting those that wait for it already. Until they leave, the office can
-  lower them or take them off, never below what is Out. The return check counts
+  lower them or take them off, never below what is Out, and every role reads on
+  the booking's page what still waits. The return check counts
   everything that was marked Out, together; while a second trip still waits, it
   asks first to mark it Out or take it off.
 

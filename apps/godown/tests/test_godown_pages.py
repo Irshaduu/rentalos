@@ -371,6 +371,23 @@ def test_godown_11_a_second_trip_is_a_step_of_its_own(client, signed_in, yard, d
     assert notices(answer) == ["The second trip is Out, with 2 pieces."]
 
 
+@pytest.mark.parametrize("role", [Role.OFFICE_STAFF, Role.ACCOUNTANT])
+def test_godown_11_every_role_reads_that_a_second_trip_still_waits(
+    client, signed_in, yard, dish, booking, role
+):
+    """The page says Out and shows all the pieces, as if all of them had left."""
+    signed_in(role)
+    yard.leaves(booking)
+    assert "second trip" not in main_of(client, page_of(booking))
+
+    yard.change(booking, pieces={dish.pk: Edit(8, 10)})
+
+    html = main_of(client, page_of(booking))
+    assert "2 pieces wait for a second trip. 2 Dish" in words(html)
+    assert "Mark" not in words(html)
+    assert "mark-out" not in html
+
+
 def test_avail_13_a_late_booking_whose_second_trip_waits_gets_a_new_time_back(
     client, signed_in, yard, dish
 ):
