@@ -162,6 +162,17 @@ def test_the_godown_counts_a_load_and_what_was_missing_comes_back(
     yard.assert_everything_agrees(timezone.now())
 
 
+def test_dishes_that_look_alike_are_told_apart_by_a_big_photo(godown_page, load):
+    """The one who counts stands with the dish in one hand (docs/DESIGN.md, big photos)."""
+    page = godown_page
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(reverse("godown:return_check", args=[load.pk]))
+
+    for name in ("Chafing dish", "Fountain"):
+        photo = line_of(page, name).locator(".tile").bounding_box()
+        assert (photo["width"], photo["height"]) == (72, 72), name
+
+
 def test_godown_14_nothing_counted_is_lost_when_the_signal_goes_or_the_page_closes(
     godown_page, yard, load
 ):

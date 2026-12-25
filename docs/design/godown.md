@@ -27,6 +27,8 @@ decisions: `docs/DESIGN.md`, The screens.
 
 - **One card for each line, in the order of the paper,** so the count is read straight
   down the Loading Sheet.
+- **The photo is bigger than on a list,** because dishes that look alike are told apart
+  here, with the dish in one hand.
 - **The usual line is one tap.** Only a line that differs asks for its two numbers.
 - **Nothing is filled in,** also when it is counted again, because people then save
   without counting.
