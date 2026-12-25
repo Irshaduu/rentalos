@@ -343,7 +343,7 @@ def test_godown_22_the_bill_goes_to_the_customer_once_its_last_price_is_typed(
     page.goto(reverse("bookings:booking", args=[booking.pk]))
     gone = page.get_by_role("region", name="Missing and broken")
     send = gone.get_by_role("link", name="Send the bill")
-    expect(gone.get_by_text("No price yet: Fountain.")).to_be_visible()
+    expect(gone.get_by_text("No price yet: Fountain, borrowed.")).to_be_visible()
     expect(send).to_have_count(0)
 
     gone.get_by_role("link", name="Type what one costs").click()

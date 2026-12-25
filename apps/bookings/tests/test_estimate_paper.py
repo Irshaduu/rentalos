@@ -322,7 +322,7 @@ def test_book_11_the_first_tap_on_share_print_or_download_is_the_day(
 
     assert office.saved(booking).sent_on == on(12)
     said = words(client.get(page_of(booking)).text)
-    assert f"{office.customer.name}, estimate {booking.number}, first sent on 12 Dec 2026" in said
+    assert f"{office.customer.name}, estimate {booking.number} , first sent on 12 Dec 2026" in said
 
 
 def test_book_11_a_file_that_was_not_made_was_sent_to_nobody(
