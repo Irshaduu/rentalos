@@ -100,8 +100,9 @@ Why nothing about money is ever changed in place: ADR-0024. Who may do what:
   a part. A booking that takes it is not cancelled, and after its final bill it
   takes at most its balance (BILL-18). An estimate whose date has passed is not
   offered. Money paid on such an estimate waits in the same way, with the same
-  three choices, because nobody can book it any more. When the estimate gets a
-  later day, it can be booked again, and its money waits no more.
+  three choices, because nobody can book it any more, and its page never says
+  that something is to pay. When the estimate gets a later day, it can be booked
+  again, and its money waits no more.
 - **BILL-23** Money kept is a row of its own kind beside the payments. It
   shows as a cancellation charge on that booking, so its money adds up to 0
   like any other, and it is in no sum of money received. Money moved is two

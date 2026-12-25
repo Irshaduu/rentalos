@@ -149,7 +149,8 @@
     }
   }
 
-  .sums__note {
+  .sums__note,
+  .sums__note + .button-row {
     margin-top: var(--space-3);
   }
 

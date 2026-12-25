@@ -662,11 +662,10 @@ class MoneyOfABooking:
     every: list
     #: The key of the next payment's form.
     new_key: uuid.UUID
-    #: A cancelled booking owes nothing, also when nothing was paid on it. Its card then adds up
-    #: only what was paid, and what it came to before stands outside that sum (BOOK-21).
-    is_cancelled: bool
-    #: Whether all that was paid waits: it was cancelled, or its date passed as an estimate.
-    can_be_kept: bool
+    #: A cancelled booking owes nothing, nor does an estimate whose date has passed, also when
+    #: nothing was paid on it. Its card then adds up only what was paid, and what it came to before
+    #: stands outside that sum (BOOK-21, BILL-22).
+    came_to_nothing: bool
     #: A cancelled booking takes no payment, nor does a final bill that is paid (BILL-14, BILL-18).
     takes_payment: bool
     #: Its extra charges can be typed, and its final bill cannot be made yet (BILL-4).
@@ -693,7 +692,7 @@ class MoneyOfABooking:
     def waits(self):
         """How much of what was paid still waits to be given back, kept or moved, on a booking that
         came to nothing (BILL-22). The next step of a Billed one says what waits on it."""
-        return max(self.so_far.paid, Decimal(0)) if self.can_be_kept else Decimal(0)
+        return max(self.so_far.paid, Decimal(0)) if self.came_to_nothing else Decimal(0)
 
 
 def money_of(business, branch, booking, now):
@@ -708,7 +707,7 @@ def money_of(business, branch, booking, now):
         _with_the_other_booking(business, branch, booking, list(typed))
     )
     counted = [payment for payment in every if payment.corrected_at is None]
-    is_cancelled = booking.status == Status.CANCELLED
+    came_to_nothing = can_be_kept(booking, now)
     bill = bill_that_counts(business, branch, booking)
     sums = _sums_so_far(business, branch, booking, bill)
     so_far = MoneySoFar(sums, paid_by(counted), bill is not None)
@@ -717,14 +716,13 @@ def money_of(business, branch, booking, now):
         bill=bill,
         rows=[
             # From the rent, what was paid is taken off. On its own it adds up.
-            PaymentRow(payment, uuid.uuid7(), with_minus=payment.takes == is_cancelled)
+            PaymentRow(payment, uuid.uuid7(), with_minus=payment.takes == came_to_nothing)
             for payment in sorted(counted, key=lambda one: one.paid_on)
         ],
         every=every,
         new_key=uuid.uuid7(),
-        is_cancelled=is_cancelled,
-        can_be_kept=can_be_kept(booking, now),
-        takes_payment=not is_cancelled and not (bill and not so_far.to_pay),
+        came_to_nothing=came_to_nothing,
+        takes_payment=booking.status != Status.CANCELLED and not (bill and not so_far.to_pay),
         waits_for_its_bill=booking.status in TAKES_CHARGES and booking.status != Status.BACK,
         borrowed=_left_after_the_cost(business, branch, booking, sums),
     )
