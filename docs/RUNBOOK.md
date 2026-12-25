@@ -188,7 +188,8 @@ its file and in [the list](adr/README.md):
 9. **Slow senders do not stop the site.** On your machine:
    `uv run python tests/image/try_slow_senders.py https://staging.example.com`. Never at the
    real server while people work.
-   - It says Good: the host keeps a form until it is whole, and nobody waits.
+   It takes a minute or two and sends about 40 MB.
+   - It says Good: the host keeps a form until it is whole, a long one too, and nobody waits.
    - It says that the site stopped: a stranger with no account can keep it from answering for
      as long as they go on. They read nothing, and nothing is lost. Ask the host whether it can
      keep a send until it is whole, open an issue, and tell the client before go-live. More

@@ -3,10 +3,11 @@ why: docs/RUNBOOK.md.
 
     python tests/image/try_slow_senders.py https://rentalos-staging.onrender.com
 
-It begins to send more forms at once than the app has threads, each with one letter every two
-seconds, and asks the health check meanwhile. A host that keeps a form until it is whole gives the
-app nothing to wait for. It takes half a minute, saves nothing, and needs nothing but Python. Never
-at the real server while people work: when the answer is bad, they wait too.
+It begins to send more forms than the app has threads: a long first part of each at once, then one
+letter every two seconds. Meanwhile it asks the health check. A host that keeps a form until it is
+whole gives the app nothing to wait for. It takes a minute or two, sends about 40 MB, saves nothing,
+and needs nothing but Python. Never at the real server while people work: when the answer is bad,
+they wait too.
 """
 
 import socket
@@ -19,6 +20,12 @@ from urllib.request import urlopen
 
 #: More than the threads in gunicorn.conf.py.
 SENDERS = 24
+#: How long the form says that it is, like one with a photo: a little under what the app takes
+#: (config/refusals.py).
+LENGTH = 11_000_000
+#: What comes at once. A host can hold only the first part of a send, to look at it, and hand the
+#: rest on as it comes. A short form would be held whole there, and this would say good.
+FIRST_PART = 1_500_000
 #: How long it goes on, and how long the health check may take meanwhile.
 SECONDS = 30
 PATIENCE = 10
@@ -39,13 +46,29 @@ def begin_a_form(site):
         f"Host: {place.netloc}",
         f"Origin: {site}",
         f"Cookie: csrftoken={'a' * 32}",
-        "Content-Type: application/x-www-form-urlencoded",
-        "Content-Length: 1000",
+        "Content-Type: multipart/form-data; boundary=x",
+        f"Content-Length: {LENGTH}",
         "",
-        "who=",
+        "--x",
+        'Content-Disposition: form-data; name="who"',
+        "",
+        "a" * FIRST_PART,
     ]
-    connection.sendall("\r\n".join(lines).encode())
+    try:
+        connection.sendall("\r\n".join(lines).encode())
+    except OSError:
+        connection.close()
+        raise
+    # A letter goes at once or not at all: where there is no room for it, nobody reads meanwhile.
+    connection.settimeout(0.1)
     return connection
+
+
+def send_a_letter(senders):
+    for sender in senders:
+        # One that the host closed holds nobody up.
+        with suppress(OSError):
+            sender.sendall(b"a")
 
 
 def answers(site):
@@ -67,13 +90,11 @@ def main(site, seconds=SECONDS):
         with suppress(OSError):
             for _number in range(SENDERS):
                 senders.append(begin_a_form(site))
+                send_a_letter(senders)
         ends = time.monotonic() + seconds
         while time.monotonic() < ends:
             time.sleep(min(2, seconds))
-            for sender in senders:
-                # One that the host closed holds nobody up.
-                with suppress(OSError):
-                    sender.sendall(b"a")
+            send_a_letter(senders)
             if not answers(site):
                 raise SystemExit(
                     f"The site stopped: with {len(senders)} slow senders it gave no answer in "
