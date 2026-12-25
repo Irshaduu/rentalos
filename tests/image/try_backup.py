@@ -168,6 +168,7 @@ def main():
         ({"PGPASSWORD": "wrong"}, "password authentication failed"),
         ({"RCLONE_S3_SECRET_ACCESS_KEY": "wrong"}, "Forbidden"),
         ({"BACKUP_RECIPIENT": ""}, "Set BACKUP_RECIPIENT"),
+        ({"BACKUP_RECIPIENT": "none"}, "recipient"),
     ):
         failed = make_a_copy(**changed)
         print(failed.stderr)
