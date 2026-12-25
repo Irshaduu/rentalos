@@ -236,7 +236,7 @@ def test_one_booking_from_the_first_call_to_a_balance_of_0(
     dishes = page.get_by_role("group", name="Chafing dish", exact=True)
     dishes.get_by_role("radio", name="Not all, or broken", exact=True).check()
     dishes.get_by_role("textbox", name="Came back, Chafing dish").fill("37")
-    dishes.get_by_role("textbox", name="Broken, Chafing dish").fill("0")
+    dishes.get_by_role("textbox", name="Of those, broken, Chafing dish").fill("0")
     page.get_by_role("button", name="Save the count").click()
     expect(page.get_by_text("Counted: 3 missing.")).to_be_visible()
     everywhere(

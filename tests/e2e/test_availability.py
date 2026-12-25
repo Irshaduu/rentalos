@@ -42,7 +42,7 @@ def on_the_calendar(page, day):
     if day.month != timezone.localdate().month:
         page.get_by_role("link", name="Next month").click()
         expect(page.get_by_role("heading", name=f"{day:%B %Y}")).to_be_visible()
-    return page.locator("a.calendar__day").filter(has_text=re.compile(rf"^{day.day} "))
+    return page.locator("a.calendar__day").filter(has_text=re.compile(rf"^{day:%a} {day.day} "))
 
 
 def test_a_picked_day_keeps_the_search_that_was_typed(owners_page, next_week):

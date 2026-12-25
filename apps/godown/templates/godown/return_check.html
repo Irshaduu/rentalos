@@ -26,7 +26,7 @@ and why it was refused as a whole is brought into view: Save stands far below it
   <div class="count__numbers">
     {% translate "Came back" as word %}{% with field=back %}{% partial number %}{% endwith %}
     {% translate "Of those, broken" as word %}{% with field=broken %}{% partial number %}{% endwith %}
-    <p class="count__result" data-missing hidden><b></b>{% translate "missing" %}</p>
+    <p class="count__result" data-missing aria-hidden="true" hidden><b></b> {% translate "missing" %}</p><p class="sr-only" role="status" data-missing-said></p>
   </div>
 </fieldset>
 {% endwith %}
