@@ -805,8 +805,12 @@ def test_book_22_a_cancelled_estimate_is_still_called_an_estimate(client, signed
     for one in (never, booked):
         office.cancel(one)
 
-    assert f"Estimate {never.number} Cancelled" in said_on(client, never)
-    assert f"Booking {booked.number} Cancelled" in said_on(client, booked)
+    for one, called in ((never, "Estimate"), (booked, "Booking")):
+        name = f"{called} {one.number}"
+        assert f"{name} Cancelled" in said_on(client, one)
+        # The phone's top bar says the same.
+        bar = re.search(r'<p class="topbar__title".*?</p>', client.get(address_of(one)).text)
+        assert words(bar[0]) == name
 
 
 def test_book_20_a_cancel_needs_a_reason(client, signed_in, office, dish):

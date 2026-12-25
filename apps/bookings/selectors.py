@@ -920,6 +920,18 @@ class BookingPage:
         return len(self.look.lines) + len(self.borrowed)
 
 
+def never_booked(business, branch, bookings):
+    """The keys of those that are an estimate, or were cancelled as one: a page still calls them
+    that (BOOK-22)."""
+    estimates = {one.pk for one in bookings if one.status == Status.ESTIMATE}
+    cancelled = {one.pk for one in bookings if one.status == Status.CANCELLED}
+    if cancelled:
+        changes = StatusChange.objects.for_business(business).for_branch(branch)
+        was_booked = changes.filter(booking__in=cancelled, status=Status.BOOKED)
+        cancelled -= set(was_booked.values_list("booking", flat=True))
+    return estimates | cancelled
+
+
 def booking_page(business, branch, key, *, now, with_money=False):
     """One estimate or booking. `with_money` is True only for a role that sees its money (ROLE-18):
     without it, no sum is worked out and no change of a rent is read."""
@@ -948,9 +960,7 @@ def booking_page(business, branch, key, *, now, with_money=False):
         blocked=_blocked(booking, look, now) if booking.status == Status.ESTIMATE else "",
         money=rent_and_cost([one.line for one in look.lines], borrowed) if with_money else None,
         changes=booking_changes(business, branch, booking, with_money=with_money),
-        was_never_booked=(
-            booking.status in (Status.ESTIMATE, Status.CANCELLED) and Status.BOOKED not in taken
-        ),
+        was_never_booked=booking.pk in never_booked(business, branch, [booking]),
     )
 
 
