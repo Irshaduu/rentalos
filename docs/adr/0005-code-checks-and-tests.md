@@ -34,4 +34,6 @@
 - A commit can be stopped by a check: fix it and commit again. A person can
   skip the hooks on purpose (`--no-verify`), so CI is the final guard.
 - The ruff version is named in two places (`uv.lock` and
-  `.pre-commit-config.yaml`); they are updated together.
+  `.pre-commit-config.yaml`); they are updated together, and a test holds that
+  they are the same. The second one names the commit too, because a version's name
+  can be moved to other code.

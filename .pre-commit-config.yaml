@@ -4,9 +4,12 @@ default_install_hook_types: [pre-commit, commit-msg]
 default_stages: [pre-commit]
 
 repos:
-  # Keep this version the same as ruff in uv.lock.
+  # Keep this version the same as ruff in uv.lock. It is held to its commit, because a version's
+  # name can be moved to other code, and that code runs on the laptop and in CI. To update it:
+  # git ls-remote https://github.com/astral-sh/ruff-pre-commit "vX.Y.Z*", the line with ^{} if there
+  # is one.
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.7
+    rev: 38633d9dcfcefeec97cfd6ca7d3466f08dd696d4 # v0.17.7
     hooks:
       - id: ruff-check
         args: [--fix]
