@@ -224,7 +224,9 @@ year after a month (31536000). A browser cannot be told to forget it.
 Pick a quiet day when **no load is out** (BOOK-23 in
 [the rules of bookings](rules/bookings.md)). Everyone has tried staging before.
 
-1. Count the most used items in the godown, and put wrong counts right in Stock.
+1. Count the most used items in the godown, and put wrong counts right in Stock. Stock keeps all
+   the pieces owned, so a load that is still out counts too: add its pieces to what you
+   counted. Its booking (step 4) says that they are out.
 2. Type every booking already promised, the nearest first, with Book now. Money already
    paid goes in with its real day. A rent that was promised lower than the list: keep it in
    the client's notebook with the booking's number, and take it off as a discount on the final

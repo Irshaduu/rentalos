@@ -185,7 +185,8 @@ What a booking may take from the stock:
 - **BOOK-23** The office starts to rely on availability on a day when no load
   is out, with every booking already promised typed in first. If a load is
   still out, its booking is made with the real days of its event, and the godown
-  marks it Out at once. A day that has passed becomes today, because a new
+  marks it Out at once. Its pieces are still owned, so they stay in the count of
+  Stock (STOCK-6). A day that has passed becomes today, because a new
   booking is never in the past (BOOK-3). A rent promised before then that is lower than the
   list is kept in the client's notebook with the booking's number, and taken off
   as a discount on the final bill. It is never written in the note (BOOK-19).
