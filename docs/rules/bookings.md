@@ -45,7 +45,8 @@ What a booking may take from the stock:
   offered on their bookings, never on another customer's.
 - **VENUE-3** The map link is saved on the venue, so every booking there has
   it. Only a Google Maps link is taken: what Share gives on a phone, or the
-  address of a place in a browser. When a phone shares the name of the place
+  address of a place in a browser. One that leads out of the maps, to a page
+  that sends people on to any site, is refused. When a phone shares the name of the place
   with it, only the link is kept. A wrong one is changed there too.
 
 ## One record, one number

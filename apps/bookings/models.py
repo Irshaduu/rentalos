@@ -25,10 +25,12 @@ from apps.customers.models import Customer
 from apps.stock.models import Item
 
 #: A Google Maps link (VENUE-3): what Share gives on a phone, or the address in a browser. Python
-#: and PostgreSQL both read this one line.
+#: and PostgreSQL both read this one line. Google has pages beside its maps that send people on to
+#: any site, like /url. So a link never goes there: not on the maps' own host, and not by a step up,
+#: which a browser also reads in "\\.." and "%2e%2e".
 MAP_LINK = (
-    r"^https://("
-    r"maps\.app\.goo\.gl/|goo\.gl/maps/|maps\.google\.(com|co\.in)/|"
+    r"^https://(?!.*[/\\](\.|%2[eE]){2})("
+    r"maps\.app\.goo\.gl/|goo\.gl/maps/|maps\.google\.(com|co\.in)/(maps[/?]|\?)|"
     r"(www\.)?google\.(com|co\.in)/maps[/?]"
     r")[!-~]+\Z"
 )
