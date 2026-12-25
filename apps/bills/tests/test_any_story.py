@@ -7,7 +7,8 @@ services. Now and then a step comes at the wrong time, and is refused. After eac
 is counted by hand from the rows: the slow count of Yard (apps/godown/tests/conftest.py), and the
 two below.
 
-It is Saturday 12 December 2026, 10 in the morning.
+It is Saturday 12 December 2026, 10 in the morning. The date of some estimates has passed by then:
+they were made a week before, with an advance.
 """
 
 import random
@@ -19,11 +20,11 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from apps.bills.models import Charge, Kind, RoundTo
-from apps.bills.selectors import bookings_that_take_money
+from apps.bills.selectors import bookings_that_take_money, money_to_give_back
 from apps.bills.tests.conftest import cash, upi
 from apps.bookings.models import Status
 from apps.bookings.services import Edit
-from apps.bookings.tests.conftest import NOW
+from apps.bookings.tests.conftest import NOW, at, on
 from apps.godown.models import GoneKind, GoneStep, Step
 from apps.godown.selectors import Counted, gone_of, times_given_back
 from apps.godown.services import give_back, set_borrowed_price, undo_give_back
@@ -66,6 +67,25 @@ class Story:
             borrowed={uuid.uuid7(): FOUNTAIN} if self.pick.random() < 0.6 else None,
         )
         self.bookings.append(booking)
+
+    def new_and_passed(self, booking=None):
+        """An estimate for a day of this week that nobody booked. So its advance waits (BILL-22)."""
+        item, day = self.pick.choice(list(self.counted)), self.pick.randint(8, 11)
+        estimate = self.till.make({item: self.pick.randint(3, 9)}, day, now=at(5, 9))
+        self.till.pay(estimate, cash(900), day=5, now=at(5, 10))
+        self.bookings.append(estimate)
+
+    @staticmethod
+    def has_passed(booking):
+        return booking.status == Status.ESTIMATE and booking.first_day < on(12)
+
+    def give_a_later_day(self, booking):
+        """Then it can be booked again, and its money waits no more."""
+        day = on(self.pick.randint(14, 22))
+        self.till.change(booking, changes={"first_day": day, "last_day": day})
+
+    def take_from_a_passed_one(self, booking):
+        self.pick.choice([self.give_money_back, self.move])(booking)
 
     def book(self, booking):
         self.till.book(booking)
@@ -224,16 +244,20 @@ class Story:
             *(correct, give_money_back, keep, move, move, take_back, take_back_what_went_on),
         ),
     }
-    EVERY = {new, add_or_lose, *(step for steps in USUAL.values() for step in steps)}
+    #: And on an estimate whose date has passed.
+    ONCE_PASSED = (take_from_a_passed_one, take_back, give_a_later_day, book, call_off)
+    EVERY = {new, new_and_passed, add_or_lose, *ONCE_PASSED}.union(*USUAL.values())
 
     def next_step(self):
+        if not self.bookings or self.pick.random() < 0.02:
+            return Story.new_and_passed, None
         if len(self.bookings) < BOOKINGS or self.pick.random() < 0.02:
             return Story.new, None
         if self.pick.random() < 0.05:
             return Story.add_or_lose, None
         booking = self.till.saved(self.pick.choice(self.bookings))
         status = booking.status if self.pick.random() < 0.85 else self.pick.choice(list(Status))
-        steps = self.USUAL[status]
+        steps = self.ONCE_PASSED if self.has_passed(booking) else self.USUAL[status]
         # One that no booking did yet comes sooner, so a short story has every step.
         new = [step for step in steps if step not in self.done]
         return self.pick.choice(new if new and self.pick.random() < 0.4 else steps), booking
@@ -265,7 +289,8 @@ class Story:
             assert so_far.paid == paid
             if not counted:
                 assert self.till.balance(booking) is None
-                waits = paid if booking.status == Status.CANCELLED else 0
+                is_over = booking.status == Status.CANCELLED or self.has_passed(booking)
+                waits = paid if is_over else 0
                 assert self.till.waits(booking) == waits
                 continue
             (bill,) = counted
@@ -285,7 +310,7 @@ class Story:
 
 
 # Two that have every kind of step early, because each step is counted by hand.
-@pytest.mark.parametrize("seed", [1, 4])
+@pytest.mark.parametrize("seed", [13, 15])
 def test_after_any_mix_of_stories_the_stock_the_holds_and_the_balances_equal_their_rows(till, seed):
     story = Story(till, random.Random(seed))  # noqa: S311
     tried = refused = 0
@@ -308,5 +333,8 @@ def test_after_any_mix_of_stories_the_stock_the_holds_and_the_balances_equal_the
         story.assert_the_money_agrees([booking] if booking else [])
 
     story.assert_the_money_agrees(story.bookings)
+    listed = {one.booking.pk: one.amount for one in money_to_give_back(*till.place, NOW)}
+    waits = {booking.pk: till.waits(booking) for booking in story.bookings}
+    assert listed == {key: amount for key, amount in waits.items() if amount}
     # Now and then it was the wrong time for a step.
     assert refused > 5
