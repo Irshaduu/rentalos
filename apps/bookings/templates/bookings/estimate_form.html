@@ -6,8 +6,9 @@ then the items with what is free over this booking's own trip, then the total in
 
 Every button sends the whole form, with what it asks in `do` (estimate_views.py). htmx gets `answer`:
 the total, how each item stands, and the parts that changed. It never brings back a box that somebody
-may be typing in, but for the times, which move with the event. The asks go one after the other, each
-with what the page holds when it leaves (static/bookings/estimate_form.js).
+may be typing in, but for the times, which move with the event, and a venue that is the home of
+another customer than the one who was picked. The asks go one after the other, each with what the page
+holds when it leaves (static/bookings/estimate_form.js).
 
 Of a booking that is Out, Back or Billed it is the same form, shorter: what cannot change any more
 has no box (BOOK-15). The customer, the days, the venue and the times are plain text then, and once
@@ -66,7 +67,7 @@ no pieces can change the items are left out.
 
 {% partialdef venue_box %}{% if not typed.new_venue %}{% with field=typed.form.venue %}
   <input type="hidden" name="venue" value="{{ typed.venue.pk|default:'' }}">
-  <div class="field"{% if "venue" in typed.parts and typed.venue and "who" not in typed.parts and not typed.is_saving %} tabindex="-1" autofocus{% endif %}>
+  <div class="field"{% if "venue" in typed.parts and typed.venue and not typed.is_saving %} tabindex="-1" autofocus{% endif %}>
     <label class="field__label" for="venue_q">{{ field.label }}</label>
     <input class="field__input" id="venue_q" type="text" name="venue_q" value="{{ typed.data.venue_q }}" autocomplete="off" spellcheck="false"{% if field.errors %} aria-invalid="true" aria-describedby="venue_q_error"{% if field.field.widget.attrs.autofocus %} autofocus{% endif %}{% endif %}
       hx-post="{{ address }}" hx-trigger="input changed delay:300ms" hx-vals='{"do": "find_venue"}'>
