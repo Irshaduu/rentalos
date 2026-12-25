@@ -20,8 +20,7 @@
 
   <header class="lab-head">
     <div class="lab-head__text">
-      <p class="page-head__eyebrow">RentalOS lab</p>
-      <h1>Design system</h1>
+      <h1>RentalOS design system</h1>
       <p class="lab-intro">Every token and component in every state: the reference to check before building a screen. The lab is never used by the app. Every name and number here is made up.</p>
     </div>
     <div class="lab-switch" role="group" aria-label="Colours">
@@ -44,7 +43,6 @@
     <a href="#notices">Notices</a>
     <a href="#cards">Cards and lists</a>
     <a href="#booking">The parts of a booking</a>
-    <a href="#info">Info button</a>
     <a href="#boxes">Boxes</a>
     <a href="#states">Screen states</a>
   </nav>
@@ -143,7 +141,6 @@
       <div class="lab-type__row"><span class="lab-label">Body, 16</span><p>The godown checks every piece that comes back, in the order of its Loading Sheet.</p></div>
       <div class="lab-type__row"><span class="lab-label">Muted, 16</span><p class="page-head__sub">Estimates and bookings, by event date.</p></div>
       <div class="lab-type__row"><span class="lab-label">Small, 13</span><p class="field__hint">Added by Anjali on 3 Oct 2026, 3:05 PM.</p></div>
-      <div class="lab-type__row"><span class="lab-label">Label, 12</span><p class="page-head__eyebrow">Booking 1042</p></div>
       <div class="lab-type__row"><span class="lab-label">Big number, 40</span><p class="stat__value num">₹45,23,678</p></div>
       <div class="lab-type__row"><span class="lab-label">Malayalam</span><p lang="ml">മലയാളം</p></div>
     </div>
@@ -432,10 +429,10 @@
           <button class="btn btn--primary" type="button"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#plus"></use></svg>Add a user</button>
         </div>
         <ul class="list" role="list">
-          <li><a class="list__row" href="#cards"><span class="list__main"><span class="list__title">Ramesh</span><span class="list__meta"><span>Owner</span><span class="num">90000 00001</span></span></span><span class="list__end"><span class="badge badge--success">Active</span></span><svg class="icon list__go" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-right"></use></svg></a></li>
-          <li><a class="list__row" href="#cards"><span class="list__main"><span class="list__title">Anjali</span><span class="list__meta"><span>Office Staff</span><span class="num">90000 00002</span></span></span><span class="list__end"><span class="badge badge--success">Active</span></span><svg class="icon list__go" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-right"></use></svg></a></li>
-          <li><a class="list__row" href="#cards"><span class="list__main"><span class="list__title">Vinod</span><span class="list__meta"><span>Godown Manager</span><span class="num">90000 00003</span></span></span><span class="list__end"><span class="badge badge--success">Active</span></span><svg class="icon list__go" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-right"></use></svg></a></li>
-          <li><a class="list__row" href="#cards"><span class="list__main"><span class="list__title">Divya</span><span class="list__meta"><span>Accountant</span><span class="num">90000 00004</span></span></span><span class="list__end"><span class="badge">Turned off</span></span><svg class="icon list__go" aria-hidden="true"><use href="../../../static/icons/icons.svg#chevron-right"></use></svg></a></li>
+          <li><a class="list__row" href="#cards"><span class="list__main"><span class="list__title">Ramesh</span><span class="list__meta"><span>Owner</span><span class="num">90000 00001</span></span></span><span class="list__end"><span class="badge badge--success">Active</span></span></a></li>
+          <li><a class="list__row" href="#cards"><span class="list__main"><span class="list__title">Anjali</span><span class="list__meta"><span>Office Staff</span><span class="num">90000 00002</span></span></span><span class="list__end"><span class="badge badge--success">Active</span></span></a></li>
+          <li><a class="list__row" href="#cards"><span class="list__main"><span class="list__title">Vinod</span><span class="list__meta"><span>Godown Manager</span><span class="num">90000 00003</span></span></span><span class="list__end"><span class="badge badge--success">Active</span></span></a></li>
+          <li><a class="list__row" href="#cards"><span class="list__main"><span class="list__title">Divya</span><span class="list__meta"><span>Accountant</span><span class="num">90000 00004</span></span></span><span class="list__end"><span class="badge">Turned off</span></span></a></li>
         </ul>
       </section>
       <section class="card" aria-labelledby="lab-person">
@@ -515,36 +512,12 @@
     </div>
   </section>
 
-  <section class="lab-section" id="info" aria-labelledby="h-info">
-    <h2 id="h-info">Info button</h2>
-    <p>A note a person does not need to fill the form right stays behind the button. A tap shows it under its title; another tap hides it.</p>
-    <div class="lab-grid">
-      <div class="field">
-        <div class="lab-title-row">
-          <label class="field__label" for="f-rent-2">Rent for one piece</label>
-          <button class="info" type="button" aria-expanded="false" aria-controls="note-1" aria-label="How the rent works"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#info"></use></svg></button>
-        </div>
-        <p class="info-note" id="note-1" hidden>A saved estimate or booking keeps its rent. A new rent counts only for new estimates.</p>
-        <input class="field__input field__input--number" id="f-rent-2" inputmode="decimal" autocomplete="off" value="1250">
-      </div>
-      <div class="field">
-        <div class="lab-title-row">
-          <label class="field__label" for="f-buy">Purchase price</label>
-          <button class="info" type="button" aria-expanded="true" aria-controls="note-2" aria-label="How the purchase price is used"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#info"></use></svg></button>
-        </div>
-        <p class="info-note" id="note-2">It is what a missing piece is charged at. Only the Owner and the Accountant see it.</p>
-        <input class="field__input field__input--number" id="f-buy" inputmode="decimal" autocomplete="off" value="3400">
-      </div>
-    </div>
-  </section>
-
   <section class="lab-section" id="boxes" aria-labelledby="h-boxes">
     <h2 id="h-boxes">Boxes</h2>
     <p>A box opens over the screen it comes from: from the bottom on a phone, at the right side on a laptop. A question is asked in a card in the middle, never in the browser's own box.</p>
     <div class="cluster">
       <button class="btn" type="button" data-lab-open="box-1">Open a box</button>
       <button class="btn" type="button" data-lab-open="confirm-1">Ask to confirm</button>
-      <button class="btn" type="button" data-lab-open="confirm-2">Ask before a red action</button>
     </div>
     <dialog class="box" id="box-1" aria-labelledby="box-1-title">
       <div class="box__head">
@@ -569,15 +542,6 @@
       <div class="confirm__actions">
         <button class="btn" type="button" data-lab-close>Go back</button>
         <button class="btn btn--primary" type="button" data-lab-close>Yes, save</button>
-      </div>
-    </dialog>
-    <dialog class="confirm confirm--danger" id="confirm-2" aria-labelledby="confirm-2-title" aria-describedby="confirm-2-text">
-      <div class="confirm__sign"><svg class="icon" aria-hidden="true"><use href="../../../static/icons/icons.svg#circle-alert"></use></svg></div>
-      <h2 class="confirm__title" id="confirm-2-title">Turn off Divya?</h2>
-      <p class="confirm__text" id="confirm-2-text">Divya cannot sign in until the Owner turns this user on again. Every record stays.</p>
-      <div class="confirm__actions">
-        <button class="btn" type="button" data-lab-close>Keep on</button>
-        <button class="btn btn--danger" type="button" data-lab-close>Turn off</button>
       </div>
     </dialog>
   </section>

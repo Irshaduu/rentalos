@@ -1,6 +1,6 @@
 // The lab pages only: never used by the app. The colour switch, the colour
-// swatches and their contrast, the boxes and the info notes, so each
-// component can be tried by hand. The app's own modules take over each of
+// swatches and their contrast, and the boxes, so each component can be
+// tried by hand. The app's own modules take over each of
 // these jobs when a screen first needs them, as search.js and stepper.js did.
 
 const root = document.documentElement;
@@ -105,15 +105,6 @@ document.addEventListener("click", (event) => {
   }
   if (event.target.matches("dialog") && onTheShade(event.target, event)) {
     event.target.close();
-  }
-
-  // The info button shows or hides the note it controls.
-  const info = event.target.closest(".info[aria-controls]");
-  if (info) {
-    const note = document.getElementById(info.getAttribute("aria-controls"));
-    const open = info.getAttribute("aria-expanded") !== "true";
-    info.setAttribute("aria-expanded", String(open));
-    note.hidden = !open;
   }
 });
 

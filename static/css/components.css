@@ -109,14 +109,6 @@
     overflow-wrap: anywhere;
   }
 
-  .page-head__eyebrow {
-    color: var(--color-text-faint);
-    font-size: var(--text-12);
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-wide);
-    text-transform: uppercase;
-  }
-
   .page-head__sub {
     color: var(--color-text-muted);
   }
@@ -1470,7 +1462,7 @@
   }
 
   /* List: rows split by thin lines. A row that opens something is a link
-     or a button, with a chevron at its end. */
+     or a button. */
   .list__row {
     display: flex;
     align-items: center;
@@ -1529,10 +1521,6 @@
     justify-items: end;
     gap: var(--space-1);
     text-align: right;
-  }
-
-  .list__go {
-    color: var(--color-text-faint);
   }
 
   /* A card of big rows, one card per group: the people who sign in, and the
@@ -1957,41 +1945,6 @@
     font-size: var(--text-13);
   }
 
-  /* Info button (docs/DESIGN.md, Help notes): a "how it works" note stays
-     hidden until it is asked for. The button sits beside the title it
-     explains; the note opens just under that title. Only its colour
-     changes: no shade behind the icon. */
-  .info {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: var(--tap-min);
-    height: var(--tap-min);
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--color-text-faint);
-  }
-
-  @media (hover: hover) {
-    .info:hover {
-      color: var(--color-text);
-    }
-  }
-
-  .info[aria-expanded="true"] {
-    color: var(--color-brand-text);
-  }
-
-  .info-note {
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--color-brand-soft);
-    color: var(--color-text);
-    font-size: var(--text-14);
-  }
-
   /* Box: opens over the screen it comes from, so the person never loses
      their place (docs/SCREENS.md). On a phone it rises from the bottom; on
      a laptop it opens at the right side. A <dialog> opened as a modal, so
@@ -2084,8 +2037,7 @@
 
   /* Confirmation card: one card for every question the app asks, never
      the browser's own confirm box. Its sign shows the kind of question
-     before it is read; a red one asks before something that cannot be
-     undone easily, and its Yes is red too. */
+     before it is read. */
   .confirm {
     width: calc(100% - var(--space-4) * 2);
     max-width: var(--confirm-width);
@@ -2112,11 +2064,6 @@
     border-radius: 50%;
     background: var(--color-brand-soft);
     color: var(--color-brand-text);
-  }
-
-  .confirm--danger .confirm__sign {
-    background: var(--color-danger-soft);
-    color: var(--color-danger-text);
   }
 
   .confirm__sign .icon {
