@@ -886,6 +886,9 @@ class TypedBooking:
             self.form.add_error(None, said % {"names": names})
         if changed_meanwhile:
             said = _("Somebody else changed this meanwhile. What they changed shows here now.")
+            if isinstance(refusal, services.ChangedMeanwhile):
+                # The boxes that both changed are named just above, and hold what was typed here.
+                said = _("The rest of what they changed shows here now.")
             self.form.add_error(None, said)
 
     def _catch_up(self, refusal):
