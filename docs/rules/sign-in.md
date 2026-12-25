@@ -103,8 +103,10 @@ roles). Built in step 1 (`docs/PLAN.md`). Why: ADR-0019. Who may do what:
   browser does not sign them out.
 - **SIGN-41** What a browser keeps before anybody has signed in there, like
   the email that was typed, is gone a day after the last visit. An ask that has
-  to wait keeps nothing new, so a stranger cannot fill the database with
-  visits.
+  to wait keeps nothing new. So what a stranger leaves in the database is gone
+  after a day, and it is little once each internet address has its limit
+  (SIGN-21). Without that limit, each send of theirs leaves one visit for that
+  day.
 - **SIGN-26** Someone already signed in who opens the sign-in page goes to
   the start page.
 - **SIGN-27** After signing in, a person goes to the page they first asked
