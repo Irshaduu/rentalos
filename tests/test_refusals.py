@@ -1,12 +1,15 @@
 """What the site refuses before it looks at who asks, and the pages for it (config/refusals.py)."""
 
+import contextlib
 import io
 import re
 import socket
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from runpy import run_path
+from socketserver import StreamRequestHandler, ThreadingTCPServer
 from threading import Event, Thread
+from wsgiref.simple_server import WSGIRequestHandler, WSGIServer
 
 import pytest
 from django.conf import settings as project
@@ -154,6 +157,19 @@ def slow_senders():
     return run_path(str(project.BASE_DIR / "tests/image/try_slow_senders.py"))
 
 
+@contextlib.contextmanager
+def serving(server):
+    """Runs this server beside the test. Gives its address."""
+    with server:
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_address[1]}"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
 @pytest.mark.django_db(transaction=True)
 def test_the_try_says_good_where_nobody_waits(slow_senders, live_server, settings, capsys):
     settings.ALLOWED_HOSTS = ["127.0.0.1"]
@@ -178,13 +194,46 @@ def test_the_try_fails_where_slow_senders_stop_the_site(slow_senders, monkeypatc
             pass
 
     monkeypatch.setitem(slow_senders["main"].__globals__, "PATIENCE", 1)
-    with HTTPServer(("127.0.0.1", 0), OneAtATime) as site:
-        serving = Thread(target=site.serve_forever)
-        serving.start()
+    with serving(HTTPServer(("127.0.0.1", 0), OneAtATime)) as site:
         with pytest.raises(SystemExit, match="The site stopped"):
-            slow_senders["main"](f"http://127.0.0.1:{site.server_port}", seconds=0.1)
-        site.shutdown()
-        serving.join()
+            slow_senders["main"](site, seconds=0.1)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_try_fails_where_the_host_holds_only_the_first_part(
+    slow_senders, settings, monkeypatch
+):
+    """Our own app with one thread, behind a host that holds the first 1 MB of a send to look at it,
+    and then hands the rest on as it comes. A short form is held whole there."""
+    settings.ALLOWED_HOSTS = ["127.0.0.1"]
+    monkeypatch.setitem(slow_senders["main"].__globals__, "PATIENCE", 1)
+
+    class Quiet(WSGIRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    class HoldsTheFirstPart(StreamRequestHandler):
+        def handle(self):
+            head = b"".join(iter(self.rfile.readline, b"\r\n"))
+            named = re.search(rb"(?i)content-length: (\d+)", head)
+            length = int(named[1]) if named else 0
+            held = self.rfile.read(min(length, 1024 * 1024))
+            with contextlib.suppress(OSError), socket.create_connection(app.server_address) as on:
+                on.sendall(head + b"\r\n" + held)
+                is_coming = len(held) < length
+                take = self.rfile.read1 if is_coming else on.makefile("rb").read1
+                give = on.sendall if is_coming else self.wfile.write
+                while piece := take():
+                    give(piece)
+
+    class Host(ThreadingTCPServer):
+        daemon_threads = True
+
+    app = WSGIServer(("127.0.0.1", 0), Quiet)
+    app.set_app(application)
+    with serving(app), serving(Host(("127.0.0.1", 0), HoldsTheFirstPart)) as site:
+        with pytest.raises(SystemExit, match="The site stopped"):
+            slow_senders["main"](site, seconds=0.1)
 
 
 def test_the_try_has_more_senders_than_the_app_has_threads(slow_senders):
@@ -193,6 +242,8 @@ def test_the_try_has_more_senders_than_the_app_has_threads(slow_senders):
     threads = int(re.search(r"^threads = (\d+)$", ours, re.MULTILINE)[1])
 
     assert slow_senders["SENDERS"] > threads
+    # A longer one is refused before the app waits for it.
+    assert slow_senders["LENGTH"] < MAX_SEND_BYTES
 
 
 @pytest.mark.parametrize("length", [None, "", "x"])
