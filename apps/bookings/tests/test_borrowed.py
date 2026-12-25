@@ -156,6 +156,7 @@ def test_borrow_6_its_cost_leaves_what_is_left_of_the_rent(office, booking):
     # 4 dishes at 180, 2 fountains and an arch at 900. The fountains cost 600 each.
     assert (money.rent, money.cost, money.left) == (3420, 1200, 2220)
     assert [one.name for one in money.cost_not_known] == ["Arch"]
+    assert money.knows_a_cost
 
 
 def test_borrow_6_a_role_that_sees_no_money_reads_no_rent_and_no_cost(office, booking, key):

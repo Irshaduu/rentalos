@@ -56,10 +56,10 @@ borrowed cost us (BORROW-6). `card` is a MoneyOfABooking, and `booking` the page
   {% endif %}
   {% if card.borrowed %}{% with borrowed=card.borrowed %}
     <dl class="sums sums--apart">
-      <div class="sums__one"><dt>{% translate "Cost of what is borrowed" %}</dt><dd>&#8377;{{ borrowed.cost|floatformat:"-2g" }}</dd></div>
-      <div class="sums__one"><dt>{% if borrowed.charges %}{% translate "Rent and charges less this cost" %}{% else %}{% translate "Rent less this cost" %}{% endif %}</dt><dd>{% if borrowed.left < 0 %}&minus;{% endif %}&#8377;{{ borrowed.left|floatformat:"-2g"|cut:"-" }}</dd></div>
+      <div class="sums__one"><dt>{% translate "Cost of what is borrowed" %}</dt><dd>{% if borrowed.knows_a_cost %}&#8377;{{ borrowed.cost|floatformat:"-2g" }}{% else %}{% translate "Not known yet" %}{% endif %}</dd></div>
+      {% if borrowed.knows_a_cost %}<div class="sums__one"><dt>{% if borrowed.charges %}{% translate "Rent and charges less this cost" %}{% else %}{% translate "Rent less this cost" %}{% endif %}</dt><dd>{% if borrowed.left < 0 %}&minus;{% endif %}&#8377;{{ borrowed.left|floatformat:"-2g"|cut:"-" }}</dd></div>{% endif %}
     </dl>
-    {% if borrowed.cost_not_known %}<p class="field__hint sums__note">{% translate "Not known yet, and not in the cost:" %} {% for one in borrowed.cost_not_known %}{{ one.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    {% if borrowed.knows_a_cost and borrowed.cost_not_known %}<p class="field__hint sums__note">{% translate "Not known yet, and not in the cost:" %} {% for one in borrowed.cost_not_known %}{{ one.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
   {% endwith %}{% endif %}
 </section>
 {% endwith %}

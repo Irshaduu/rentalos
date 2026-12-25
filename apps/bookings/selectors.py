@@ -492,6 +492,8 @@ class RentAndCost:
     cost: Decimal
     #: The borrowed items whose cost is not known yet, so it is in no sum.
     cost_not_known: list
+    #: Whether the cost of any of them is known. With none, a cost of 0 would be wrong.
+    knows_a_cost: bool
 
     @property
     def left(self):
@@ -506,6 +508,7 @@ def rent_and_cost(lines, borrowed, *, charges=Decimal("0")):
         charges=charges,
         cost=sum((one.pieces * one.cost for one in borrowed if one.cost is not None), Decimal("0")),
         cost_not_known=[one for one in borrowed if one.cost is None],
+        knows_a_cost=any(one.cost is not None for one in borrowed),
     )
 
 
