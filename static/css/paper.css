@@ -166,11 +166,12 @@
   }
 
   /* The lines. The names of the columns stand again on every page, a row is never cut in two, and
-     the name of a group never stands alone at the foot of a page (PAPER-4). */
+     the name of a group never stands alone at the foot of a page (PAPER-4). The figures of the
+     paper's font are all of one width, so nothing asks for that here: each piece of text with a font
+     feature keeps some of the server's memory for good (ADR-0023). */
   .paper table {
     width: 100%;
     border-collapse: collapse;
-    font-variant-numeric: tabular-nums;
   }
 
   .paper thead {

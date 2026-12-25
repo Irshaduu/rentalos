@@ -351,7 +351,8 @@ A part is one row of `docs/MODULES.md`, like Stock or Bookings.
   `components/letterhead.html` at its top (ADR-0023). Its page extends
   `paper_page.html`, and its file is `pdf_answer()` (`apps/core/pdf.py`): both
   get the same context, from one selector. It takes its classes from
-  `static/css/paper.css` alone, shows an amount with `"2g"`, and gets its logo
+  `static/css/paper.css` alone, which asks for no font feature (each one keeps some
+  of the server's memory for good), shows an amount with `"2g"`, and gets its logo
   through `letterhead_files()`. `tests/test_papers.py` reads every paper. Its
   own test reads the amounts it prints (`apps/core/tests/paper_reader.py`),
   because only that shows an amount rounded to whole rupees (PAPER-5). A paper
