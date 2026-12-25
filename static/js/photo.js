@@ -30,6 +30,12 @@ export function comesBack(before, address) {
 
 // Everything below needs a browser.
 
+// Whether this browser turns a photo as its camera was held. An iPhone that stays at iOS 15 does not,
+// and has no AbortSignal.timeout() either. So there the whole photo goes, and the server turns it.
+function turnsPhotos() {
+  return "timeout" in AbortSignal;
+}
+
 function draw(canvas, picture, side) {
   [canvas.width, canvas.height] = fitted(picture.width, picture.height, side);
   const context = canvas.getContext("2d");
@@ -40,12 +46,16 @@ function draw(canvas, picture, side) {
   return canvas;
 }
 
-// The photo as a small JPEG file, and the picture it was drawn from. It fails for a file that this
-// browser cannot show as a picture.
+// The photo as the file to send, a small JPEG, and the picture it was drawn from. It fails for a file
+// that this browser cannot show as a picture.
 async function smaller(file) {
-  const picture = await createImageBitmap(file, { imageOrientation: "from-image" });
+  // It comes the right way up without being asked. Chrome 111 and older refuse the word for it.
+  const picture = await createImageBitmap(file);
   const canvas = draw(document.createElement("canvas"), picture, LONGEST);
   picture.close();
+  if (!turnsPhotos()) {
+    return { file, picture: canvas };
+  }
   const jpeg = await new Promise((done) => canvas.toBlob(done, "image/jpeg", QUALITY));
   if (!jpeg) {
     throw new Error("This browser made no JPEG.");

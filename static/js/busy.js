@@ -137,6 +137,21 @@ export function isAskOf(unsaved, asker) {
   return Boolean(unsaved) && asker !== unsaved && unsaved.contains(asker);
 }
 
+// Sends a form as a tap on this button does. For HTMLFormElement.requestSubmit() on an iPhone that
+// stays at iOS 15, which does not have it. A form sent with no button gets one for that moment, that
+// nobody sees.
+export function requestSubmit(button) {
+  if (button) {
+    button.click();
+    return;
+  }
+  const own = this.ownerDocument.createElement("button");
+  own.hidden = true;
+  this.append(own);
+  own.click();
+  own.remove();
+}
+
 // Everything below needs a browser.
 
 // It has its words from the start: with no internet, nothing more can be asked for.
@@ -285,5 +300,7 @@ function startSending() {
 }
 
 if (typeof document !== "undefined") {
+  // Every page loads this file, so photo.js has it too.
+  HTMLFormElement.prototype.requestSubmit ??= requestSubmit;
   startSending();
 }

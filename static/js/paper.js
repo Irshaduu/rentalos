@@ -47,11 +47,18 @@ export function nameOf(disposition, pages) {
 
 // Everything below needs a browser.
 
+// Stops an ask that takes too long. An iPhone that stays at iOS 15 has no AbortSignal.timeout().
+function inTime() {
+  const late = new AbortController();
+  setTimeout(() => late.abort(), WAIT);
+  return late.signal;
+}
+
 // The file, with the moment it came. None when the answer is a page: the person was signed out, or
 // may not open it any more.
 async function ask(button) {
   const send = button.form ? { method: "POST", body: new FormData(button.form) } : {};
-  const answer = await fetch(button.dataset.pdf, { ...send, signal: AbortSignal.timeout(WAIT) });
+  const answer = await fetch(button.dataset.pdf, { ...send, signal: inTime() });
   if (answer.status >= 500) {
     throw new Error("The server made no PDF.");
   }
@@ -66,7 +73,7 @@ async function ask(button) {
 // Brings the page up to date with the last print. Answers whether there is a new one since the page
 // last looked.
 async function lookAgain(form) {
-  const answer = await fetch(window.location.pathname, { signal: AbortSignal.timeout(WAIT) });
+  const answer = await fetch(window.location.pathname, { signal: inTime() });
   const page = new DOMParser().parseFromString(await answer.text(), "text/html");
   const fresh = page.querySelector("form[data-last-print]");
   // No such form: the load left meanwhile, or the person was signed out. The next tap says so.
