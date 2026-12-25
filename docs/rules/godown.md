@@ -133,7 +133,8 @@ Out, the return check, the missing and broken pieces. Built in stage 3
   is refused, as in GODOWN-24.
 - **GODOWN-22** The office sends the Missing & Damage bill, from the card
   Missing and broken on the booking's page. It cannot be sent while an item on it
-  has no price; the card names the item.
+  has no price; the card names the item, and says of a borrowed one that it is
+  borrowed, because it often has the name of an item of ours.
 - **GODOWN-23** A borrowed piece that is missing or broken has no purchase
   price of ours. The Owner or the Accountant types what one costs on the
   booking, from the return check on. Both bills use that price, and wait for

@@ -176,7 +176,7 @@ def test_role_18_the_office_sees_what_each_one_costs(client, signed_in, yard, ou
 
     assert card_of(client, out, "gone-title") == (
         "Missing and broken "
-        "No price yet: Lamp, Fountain. "
+        "No price yet: Lamp, Fountain, borrowed. "
         "The bill can be sent once the Owner or the Accountant has typed what one costs. "
         "2 Dish Did not come back. ₹6,400 Missing "
         "1 Dish Came back broken. ₹3,200 Broken "

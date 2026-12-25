@@ -350,7 +350,7 @@ def test_bill_9_a_missing_piece_with_no_price_stops_it_and_the_item_is_named(til
         till.bill(booking)
 
     assert refused.value.messages == [
-        "No price yet: Brass lamp, Fountain. Type what one costs first."
+        "No price yet: Brass lamp, Fountain, borrowed. Type what one costs first."
     ]
     assert till.bills(booking) == []
     # It is never read as 0: the lines without a price are not among the sums either.

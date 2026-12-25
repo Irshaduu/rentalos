@@ -284,6 +284,21 @@ def test_bill_9_the_page_names_what_has_no_price_with_the_way_to_it(client, sign
     assert till.bills(booking) == []
 
 
+def test_bill_9_a_borrowed_piece_is_told_from_our_own_item_of_that_name(client, signed_in, till):
+    """Borrow on a short line gives the item's own name, so this is the usual case."""
+    signed_in()
+    lamp = till.item(20, name="Brass lamp", purchase_price=Decimal(5500))
+    theirs = {"name": "Brass lamp", "lender": "Lotus Events", "pieces": 5, "rent": Decimal(250)}
+    # One of each did not come back.
+    booking = till.back({lamp: 5}, {"Brass lamp": (4, 0)}, borrowed={uuid.uuid7(): theirs})
+
+    said = words(client.get(bill_page(booking)).text)
+
+    assert "1 Brass lamp Missing, ₹5,500 a piece 5,500" in said
+    assert "1 Brass lamp Missing, borrowed from Lotus Events No price yet" in said
+    assert "No price yet: Brass lamp, borrowed. Type what one costs first." in said
+
+
 # ---------------------------------------------------------------------------
 # The question, and the bill
 

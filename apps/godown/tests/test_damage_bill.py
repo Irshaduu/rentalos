@@ -299,9 +299,9 @@ def test_godown_22_the_bill_waits_for_every_price_and_names_the_item(yard, lamp,
     yard.counted(out, {"Dish": (6, 0), "Lamp": (0, 0), "Fountain": (1, 1)})
 
     # Each item once, also when some of it is missing and some is broken.
-    assert bill_of(yard, out).why_not == f"No price yet: Lamp, Fountain. {NO_PRICE}"
+    assert bill_of(yard, out).why_not == f"No price yet: Lamp, Fountain, borrowed. {NO_PRICE}"
     set_price(yard, lamp, Decimal(800))
-    assert bill_of(yard, out).why_not == f"No price yet: Fountain. {NO_PRICE}"
+    assert bill_of(yard, out).why_not == f"No price yet: Fountain, borrowed. {NO_PRICE}"
     fountain_costs(yard, out, Decimal(9000))
     assert bill_of(yard, out).why_not == ""
 
