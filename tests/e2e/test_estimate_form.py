@@ -232,6 +232,32 @@ def test_an_answer_leaves_the_keyboard_to_a_person_who_went_on(
     expect(pieces_of(page, "Chafing dish")).to_be_focused()
 
 
+def test_a_venue_that_is_typed_before_the_answer_about_the_customer_is_not_lost(
+    owners_page, office, listening
+):
+    """On a weak signal a person picks the customer and types the venue at once."""
+    page = owners_page
+    page.goto(new_address())
+    listening(page.locator("#estimate"))
+    page.get_by_label("Find a customer").fill(office.customer.name)
+    customers = page.locator("#found-customers")
+    found = customers.get_by_role("button", name=re.compile(office.customer.name))
+    expect(found).to_be_visible()
+
+    held = hold(page, "do=customer%3A")
+    with an_ask_for(page, "do=customer%3A"):
+        found.click()
+    venue = page.get_by_label("Venue", exact=True)
+    venue.click()
+    page.keyboard.type("Rose")
+    held.pop().continue_()
+    expect(page.locator(".picked")).to_contain_text(office.customer.name)
+    page.keyboard.type(" House")
+
+    expect(venue).to_have_value("Rose House")
+    expect(page.get_by_role("button", name="Add a venue")).to_be_visible()
+
+
 def test_an_answer_leaves_the_keyboard_also_to_a_person_who_goes_on_at_that_very_moment(
     owners_page, office, dish, listening
 ):

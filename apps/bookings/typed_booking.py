@@ -545,11 +545,15 @@ class TypedBooking:
     def _take_customer(self, customer):
         self.data |= {"customer": str(customer.pk), "customer_q": ""}
         self._close_new_customer()
-        self.parts.add("venue")
+        # Somebody may be typing the venue by now, so its boxes come back only when they must.
         if self.venue and self.venue.customer_id not in (None, customer.pk):
             # The home of the one who was picked before (VENUE-2).
             self.data |= {"venue": "", "venue_q": ""}
             self.home_left_out = True
+            self.parts.add("venue")
+        elif f"{NEW_VENUE}-is_home" in self.data:
+            # The words that asked for the customer first go.
+            self.parts.add("venue")
 
     def _change_customer(self, _about):
         """Back to the search, with the name of the one who was picked, so that one is found

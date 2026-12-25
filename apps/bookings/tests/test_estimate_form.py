@@ -1809,6 +1809,44 @@ def test_an_ask_while_a_person_types_brings_back_no_box_that_is_typed_in(filled,
     }
 
 
+def test_the_answer_about_a_customer_leaves_the_venue_to_a_person_who_types_it_meanwhile(
+    new, office
+):
+    html = asks(new().type(venue_q="Rose"), f"customer:{office.customer.pk}")
+
+    assert swapped(html) == {
+        "times-line",
+        "times-shown",
+        "estimate-who",
+        "found-venues",
+        "found-items",
+    }
+
+
+def test_venue_2_the_home_of_the_other_customer_goes_from_the_open_page_too(filled, office):
+    home = VenueFactory(business=office.business, customer=office.customer)
+    form = filled().type(venue_q=home.name).press("look").press(f"venue:{home.pk}")
+    other = CustomerFactory(business=office.business)
+
+    html = asks(form, f"customer:{other.pk}")
+
+    assert "estimate-venue" in swapped(html)
+    assert 'name="venue_q" value=""' in html
+    assert "That was the home of the other customer. Pick the venue again." in words(html)
+
+
+def test_venue_2_the_words_that_ask_for_the_customer_go_once_one_is_picked(new, office):
+    form = new().type(venue_q="Rose House").press("look").press("new_venue")
+    form.type(**{"new_venue-town": "Hill Town", "new_venue-is_home": "on"}).press("save_venue")
+    assert form.errors == ["Pick the customer first."]
+
+    html = asks(form, f"customer:{office.customer.pk}")
+
+    assert "estimate-venue-more" in swapped(html)
+    assert 'value="Hill Town"' in html
+    assert "Pick the customer first." not in html
+
+
 def test_an_ask_makes_as_many_queries_for_many_items_as_for_few(new, office):
     def queries_of(form):
         with CaptureQueriesContext(connection) as made:
