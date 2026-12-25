@@ -18,7 +18,9 @@ just like that.
 1. Open **Bookings**. The customers under **To call** come first, the oldest call on top.
 2. Tap one and call them. They need more days: tap **Call again later**, pick the day, and write
    what they said.
-3. Open **Home**. A card with red on it is late or short: tap it to see why.
+3. Look down the list. A load that is late says so in red: **Not back yet** or **Not marked Out**.
+4. Open **Home**. A card with red on it is short of pieces, or waits for a load that
+   is late: tap it to see why.
 
 ## A customer asks for a price
 
