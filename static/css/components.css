@@ -2044,6 +2044,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* The keyboard stands here when another box took the place of the first (static/js/box.js) */
+  #box-title:focus {
+    outline: none;
+  }
+
   @media (min-width: 900px) {
     .box {
       inset: 0 0 0 auto;
@@ -2218,6 +2223,41 @@
   .state-page > .state {
     width: 100%;
     max-width: var(--state-width);
+  }
+
+  /* Windows' high contrast takes every background and shadow away, and with them what is picked. So
+     the picked one gets the system's own colours for that, and the steps keep what is done and what
+     is now. */
+  @media (forced-colors: active) {
+    :is(.choices__one, .choice-card, .chips__one):has(input:checked),
+    .chips__one:is([aria-current="true"], [aria-pressed="true"]) {
+      border-color: Highlight;
+      outline-color: CanvasText;
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+
+    .choice-card:has(input:checked) .choice-card__tick {
+      color: inherit;
+    }
+
+    .steps__one:is(.steps__one--done, .steps__one--now, .steps__one--next) .steps__dot {
+      border-color: Highlight;
+      forced-color-adjust: none;
+    }
+
+    .steps__one--done .steps__dot {
+      background: CanvasText;
+    }
+
+    .steps__one--now .steps__dot {
+      background: Highlight;
+    }
+
+    .steps__one--next .steps__dot {
+      background: Canvas;
+    }
   }
 
   /* A number's level, last so that it wins. Its word always stands beside it: colour is never alone. */

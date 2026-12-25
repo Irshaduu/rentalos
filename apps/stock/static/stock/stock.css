@@ -453,6 +453,14 @@
   .days__one--none b { color: var(--color-danger-text); }
   .days__one--picked { box-shadow: inset 0 0 0 2px var(--color-primary); }
 
+  /* Windows' high contrast shows no shadow */
+  @media (forced-colors: active) {
+    .days__one--picked {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+
   /* A count like 1,500 on a narrow phone */
   @media (max-width: 400px) {
     .days__one {
