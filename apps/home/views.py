@@ -127,11 +127,12 @@ def _event_box(request, key):
         return to_the_booking(request, booking)
     place = (request.business, request.branch)
     now = timezone.now()
-    borrowed = borrowed_of(*place, booking)
+    card, borrowed = event_card(*place, booking, now=now), borrowed_of(*place, booking)
     context = {
-        "card": event_card(*place, booking, now=now),
+        "card": card,
         "booking": booking,
         "borrowed": borrowed,
+        "item_count": len(card.look.lines) + len(borrowed),
         "borrowed_pieces": sum(one.pieces for one in borrowed),
     }
     context |= _next_step(request, booking, now)

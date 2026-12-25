@@ -38,6 +38,7 @@ item behind one tap, in the order of the Loading Sheet.
         <span class="steps__label">{% translate "Loading" %}{% include "home/_state.html" with state=trip.loading only %}</span>
         <span class="steps__value">{{ booking.loading_at|full_day }}, <span class="nowrap">{{ booking.loading_at|date:"g:i A" }}</span></span>
         <span class="steps__detail">{% if booking.setup_at|date:"Y-m-d" == booking.loading_at|date:"Y-m-d" %}{% translate "Setup at the place from" %}{% else %}{% translate "Setup at the place" %} {{ booking.setup_at|full_day_inside }},{% endif %} <span class="nowrap">{{ booking.setup_at|date:"g:i A" }}</span></span>
+        {% if card.is_not_marked_out %}<b class="steps__detail is-none">{% translate "Not marked Out" %}</b>{% endif %}
         {% if step.doing == "mark_out" and perms.godown.mark_out %}{% url "home:mark_out" booking.pk as out_address %}
           {% if old_sheet %}{% include "godown/_old_sheet.html" with card=old_sheet %}{% endif %}
           <div class="next-step">
@@ -74,8 +75,8 @@ item behind one tap, in the order of the Loading Sheet.
   <section class="stack event-load" aria-labelledby="load-title">
     <h3 class="label-heading" id="load-title">{% translate "Load" %}</h3>
     <dl class="pairs">
-      <div><dt>{% translate "Pieces" %}</dt><dd>{% blocktranslate count n=look.lines|length with pieces=card.pieces|floatformat:"0g" %}{{ pieces }} in {{ n }} item{% plural %}{{ pieces }} in {{ n }} items{% endblocktranslate %}</dd></div>
-      {% if borrowed %}<div><dt>{% translate "Borrowed items" %}</dt><dd>{{ borrowed_pieces|floatformat:"0g" }}</dd></div>{% endif %}
+      <div><dt>{% translate "Pieces" %}</dt><dd>{% blocktranslate count n=item_count with pieces=card.pieces|floatformat:"0g" %}{{ pieces }} in {{ n }} item{% plural %}{{ pieces }} in {{ n }} items{% endblocktranslate %}</dd></div>
+      {% if borrowed %}<div><dt>{% translate "Of those, borrowed" %}</dt><dd>{{ borrowed_pieces|floatformat:"0g" }}</dd></div>{% endif %}
       <div><dt>{% translate "Site manager" %}</dt><dd>{% if booking.site_manager %}{{ booking.site_manager }}{% else %}{% translate "Not set" %}{% endif %}</dd></div>
       <div><dt>{% translate "Service staff needed" %}</dt><dd>{% if booking.service_staff %}{{ booking.service_staff|floatformat:"0g" }}{% else %}{% translate "None" %}{% endif %}</dd></div>
     </dl>

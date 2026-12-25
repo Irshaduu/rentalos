@@ -3,7 +3,7 @@ docs/rules/bookings.md, Home."""
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from itertools import groupby
 
 from django.db.models import Case, F, Q, When
@@ -19,6 +19,7 @@ from apps.bookings.selectors import (
     look_at_bookings,
     shown_status,
     shown_statuses,
+    sums_of,
     when_it_became,
 )
 from apps.core.days import month_away
@@ -359,13 +360,30 @@ class Hands:
         return min(times, default=None)
 
 
+def late_hands(look):
+    """The late loads that a booking waits for, as one line, or None (AVAIL-19)."""
+    return Hands(look.late_loads) if look.late_loads else None
+
+
 @dataclass(frozen=True)
 class EventCard:
     """One event that is booked or out, with how its pieces stand."""
 
     booking: Booking
     look: BookingLook
-    today: date
+    #: Every piece that goes, borrowed ones too, as on the booking's page and the Loading Sheet.
+    pieces: int
+    now: datetime
+
+    @property
+    def today(self):
+        return timezone.localdate(self.now)
+
+    @property
+    def is_not_marked_out(self):
+        """Whether its load was due to leave on an earlier day, and nobody marked it Out
+        (GODOWN-2, HOME-8)."""
+        return self.booking.status == Status.BOOKED and self.booking.days_late(self.now) > 0
 
     @property
     def is_far(self):
@@ -383,17 +401,12 @@ class EventCard:
         has_begun = self.booking.first_day <= self.today
         return {"loading": "done", "event": "now" if has_begun else "next", "back": ""}
 
-    @property
-    def pieces(self):
-        """The pieces of the stock. What is borrowed is said apart, in the box."""
-        return sum(one.line.pieces for one in self.look.lines)
-
     # A card has at most one line in and one line out (docs/DESIGN.md). Of the lines in, the first
     # one there is: short even when everything comes back, a late load, a plain hand-over.
 
     @property
     def waits_for_late(self):
-        return Hands(self.look.late_loads) if self.look.late_loads else None
+        return late_hands(self.look)
 
     @property
     def comes_from(self):
@@ -445,10 +458,10 @@ def coming_events(business, branch, *, now, until=None):
     until = max(until or first_part, first_part)
     shown = [event for event in events if event[0] <= until]
     later = events[len(shown) :]
-    looks = look_at_bookings(business, branch, [one for _day, one in shown], now)
+    cards = _cards(business, branch, [one for _day, one in shown], now)
     return ComingEvents(
         days=[
-            EventDay(day, [EventCard(one, looks[one.pk], today) for _day, one in on_it])
+            EventDay(day, [cards[one.pk] for _day, one in on_it])
             for day, on_it in groupby(shown, key=lambda event: event[0])
         ],
         until=until,
@@ -465,5 +478,10 @@ def _part_with(day, end):
 
 
 def event_card(business, branch, booking, *, now):
-    look = look_at_bookings(business, branch, [booking], now)[booking.pk]
-    return EventCard(booking, look, timezone.localdate(now))
+    return _cards(business, branch, [booking], now)[booking.pk]
+
+
+def _cards(business, branch, bookings, now):
+    looks = look_at_bookings(business, branch, bookings, now)
+    sums = sums_of(business, branch, bookings)
+    return {one.pk: EventCard(one, looks[one.pk], sums[one.pk].pieces, now) for one in bookings}

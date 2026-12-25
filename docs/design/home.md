@@ -17,14 +17,17 @@ Hand-overs in `docs/rules/availability.md`. The other decisions:
 - **The day stands once, at the left edge,** and the cards stand in one column under
   the calendar. The eye only moves down.
 - **The trip of the pieces is one line:** loading, event, back. Gold is done, gold
-  with a ring is now, a gold ring is next.
+  with a ring is now, a gold ring is next. Each has a thin darker edge, so the gold is
+  easy to see on white.
 - **A card has at most one line of pieces that come and one of pieces that go.** Red is
   only for what is late, or short even when everything comes back.
+- **A load that nobody marked Out says so in red, at its loading,** and not only on the
+  calendar. Everybody who reads the card knows that the pieces may still be here.
 - **No button on a card.** The whole card opens its box.
 - **The events come in parts of two weeks,** for a weak signal. A part with nothing in
   it is passed over, so a tap on the button always shows something.
 
-![The box of an event on a phone: a late load first in red, then the place, the trip and the hand-overs](event-box.png)
+![The box of an event on a phone: a late load first in red, then the place, the trip with the godown's next step, and the load](event-box.png)
 
 - **The box is its card opened up,** in the same order: a problem first, with its way
   out, then the place, the trip with its times, the hand-overs and the load.

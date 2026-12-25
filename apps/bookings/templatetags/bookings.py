@@ -45,10 +45,20 @@ def day_tag(booking):
 def short_day(moment, is_far=False):
     """The day of a stop in few words, for a card: Today, Tomorrow, Yesterday, a weekday when it is
     less than a week away, or its date. `is_far` always gives the date."""
+    return _short_day(moment, str, is_far)
+
+
+@register.filter
+def short_day_inside(moment):
+    """The same, inside a sentence: loading tomorrow, or loading Sat."""
+    return _short_day(moment, str.lower)
+
+
+def _short_day(moment, written, is_far=False):
     day = _day_of(moment)
     away = (day - timezone.localdate()).days
     if abs(away) <= 1:
-        return _near(away)
+        return written(_near(away))
     return date_format(day, "D" if abs(away) < 7 and not is_far else "D j M")
 
 

@@ -106,8 +106,10 @@ in its rules (`docs/rules/`).
 - **Home** (approved): the calendar, then the booked events from today on,
   one card per row in the centred column. On a card: who, the event, the
   place, the trip of the pieces as one line (loading, event, back), the
-  pieces and the site manager, and at most one hand-over in and one out. Why it
-  looks like this: `docs/design/home.md`.
+  pieces and the site manager, and at most one hand-over in and one out. A load
+  that nobody marked Out says so in red at its loading. The gold marks of the trip
+  have a thin darker edge, so they show on white. Why it looks like this:
+  `docs/design/home.md`.
 - **Details box** (approved): the card's order, a problem first, the place
   with Map and Share, the trip with its times and the next step at its stop,
   the hand-overs, the load behind one tap, and Open the booking. A map link that is
@@ -140,7 +142,7 @@ in its rules (`docs/rules/`).
   stand after the others, in a card of their own month. Why it looks like this:
   `docs/design/bookings.md`.
 - **A booking:** one column. Who and when; a problem; the steps from
-  Estimate to Paid, in the gold marks of the trip with a darker edge, with this
+  Estimate to Paid, in the gold marks of the trip, with this
   role's next step at its place; the event; its hand-overs; the pieces; the money;
   what was changed, behind one tap. The money adds up downwards, from the rent to what is
   still to pay, and a tap on a payment corrects it (`docs/design/payments.md`).

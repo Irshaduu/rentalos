@@ -21,13 +21,14 @@ from apps.bills.selectors import (
 )
 from apps.bookings.models import HOLDING, Booking, Status
 from apps.bookings.selectors import (
+    BookingLook,
     items_that_earn,
     look_at_bookings,
     sums_of,
     when_it_became,
 )
 from apps.core.days import month_away
-from apps.home.selectors import A_DAY, NOT_AN_EVENT, EventCard
+from apps.home.selectors import A_DAY, NOT_AN_EVENT, late_hands
 from apps.stock.selectors import items_with_no_price
 from apps.users.selectors import details_of
 
@@ -82,6 +83,15 @@ class LateLoad(NamedTuple):
     days: int
 
 
+class ShortBooking(NamedTuple):
+    booking: Booking
+    look: BookingLook
+
+    @property
+    def waits_for_late(self):
+        return late_hands(self.look)
+
+
 class OldBalance(NamedTuple):
     booking: Booking
     amount: Decimal
@@ -117,7 +127,7 @@ def what_needs_you(business, branch, *, now, balances):
         Need(
             What.SHORT,
             [
-                EventCard(booking, looks[booking.pk], today)
+                ShortBooking(booking, looks[booking.pk])
                 for booking in holding
                 if looks[booking.pk].pieces_short_in_red
             ],
