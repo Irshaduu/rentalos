@@ -40,6 +40,28 @@ def test_a_tool_from_another_store_is_held_to_its_digest(file):
     assert [tool for tool in tools if not re.search(r":[\d.]+@sha256:[0-9a-f]{64}$", tool)] == []
 
 
+def test_code_of_others_in_ci_and_before_a_commit_is_held_to_its_commit():
+    """A version's name can be moved to other code, with no change in this repo."""
+    used = [
+        found
+        for file in (ROOT / ".github").rglob("*.yml")
+        for found in re.findall(
+            r"uses: ([^.\s]\S+.*)$", file.read_text(encoding="utf-8"), re.MULTILINE
+        )
+    ]
+    hooks = (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+    used += re.findall(r"^    rev: (.+)$", hooks, re.MULTILINE)
+
+    assert len(used) > 1
+    assert [one for one in used if not re.search(r"\b[0-9a-f]{40} # v[\d.]+$", one)] == []
+
+
+def test_the_checks_before_a_commit_have_the_ruff_of_the_project():
+    assert in_file(".pre-commit-config.yaml", r"^    rev: \w+ # v([\d.]+)$") == in_file(
+        "uv.lock", r'^name = "ruff"\nversion = "([\d.]+)"$'
+    )
+
+
 def test_the_nightly_copy_is_made_with_the_databases_own_version():
     """An older pg_dump refuses a newer database, and one of another version is never tried."""
     version = in_file("deploy/backup/Dockerfile", r"^FROM postgres:(\d+)\.\d+-")
