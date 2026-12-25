@@ -9,7 +9,6 @@ import uuid
 from decimal import Decimal
 
 import pytest
-from django.contrib.messages import get_messages
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.http import Http404
@@ -20,6 +19,7 @@ from PIL import ExifTags, Image, PngImagePlugin
 from apps.businesses.tests.factories import GodownFactory
 from apps.core.pictures import read_picture
 from apps.core.tests.at_once import at_once
+from apps.core.tests.page_reader import notices
 from apps.core.tests.photos import BLUE, file_of, is_near, photo_file, picture_in, two_colours
 from apps.stock.models import Item, ItemPhoto
 from apps.stock.selectors import find_item, photo_bytes, similar_items, stock_list
@@ -202,10 +202,6 @@ def adds(client, business):
         return client.post(where, boxes, headers=headers)
 
     return send
-
-
-def notices(response):
-    return [str(message) for message in get_messages(response.wsgi_request)]
 
 
 def problem_in(html):

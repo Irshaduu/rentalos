@@ -19,6 +19,7 @@ from apps.bills.tests.test_payment_pages import words
 from apps.bookings.services import put_together
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.factories import VenueFactory
+from apps.core.tests.page_reader import paper_in
 from apps.core.tests.paper_reader import boxes, cells, foot, pages_of, words_in
 from apps.customers.tests.factories import CustomerFactory
 from apps.stock.services import edit_item
@@ -64,10 +65,6 @@ def booking(till, details, dish):
     till.charge(booking, transport="1500.25")
     till.pay(booking, upi(5000), day=2)
     return booking
-
-
-def paper_in(html):
-    return html[html.index('<article class="paper"') : html.index("</article>")]
 
 
 def printed(till, bill):

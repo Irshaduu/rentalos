@@ -20,7 +20,7 @@ from apps.bookings.models import Status
 from apps.bookings.services import Edit
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.factories import move_to
-from apps.core.tests.page_reader import without_made_up_names
+from apps.core.tests.page_reader import paper_in, without_made_up_names
 from apps.godown.models import SheetPrint
 from apps.godown.selectors import old_sheets
 from apps.godown.services import print_sheet
@@ -191,10 +191,6 @@ def test_paper_1_the_page_and_the_file_show_one_paper(
     assert ["Loading Sheet" in paper_in(pages[0]), "Delivery list" in paper_in(pages[1])] == [
         True
     ] * 2
-
-
-def paper_in(html):
-    return html[html.index('<article class="paper"') : html.index("</article>")]
 
 
 def test_paper_7_a_new_print_and_a_second_trip_have_their_own_names(

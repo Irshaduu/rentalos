@@ -5,12 +5,11 @@
 import re
 
 import pytest
-from django.contrib.messages import get_messages
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from apps.businesses.tests.factories import BusinessFactory
-from apps.core.tests.page_reader import boxes_of
+from apps.core.tests.page_reader import boxes_of, notices
 from apps.core.tests.photos import file_of, photo_file, picture_in, two_colours
 from apps.users.models import BusinessDetails
 from apps.users.selectors import details_of
@@ -40,10 +39,6 @@ def details(owner):
 def boxes(client):
     """What the open page would send back untouched."""
     return boxes_of(client.get(PAGE).text, "business-details")
-
-
-def notices(response):
-    return [str(message) for message in get_messages(response.wsgi_request)]
 
 
 def test_paper_17_before_the_first_save_the_page_says_so_and_holds_the_name(client, owner):

@@ -10,7 +10,6 @@ from decimal import Decimal
 from html import unescape
 
 import pytest
-from django.contrib.messages import get_messages
 from django.urls import reverse
 from django.utils import timezone
 
@@ -18,7 +17,7 @@ from apps.bookings.models import Status
 from apps.bookings.services import Edit, PiecesShort
 from apps.bookings.tests.conftest import NOW, at
 from apps.bookings.tests.factories import move_to
-from apps.core.tests.page_reader import boxes_of, without_made_up_names
+from apps.core.tests.page_reader import boxes_of, notices, without_made_up_names
 from apps.godown.permissions import PERMISSIONS
 from apps.users.models import Role
 
@@ -70,10 +69,6 @@ def box_of(booking):
 
 def undo_of(out):
     return reverse("godown:undo_out", args=[out.pk])
-
-
-def notices(response):
-    return [str(message) for message in get_messages(response.wsgi_request)]
 
 
 def send(client, booking, form_id="everything", **typed):

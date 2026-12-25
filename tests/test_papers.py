@@ -21,6 +21,7 @@ from sample_paper import SAMPLE, sample_context
 
 from apps.core import pdf
 from apps.core.pdf import ORIGIN, lay_out, pdf_answer, render_pdf
+from apps.core.tests.page_reader import paper_in
 from apps.core.tests.paper_reader import MM, POINT, boxes, cells, foot, pages_of, rows
 from apps.core.tests.photos import two_colours
 from apps.users.models import BusinessDetails
@@ -45,10 +46,6 @@ def laid_out(details, groups=None, **others):
 
 # ---------------------------------------------------------------------------
 # One paper, on the screen and in the file
-
-
-def paper_in(html):
-    return html[html.index('<article class="paper"') : html.index("</article>")]
 
 
 @pytest.mark.django_db
