@@ -250,9 +250,12 @@ switched off in the app: a person begins when the Owner gives them their code.
 
 - **The office never begins without the godown.** A load that nobody marks Out, or that nobody
   counts when it is back, keeps its pieces, and soon Availability is wrong.
-- **Until step 2, money goes as before:** payments in the notebook, bills and Tally as today. No
-  payment is typed, or half of the money would stand in each place. The Overview and Home show
+- **Until step 2, money goes as before:** payments in the notebook, final bills and Tally as today.
+  No payment is typed, or half of the money would stand in each place. The Overview and Home show
   bills to make meanwhile. That is right: they wait for the Accountant.
+- **The Missing & Damage bill comes from the system from step 1 on,** and the office sends it. It waits
+  while a piece on it has no price, and the office may not type one. Until step 2 the Owner does: an
+  item's purchase price in Stock, and what a borrowed piece costs on the booking.
 - **The client wants everything at once?** Then both days are one day. The other order does not
   work, because a final bill is made from a booking.
 
@@ -277,22 +280,26 @@ Pick a quiet day when **no load is out** (BOOK-23 in
    real day beside the name of the event, because the final bill prints that name.
 5. The page says that a booking is short: the notebook promised too much. Better today than
    on the day of the event. The client decides: other pieces, or borrowed ones.
-6. Read the next 8 days on the Godown page against the notebook, line by line. Then the
+6. The Owner opens Stock and types each purchase price that is named at the top as missing. The items
+   added today are there too, because the office may not see that price. Without it, a missing or
+   broken piece cannot be charged.
+7. Read the next 8 days on the Godown page against the notebook, line by line. Then the
    busiest dates in Availability.
-7. Make an export: `rentalos-db`, Recovery, Create export. The host keeps it for 7 days.
+8. Make an export: `rentalos-db`, Recovery, Create export. The host keeps it for 7 days.
 
 **The notebook runs beside it for the first weeks.** Each evening somebody compares the two
 for the next days. A difference is told to the developer the same day.
 
 ### The Accountant's first day
 
-1. The Owner makes their code. In Stock, type the purchase prices that are named at the top as
-   missing: without one, a missing piece cannot be charged.
+1. The Owner makes their code. Look at the top of Stock: an item named there still has no purchase
+   price. Type it before the first final bill.
 2. **The payments first:** each one from the notebook, on its booking, with its real day. Also the
    advances of events that are still to come. After a final bill is made, no payment above its
    balance is taken.
-3. A booking that was cancelled meanwhile takes no payment. Its advance stays in the notebook until
-   it is given back.
+3. A booking that was cancelled meanwhile takes no payment. Its advance stays in the notebook, given
+   back or kept. Was it used for the customer's next booking? Then type it as a payment on that one,
+   with its real day, or the system asks for that money again.
 4. **Then the final bills:** Accounts, Final bills to make, the oldest event first. A customer has a
    bill on paper already: type the same extra charges, discount and round-off, compare the total, and
    do not send it again. Write its new number beside the old one in the notebook.
