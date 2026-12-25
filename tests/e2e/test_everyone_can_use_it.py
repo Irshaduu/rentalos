@@ -349,3 +349,13 @@ def test_a_very_big_rent_never_lies_over_the_name(owners_page, till, trip):
         }"""
     )
     assert not lie_over
+
+    # Its own page: the total stays inside its card, and the page inside a narrow phone.
+    page.goto(address("bookings:booking", booking))
+    total = page.locator(".sums__one--total").first
+    expect(total).to_contain_text("9,99,85,900.41")
+    assert total.evaluate(
+        "row => row.lastElementChild.getBoundingClientRect().right"
+        " <= row.closest('.card').getBoundingClientRect().right"
+    )
+    assert page.evaluate("document.documentElement.scrollWidth") == 320
