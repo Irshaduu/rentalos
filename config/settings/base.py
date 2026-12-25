@@ -93,8 +93,8 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 
-# The sign-in page, built with step 1 (docs/PLAN.md). An address, not a name,
-# so it also works in a test with its own addresses.
+# The sign-in page. An address, not a name, so it also works in a test with its own
+# addresses.
 LOGIN_URL = "/sign-in/"
 
 # The header in which the host's proxy says where a request came from. With no name here, sign-in
@@ -172,7 +172,7 @@ STATIC_URL = "static/"
 # keeps its own page files in its static folder (docs/ARCHITECTURE.md).
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
-# Each machine sets its own mailer (local.py, test.py, production later).
+# Each machine sets its own mailer (local.py, test.py, production.py).
 # Here there is none, so a machine that forgets cannot send mail, nor print
 # a sign-in or reset code into its logs.
 MAILERS: dict[str, dict] = {}

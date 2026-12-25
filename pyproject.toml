@@ -82,4 +82,4 @@ norecursedirs = ["e2e", "*.egg", ".*", "_darcs", "build", "CVS", "dist", "node_m
 [tool.coverage.run]
 branch = true
 source = ["."]
-omit = [".venv/*", "*/migrations/*", "tests/*", "*/tests/*", "manage.py", "config/asgi.py", "config/wsgi.py"]
+omit = [".venv/*", "*/migrations/*", "tests/*", "*/tests/*", "manage.py", "config/wsgi.py"]
