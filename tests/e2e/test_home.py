@@ -181,7 +181,7 @@ def test_share_copies_the_place_where_nothing_can_share(owners_page, event_in, o
 
     page.get_by_role("button", name="Share").click()
 
-    expect(page.get_by_text("Location copied. Paste it in WhatsApp or a message.")).to_be_visible()
+    expect(page.get_by_text("Venue copied. Paste it in WhatsApp or a message.")).to_be_visible()
     copied = page.evaluate("window.copied")
     assert copied.startswith("Pearl Events, Wedding, ")
     assert copied.endswith(MAP)

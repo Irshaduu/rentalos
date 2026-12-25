@@ -1,6 +1,6 @@
 {% extends "paper_page.html" %}
 {% load i18n %}
 {% block title %}{% translate "Missing & Damage" %} {{ booking.number }}{% endblock %}
-{% block page_name %}{% translate "Missing and damage" %}{% endblock %}
+{% block page_name %}{% translate "Missing &amp; Damage" %}{% endblock %}
 {% block paper_name %}{% translate "Missing &amp; Damage bill" %}{% endblock %}
 {% block paper_about %}<a class="tap-link" href="{% url 'bookings:booking' booking.pk %}">{% blocktranslate with who=booking.customer.name number=booking.number %}{{ who }}, booking {{ number }}{% endblocktranslate %}</a>{% endblock %}

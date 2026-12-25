@@ -12,7 +12,7 @@ With `door_below` the page has its own way to add the link, under this.
       {% blocktranslate asvar message with who=booking.customer.name event=booking.event day=booking.first_day|date:"D j M" setup=booking.setup_at|date:"D j M, g:i A" link=venue.map_link %}{{ who }}, {{ event }}, {{ day }}. {{ venue }}. Setup {{ setup }}. {{ link }}{% endblocktranslate %}
       <div class="button-row place__buttons">
         <a class="btn" href="{{ venue.map_link }}" target="_blank" rel="noopener noreferrer">{% icon "map-pinned" %}{% translate "Map" %}<span class="sr-only">{% translate ", opens Google Maps" %}</span></a>
-        <button class="btn" type="button" hidden data-share="either" data-share-text="{{ message }}" data-done="{% translate 'Location copied. Paste it in WhatsApp or a message.' %}" data-failed="{% translate 'It was not sent. Open the map and share it from there.' %}">{% icon "share-2" %}{% translate "Share" %}<span class="sr-only"> {% translate "the place" %}</span></button>
+        <button class="btn" type="button" hidden data-share="either" data-share-text="{{ message }}" data-done="{% translate 'Venue copied. Paste it in WhatsApp or a message.' %}" data-failed="{% translate 'It was not sent. Open the map and share it from there.' %}">{% icon "share-2" %}{% translate "Share" %}<span class="sr-only"> {% translate "the place" %}</span></button>
         <p class="place__said" role="status" data-share-said></p>
       </div>
     {% elif perms.bookings.save_map_link and not door_below %}
