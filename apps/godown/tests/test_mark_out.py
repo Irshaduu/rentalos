@@ -254,7 +254,7 @@ def test_avail_9_what_waits_for_a_second_trip_counts_as_booked(yard, dish):
 
 
 def test_book_23_a_load_that_is_out_on_the_first_day_is_marked_at_once(yard, dish):
-    """Its booking is made with today as its last day, and its loading is the next full hour."""
+    """The event is today, or was before, and its loading is the next full hour."""
     booking = yard.make(
         {dish: 8},
         first_day=on(12),

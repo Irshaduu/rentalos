@@ -262,6 +262,16 @@ def test_book_13_a_yes_on_the_first_call_is_saved_as_a_booking_at_once(office):
     assert bookings_of(office).get() == booking
 
 
+def test_book_23_a_load_that_is_out_for_tomorrow_keeps_the_real_day_of_its_event(office):
+    """It left the day before, as most do (BOOK-4), so its pieces are back a day after the event."""
+    dish = office.item(10)
+
+    booking = office.booked({dish: 8}, day=13, now=at(12, 15))
+
+    assert (booking.first_day, booking.last_day) == (on(13), on(13))
+    assert (booking.loading_at, booking.back_at) == (at(12, 16), at(14, 11))
+
+
 def test_book_23_a_load_that_is_out_on_the_first_day_can_be_typed_in(office):
     """With today as its day, and the times that the form fills in (BOOK-24)."""
     dish = office.item(10)
