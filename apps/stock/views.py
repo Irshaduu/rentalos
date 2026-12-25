@@ -79,14 +79,31 @@ def stock(request):
         ],
         "in_all": _list_address(listed.search),
         "cleared": _list_address(category=picked),
-        "added": request.GET.get("added", ""),
         "new_key": uuid.uuid7(),
     }
     if asks_for_a_part(request):
         answer = render(request, "stock/stock.html#list_answer", context)
         answer["HX-Replace-Url"] = _list_address(listed.search, picked)
         return answer
-    return render(request, "stock/stock.html", context)
+    return render(request, "stock/stock.html", context | _just_added(request, listed))
+
+
+#: Marks the word that an item was added, which stands over its row.
+AT_ITS_ROW = "at-its-row"
+
+
+def _just_added(request, listed):
+    """The key of the item that was just added, when its row is on the page, and what is said over
+    that row. Every other word stands at the top, as on any page."""
+    added = request.GET.get("added", "")
+    if added not in {str(row.item.pk) for shelf in listed.shelves for row in shelf.rows}:
+        return {"added": ""}
+    said = list(messages.get_messages(request))
+    return {
+        "added": added,
+        "said_at_its_row": [one for one in said if one.extra_tags == AT_ITS_ROW],
+        "messages": [one for one in said if one.extra_tags != AT_ITS_ROW],
+    }
 
 
 def _list_address(search="", category=""):
@@ -232,7 +249,8 @@ def _usual_category(business):
 def _added(request, added):
     """The list at its new row, or an empty form for the next item."""
     if request.POST.get("then") != "next":
-        messages.success(request, _("Saved. %(name)s is in the stock list.") % {"name": added.name})
+        said = _("Saved. %(name)s is in the stock list.") % {"name": added.name}
+        messages.success(request, said, extra_tags=AT_ITS_ROW)
         # The key in the address too, because a new place on the same page loads nothing.
         place = f"?added={added.pk}#item-{added.pk}"
         return whole_page_to(request, reverse("stock:stock") + place)

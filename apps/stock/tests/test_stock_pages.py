@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 
-from apps.core.tests.page_reader import boxes_of, notices, words
+from apps.core.tests.page_reader import boxes_of, main_of, notices, words
 from apps.stock.holds import HoldKind
 from apps.stock.models import Category, CountChange, Item, NameChange, Price, PriceChange, Why
 from apps.stock.selectors import pieces_owned
@@ -126,6 +126,18 @@ def test_stock_16_the_items_with_no_purchase_price_are_named_at_the_top(client, 
     assert "10 items have no purchase price yet: Tray 01, Tray 02," in said
     assert "Tray 08 and 2 more. A broken or missing piece" in said
     assert said.count("No purchase price yet") == 10
+
+
+def test_stock_15_what_it_was_bought_for_says_when_a_price_is_missing(client, signed_in, branch):
+    signed_in(ACCOUNTANT)
+    item_with(10, branch, name="Tray", purchase_price=Decimal("450"))
+    # We own none of these, so nothing is missing from the sum.
+    ladle = ItemFactory(business=branch.business, name="Ladle", purchase_price=None)
+    assert "Bought for ₹4,500 in all." in words(client.get(LIST).text)
+
+    CountChangeFactory(branch=branch, item=ladle, pieces=1)
+
+    assert "11 pieces. Bought for at least ₹4,500." in words(client.get(LIST).text)
 
 
 def test_an_empty_stock_says_where_to_start(client, signed_in):
@@ -404,6 +416,25 @@ def test_stock_24_a_name_that_was_used_again_at_a_lower_rent_says_who_did_it(
     assert (kept.old_name, kept.new_name) == ("Chafing dish, steel", "Old dish")
 
 
+@pytest.mark.parametrize("role", Role)
+def test_stock_24_the_old_names_stand_at_the_end_of_the_box(
+    client, signed_in, business, branch, dish, role
+):
+    user = signed_in(role)
+    tray = item_with(1, branch, name="Tray")
+    edit_item(business, tray.pk, user, changes={"name": "Tray, oval"})
+    assert "Old names" not in client.get(address("item", dish)).text
+    edit_item(business, dish.pk, user, changes={"rent": Decimal("200")})
+    for name in ("Steel dish", "Dish, 6 litre"):
+        edit_item(business, dish.pk, user, changes={"name": name})
+
+    said = words(main_of(client.get(address("item", dish)).text)).split("Price changes")[1]
+
+    until = f"Until {date_format(timezone.localdate())}, changed by {user.first_name}"
+    # The newest first, and the name of now only at the top of the box.
+    assert said.endswith(f"Old names Steel dish {until} Chafing dish, steel {until}")
+
+
 @pytest.mark.parametrize("name", ["item", "edit_item", "count", "new_item"])
 def test_a_box_is_only_its_part_for_htmx_and_a_page_by_its_address(client, signed_in, dish, name):
     signed_in()
@@ -471,9 +502,43 @@ def test_stock_1_an_item_is_added_and_the_list_opens_at_its_row(
     assert response.url == f"/stock/?added={key}#item-{key}"
     assert notices(response) == ["Saved. Serving tray, steel is in the stock list."]
     html = client.get(response.url).text
-    assert f'<li id="item-{key}"><a class="ledger__row stock-row is-new"' in html
+    # It is said right over the new row, where the page opens, and nowhere else.
+    row = html[html.index(f'<li id="item-{key}">') :].partition("</li>")[0]
+    before, new_row = row.split('<a class="ledger__row stock-row is-new"')
+    assert words(before).endswith("Saved. Serving tray, steel is in the stock list.")
+    assert "Serving tray, steel" in new_row
+    assert html.count("Saved. Serving tray") == 1
     # From a box over the page, the whole page goes on.
     assert adds(name="Ladle", headers=IN_A_BOX)["HX-Redirect"].startswith("/stock/?added=")
+
+
+@pytest.mark.parametrize("query", ["added={key}&q=ladle", "added=nothing"])
+def test_what_was_saved_is_said_at_the_top_when_its_row_is_not_there(
+    client, signed_in, adds, query
+):
+    signed_in()
+    key = uuid.uuid7()
+    adds(key)
+
+    html = client.get(f"{LIST}?{query.format(key=key)}").text
+
+    assert html.count("Saved. Serving tray") == 1
+    assert html.index("Saved. Serving tray") < html.index("<h1>")
+
+
+def test_only_the_word_of_the_new_item_stands_at_its_row(client, signed_in, dish, adds):
+    """The page stays open at that address, also when it is time to sign in again. Then the page
+    says who signed in, and that must be seen at once."""
+    signed_in()
+    opened = boxes_of(client.get(address("edit_item", dish)).text, "edit-item")
+    key = uuid.uuid7()
+    adds(key)
+    client.post(address("edit_item", dish), opened)
+
+    html = client.get(f"{LIST}?added={key}").text
+
+    assert html.index("Nothing changed, so nothing was saved.") < html.index("<h1>")
+    assert html.index(f'<li id="item-{key}">') < html.index("Saved. Serving tray")
 
 
 @pytest.mark.parametrize("role", [OFFICE, GODOWN])

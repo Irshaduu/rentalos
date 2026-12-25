@@ -12,6 +12,8 @@ decisions: `docs/DESIGN.md`, The screens.
   rent and the purchase price stand beside it, quieter.
 - **The whole row opens the item's box,** over the list, so nobody loses their
   place. A save in the box shows there, and the list behind it is up to date.
+- **A new item opens the list at its row, with Saved right over it.** At the top of a
+  long list a phone would not show that it was saved.
 - **Where the pieces are adds up to the pieces owned,** so a number that looks
   wrong can be followed to the booking that holds them, or to the count change
   that made it.

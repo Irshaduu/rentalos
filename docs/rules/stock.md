@@ -34,9 +34,8 @@ what needs bookings in stage 2 (`docs/PLAN.md`). What is free on a day:
 
 - **STOCK-24** Every new name of an item is kept: what it was, what it is, who
   and when. So it can be found when an item was renamed and added again at a
-  lower rent, which goes round ROLE-15. No screen shows the names yet: the
-  design of the item's box is approved without them, and a place for them is
-  still to be decided.
+  lower rent, which goes round ROLE-15. The old names show to every role on the
+  item's box, after its price changes, newest first.
 
 ## The count
 
@@ -78,7 +77,8 @@ what needs bookings in stage 2 (`docs/PLAN.md`). What is free on a day:
 - **STOCK-16** An item with no purchase price is named to the Owner and the
   Accountant at the top of Stock: a broken or missing piece is charged at
   it (BILL-9). With more than eight, the first eight are named and the rest
-  counted; each one also says it on its own row.
+  counted; each one also says it on its own row. When we own pieces of one, the
+  total says that the stock was bought for at least that much.
 
 ## Photos
 

@@ -57,7 +57,8 @@ and a line for the foot. Every paper made from then on has them. An old bill kee
   password of your email, because it was open on that phone too.
 - Who changed this booking, and when: the end of its page has every change. Under its money:
   **Show who typed them**.
-- A count of the stock looks wrong: open the item. Every change is there, with who and why.
+- A count of the stock looks wrong: open the item. Every change is there, with who and why. An
+  item that got a new name has its **Old names** at the end.
 - The screen says "Not saved": nothing you typed is lost. Wait for the signal and tap again.
 - The screen says that it may be saved already: tap the same button again after a minute. It is never
   saved twice. When what you typed is gone, look first if it was saved, before you type it again.

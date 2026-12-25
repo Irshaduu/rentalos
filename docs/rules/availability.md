@@ -91,9 +91,9 @@ ADR-0021. Look: `docs/DESIGN.md`, Availability.
   is. The ones held by a load that was due back earlier today, and is not
   counted yet, show as a plain hand-over, with that load, and only once: with
   the number that is short. The rest is short even when everything comes back,
-  and shows in red with how many. Availability says of each item on that day how
-  many pieces it waits for in this way, in plain words, and only the others are
-  red there.
+  and shows in red with how many. Availability and the item's box say of an item on
+  that day how many pieces it waits for in this way, in plain words, and only the
+  others are red there.
 - **AVAIL-20** Once the first booking is counted, the hand-over is gone:
   its pieces are simply in the godown.
 

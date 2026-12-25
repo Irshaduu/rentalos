@@ -3,7 +3,9 @@
 {% comment %}
 The item's box (approved 2026-11-22), the same from every page that opens it: its photo, its rent, where the
 pieces are on the day (the lines add up to the pieces owned), this role's next steps, who has the
-pieces, the next three weeks, and every change to its count and its prices, with who and when.
+pieces, the next three weeks, and every change to its count, its prices and its name, with who and
+when. In red only what is really short: what a load brings that was due back earlier today is said in
+plain words (AVAIL-19).
 `at_day` keeps the day for what opens from here, so the way back shows the same day. Only Availability
 opens this box on a day, so Close on a page of its own then leads there.
 {% endcomment %}
@@ -17,6 +19,9 @@ opens this box on a day, so Close on a page of its own then leads there.
 {% endpartialdef %}
 {% partialdef price_row %}
 <li class="changes__one changes__one--price"><span class="changes__what"><b>{{ row.get_price_display }}</b><span class="changes__who">{{ row.made_by.shown_name }}, {{ row.made_at|date }}</span></span><span class="changes__after"><b>{% if row.new_amount %}&#8377;{{ row.new_amount|floatformat:"-2g" }}{% else %}{% translate "Not set" %}{% endif %}</b><span>{% if row.old_amount %}{% translate "was" %} &#8377;{{ row.old_amount|floatformat:"-2g" }}{% else %}{% translate "was not set" %}{% endif %}</span></span></li>
+{% endpartialdef %}
+{% partialdef name_row %}
+<li class="changes__one changes__one--plain"><span class="changes__what"><b>{{ row.old_name }}</b><span class="changes__who">{% blocktranslate with day=row.made_at|date who=row.made_by.shown_name %}Until {{ day }}, changed by {{ who }}{% endblocktranslate %}</span></span></li>
 {% endpartialdef %}
 {% partialdef photo_form %}
 {% url "stock:set_photo" item.pk as photo_address %}
@@ -54,7 +59,8 @@ opens this box on a day, so Close on a page of its own then leads there.
       {% if standing.gone %}<div class="where__one"><dt><svg aria-hidden="true"><rect fill="url(#stripes-gone)" width="100%" height="100%"></rect></svg>{% translate "Missing or broken" %}</dt><dd>{{ standing.gone|floatformat:"0g" }}</dd></div>{% endif %}
       <div class="where__one where__one--total"><dt>{% translate "Owned" %}</dt><dd>{{ standing.owned|floatformat:"0g" }}</dd></div>
     </dl>
-    {% if standing.short %}<div class="notice notice--danger">{% icon "triangle-alert" %}<p class="notice__text"><b>{% blocktranslate with n=standing.short|floatformat:"0g" %}{{ n }} short.{% endblocktranslate %}</b> {% translate "Bookings hold more pieces than you own on this day. Borrow pieces, or lower a booking." %}</p></div>{% endif %}
+    {% if box.short %}<div class="notice notice--danger">{% icon "triangle-alert" %}<p class="notice__text"><b>{% blocktranslate with n=box.short|floatformat:"0g" %}{{ n }} short.{% endblocktranslate %}</b> {% translate "Bookings hold more pieces than you own on this day. Borrow pieces, or lower a booking." %}</p></div>{% endif %}
+    {% if box.due_today %}<p class="field__hint">{% blocktranslate with n=box.due_today|floatformat:"0g" %}Waits for {{ n }}, due back earlier today.{% endblocktranslate %}</p>{% endif %}
   </section>
 
   {% if perms.stock.count_pieces or perms.stock.edit_item or perms.stock.set_rent or perms.stock.set_purchase_price %}
@@ -87,6 +93,7 @@ opens this box on a day, so Close on a page of its own then leads there.
 
   {% translate "Count changes" as title %}{% include "stock/_changes.html" with id="counts" changes=box.count_changes part="stock/item_box.html#count_row" %}
   {% translate "Price changes" as title %}{% include "stock/_changes.html" with id="prices" changes=box.price_changes part="stock/item_box.html#price_row" %}
+  {% translate "Old names" as title %}{% include "stock/_changes.html" with id="names" changes=box.name_changes part="stock/item_box.html#name_row" %}
 </div>
 {% endwith %}
 {% endpartialdef %}{% endblock %}

@@ -129,6 +129,19 @@
     animation: just-saved 2.4s ease-out;
   }
 
+  /* What was saved, right over that row: the line between two rows stands above both */
+  .ledger__rows .main__notice {
+    margin: var(--space-3) var(--space-4) 0;
+  }
+
+  .ledger__rows .main__notice + .ledger__row {
+    border-top: 0;
+  }
+
+  .ledger__rows > li:not(:first-child):has(> .main__notice) {
+    border-top: 1px solid var(--color-border);
+  }
+
   @keyframes just-saved {
     0%,
     50% {
@@ -485,6 +498,10 @@
 
   .changes__one--price {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .changes__one--plain {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .changes__one:first-child {

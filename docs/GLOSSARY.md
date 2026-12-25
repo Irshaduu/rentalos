@@ -35,7 +35,7 @@ the code (models, functions, files, addresses) and in the docs.
 | Available | | free stock | Pieces of an item that are free over a stretch of time: not held by a booking, not out, not missing (ADR-0013) |
 | Availability | | | How many pieces of each item are available at each moment. A day shows its lowest count. Always right: the client's first rule |
 | Price change | `PriceChange` | | One change of an item's rent or purchase price: what it was, what it is, who and when |
-| Name change | `NameChange` | | One new name of an item: what it was, what it is, who and when |
+| Name change | `NameChange` | | One new name of an item: what it was, what it is, who and when. On screen the list of them is Old names |
 | Why | `Why` | cause, type | The reason of a count change, picked from a list. Each one goes one way: in or out |
 | In the godown now | `in_godown` | on hand | The pieces that are really there: the pieces owned, less those out and those missing or broken. Only these can be taken out of the stock |
 | Standing | `Standing` | | How an item's pieces stand at one moment: owned, booked, out, missing or broken, and what is left. Worked out, never saved. Not shown on screen |
