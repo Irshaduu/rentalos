@@ -233,16 +233,22 @@
     font-size: var(--text-14);
   }
 
-  /* What a search in the form found, each a button that picks it */
-  .found-place {
+  /* What a search in the form found, each a button that picks it. A place with nothing in it takes no
+     room: it is hidden first, and :has() shows it. Never the other way round, with :not(:has()): an
+     iPhone older than iOS 18.2 does not see there that an answer came (CONTRIBUTING.md). */
+  .found-place,
+  .venue-more {
+    display: none;
+  }
+
+  .found-place:has(*) {
     display: grid;
     justify-items: start;
     gap: var(--space-2);
   }
 
-  .found-place:not(:has(*)),
-  .venue-more:not(:has(.field, .found-place *)) {
-    display: none;
+  .venue-more:has(.field, .found-place *) {
+    display: grid;
   }
 
   .found {
@@ -284,8 +290,12 @@
   }
 
   /* A category stands on the page also with no line yet, so a new one has its place */
-  .form-group:not(:has(.form-line, .borrowed-line)) {
+  .form-group {
     display: none;
+  }
+
+  .form-group:has(.form-line, .borrowed-line) {
+    display: block;
   }
 
   .form-group + .form-group .lines__group {
