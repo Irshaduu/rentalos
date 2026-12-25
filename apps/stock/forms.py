@@ -21,7 +21,12 @@ class ItemForm(forms.Form):
         label=_("Name"),
         max_length=Item._meta.get_field("name").max_length,
         widget=text_box(),
-        error_messages={"required": _("Type the item's name.")},
+        error_messages={
+            "required": _("Type the item's name."),
+            "max_length": _(
+                "Make the name shorter: at most %(limit_value)d letters. It has %(show_value)d."
+            ),
+        },
     )
     category = forms.ModelChoiceField(
         label=_("Category"),
