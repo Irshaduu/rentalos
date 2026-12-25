@@ -152,8 +152,6 @@ def test_a_customer_and_a_venue_are_added_in_place(owners_page, office, dish, ev
     page.get_by_role("button", name="Save customer").click()
     expect(page.locator(".picked")).to_contain_text("Lotus Events")
 
-    # The saved customer brought a new box for the venue.
-    listening(page.locator("#estimate"))
     page.get_by_label("Venue", exact=True).fill("Rose House")
     page.get_by_role("button", name="Add a venue").click()
     expect(page.get_by_label("Town")).to_be_focused()
@@ -339,8 +337,6 @@ def test_enter_saves_a_customer_and_a_venue_that_are_added_in_place(owners_page,
     expect(page.locator(".picked")).to_be_focused()
     page.keyboard.press("Enter")
 
-    # The saved customer brought a new box for the venue.
-    listening(page.locator("#estimate"))
     page.get_by_label("Venue", exact=True).fill("Rose House")
     page.get_by_role("button", name="Add a venue").click()
     expect(page.get_by_label("Town")).to_be_focused()
