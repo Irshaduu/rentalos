@@ -15,7 +15,7 @@ refuse the new day. The server checks.
   {% csrf_token %}
   <input type="hidden" name="opened_on" value="{{ today|date:'Y-m-d' }}">
   {% include "components/form_problem.html" %}
-  {% include "bills/_payment_boxes.html" with whole=so_far.to_pay %}
+  {% include "bills/_payment_boxes.html" %}
   <button class="btn btn--primary btn--large btn--block" type="submit">{% translate "Save payment" %}</button>
 </form>
 {% endpartialdef %}{% endblock %}

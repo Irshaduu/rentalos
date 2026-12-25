@@ -32,7 +32,7 @@ borrowed cost us (BORROW-6). `card` is a MoneyOfABooking, and `booking` the page
   </dl>{% endif %}
   {% if card.waits %}
     {% if booking.status == "estimate" %}<p class="field__hint sums__note">{% translate "Its date has passed and nobody booked it, so this money waits." %}</p>{% endif %}
-    {% if perms.bills.give_money_back %}{% url "bills:money_to_give_back" booking.pk card.new_key as give_address %}<div class="button-row"><a class="btn btn--primary" href="{{ give_address }}" hx-get="{{ give_address }}" hx-target="#box">{% icon "undo-2" %}{% translate "Give back, keep or move" %}</a></div>
+    {% if perms.bills.give_money_back %}{% url "bills:money_to_give_back" booking.pk card.new_key as give_address %}<div class="button-row"><a class="btn btn--primary" href="{{ give_address }}" hx-get="{{ give_address }}" hx-target="#box">{% icon "undo-2" %}{% if booking.status == "estimate" %}{% translate "Give back or move" %}{% else %}{% translate "Give back, keep or move" %}{% endif %}</a></div>
     {% else %}<p class="field__hint sums__note">{% translate "It waits in Accounts for the Owner or the Accountant." %}</p>{% endif %}
   {% endif %}
   {% if card.waits_for_its_bill and perms.bills.save_charges %}<p><a class="tap-link" href="{% url 'bills:final_bill' booking.pk %}">{% if sums.charges %}{% translate "Change the extra charges" %}{% else %}{% translate "Add extra charges" %}{% endif %}</a></p>{% endif %}

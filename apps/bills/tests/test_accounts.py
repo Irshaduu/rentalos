@@ -8,6 +8,7 @@ The rules of that money are tested at its services (test_money_to_give_back.py).
 import csv
 import re
 import uuid
+from decimal import Decimal
 from html import unescape
 from io import StringIO
 
@@ -747,7 +748,10 @@ def test_bill_22_money_on_an_estimate_whose_date_has_passed_is_said_on_every_pag
     listed_there = client.get(ACCOUNTS).text
     card_words = words(money_card(client, passed))
     box = client.get(box_address(passed), headers=IN_A_BOX).text
-    kept = client.post(box_address(passed), OPENED | {"amount": "1200.50", "choice": "keep"})
+    keep = OPENED | {"amount": "1200.50", "choice": "keep"}
+    forged = client.post(box_address(passed), keep)
+    add_payment = re.search(r'href="([^"]+/add-payment/[^"]+)"', money_card(client, passed))[1]
+    payment_box = client.get(add_payment, headers=IN_A_BOX).text
 
     assert f"11 Dec {till.customer.name} Wedding . Date passed Date passed ₹1,200.50" in card(
         listed_there, "give-back-title"
@@ -757,9 +761,18 @@ def test_bill_22_money_on_an_estimate_whose_date_has_passed_is_said_on_every_pag
     assert "Its date has passed and nobody booked it, so this money waits." in card_words
     assert card_words.endswith("Rent ₹500")
     assert "To pay" not in card_words
-    assert "Give back, keep or move" in card_words
+    assert "data-fill" not in payment_box
+    assert "Give back or move" in card_words
     assert "Left on an estimate whose date has passed ₹1,200.50" in words(box)
-    assert "Give it back Keep it Move it" in words(box)
+    # It can still get a later day, so its money is kept only once it is cancelled.
+    assert "Give it back Move it To keep it, the Owner or Office Staff cancel this" in words(box)
+    assert f'href="{page_of(passed)}">Open the estimate' in box
+    assert forged.status_code == 422
+    assert till.waits(passed) == Decimal("1200.50")
+
+    till.cancel(passed)
+    assert "Give back, keep or move" in words(money_card(client, passed))
+    kept = client.post(box_address(passed), keep)
     assert notices(kept) == ["₹1,200.50 is kept, as a cancellation charge."]
     after = words(money_card(client, passed))
     assert "Cancellation charge 12 Dec , correct it −₹1,200.50 Left on it ₹0" in after

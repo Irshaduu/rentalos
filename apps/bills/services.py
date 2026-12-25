@@ -270,18 +270,15 @@ def give_money_back(business, branch, booking_key, key, by, *, part, paid_on, no
 
 @transaction.atomic
 def keep_money(business, branch, booking_key, key, by, *, amount, now=None):
-    """Money of a cancelled booking that the business keeps, as a cancellation charge (BILL-23), or
-    of an estimate whose date has passed. Money paid above a final bill is never kept (BILL-21)."""
+    """Money of a cancelled booking that the business keeps, as a cancellation charge (BILL-23). An
+    estimate whose date has passed is cancelled first (BILL-22). Money paid above a final bill is
+    never kept (BILL-21)."""
     booking = lock_booking(business, branch, booking_key)
     if saved := payments_of_form(business, branch, booking, key):
         return saved, False
     now = now or timezone.now()
-    if not can_be_kept(booking, now):
-        said = _(
-            "Only money of a cancelled booking, or of an estimate whose date has passed, can be "
-            "kept."
-        )
-        raise ValidationError(said)
+    if not can_be_kept(booking):
+        raise ValidationError(_("Only money of a cancelled booking can be kept."))
     _refuse_above_what_waits(booking, amount, now)
     _refuse_a_used_key(key)
     parts, today = [Part("", amount)], timezone.localdate(now)

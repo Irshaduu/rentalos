@@ -206,7 +206,7 @@ def test_over_2_money_to_give_back_says_how_much_and_opens_its_booking(client, t
             (
                 reverse("bookings:booking", args=[passed.pk]),
                 f"Beena Estimate {passed.number}, date passed, and ₹700 still waits. "
-                "Give it back, keep it or move it. To give back",
+                "Give it back or move it. To give back",
             ),
         ]
     )
@@ -254,11 +254,13 @@ def test_over_3_and_over_7_the_three_figures_each_with_its_name(client, till, di
     till.pay(booking, cash("1500.75"))
     till.booked({dish: 90})
     till.booked({dish: 90}, day=40)
+    till.booked({till.item(10, name="Tray", rent=Decimal("250.50")): 1})
 
     html = client.get(OVERVIEW).text
 
+    assert "Dec 2026 ₹47,750.50" in words(re.search(r'<ul class="months".*?</ul>', html, re.S)[0])
     assert words(re.search(r'<div class="stats">.*?</section>', html, re.S)[0]) == (
-        "Rent booked ₹47,500 events of December "
+        "Rent booked ₹47,750.50 events of December "
         "Received ₹1,500.75 payments of December "
         "To collect ₹22,999.25 on bills made, today"
     )

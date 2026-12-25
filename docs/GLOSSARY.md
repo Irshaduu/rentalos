@@ -119,9 +119,9 @@ the code (models, functions, files, addresses) and in the docs.
 | Paid | | settled | A billed booking whose balance is 0, or below 0 when there is money to give back |
 | To pay so far | `to_pay` | balance (before the final bill) | On a booking with no final bill yet: the rent and the extra charges saved, less what was paid. The balance comes with the final bill |
 | Correct a payment | `correct_payment` | edit, delete | Mark a wrong payment, with why, and put the right one beside it. The wrong one stays, and counts in nothing |
-| Give back, Keep, Move | | refund, transfer | The choices for money that is more than a booking owes: to the customer, as a cancellation charge (never what was paid above a final bill), or to another booking of the same customer |
+| Give back, Keep, Move | | refund, transfer | The choices for money that is more than a booking owes: to the customer, as a cancellation charge (only on a cancelled booking), or to another booking of the same customer |
 | Money to give back | `money_to_give_back` | credit, excess | What waits to be given back, kept or moved: paid on a cancelled booking or on an estimate whose date has passed, or above a final bill |
-| Cancellation charge | kind `kept` | forfeit | Money kept from a cancelled booking, or from an estimate whose date has passed. A row beside its payments, and no money received |
+| Cancellation charge | kind `kept` | forfeit | Money kept from a cancelled booking. A row beside its payments, and no money received |
 | Paper | | document, print | An estimate, a Loading Sheet, a delivery list or a bill, on the screen, as a file, or printed |
 | Rent booked | `rent` | revenue | On the Overview: the rent of a month's events that are booked or later, with the rent of what was borrowed |
 | Received | `received` | income (for the figure) | On the Overview: the payments dated in a month, less what was given back in it |
